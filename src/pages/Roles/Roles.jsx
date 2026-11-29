@@ -34,6 +34,25 @@ const ROLE_COLORS = {
   Student: '#059669',
 }
 
+// Nhãn tiếng Việt cho từng phân hệ quyền hạn
+const MODULE_LABELS = {
+  Academic: 'Học vụ & Lớp học',
+  Audit: 'Nhật ký hệ thống',
+  Borrowing: 'Mượn trả thiết bị',
+  Inventory: 'Kho & Linh kiện',
+  Issue: 'Báo cáo sự cố',
+  IssueReport: 'Báo cáo sự cố',
+  Project: 'Đề tài & Nhóm',
+  Report: 'Báo cáo & Thống kê',
+  Role: 'Vai trò & Quyền',
+  Setting: 'Cài đặt hệ thống',
+  SystemSetting: 'Cài đặt hệ thống',
+  System: 'Hệ thống',
+  User: 'Người dùng',
+}
+
+const getModuleLabel = (mod) => MODULE_LABELS[mod] || mod
+
 export default function Roles() {
   const [roles, setRoles] = useState([])
   const [permissions, setPermissions] = useState([])
@@ -382,7 +401,7 @@ export default function Roles() {
                   return (
                     <Chip
                       key={mod}
-                      label={mod === 'ALL' ? 'Tất cả module' : `Module ${mod}`}
+                      label={mod === 'ALL' ? 'Tất cả phân hệ' : getModuleLabel(mod)}
                       onClick={() => setSelectedModule(mod)}
                       clickable
                       sx={{
@@ -430,7 +449,7 @@ export default function Roles() {
                             fontSize: 11,
                           }}
                         >
-                          Phân hệ {modName} ({perms.length})
+                          Phân hệ {getModuleLabel(modName)} ({perms.length})
                         </Typography>
                         <Divider sx={{ flexGrow: 1, ml: 1 }} />
                       </Box>

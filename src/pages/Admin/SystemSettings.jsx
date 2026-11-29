@@ -96,7 +96,7 @@ function effectiveValue(setting) {
 const SECTIONS = [
   {
     group: 'BORROW_RETURN',
-    title: 'Cài đặt Mượn & Hoàn trả linh kiện (Borrow & Return Policies)',
+    title: 'Cài đặt Mượn & Hoàn trả linh kiện',
     subtitle: 'Quy định về hạn trả linh kiện theo học kỳ',
     icon: <TuneIcon fontSize="small" />,
     color: '#0058be',
@@ -104,7 +104,7 @@ const SECTIONS = [
   },
   {
     group: 'NOTIFICATION',
-    title: 'Cấu hình Thông báo & Nhắc hạn (Notification & Reminders)',
+    title: 'Cấu hình Thông báo & Nhắc hạn',
     subtitle: 'Thời điểm tự động gửi email nhắc hạn cho sinh viên',
     icon: <NotificationsActiveIcon fontSize="small" />,
     color: '#9333ea',
@@ -112,7 +112,7 @@ const SECTIONS = [
   },
   {
     group: 'CLASS',
-    title: 'Cài đặt Lớp học (Class Settings)',
+    title: 'Cài đặt Lớp học',
     subtitle: 'Sĩ số tối đa và sĩ số mặc định khi tạo lớp',
     icon: <GroupsIcon fontSize="small" />,
     color: '#059669',
@@ -122,7 +122,7 @@ const SECTIONS = [
 
 function StatCard({ icon, color, bg, caption, value }) {
   return (
-    <Grid item xs={12} sm={6} md={3}>
+    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
       <Card
         elevation={0}
         sx={{
@@ -439,7 +439,6 @@ export default function SystemSettings() {
     <PortalLayout
       headerTitle="Cài đặt hệ thống"
       headerSubtitle="Cấu hình hạn trả, nhắc nhở và sĩ số lớp (Dành cho Admin)"
-      currentRole="Quản trị viên"
     >
       <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
         <Grid container spacing={2.5} sx={{ mb: 3 }}>

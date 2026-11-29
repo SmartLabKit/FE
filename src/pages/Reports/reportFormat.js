@@ -2,6 +2,9 @@ import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFor
 
 export const formatDate = formatVietnamDate
 export const formatNumber = (value) => Number(value || 0).toLocaleString('vi-VN')
+// Chuẩn hóa đơn vị về chữ thường để hiển thị đồng nhất sau số lượng (VD: "10 cái")
+export const formatQuantityUnit = (value, unit) =>
+  unit ? `${formatNumber(value)} ${String(unit).trim().toLowerCase()}` : formatNumber(value)
 export const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`
 export function formatDuration(hours) {
   if (hours == null) return '—'

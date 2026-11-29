@@ -471,7 +471,7 @@ export default function Users() {
             }}
           >
             {/* Bộ lọc bên trái */}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, flexGrow: 1 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, flexGrow: 1, minWidth: 0 }}>
               <TextField
                 size="small"
                 placeholder="Tìm theo họ tên, email, username..."
@@ -481,7 +481,9 @@ export default function Users() {
                   setPage(0)
                 }}
                 sx={{
-                  minWidth: { xs: '100%', sm: 260 },
+                  flex: { xs: '1 1 100%', sm: '1 1 200px' },
+                  minWidth: { xs: '100%', sm: 180 },
+                  maxWidth: { md: 320 },
                   '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 },
                 }}
                 slotProps={{
@@ -502,7 +504,7 @@ export default function Users() {
                 }}
               />
 
-              <FormControl size="small" sx={{ minWidth: 170 }}>
+              <FormControl size="small" sx={{ minWidth: { xs: 'calc(50% - 6px)', sm: 155 } }}>
                 <InputLabel sx={{ fontSize: 13 }}>Vai trò</InputLabel>
                 <Select
                   value={selectedRole}
@@ -524,7 +526,7 @@ export default function Users() {
                 </Select>
               </FormControl>
 
-              <FormControl size="small" sx={{ minWidth: 150 }}>
+              <FormControl size="small" sx={{ minWidth: { xs: 'calc(50% - 6px)', sm: 145 } }}>
                 <InputLabel sx={{ fontSize: 13 }}>Trạng thái</InputLabel>
                 <Select
                   value={selectedStatus}
@@ -560,8 +562,11 @@ export default function Users() {
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: 13,
-                px: 2.2,
+                px: 2,
                 py: 1,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                width: { xs: '100%', sm: 'auto' },
                 boxShadow: 'none',
                 '&:hover': { bgcolor: '#004aa6' },
               }}
@@ -581,16 +586,168 @@ export default function Users() {
             overflow: 'hidden',
           }}
         >
-          <TableContainer>
-            <Table sx={{ minWidth: 750 }}>
+          {/* Mobile card list để tránh tràn ngang email và cột thao tác trên màn hình nhỏ */}
+          <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            {loading ? (
+              <Box sx={{ py: 6, textAlign: 'center' }}>
+                <CircularProgress size={32} sx={{ color: '#0058be' }} />
+                <Typography variant="body2" sx={{ mt: 1.5, color: '#6b7280' }}>
+                  Đang tải danh sách người dùng...
+                </Typography>
+              </Box>
+            ) : users.length === 0 ? (
+              <Box sx={{ py: 6, textAlign: 'center', px: 2 }}>
+                <PersonIcon sx={{ fontSize: 44, color: '#c2c6d6', mb: 1 }} />
+                <Typography variant="subtitle2" sx={{ color: '#131b2e', fontWeight: 700 }}>
+                  Không tìm thấy người dùng phù hợp
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#6b7280' }}>
+                  Thử điều chỉnh từ khóa tìm kiếm hoặc bỏ chọn các bộ lọc
+                </Typography>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                {users.map((item, idx) => (
+                  <Box
+                    key={item.userId}
+                    sx={{
+                      p: 2,
+                      borderBottom: idx < users.length - 1 ? '1px solid #eef0f6' : 'none',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 1.25,
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+                        <Avatar
+                          sx={{
+                            width: 34,
+                            height: 34,
+                            bgcolor: getRoleBadge(item.roles?.[0]),
+                            fontSize: 13,
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {(item.fullName || item.username || 'U').charAt(0).toUpperCase()}
+                        </Avatar>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, wordBreak: 'break-word' }}>
+                            {item.fullName || 'Chưa cập nhật tên'}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11, display: 'block' }}>
+                            @{item.username}{item.studentCode ? ` • MSSV: ${item.studentCode}` : ''}
+                          </Typography>
+                        </Box>
+                      </Box>
+                      {item.activationPending ? (
+                        <AccountStatusChip account={item} />
+                      ) : (
+                        <Chip
+                          label={item.isActive ? 'Hoạt động' : 'Đã khóa'}
+                          size="small"
+                          sx={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            height: 22,
+                            flexShrink: 0,
+                            bgcolor: item.isActive ? '#ecfdf5' : '#fef2f2',
+                            color: item.isActive ? '#059669' : '#ef4444',
+                          }}
+                        />
+                      )}
+                    </Box>
+
+                    <Box sx={{ fontSize: 12, color: '#424754', overflowWrap: 'anywhere' }}>
+                      <Typography variant="body2" sx={{ fontSize: 12.5, color: '#131b2e', overflowWrap: 'anywhere' }}>
+                        {item.email}
+                      </Typography>
+                      {item.phoneNumber && (
+                        <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11, display: 'block' }}>
+                          {item.phoneNumber}
+                        </Typography>
+                      )}
+                    </Box>
+
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
+                      {(item.roles || []).map((r) => {
+                        const badgeColor = getRoleBadge(r)
+                        return (
+                          <Chip
+                            key={r}
+                            label={getRoleShortName(r)}
+                            size="small"
+                            sx={{
+                              fontSize: 11,
+                              fontWeight: 700,
+                              height: 22,
+                              bgcolor: `${badgeColor}15`,
+                              color: badgeColor,
+                              border: `1px solid ${badgeColor}30`,
+                            }}
+                          />
+                        )
+                      })}
+                    </Box>
+
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, pt: 0.25 }}>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<EditIcon sx={{ fontSize: 14 }} />}
+                        onClick={() => handleOpenEditDialog(item)}
+                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#e4e6ef', color: '#131b2e' }}
+                      >
+                        Sửa
+                      </Button>
+                      {item.activationPending && (
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          startIcon={<ActivateIcon sx={{ fontSize: 14 }} />}
+                          onClick={() => openActivateDialog(item)}
+                          sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#05966940', color: '#059669', bgcolor: '#ecfdf5' }}
+                        >
+                          Kích hoạt
+                        </Button>
+                      )}
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<LockResetIcon sx={{ fontSize: 14 }} />}
+                        disabled={resetSubmitting && resetUserTarget?.userId === item.userId}
+                        onClick={() => setResetConfirmUser(item)}
+                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#f59e0b40', color: '#b45309', bgcolor: '#fffbeb' }}
+                      >
+                        Reset MK
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={<SecurityIcon sx={{ fontSize: 14 }} />}
+                        onClick={() => handleOpenRoleDialog(item)}
+                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#0058be30', color: '#0058be', bgcolor: '#0058be08' }}
+                      >
+                        Vai trò
+                      </Button>
+                    </Box>
+                  </Box>
+                ))}
+              </Box>
+            )}
+          </Box>
+
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
               <TableHead sx={{ bgcolor: '#fafbff' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>NGƯỜI DÙNG</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>EMAIL & LIÊN HỆ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>VAI TRÒ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>TRẠNG THÁI</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>ĐĂNG NHẬP CUỐI</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: '#424754' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>NGƯỜI DÙNG</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>EMAIL & LIÊN HỆ</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>VAI TRÒ</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>ĐĂNG NHẬP CUỐI</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>
                     THAO TÁC
                   </TableCell>
                 </TableRow>
@@ -629,22 +786,23 @@ export default function Users() {
                     >
                       {/* Cột User Info */}
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                           <Avatar
                             sx={{
-                              width: 36,
-                              height: 36,
+                              width: 34,
+                              height: 34,
                               bgcolor: getRoleBadge(item.roles?.[0]),
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: 700,
+                              flexShrink: 0,
                             }}
                           >
                             {(item.fullName || item.username || 'U').charAt(0).toUpperCase()}
                           </Avatar>
-                          <Box>
+                          <Box sx={{ minWidth: 0 }}>
                             <Typography
                               variant="body2"
-                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13 }}
+                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, lineHeight: 1.3 }}
                             >
                               {item.fullName || 'Chưa cập nhật tên'}
                             </Typography>
@@ -661,8 +819,8 @@ export default function Users() {
                       </TableCell>
 
                       {/* Cột Email & SĐT */}
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontSize: 13, color: '#131b2e' }}>
+                      <TableCell sx={{ maxWidth: 220 }}>
+                        <Typography variant="body2" sx={{ fontSize: 12.5, color: '#131b2e', overflowWrap: 'anywhere' }}>
                           {item.email}
                         </Typography>
                         {item.phoneNumber && (
@@ -697,7 +855,7 @@ export default function Users() {
                       </TableCell>
 
                       {/* Cột Trạng thái */}
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {item.activationPending ? (
                           <AccountStatusChip account={item} />
                         ) : item.isActive ? (
@@ -730,7 +888,7 @@ export default function Users() {
                       </TableCell>
 
                       {/* Cột Đăng nhập lần cuối */}
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Typography variant="caption" sx={{ color: '#424754', fontSize: 12 }}>
                           {item.lastLoginAt
                             ? new Date(item.lastLoginAt).toLocaleString('vi-VN', {
@@ -742,18 +900,23 @@ export default function Users() {
                       </TableCell>
 
                       {/* Cột Thao tác */}
-                      <TableCell align="right">
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.6 }}>
                           <Button
                             variant="outlined"
                             size="small"
-                            startIcon={<EditIcon fontSize="small" />}
+                            startIcon={<EditIcon sx={{ fontSize: 14 }} />}
                             onClick={() => handleOpenEditDialog(item)}
                             sx={{
                               borderRadius: 1.5,
                               textTransform: 'none',
                               fontWeight: 700,
                               fontSize: 11,
+                              px: 1,
+                              py: 0.4,
+                              minWidth: 0,
+                              whiteSpace: 'nowrap',
+                              '& .MuiButton-startIcon': { mr: 0.5 },
                               borderColor: '#e4e6ef',
                               color: '#131b2e',
                               bgcolor: '#fafbff',
@@ -766,13 +929,18 @@ export default function Users() {
                             <Button
                               variant="outlined"
                               size="small"
-                              startIcon={<ActivateIcon fontSize="small" />}
+                              startIcon={<ActivateIcon sx={{ fontSize: 14 }} />}
                               onClick={() => openActivateDialog(item)}
                               sx={{
                                 borderRadius: 1.5,
                                 textTransform: 'none',
                                 fontWeight: 700,
                                 fontSize: 11,
+                                px: 1,
+                                py: 0.4,
+                                minWidth: 0,
+                                whiteSpace: 'nowrap',
+                                '& .MuiButton-startIcon': { mr: 0.5 },
                                 borderColor: '#05966940',
                                 color: '#059669',
                                 bgcolor: '#ecfdf5',
@@ -785,7 +953,7 @@ export default function Users() {
                           <Button
                             variant="outlined"
                             size="small"
-                            startIcon={<LockResetIcon fontSize="small" />}
+                            startIcon={<LockResetIcon sx={{ fontSize: 14 }} />}
                             disabled={resetSubmitting && resetUserTarget?.userId === item.userId}
                             onClick={() => setResetConfirmUser(item)}
                             sx={{
@@ -793,6 +961,11 @@ export default function Users() {
                               textTransform: 'none',
                               fontWeight: 700,
                               fontSize: 11,
+                              px: 1,
+                              py: 0.4,
+                              minWidth: 0,
+                              whiteSpace: 'nowrap',
+                              '& .MuiButton-startIcon': { mr: 0.5 },
                               borderColor: '#f59e0b40',
                               color: '#b45309',
                               bgcolor: '#fffbeb',
@@ -804,13 +977,18 @@ export default function Users() {
                           <Button
                             variant="outlined"
                             size="small"
-                            startIcon={<SecurityIcon fontSize="small" />}
+                            startIcon={<SecurityIcon sx={{ fontSize: 14 }} />}
                             onClick={() => handleOpenRoleDialog(item)}
                             sx={{
                               borderRadius: 1.5,
                               textTransform: 'none',
                               fontWeight: 700,
                               fontSize: 11,
+                              px: 1,
+                              py: 0.4,
+                              minWidth: 0,
+                              whiteSpace: 'nowrap',
+                              '& .MuiButton-startIcon': { mr: 0.5 },
                               borderColor: '#0058be30',
                               color: '#0058be',
                               bgcolor: '#0058be08',

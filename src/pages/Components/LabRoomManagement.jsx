@@ -320,7 +320,7 @@ export default function LabRoomManagement() {
               <TableHead>
                 <TableRow sx={{ bgcolor: '#faf9ff' }}>
                   {['Mã phòng', 'Tên phòng', 'Số tủ', 'Linh kiện', 'Nhân viên phụ trách', 'Trạng thái', 'Thao tác'].map((column) => (
-                    <TableCell key={column} sx={{ fontWeight: 700, color: '#334155' }}>{column}</TableCell>
+                    <TableCell key={column} sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{column}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
@@ -343,16 +343,16 @@ export default function LabRoomManagement() {
                     .filter(Boolean)
                   return (
                     <TableRow key={getRoomId(room)} hover>
-                      <TableCell sx={{ fontWeight: 600, color: '#0058be' }}>{getRoomCode(room) || '—'}</TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#0058be', whiteSpace: 'nowrap' }}>{getRoomCode(room) || '—'}</TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{getRoomName(room) || '—'}</TableCell>
-                      <TableCell>{room.cabinetCount ?? room.activeCabinetCount ?? room.cabinetsCount ?? 0}</TableCell>
-                      <TableCell>{room.componentCount ?? 0}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{room.cabinetCount ?? room.activeCabinetCount ?? room.cabinetsCount ?? 0}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{room.componentCount ?? 0}</TableCell>
                       <TableCell>
                         {staffLabels.length > 0 && staffLabels.join(', ')}
                         {staffLabels.length === 0 && !canManageStaff && (room.staffCount ?? 0) > 0 && `${room.staffCount} nhân viên`}
                         {staffLabels.length === 0 && (canManageStaff || !(room.staffCount > 0)) && 'Chưa phân công'}
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip
                           size="small"
                           label={active ? 'Đang hoạt động' : 'Ngừng hoạt động'}
@@ -361,35 +361,37 @@ export default function LabRoomManagement() {
                           sx={{ fontWeight: 600 }}
                         />
                       </TableCell>
-                      <TableCell>
-                        {canEditRooms && (
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
+                          {canEditRooms && (
+                            <Button
+                              size="small"
+                              startIcon={<EditIcon fontSize="small" />}
+                              onClick={() => openEditRoom(room)}
+                              sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
+                            >
+                              Sửa
+                            </Button>
+                          )}
                           <Button
                             size="small"
-                            startIcon={<EditIcon fontSize="small" />}
-                            onClick={() => openEditRoom(room)}
-                            sx={{ textTransform: 'none', mr: 0.5 }}
+                            startIcon={<ComponentsIcon fontSize="small" />}
+                            onClick={() => setComponentsRoom({ roomId: getRoomId(room), roomCode: getRoomCode(room), roomName: getRoomName(room) })}
+                            sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
                           >
-                            Sửa
+                            Linh kiện
                           </Button>
-                        )}
-                        <Button
-                          size="small"
-                          startIcon={<ComponentsIcon fontSize="small" />}
-                          onClick={() => setComponentsRoom({ roomId: getRoomId(room), roomCode: getRoomCode(room), roomName: getRoomName(room) })}
-                          sx={{ textTransform: 'none', mr: 0.5 }}
-                        >
-                          Linh kiện
-                        </Button>
-                        {canManageStaff && (
-                          <Button
-                            size="small"
-                            startIcon={<PersonAddIcon fontSize="small" />}
-                            onClick={() => openAssignmentDialog(room)}
-                            sx={{ textTransform: 'none' }}
-                          >
-                            Phân công
-                          </Button>
-                        )}
+                          {canManageStaff && (
+                            <Button
+                              size="small"
+                              startIcon={<PersonAddIcon fontSize="small" />}
+                              onClick={() => openAssignmentDialog(room)}
+                              sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
+                            >
+                              Phân công
+                            </Button>
+                          )}
+                        </Box>
                       </TableCell>
                     </TableRow>
                   )

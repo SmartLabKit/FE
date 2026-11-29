@@ -4,7 +4,7 @@ import { Box, Chip, Grid, MenuItem, TextField } from '@mui/material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { formatDate, formatMoney, formatNumber, getRows, stockCardPath, toLabel } from './reportFormat'
+import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
 import { ReportBar, ReportSection, ReportTable, StatTile } from './reportUi'
 import { ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
@@ -165,7 +165,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'categoryName', label: 'Danh mục' },
             { key: 'trackingType', label: 'Loại quản lý', render: (row) => <TrackingTypeBadge type={row.trackingType} /> },
-            { key: 'available', label: 'Sẵn sàng', align: 'right', render: (row) => `${formatNumber(row.available)} ${row.unit || ''}` },
+            { key: 'available', label: 'Sẵn sàng', align: 'right', render: (row) => formatQuantityUnit(row.available, row.unit) },
             { key: 'borrowed', label: 'Đang mượn', align: 'right', render: (row) => formatNumber(row.borrowed) },
             { key: 'lostOrRetired', label: 'Mất / thanh lý', align: 'right', render: (row) => formatNumber(row.lostOrRetired) },
             { key: 'isLowStock', label: 'Trạng thái', render: stockChip },
@@ -200,7 +200,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
           columns={[
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'categoryName', label: 'Danh mục' },
-            { key: 'available', label: roomId || !canSeeMoney ? 'Còn tại lab' : 'Còn trong tủ', align: 'right', render: (row) => `${formatNumber(row.available)} ${row.unit || ''}` },
+            { key: 'available', label: roomId || !canSeeMoney ? 'Còn tại lab' : 'Còn trong tủ', align: 'right', render: (row) => formatQuantityUnit(row.available, row.unit) },
             { key: 'systemQuantity', label: 'Mọi lab (cả đang mượn)', align: 'right', render: (row) => formatNumber(row.systemQuantity) },
             { key: 'minStock', label: 'Tối thiểu', align: 'right', render: (row) => formatNumber(row.minStock) },
             { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatNumber(row.shortage)} /> },

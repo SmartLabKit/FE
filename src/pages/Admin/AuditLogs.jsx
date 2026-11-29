@@ -125,6 +125,8 @@ function describe(log) {
 
 const formatDay = (value) => new Date(value).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const formatTime = (value) => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+// Bỏ tiền tố ::ffff: của IPv4-mapped IPv6 để hiển thị địa chỉ IP gọn hơn
+const formatIp = (ip) => (ip ? String(ip).replace(/^::ffff:/i, '') : '—')
 
 function FilterLabel({ children }) {
   return <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#334155', mb: 0.5, mt: 1.5 }}>{children}</Typography>
@@ -245,70 +247,111 @@ export default function AuditLogs() {
 
   return (
     <PortalLayout headerTitle="Nhật ký thao tác" headerSubtitle="Ai đã làm gì, lúc nào, từ đâu: đăng nhập, tài khoản, vai trò, quyền và cài đặt">
-      <Box sx={{ maxWidth: 1440, mx: 'auto', display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: { xs: 'column', md: 'row' } }}>
-        <Paper variant="outlined" sx={{ width: { xs: '100%', md: showFilters ? 280 : 'auto' }, flexShrink: 0, borderColor: '#d8dced', overflow: 'hidden' }}>
+      {/* Trên màn hình < xl (gồm 1280px) xếp bộ lọc phía trên để bảng không bị bóp hẹp cắt cột; từ xl trở lên đặt bên trái */}
+      <Box sx={{ maxWidth: 1440, mx: 'auto', display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: { xs: 'column', xl: 'row' } }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            width: { xs: '100%', xl: showFilters ? 270 : 'auto' },
+            flexShrink: 0,
+            borderColor: '#d8dced',
+            overflow: 'hidden',
+          }}
+        >
           <Box sx={{ bgcolor: HEADER_BG, color: '#fff', px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Bộ lọc</Typography>
-            <Button size="small" onClick={() => setShowFilters((prev) => !prev)} sx={{ color: '#fff', textTransform: 'none', minWidth: 0, p: 0 }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>Bộ lọc</Typography>
+            <Button
+              size="small"
+              onClick={() => setShowFilters((prev) => !prev)}
+              sx={{ color: '#fff', textTransform: 'none', minWidth: 0, px: 0.75, py: 0.25, whiteSpace: 'nowrap', '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' } }}
+            >
               {showFilters ? 'Ẩn' : 'Hiện'}
             </Button>
           </Box>
           {showFilters && (
-            <Box sx={{ p: 2, pt: 0.5 }}>
-              <FilterLabel>Lọc theo nhóm</FilterLabel>
-              <TextField select fullWidth size="small" value={draft.section} onChange={setField('section')} slotProps={{ select: { displayEmpty: true } }}>
-                <MenuItem value="">Tất cả nhóm</MenuItem>
-                {SECTIONS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
-              </TextField>
-
-              <FilterLabel>Lọc theo hành động</FilterLabel>
-              <TextField select fullWidth size="small" value={draft.action} onChange={setField('action')} slotProps={{ select: { displayEmpty: true } }}>
-                <MenuItem value="">Tất cả hành động</MenuItem>
-                {ACTIONS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
-              </TextField>
-
-              <FilterLabel>Lọc theo người thực hiện</FilterLabel>
-              <UserPicker value={draft.user} onChange={(user) => setDraft((prev) => ({ ...prev, user }))} />
-
-              <FilterLabel>Lọc theo thời gian</FilterLabel>
-              <TextField select fullWidth size="small" value={draft.period} onChange={setField('period')}>
-                {PERIODS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
-              </TextField>
-              {draft.period === 'custom' && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1.5 }}>
-                  <TextField type="date" size="small" label="Từ ngày" value={draft.fromDate} onChange={setField('fromDate')} slotProps={{ inputLabel: { shrink: true } }} />
-                  <TextField type="date" size="small" label="Đến ngày" value={draft.toDate} onChange={setField('toDate')} slotProps={{ inputLabel: { shrink: true } }} />
+            <Box sx={{ p: 2, pt: 1 }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)', xl: '1fr' },
+                  gap: { xs: 1.5, xl: 0 },
+                  alignItems: 'end',
+                }}
+              >
+                <Box>
+                  <FilterLabel>Lọc theo nhóm</FilterLabel>
+                  <TextField select fullWidth size="small" value={draft.section} onChange={setField('section')} slotProps={{ select: { displayEmpty: true } }}>
+                    <MenuItem value="">Tất cả nhóm</MenuItem>
+                    {SECTIONS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+                  </TextField>
                 </Box>
-              )}
 
-              <FilterLabel>Lọc theo kết quả</FilterLabel>
-              <TextField select fullWidth size="small" value={draft.result} onChange={setField('result')} slotProps={{ select: { displayEmpty: true } }}>
-                <MenuItem value="">Tất cả</MenuItem>
-                <MenuItem value="success">Thành công</MenuItem>
-                <MenuItem value="failed">Thất bại</MenuItem>
-              </TextField>
+                <Box>
+                  <FilterLabel>Lọc theo hành động</FilterLabel>
+                  <TextField select fullWidth size="small" value={draft.action} onChange={setField('action')} slotProps={{ select: { displayEmpty: true } }}>
+                    <MenuItem value="">Tất cả hành động</MenuItem>
+                    {ACTIONS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+                  </TextField>
+                </Box>
+
+                <Box>
+                  <FilterLabel>Lọc theo người thực hiện</FilterLabel>
+                  <UserPicker value={draft.user} onChange={(user) => setDraft((prev) => ({ ...prev, user }))} />
+                </Box>
+
+                <Box>
+                  <FilterLabel>Lọc theo thời gian</FilterLabel>
+                  <TextField select fullWidth size="small" value={draft.period} onChange={setField('period')}>
+                    {PERIODS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+                  </TextField>
+                </Box>
+
+                {draft.period === 'custom' && (
+                  <>
+                    <Box>
+                      <FilterLabel>Từ ngày</FilterLabel>
+                      <TextField type="date" fullWidth size="small" value={draft.fromDate} onChange={setField('fromDate')} />
+                    </Box>
+                    <Box>
+                      <FilterLabel>Đến ngày</FilterLabel>
+                      <TextField type="date" fullWidth size="small" value={draft.toDate} onChange={setField('toDate')} />
+                    </Box>
+                  </>
+                )}
+
+                <Box>
+                  <FilterLabel>Lọc theo kết quả</FilterLabel>
+                  <TextField select fullWidth size="small" value={draft.result} onChange={setField('result')} slotProps={{ select: { displayEmpty: true } }}>
+                    <MenuItem value="">Tất cả</MenuItem>
+                    <MenuItem value="success">Thành công</MenuItem>
+                    <MenuItem value="failed">Thất bại</MenuItem>
+                  </TextField>
+                </Box>
+              </Box>
 
               {customInvalid && <Alert severity="warning" sx={{ mt: 1.5, py: 0 }}>Từ ngày phải trước đến ngày.</Alert>}
-              <Button fullWidth variant="contained" disableElevation onClick={runFilter} disabled={customInvalid} sx={{ mt: 2.5, textTransform: 'none', fontWeight: 700 }}>
-                Lọc
-              </Button>
-              <Button fullWidth size="small" onClick={clearFilter} sx={{ mt: 1, textTransform: 'none' }}>
-                Xóa bộ lọc
-              </Button>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'row', xl: 'column' }, gap: 1, mt: 2 }}>
+                <Button variant="contained" disableElevation onClick={runFilter} disabled={customInvalid} sx={{ flex: { xs: '0 0 auto', xl: 1 }, minWidth: 110, textTransform: 'none', fontWeight: 700 }}>
+                  Lọc
+                </Button>
+                <Button size="small" onClick={clearFilter} sx={{ textTransform: 'none' }}>
+                  Xóa bộ lọc
+                </Button>
+              </Box>
             </Box>
           )}
         </Paper>
 
-        <Paper variant="outlined" sx={{ flexGrow: 1, minWidth: 0, width: '100%', borderColor: '#d8dced', overflow: 'hidden' }}>
+        <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, width: { xs: '100%', xl: 'auto' }, borderColor: '#d8dced', overflow: 'hidden' }}>
           {logs.error ? (
             <Alert severity="error" sx={{ m: 2 }}>{logs.error}</Alert>
           ) : (
             <>
               <TableContainer sx={{ position: 'relative' }}>
-                <Table size="small">
+                <Table size="small" sx={{ '& th, & td': { px: 1.5, py: 1 } }}>
                   <TableHead>
                     <TableRow sx={{ bgcolor: HEADER_BG }}>
-                      {['Ngày', 'Giờ', 'Địa chỉ IP', 'Người thực hiện', 'Nhóm', 'Hành động'].map((label) => (
+                      {['Thời gian', 'Địa chỉ IP', 'Người thực hiện', 'Nhóm', 'Hành động'].map((label) => (
                         <TableCell key={label} sx={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}</TableCell>
                       ))}
                     </TableRow>
@@ -316,9 +359,11 @@ export default function AuditLogs() {
                   <TableBody>
                     {rows.map((log) => (
                       <TableRow key={log.auditLogId} hover onClick={() => setSelected(log)} sx={{ cursor: 'pointer', '&:nth-of-type(even)': { bgcolor: '#f7f9fc' } }}>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDay(log.createdAt)}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap', color: '#697386' }}>{formatTime(log.createdAt)}</TableCell>
-                        <TableCell sx={{ fontFamily: 'Consolas, monospace', fontSize: 13 }}>{log.ipAddress || '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>{formatDay(log.createdAt)}</Box>
+                          <Box component="span" sx={{ display: 'block', color: '#697386', fontSize: 12 }}>{formatTime(log.createdAt)}</Box>
+                        </TableCell>
+                        <TableCell sx={{ fontFamily: 'Consolas, monospace', fontSize: 13, whiteSpace: 'nowrap' }}>{formatIp(log.ipAddress)}</TableCell>
                         <TableCell>
                           {log.fullName || log.username || <Box component="span" sx={{ color: 'text.secondary' }}>Không xác định</Box>}
                           {log.username && log.fullName && <Box component="span" sx={{ display: 'block', color: '#697386', fontSize: 12 }}>{log.username}</Box>}
@@ -334,12 +379,12 @@ export default function AuditLogs() {
                     ))}
                     {!logs.loading && rows.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={6} align="center" sx={{ py: 5, color: 'text.secondary' }}>Không có thao tác nào khớp bộ lọc.</TableCell>
+                        <TableCell colSpan={5} align="center" sx={{ py: 5, color: 'text.secondary' }}>Không có thao tác nào khớp bộ lọc.</TableCell>
                       </TableRow>
                     )}
                     {logs.loading && rows.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={6} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
+                        <TableCell colSpan={5} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
                       </TableRow>
                     )}
                   </TableBody>
@@ -381,7 +426,7 @@ export default function AuditLogs() {
               <DetailRow label="Mã đối tượng">
                 <Box component="span" sx={{ fontFamily: 'Consolas, monospace', fontSize: 13 }}>{selected.entityId || '—'}</Box>
               </DetailRow>
-              <DetailRow label="Địa chỉ IP">{selected.ipAddress || '—'}</DetailRow>
+              <DetailRow label="Địa chỉ IP">{formatIp(selected.ipAddress)}</DetailRow>
               <DetailRow label="Trình duyệt">
                 <Box component="span" sx={{ fontSize: 12, color: '#424754' }}>{selected.userAgent || '—'}</Box>
               </DetailRow>

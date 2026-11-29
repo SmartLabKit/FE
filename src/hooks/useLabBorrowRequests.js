@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { borrowService } from '../services/borrowService'
+import { createNotificationsHubConnection, startSignalRConnection } from '../utils/signalrConnection'
 
 function getRows(result) {
   if (Array.isArray(result)) return result
@@ -54,14 +54,7 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20 
     const token = localStorage.getItem('smartlabkit_token')
     if (!token) return undefined
 
-    const hubUrl = import.meta.env.DEV
-      ? `${window.location.origin}/hubs/notifications`
-      : `${(import.meta.env.VITE_API_URL || 'https://smartlab-production-ea45.up.railway.app').replace(/\/$/, '')}/hubs/notifications`
-    const connection = new HubConnectionBuilder()
-      .withUrl(hubUrl, { accessTokenFactory: () => localStorage.getItem('smartlabkit_token') || '' })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build()
+    const connection = createNotificationsHubConnection()
 
     connection.on('entityChanged', () => {
       if (active) refresh()
@@ -72,17 +65,19 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20 
     connection.onreconnected(() => {
       if (active) setRealtimeUnavailable(false)
     })
-    connection.start().then(() => {
-      if (active) setRealtimeUnavailable(false)
-    }).catch((startError) => {
-      console.error('Không thể kết nối SignalR notifications:', startError)
-      if (active) setRealtimeUnavailable(true)
-    })
 
-    return () => {
-      active = false
-      connection.stop()
-    }
+    return startSignalRConnection(connection, {
+      onStarted: () => {
+        if (active) setRealtimeUnavailable(false)
+      },
+      onError: (startError) => {
+        console.error('Không thể kết nối SignalR notifications:', startError)
+        if (active) setRealtimeUnavailable(true)
+      },
+      onDispose: () => {
+        active = false
+      },
+    })
   }, [refresh])
 
   return {

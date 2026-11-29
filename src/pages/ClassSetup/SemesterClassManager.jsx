@@ -490,8 +490,8 @@ export default function SemesterClassManager({ onNext }) {
               </Button>
             </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 1.5 }}>
-              <FormControl fullWidth size="small">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.3fr 0.7fr' }, gap: 1, mb: 1.5 }}>
+              <FormControl fullWidth size="small" sx={{ minWidth: 0 }}>
                 <InputLabel id="semester-status-label">Trạng thái</InputLabel>
                 <Select
                   labelId="semester-status-label"
@@ -504,7 +504,7 @@ export default function SemesterClassManager({ onNext }) {
                   <MenuItem value="all">Tất cả</MenuItem>
                 </Select>
               </FormControl>
-              <FormControl fullWidth size="small">
+              <FormControl fullWidth size="small" sx={{ minWidth: 0 }}>
                 <InputLabel id="semester-year-label">Năm học</InputLabel>
                 <Select
                   labelId="semester-year-label"
@@ -644,13 +644,13 @@ export default function SemesterClassManager({ onNext }) {
                 </Typography>
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
                 <TextField
                   size="small"
                   placeholder="Tìm mã lớp, môn học, GV..."
                   value={classSearch}
                   onChange={(e) => setClassSearch(e.target.value)}
-                  sx={{ width: 220, '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12 } }}
+                  sx={{ flex: { xs: '1 1 180px', sm: '0 0 220px' }, minWidth: 0, '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12 } }}
                   slotProps={{
                     input: {
                       startAdornment: (
@@ -674,6 +674,8 @@ export default function SemesterClassManager({ onNext }) {
                     borderRadius: 1.5,
                     fontSize: 12,
                     boxShadow: 'none',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
                     py: 0.9,
                     px: 2,
                     '&:hover': { bgcolor: '#0049a3' },
@@ -714,7 +716,7 @@ export default function SemesterClassManager({ onNext }) {
                   ) : (
                     filteredClasses.map((cls) => (
                       <TableRow key={cls.classId || cls.classCode} hover>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be' }}>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be', whiteSpace: 'nowrap' }}>
                           {cls.classCode}
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600, fontSize: 12, color: '#131b2e' }}>
@@ -723,40 +725,42 @@ export default function SemesterClassManager({ onNext }) {
                         <TableCell sx={{ fontSize: 12, color: '#424754' }}>
                           {cls.instructorName || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>Chưa phân công</span>}
                         </TableCell>
-                        <TableCell>
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 12 }}>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 12, whiteSpace: 'nowrap' }}>
                             {cls.currentStudents || 0} / {cls.maxStudents || 30}
                           </Typography>
                         </TableCell>
-                        <TableCell align="right">
-                          {onNext && (
-                            <Tooltip title="Nhập danh sách lớp & phân công cho lớp này">
-                              <IconButton
-                                size="small"
-                                onClick={() => onNext({ semesterCode: currentSemester?.semesterCode, classId: cls.classId })}
-                                sx={{ color: '#059669' }}
-                              >
-                                <RosterIcon fontSize="small" />
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, whiteSpace: 'nowrap' }}>
+                            {onNext && (
+                              <Tooltip title="Nhập danh sách lớp & phân công cho lớp này">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => onNext({ semesterCode: currentSemester?.semesterCode, classId: cls.classId })}
+                                  sx={{ color: '#059669' }}
+                                >
+                                  <RosterIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                            <Tooltip title="Chỉnh sửa lớp">
+                              <IconButton size="small" onClick={() => handleOpenEditClass(cls)} sx={{ color: '#0058be' }}>
+                                <EditIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
-                          )}
-                          <Tooltip title="Chỉnh sửa lớp">
-                            <IconButton size="small" onClick={() => handleOpenEditClass(cls)} sx={{ color: '#0058be' }}>
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          <Tooltip title="Xóa lớp">
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                setItemToDelete({ type: 'class', id: cls.classId, name: cls.classCode })
-                                setDeleteConfirmOpen(true)
-                              }}
-                              sx={{ color: '#ef4444' }}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                            <Tooltip title="Xóa lớp">
+                              <IconButton
+                                size="small"
+                                onClick={() => {
+                                  setItemToDelete({ type: 'class', id: cls.classId, name: cls.classCode })
+                                  setDeleteConfirmOpen(true)
+                                }}
+                                sx={{ color: '#ef4444' }}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
                         </TableCell>
                       </TableRow>
                     ))
