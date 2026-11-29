@@ -214,16 +214,14 @@ export default function ComponentCatalog() {
           </Button>
         </Box>
 
-        {/* Thanh phân loại danh mục cuộn ngang (Horizontal Category Chips) */}
+        {/* Thanh phân loại danh mục (tự xuống dòng để không bị cắt chip trên desktop/mobile) */}
         <Box
           sx={{
             display: 'flex',
+            flexWrap: 'wrap',
             gap: 1,
-            overflowX: 'auto',
             py: 0.5,
             mb: 2,
-            scrollbarWidth: 'none',
-            '&::-webkit-scrollbar': { display: 'none' },
           }}
         >
           {categoryChips.map((chip) => {
@@ -287,7 +285,7 @@ export default function ComponentCatalog() {
                 {filteredComponents.map((component) => {
                   const imgUrl = getComponentImage(component)
                   const availableQty = Number(component.availableQuantity ?? component.stock ?? 0)
-                  const unit = component.unit || 'cái'
+                  const unit = String(component.unit || 'cái').trim().toLowerCase()
                   return (
                     <TableRow
                       key={component.componentId || component.id}
@@ -356,7 +354,7 @@ export default function ComponentCatalog() {
               const imgUrl = getComponentImage(component)
               const availableQty = Number(component.availableQuantity ?? component.stock ?? 0)
               const isAvailable = availableQty > 0
-              const unit = component.unit || 'cái'
+              const unit = String(component.unit || 'cái').trim().toLowerCase()
 
               return (
                 <Card

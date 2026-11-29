@@ -50,10 +50,10 @@ export default function Dashboard() {
   const isLecturer = hasRole?.('Lecturer')
   const managesInventory = hasRole?.('InventoryManager')
   const onlyWatchesInventory = hasRole?.('Admin') && !managesInventory
-  const seesInventory = managesInventory || onlyWatchesInventory || isLabStaff
+  const canViewLowStockReport = managesInventory || onlyWatchesInventory
 
   const dashboard = useReport(() => reportService.getDashboard(), [])
-  const lowStock = useReport(() => reportService.getLowStock({ page: 1, size: 5 }), [], seesInventory)
+  const lowStock = useReport(() => reportService.getLowStock({ page: 1, size: 5 }), [], canViewLowStockReport)
   const overdue = useReport(() => reportService.getOverdueBorrows({ page: 1, size: 5 }), [])
   const pendingProjects = useReport(() => projectService.getPendingApprovalProjects({ page: 1, size: 5 }), [], isLecturer)
 
@@ -99,6 +99,10 @@ export default function Dashboard() {
     },
   ].filter(Boolean)
 
+  const inventoryLink = canViewLowStockReport ? '/reports?tab=inventory' : '/class-setup/admin/components'
+  const outOfStockLink = canViewLowStockReport ? '/reports?tab=inventory&status=OutOfStock' : '/class-setup/admin/components'
+  const lowStockLink = canViewLowStockReport ? '/reports?tab=inventory&status=LowStock' : '/class-setup/admin/components'
+
   const stockTiles = [
     has('outOfStockCount') && {
       key: 'outOfStockCount',
@@ -108,7 +112,7 @@ export default function Dashboard() {
       icon: <OutOfStockIcon />,
       color: '#c62828',
       valueColor: data.outOfStockCount > 0 ? '#c62828' : undefined,
-      onClick: () => navigate('/reports?tab=inventory&status=OutOfStock'),
+      onClick: () => navigate(outOfStockLink),
     },
     has('belowMinStockCount') && {
       key: 'belowMinStockCount',
@@ -118,7 +122,7 @@ export default function Dashboard() {
       icon: <WarningIcon />,
       color: '#ef6c00',
       valueColor: data.belowMinStockCount > 0 ? '#ef6c00' : undefined,
-      onClick: () => navigate('/reports?tab=inventory&status=LowStock'),
+      onClick: () => navigate(lowStockLink),
     },
     !has('outOfStockCount') && has('lowStockCount') && {
       key: 'lowStockCount',
@@ -126,14 +130,14 @@ export default function Dashboard() {
       value: formatNumber(data.lowStockCount),
       icon: <WarningIcon />,
       color: '#ef6c00',
-      onClick: () => navigate('/reports?tab=inventory'),
+      onClick: () => navigate(inventoryLink),
     },
     has('stockValue') && {
       key: 'stockValue',
       label: 'Giá trị tồn kho',
       value: formatMoney(data.stockValue),
       icon: <MoneyIcon />,
-      onClick: () => navigate('/reports?tab=inventory'),
+      onClick: () => navigate(inventoryLink),
     },
     has('receiptAmountThisMonth') && {
       key: 'receiptAmountThisMonth',
@@ -148,7 +152,7 @@ export default function Dashboard() {
   const overdueRows = getRows(overdue.data)
   const noOverdue = !overdue.loading && !overdue.error && overdueRows.length === 0
 
-  const lowStockSection = seesInventory && (
+  const lowStockSection = canViewLowStockReport && (
     <ReportSection
       title="Linh kiện thiếu hàng"
       subtitle="Thiếu nhiều nhất trước"
@@ -231,7 +235,7 @@ export default function Dashboard() {
             </Grid>
           )}
           {!noOverdue && (
-            <Grid size={{ xs: 12, lg: seesInventory ? 6 : 12 }}>
+            <Grid size={{ xs: 12, lg: canViewLowStockReport ? 6 : 12 }}>
               <ReportSection
                 title="Đơn mượn quá hạn"
                 subtitle="Trễ lâu nhất trước"
