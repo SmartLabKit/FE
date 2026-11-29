@@ -29,6 +29,10 @@ export interface NavItem {
 
 export interface NavCounts {
   labNewOrders: number
+  projectApprovals: number
+  finalSubmissions: number
+  auditApprovals: number
+  teamInvitations: number
 }
 
 /** Props giữ tương thích với PortalLayout cũ; headerTitle/headerSubtitle không còn được hiển thị. */

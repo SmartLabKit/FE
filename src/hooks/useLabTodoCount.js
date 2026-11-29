@@ -4,13 +4,15 @@ import { returnSlipService } from '../services/returnSlipService'
 import { daysUntil } from '../pages/Borrowing/returnSlipHelpers'
 import { useEntityChanged } from './useEntityChanged'
 
+const EMPTY = { toAccept: 0, toHandOver: 0, slips: 0, total: 0 }
+
 /**
- * Số việc lab cần xử lý, hiện số đỏ trên menu "Xử lý đơn mượn": đơn chờ lab nhận, đơn tới ngày giao,
- * phiếu trả chờ duyệt, phiếu trả hẹn hôm nay hoặc trễ hẹn. Tự tải lại khi BE báo có thay đổi.
+ * Việc lab cần xử lý: toAccept = đơn GV đã duyệt chờ lab nhận, toHandOver = đơn tới ngày giao (hoặc đã qua),
+ * slips = phiếu trả chờ duyệt cộng phiếu hẹn hôm nay hoặc trễ hẹn. Tự tải lại khi BE báo có thay đổi.
  * enabled = false (không phải LabStaff) thì luôn là 0.
  */
-export function useLabTodoCount(enabled) {
-  const [count, setCount] = useState(0)
+export function useLabTodo(enabled) {
+  const [todo, setTodo] = useState(EMPTY)
 
   const load = useCallback(() => {
     if (!enabled) return
@@ -25,7 +27,8 @@ export function useLabTodoCount(enabled) {
         const readyRows = ready?.items || []
         const toHandOver = readyRows.filter((request) => request.borrowDate && daysUntil(request.borrowDate) <= 0).length
         const slipsDue = approvedSlips.filter((slip) => daysUntil(slip.appointmentDate) <= 0).length
-        setCount(toAccept + toHandOver + pendingSlips.length + slipsDue)
+        const slips = pendingSlips.length + slipsDue
+        setTodo({ toAccept, toHandOver, slips, total: toAccept + toHandOver + slips })
       })
       .catch(() => {})
   }, [enabled])
@@ -36,6 +39,11 @@ export function useLabTodoCount(enabled) {
   }, [load])
   useEntityChanged(load)
 
-  if (!enabled) return 0
-  return count
+  if (!enabled) return EMPTY
+  return todo
+}
+
+/** Tổng số việc lab cần xử lý, hiện số đỏ trên menu "Xử lý đơn mượn". */
+export function useLabTodoCount(enabled) {
+  return useLabTodo(enabled).total
 }

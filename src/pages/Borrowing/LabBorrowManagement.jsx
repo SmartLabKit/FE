@@ -40,7 +40,7 @@ import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import IssueBorrowModal from '../../components/borrowing/IssueBorrowModal'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
 import { useLabBorrowRequests } from '../../hooks/useLabBorrowRequests'
-import { useLabNewOrderCount } from '../../hooks/useLabNewOrderCount'
+import { useLabTodo } from '../../hooks/useLabTodoCount'
 import { borrowService } from '../../services/borrowService'
 import { extractErrorMessage } from '../../services/api'
 import { formatVietnamDate, formatVietnamDateTime } from '../../utils/dateFormatting'
@@ -229,6 +229,20 @@ function getItemStatusInfo(item, requestStatus) {
 }
 
 // Tab Đơn mượn mở sẵn "Chờ lab xác nhận": việc lab cần làm trước là nhận các đơn GV vừa duyệt
+/** Tên tab kèm số đỏ: số việc lab cần làm ở tab đó. */
+function TabLabel({ text, count }) {
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
+      {text}
+      {count > 0 && (
+        <Box component="span" sx={{ bgcolor: '#dc2626', color: '#fff', borderRadius: '999px', fontSize: 11, fontWeight: 700, lineHeight: '18px', minWidth: 18, px: 0.5, textAlign: 'center' }}>
+          {count > 99 ? '99+' : count}
+        </Box>
+      )}
+    </Box>
+  )
+}
+
 const STATUS_BY_TAB = { 0: 'Approved', 2: 'Ready', 3: 'Borrowing' }
 
 export default function LabBorrowManagement() {
@@ -251,7 +265,8 @@ export default function LabBorrowManagement() {
   } = useLabBorrowRequests({ status, overdue: overdueFilter, search, page, size: PAGE_SIZE })
 
   // Đơn mới tới lab = GV đã duyệt, lab chưa xác nhận: hiện số trên nút lọc và chữ "Mới" trên từng dòng
-  const newOrderCount = useLabNewOrderCount(true)
+  const todo = useLabTodo(true)
+  const newOrderCount = todo.toAccept
 
   // SV đến nhầm lab: tìm không ra ở lab mình thì xem đơn có ở lab khác không để hướng dẫn qua đúng lab
   const [otherLabMatches, setOtherLabMatches] = useState([])
@@ -507,9 +522,9 @@ export default function LabBorrowManagement() {
             }}
             aria-label="Danh sách đơn Lab"
           >
-            <Tab value={0} label="Đơn mượn" />
-            <Tab value={2} label="Giao linh kiện" />
-            <Tab value={3} label="Nhận trả" />
+            <Tab value={0} label={<TabLabel text="Đơn mượn" count={todo.toAccept} />} />
+            <Tab value={2} label={<TabLabel text="Giao linh kiện" count={todo.toHandOver} />} />
+            <Tab value={3} label={<TabLabel text="Nhận trả" count={todo.slips} />} />
           </Tabs>
 
           <>

@@ -3,6 +3,7 @@ import { Box, Drawer } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_ACCOUNTS, useAuth } from '../../../context/AuthContext'
 import { useLabTodoCount } from '../../../hooks/useLabTodoCount'
+import { useApprovalCounts } from '../../../hooks/useApprovalCounts'
 import ForcePasswordChangeDialog from '../../common/ForcePasswordChangeDialog'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import Sidebar from './Sidebar'
@@ -30,8 +31,14 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   // Hỗ trợ override user từ props để demo đúng vai trò trên UI
   const currentUser: ShellUser = propUser || user || (DEMO_ACCOUNTS.ADMIN as ShellUser)
 
-  const labNewOrders = useLabTodoCount(getUserRoles(currentUser).includes('LABSTAFF')) as number
-  const counts: NavCounts = { labNewOrders }
+  const userRoles = getUserRoles(currentUser)
+  const labNewOrders = useLabTodoCount(userRoles.includes('LABSTAFF')) as number
+  const approvalCounts = useApprovalCounts({
+    lecturer: userRoles.includes('LECTURER'),
+    inventoryManager: userRoles.includes('INVENTORYMANAGER'),
+    student: userRoles.includes('STUDENT'),
+  }) as Omit<NavCounts, 'labNewOrders'>
+  const counts: NavCounts = { labNewOrders, ...approvalCounts }
   const items = filterNavItems(NAV_ITEMS, currentUser, hasPermission)
 
   // Điều hướng, tôn trọng guard rời trang (form chưa lưu)

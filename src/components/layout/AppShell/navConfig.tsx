@@ -25,14 +25,14 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Sự cố thiết bị', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
 
   // Sinh viên
-  { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'] },
+  { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
   { label: 'Dự án của tôi', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/student/project', roles: ['Student'] },
   { label: 'Mượn / Trả linh kiện', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Student'] },
 
   // Giảng viên
   { label: 'Lớp giảng dạy & nhóm', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/lecturer/classes', roles: ['Lecturer'] },
-  { label: 'Duyệt đề tài', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'] },
-  { label: 'Duyệt nộp cuối kỳ', icon: <FinalSubmissionIcon fontSize="small" />, path: '/class-setup/lecturer/final-submissions', roles: ['Lecturer'], excludeRoles: ['Admin'] },
+  { label: 'Duyệt đề tài', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'], countKey: 'projectApprovals' },
+  { label: 'Duyệt nộp cuối kỳ', icon: <FinalSubmissionIcon fontSize="small" />, path: '/class-setup/lecturer/final-submissions', roles: ['Lecturer'], excludeRoles: ['Admin'], countKey: 'finalSubmissions' },
 
   // Học vụ (Admin)
   { label: 'Kỳ học & Lớp môn', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
@@ -42,7 +42,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Kho & linh kiện
   { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
   { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['InventoryManager', 'LabStaff', 'Lecturer', 'Student'] },
-  { label: 'Tủ & kiểm kê', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
+  { label: 'Tủ & kiểm kê', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
   { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'] },
   { label: 'Nhập kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/stock-receipts', roles: ['InventoryManager'] },
   { label: 'Sổ kho', icon: <AuditLogIcon fontSize="small" />, path: '/class-setup/admin/inventory-ledger', roles: ['InventoryManager'] },
