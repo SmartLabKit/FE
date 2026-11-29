@@ -43,6 +43,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth, DEMO_ACCOUNTS } from '../../context/AuthContext'
 import NotificationMenu from './NotificationMenu'
 import { useLabTodoCount } from '../../hooks/useLabTodoCount'
+import { useApprovalCounts } from '../../hooks/useApprovalCounts'
 import ForcePasswordChangeDialog from '../common/ForcePasswordChangeDialog'
 import { shouldBlockLeave } from '../../utils/leaveGuard'
 
@@ -134,6 +135,7 @@ export default function PortalLayout({
       icon: <GroupsIcon fontSize="small" />,
       path: '/class-setup/student/groups',
       roles: ['Student'],
+      countKey: 'teamInvitations',
     },
     {
       label: 'Dự án của tôi',
@@ -160,12 +162,14 @@ export default function PortalLayout({
       icon: <ApprovalsIcon fontSize="small" />,
       path: '/borrow/my-requests',
       roles: ['Lecturer'],
+      countKey: 'projectApprovals',
     },
     {
       label: 'Duyệt nộp cuối kỳ',
       icon: <FinalSubmissionIcon fontSize="small" />,
       path: '/class-setup/lecturer/final-submissions',
       roles: ['Lecturer'],
+      countKey: 'finalSubmissions',
       excludeRoles: ['Admin'],
     },
 
@@ -207,6 +211,7 @@ export default function PortalLayout({
       icon: <RoomIcon fontSize="small" />,
       path: '/class-setup/admin/cabinets',
       roles: ['InventoryManager', 'LabStaff'],
+      countKey: 'auditApprovals',
     },
     {
       label: 'Quản lý phòng lab',
@@ -265,7 +270,12 @@ export default function PortalLayout({
 
   // Lọc navigation theo đúng vai trò tài khoản đăng nhập (loại bỏ hoàn toàn tính năng không liên quan)
   const labNewOrders = useLabTodoCount(hasUserRole('LabStaff'))
-  const navCounts = { labNewOrders }
+  const approvalCounts = useApprovalCounts({
+    lecturer: hasUserRole('Lecturer'),
+    inventoryManager: hasUserRole('InventoryManager'),
+    student: hasUserRole('Student'),
+  })
+  const navCounts = { labNewOrders, ...approvalCounts }
 
   const visibleNavItems = navItems.filter((item) => {
     if (item.excludeRoles && item.excludeRoles.some((r) => hasUserRole(r))) {
