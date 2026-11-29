@@ -58,7 +58,7 @@ function formatDateTime(value) {
 
 /**
  * Giảng viên xem các bài nộp cuối kỳ đang chờ xác nhận của lớp mình: danh sách chỉ có đề tài, bấm vào thì mở chi tiết
- * (file, link, nhận xét) để xác nhận (nhận xét không bắt buộc) hoặc trả bài (bắt buộc nhận xét). Admin thấy tất cả nhưng chỉ xem: chỉ giảng viên của lớp được chấm bài.
+ * (file, link, nhận xét) để xác nhận (nhận xét không bắt buộc) hoặc từ chối (bắt buộc nhận xét). Admin thấy tất cả nhưng chỉ xem: chỉ giảng viên của lớp được chấm bài.
  */
 export default function FinalSubmissionReview() {
   const { hasRole } = useAuth()
@@ -136,7 +136,7 @@ export default function FinalSubmissionReview() {
       setToast({
         open: true,
         severity: 'success',
-        message: type === 'approve' ? `Đã xác nhận bài nộp "${submission.title}".` : `Đã trả bài "${submission.title}" cho nhóm.`,
+        message: type === 'approve' ? `Đã xác nhận bài nộp "${submission.title}".` : `Đã từ chối bài nộp "${submission.title}", nhóm sẽ sửa và nộp lại.`,
       })
       setReloadKey((key) => key + 1)
     } catch (decideError) {
@@ -151,7 +151,7 @@ export default function FinalSubmissionReview() {
       <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
         {!isLecturer && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            Chỉ giảng viên của lớp được xác nhận hoặc trả bài. Bạn đang xem ở chế độ theo dõi.
+            Chỉ giảng viên của lớp được xác nhận hoặc từ chối. Bạn đang xem ở chế độ theo dõi.
           </Alert>
         )}
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: '#d8dced', display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
@@ -326,7 +326,7 @@ export default function FinalSubmissionReview() {
 
           {isLecturer && (
             <TextField
-              label="Nhận xét (bắt buộc khi trả bài)"
+              label="Nhận xét (bắt buộc khi từ chối)"
               value={comment}
               onChange={(event) => setComment(event.target.value)}
               multiline
@@ -350,7 +350,7 @@ export default function FinalSubmissionReview() {
                 disabled={deciding || !comment.trim()}
                 sx={{ textTransform: 'none', fontWeight: 700 }}
               >
-                Trả bài
+                Từ chối
               </Button>
               <Button
                 variant="contained"
