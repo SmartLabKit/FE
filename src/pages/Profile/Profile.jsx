@@ -8,6 +8,7 @@ import {
   Tab,
   Tabs,
   TextField,
+  Tooltip,
   Typography,
   Avatar,
   CircularProgress,
@@ -27,9 +28,30 @@ import {
   PhotoCamera as PhotoCameraIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import { getRoleLabel } from '../../components/layout/AppShell/roleLabels'
 import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
 import { useAuth } from '../../context/AuthContext'
 import { authService } from '../../services/authService'
+
+// Nhãn tiếng Việt dễ đọc cho các mã quyền từ backend
+const PERMISSION_LABELS = {
+  USER_MANAGE: 'Quản lý người dùng',
+  ROLE_MANAGE: 'Phân quyền vai trò',
+  ACADEMIC_MANAGE: 'Quản lý học kỳ & lớp học',
+  PROJECT_CREATE: 'Quản lý đề tài nhóm',
+  COMPONENT_VIEW: 'Tra cứu linh kiện & tồn kho',
+  COMPONENT_MANAGE: 'Quản lý danh mục & thiết bị',
+  STOCK_RECEIPT_MANAGE: 'Quản lý phiếu nhập kho',
+  INVENTORY_AUDIT: 'Thực hiện kiểm kê kho',
+  INVENTORY_AUDIT_APPROVE: 'Duyệt kết quả kiểm kê',
+  BORROW_CREATE: 'Tạo đơn mượn linh kiện',
+  BORROW_APPROVE: 'Duyệt đề tài & đơn mượn',
+  BORROW_ISSUE: 'Giao nhận & hoàn trả thiết bị',
+  ISSUE_RESOLVE: 'Ghi nhận & xử lý sự cố',
+  REPORT_VIEW: 'Xem báo cáo thống kê',
+  AUDITLOG_VIEW: 'Xem nhật ký thao tác',
+  TUTORIAL_MANAGE: 'Quản lý hướng dẫn linh kiện',
+}
 
 export default function Profile() {
   const { user, updateUser } = useAuth()
@@ -275,7 +297,7 @@ export default function Profile() {
                 {(currentUser.roles || [primaryRole]).map((r) => (
                   <Chip
                     key={r}
-                    label={r}
+                    label={getRoleLabel(r) || r}
                     size="small"
                     sx={{
                       height: 20,
@@ -402,18 +424,18 @@ export default function Profile() {
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8 }}>
                   {(currentUser.permissions || []).map((perm) => (
-                    <Chip
-                      key={perm}
-                      label={perm}
-                      size="small"
-                      sx={{
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        bgcolor: '#ffffff',
-                        border: '1px solid #dcdfe6',
-                      }}
-                    />
+                    <Tooltip key={perm} title={perm}>
+                      <Chip
+                        label={PERMISSION_LABELS[perm] || perm}
+                        size="small"
+                        sx={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          bgcolor: '#ffffff',
+                          border: '1px solid #dcdfe6',
+                        }}
+                      />
+                    </Tooltip>
                   ))}
                 </Box>
               </Box>

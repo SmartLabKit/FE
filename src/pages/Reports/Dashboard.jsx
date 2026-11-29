@@ -27,6 +27,10 @@ function currentMonthLabel() {
 
 function TileGroup({ title, tiles }) {
   if (tiles.length === 0) return null
+  // Tự chia cột đều khi nhóm chỉ có 2 hoặc 3 thẻ để tránh thừa ô trống ở 1280px
+  const smCols = tiles.length === 1 ? 12 : 6
+  const mdCols = tiles.length === 3 ? 4 : smCols
+  const lgCols = tiles.length === 3 ? 4 : tiles.length === 2 ? 6 : tiles.length === 1 ? 12 : 3
   return (
     <Box sx={{ mb: 2.5 }}>
       <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#475569', mb: 1, textTransform: 'uppercase', letterSpacing: 0.4 }}>
@@ -34,7 +38,7 @@ function TileGroup({ title, tiles }) {
       </Typography>
       <Grid container spacing={2}>
         {tiles.map((tile) => (
-          <Grid key={tile.key} size={{ xs: 12, sm: 6, lg: 3 }}>
+          <Grid key={tile.key} size={{ xs: 12, sm: smCols, md: mdCols, lg: lgCols }}>
             <StatTile {...tile} />
           </Grid>
         ))}

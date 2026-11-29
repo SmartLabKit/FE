@@ -167,7 +167,7 @@ export default function FinalSubmissionReview() {
             <TextField
               size="small"
               fullWidth
-              placeholder="Tìm theo tên project, tên nhóm... (Enter để tìm)"
+              placeholder="Tìm tên đề tài, tên nhóm..."
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               slotProps={{

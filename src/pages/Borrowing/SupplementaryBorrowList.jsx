@@ -481,135 +481,218 @@ export default function SupplementaryBorrowList() {
                 <CircularProgress size={32} />
               </Box>
             ) : (
-              <TableContainer sx={{ border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                <Table size="small">
-                  <TableHead sx={{ bgcolor: '#fafbff' }}>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>ĐỀ TÀI / DỰ ÁN</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>NHÓM</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>LỚP</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>NGÀY GỬI</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>HẠN TRẢ</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>TRẠNG THÁI</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>MƯỢN ĐỒ</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>THAO TÁC</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredLecturerProjects.length === 0 ? (
+              <>
+                {/* Mobile card list để tránh bóp nghẹt tên đề tài và đẩy cột thao tác ra ngoài */}
+                <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5 }}>
+                  {filteredLecturerProjects.length === 0 ? (
+                    <Paper variant="outlined" sx={{ py: 4, px: 2, textAlign: 'center', borderColor: '#f0f2f5', color: 'text.secondary' }}>
+                      {projectSearch
+                        ? 'Không tìm thấy đề tài nào phù hợp với từ khóa.'
+                        : 'Không có đề tài nào trong danh mục này.'}
+                    </Paper>
+                  ) : (
+                    filteredLecturerProjects.map((project) => {
+                      const isSupplementaryPending =
+                        Boolean(project.isSupplementary) ||
+                        (Boolean(project.hasPendingApproval) && project.status === 'Approved')
+                      const isPending =
+                        ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(project.status) ||
+                        isSupplementaryPending ||
+                        Boolean(project.hasPendingApproval)
+                      const pendingRequests = Array.isArray(project.pendingRequests) ? project.pendingRequests : []
+                      let borrowProgress = null
+                      if (project.status === 'Approved') {
+                        borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
+                      }
+                      return (
+                        <Paper key={project.projectId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mb: 0.5 }}>
+                            {project.title}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600, display: 'block', mb: 1 }}>
+                            {project.teamName || '—'} · {project.classCode || '—'}
+                          </Typography>
+                          {pendingRequests.length > 1 && (
+                            <Typography variant="caption" sx={{ display: 'block', color: '#b45309', fontWeight: 700, mb: 1 }}>
+                              Tách {pendingRequests.length} đơn theo lab: {pendingRequests.map((r) => r.roomCode).join(' · ')}
+                            </Typography>
+                          )}
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: 12, color: '#64748b', mb: 1.25 }}>
+                            <span>Gửi: {formatVietnamDate(project.submittedAt)}</span>
+                            <span>Hạn trả: {formatVietnamDate(project.dueDate)}</span>
+                          </Box>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mb: 1.5 }}>
+                            {getProjectStatusChip(project.status)}
+                            {isSupplementaryPending && (
+                              <Chip
+                                label="Mượn thêm · Chờ GV duyệt"
+                                size="small"
+                                sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 11 }}
+                              />
+                            )}
+                            {borrowProgress && (
+                              <Chip
+                                size="small"
+                                label={borrowProgress.label}
+                                sx={{ ...borrowProgress.sx, cursor: 'pointer' }}
+                                onClick={() => setLecturerTab('borrows')}
+                              />
+                            )}
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                            <Button
+                              size="small"
+                              variant={isPending ? 'contained' : 'outlined'}
+                              onClick={() => setSelectedProject(project)}
+                              sx={isPending ? {
+                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, bgcolor: '#0058be', boxShadow: 'none',
+                                '&:hover': { bgcolor: '#004ca6' },
+                              } : {
+                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, borderColor: '#cbd5e1', color: '#334155',
+                              }}
+                            >
+                              {isPending ? (isSupplementaryPending ? 'Duyệt mượn thêm' : 'Duyệt') : 'Chi tiết'}
+                            </Button>
+                          </Box>
+                        </Paper>
+                      )
+                    })
+                  )}
+                </Box>
+
+                <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
+                  <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
+                    <TableHead sx={{ bgcolor: '#fafbff' }}>
                       <TableRow>
-                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                          {projectSearch
-                            ? 'Không tìm thấy đề tài nào phù hợp với từ khóa.'
-                            : 'Không có đề tài nào trong danh mục này.'}
-                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2, minWidth: 200 }}>ĐỀ TÀI / DỰ ÁN</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NHÓM / LỚP</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NGÀY GỬI</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>HẠN TRẢ</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>MƯỢN ĐỒ</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>THAO TÁC</TableCell>
                       </TableRow>
-                    ) : (
-                      filteredLecturerProjects.map((project) => {
-                        const isSupplementaryPending =
-                          Boolean(project.isSupplementary) ||
-                          (Boolean(project.hasPendingApproval) && project.status === 'Approved')
-                        const isPending =
-                          ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(project.status) ||
-                          isSupplementaryPending ||
-                          Boolean(project.hasPendingApproval)
-                        const pendingRequests = Array.isArray(project.pendingRequests) ? project.pendingRequests : []
-                        let borrowProgress = null
-                        if (project.status === 'Approved') {
-                          borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
-                        }
-                        return (
-                          <TableRow key={project.projectId} hover>
-                            <TableCell>
-                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e' }}>
-                                {project.title}
-                              </Typography>
-                              {pendingRequests.length > 1 && (
-                                <Typography variant="caption" sx={{ display: 'block', color: '#b45309', fontWeight: 700, mt: 0.25 }}>
-                                  Tách {pendingRequests.length} đơn theo lab: {pendingRequests.map((r) => r.roomCode).join(' · ')}
+                    </TableHead>
+                    <TableBody>
+                      {filteredLecturerProjects.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                            {projectSearch
+                              ? 'Không tìm thấy đề tài nào phù hợp với từ khóa.'
+                              : 'Không có đề tài nào trong danh mục này.'}
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        filteredLecturerProjects.map((project) => {
+                          const isSupplementaryPending =
+                            Boolean(project.isSupplementary) ||
+                            (Boolean(project.hasPendingApproval) && project.status === 'Approved')
+                          const isPending =
+                            ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(project.status) ||
+                            isSupplementaryPending ||
+                            Boolean(project.hasPendingApproval)
+                          const pendingRequests = Array.isArray(project.pendingRequests) ? project.pendingRequests : []
+                          let borrowProgress = null
+                          if (project.status === 'Approved') {
+                            borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
+                          }
+                          return (
+                            <TableRow key={project.projectId} hover>
+                              <TableCell sx={{ minWidth: 200 }}>
+                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                                  {project.title}
                                 </Typography>
-                              )}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: 12, color: '#334155', fontWeight: 700 }}>
-                              {project.teamName || '—'}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: 12, color: '#334155' }}>
-                              {project.classCode || '—'}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: 12, color: '#64748b' }}>
-                              {formatVietnamDate(project.submittedAt)}
-                            </TableCell>
-                            <TableCell sx={{ fontSize: 12, color: '#334155' }}>
-                              {formatVietnamDate(project.dueDate)}
-                            </TableCell>
-                            <TableCell>
-                              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-                                {getProjectStatusChip(project.status)}
-                                {isSupplementaryPending && (
-                                  <Chip
-                                    label="Mượn thêm · Chờ GV duyệt"
-                                    size="small"
-                                    sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 11 }}
-                                  />
+                                {pendingRequests.length > 1 && (
+                                  <Typography variant="caption" sx={{ display: 'block', color: '#b45309', fontWeight: 700, mt: 0.25 }}>
+                                    Tách {pendingRequests.length} đơn theo lab: {pendingRequests.map((r) => r.roomCode).join(' · ')}
+                                  </Typography>
                                 )}
-                              </Box>
-                            </TableCell>
-                            <TableCell>
-                              {borrowProgress ? (
-                                <Chip
-                                  size="small"
-                                  label={borrowProgress.label}
-                                  sx={{ ...borrowProgress.sx, cursor: 'pointer' }}
-                                  onClick={() => setLecturerTab('borrows')}
-                                />
-                              ) : (
-                                <Typography variant="body2" sx={{ color: '#94a3b8', fontSize: 12 }}>—</Typography>
-                              )}
-                            </TableCell>
-                            <TableCell align="right">
-                              {isPending ? (
-                                <Button
-                                  size="small"
-                                  variant="contained"
-                                  onClick={() => setSelectedProject(project)}
-                                  sx={{
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    fontSize: 11,
-                                    borderRadius: 1.5,
-                                    bgcolor: '#0058be',
-                                    boxShadow: 'none',
-                                    '&:hover': { bgcolor: '#004ca6' },
-                                  }}
-                                >
-                                  {isSupplementaryPending ? 'Duyệt mượn thêm' : 'Duyệt'}
-                                </Button>
-                              ) : (
-                                <Button
-                                  size="small"
-                                  variant="outlined"
-                                  onClick={() => setSelectedProject(project)}
-                                  sx={{
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    fontSize: 11,
-                                    borderRadius: 1.5,
-                                    borderColor: '#cbd5e1',
-                                    color: '#334155',
-                                    '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
-                                  }}
-                                >
-                                  Chi tiết
-                                </Button>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
+                              </TableCell>
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                <Typography variant="body2" sx={{ fontSize: 12, color: '#334155', fontWeight: 700 }}>
+                                  {project.teamName || '—'}
+                                </Typography>
+                                <Typography variant="caption" sx={{ fontSize: 11, color: '#64748b', display: 'block' }}>
+                                  {project.classCode || '—'}
+                                </Typography>
+                              </TableCell>
+                              <TableCell sx={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>
+                                {formatVietnamDate(project.submittedAt)}
+                              </TableCell>
+                              <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>
+                                {formatVietnamDate(project.dueDate)}
+                              </TableCell>
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+                                  {getProjectStatusChip(project.status)}
+                                  {isSupplementaryPending && (
+                                    <Chip
+                                      label="Mượn thêm · Chờ GV duyệt"
+                                      size="small"
+                                      sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 11 }}
+                                    />
+                                  )}
+                                </Box>
+                              </TableCell>
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                                {borrowProgress ? (
+                                  <Chip
+                                    size="small"
+                                    label={borrowProgress.label}
+                                    sx={{ ...borrowProgress.sx, cursor: 'pointer' }}
+                                    onClick={() => setLecturerTab('borrows')}
+                                  />
+                                ) : (
+                                  <Typography variant="body2" sx={{ color: '#94a3b8', fontSize: 12 }}>—</Typography>
+                                )}
+                              </TableCell>
+                              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                                {isPending ? (
+                                  <Button
+                                    size="small"
+                                    variant="contained"
+                                    onClick={() => setSelectedProject(project)}
+                                    sx={{
+                                      textTransform: 'none',
+                                      fontWeight: 700,
+                                      fontSize: 11,
+                                      borderRadius: 1.5,
+                                      whiteSpace: 'nowrap',
+                                      bgcolor: '#0058be',
+                                      boxShadow: 'none',
+                                      '&:hover': { bgcolor: '#004ca6' },
+                                    }}
+                                  >
+                                    {isSupplementaryPending ? 'Duyệt mượn thêm' : 'Duyệt'}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => setSelectedProject(project)}
+                                    sx={{
+                                      textTransform: 'none',
+                                      fontWeight: 700,
+                                      fontSize: 11,
+                                      borderRadius: 1.5,
+                                      whiteSpace: 'nowrap',
+                                      borderColor: '#cbd5e1',
+                                      color: '#334155',
+                                      '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                    }}
+                                  >
+                                    Chi tiết
+                                  </Button>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </>
             )}
             </>
             )}

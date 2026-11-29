@@ -306,7 +306,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                     alignItems: 'start',
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>Tên project</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>Tên đề tài</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600, color: '#0f172a' }}>
                     {detail.title || project?.title || project?.projectTitle || '—'}
                   </Typography>

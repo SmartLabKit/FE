@@ -691,24 +691,24 @@ export default function TeamFormationTab({
         </Typography>
 
         <TableContainer sx={{ border: '1px solid #f1f5f9', borderRadius: 1.5 }}>
-          <Table size="small">
+          <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead sx={{ bgcolor: '#f8fafc' }}>
               <TableRow>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>NHÓM</TableCell>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>TRƯỞNG NHÓM</TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>
+                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>NHÓM</TableCell>
+                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>TRƯỞNG NHÓM</TableCell>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
                   THÀNH VIÊN
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
                   LỜI MỜI CHỜ
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
                   TÌNH TRẠNG
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
                   ĐỀ TÀI
                 </TableCell>
-                <TableCell align="right" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569' }}>
+                <TableCell align="right" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
                   THAO TÁC
                 </TableCell>
               </TableRow>

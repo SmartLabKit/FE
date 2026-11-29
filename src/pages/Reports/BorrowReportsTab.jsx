@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Box, Chip, Grid } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, getRows, toLabel } from './reportFormat'
+import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
 import { GroupBars, ReportBar, ReportSection, ReportTable, StatTile } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 
@@ -138,7 +138,7 @@ export default function BorrowReportsTab({ filters }) {
                 key: row.componentId,
                 label: row.componentName,
                 value: row.totalQuantity,
-                display: `${formatNumber(row.totalQuantity)} ${row.unit || ''}`.trim(),
+                display: String(formatQuantityUnit(row.totalQuantity, row.unit)).trim(),
                 caption: `trong ${formatNumber(row.timesBorrowed)} đơn`,
               }))}
             />
