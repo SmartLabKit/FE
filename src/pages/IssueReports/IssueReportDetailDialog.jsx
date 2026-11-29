@@ -115,7 +115,7 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
               <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 0.5 }}>Thiết bị</Typography>
               <InfoRow label="Mã thiết bị">{detail.itemCode || item?.itemCode}</InfoRow>
               <InfoRow label="Linh kiện">{detail.componentName}</InfoRow>
-              <InfoRow label="Serial">{item?.serialNumber}</InfoRow>
+              {item?.serialNumber && <InfoRow label="Serial">{item.serialNumber}</InfoRow>}
 
               {borrow && (
                 <>

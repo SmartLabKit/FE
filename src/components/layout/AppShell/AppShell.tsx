@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Box, Drawer } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { DEMO_ACCOUNTS, useAuth } from '../../../context/AuthContext'
-import { useLabNewOrderCount } from '../../../hooks/useLabNewOrderCount'
+import { useLabTodoCount } from '../../../hooks/useLabTodoCount'
 import ForcePasswordChangeDialog from '../../common/ForcePasswordChangeDialog'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import Sidebar from './Sidebar'
@@ -30,7 +30,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   // Hỗ trợ override user từ props để demo đúng vai trò trên UI
   const currentUser: ShellUser = propUser || user || (DEMO_ACCOUNTS.ADMIN as ShellUser)
 
-  const labNewOrders = useLabNewOrderCount(getUserRoles(currentUser).includes('LABSTAFF')) as number
+  const labNewOrders = useLabTodoCount(getUserRoles(currentUser).includes('LABSTAFF')) as number
   const counts: NavCounts = { labNewOrders }
   const items = filterNavItems(NAV_ITEMS, currentUser, hasPermission)
 

@@ -16,17 +16,14 @@ import { COLORS, daysUntil, itemSubtitle, returnResult, shortDate, slipStatusTex
 
 const isBorrowed = (request) => ['Borrowing', 'Overdue'].includes(request?.status)
 
-/** Chữ trạng thái của một món trong đơn; món đang mượn chưa có phiếu trả thì để trống cho gọn. */
+/** Chữ trạng thái của một món trong đơn; món đang mượn để trống, trạng thái phiếu trả xem ở mục Phiếu trả. */
 function itemStatus(item, request) {
   const result = returnResult(item, item.status, item.quantity)
   if (result) {
     const day = item.returnedAt ? ` ${shortDate(item.returnedAt)}` : ''
     return { ...result, text: `${result.text}${day}` }
   }
-  if (item.status === 'Issued') {
-    const slip = request.returnSlips?.find((s) => s.returnSlipId === item.returnSlipId)
-    return slip ? slipStatusText(slip) : null
-  }
+  if (item.status === 'Issued') return null
   if (isBorrowed(request)) return { text: 'Con thay thế, chờ giao', color: COLORS.blue }
   if (['Approved', 'Ready'].includes(request.status)) return { text: 'Chờ giao', color: COLORS.grey }
   if (['Cancelled', 'Rejected'].includes(request.status)) return { text: 'Không giao', color: COLORS.grey }
@@ -191,7 +188,6 @@ export default function BorrowRequestDetail() {
                   title={item.componentName}
                   subtitle={itemSubtitle(item)}
                   status={itemStatus(item, request)}
-                  onClick={item.returnSlipId ? () => navigate(`/borrow/return-slips/${item.returnSlipId}`) : undefined}
                 />
               ))}
               {(borrowed ? stillOut : items).length === 0 && (

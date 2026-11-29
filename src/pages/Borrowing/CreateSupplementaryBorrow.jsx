@@ -467,17 +467,6 @@ export default function CreateSupplementaryBorrow() {
                   : '—'}
               </Typography>
             </Box>
-
-            {selectedProject?.instructorName && (
-              <Box>
-                <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
-                  GIẢNG VIÊN DUYỆT
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
-                  {selectedProject.instructorName}
-                </Typography>
-              </Box>
-            )}
           </Box>
 
           <Box sx={{ minWidth: { xs: '100%', sm: 320 } }}>
@@ -765,11 +754,11 @@ export default function CreateSupplementaryBorrow() {
                     <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
                       Nội dung phiếu mượn thêm
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748b', fontSize: 12 }}>
-                      {selectedProject
-                        ? `Đề tài: ${selectedProject.title}`
-                        : 'Chọn một đề tài đã duyệt ở trên để bắt đầu'}
-                    </Typography>
+                    {!selectedProject && (
+                      <Typography variant="caption" sx={{ color: '#64748b', fontSize: 12 }}>
+                        Chọn một đề tài đã duyệt ở trên để bắt đầu
+                      </Typography>
+                    )}
                   </Box>
                   <Chip
                     label={`${selectedItems.length} linh kiện`}
@@ -1072,7 +1061,7 @@ export default function CreateSupplementaryBorrow() {
                       '&:hover': { bgcolor: '#0049a3' },
                     }}
                   >
-                    {submitting ? 'Đang gửi...' : 'Gửi giảng viên'}
+                    {submitting ? 'Đang gửi...' : 'Gửi đơn'}
                   </Button>
                 </Box>
               </Box>
