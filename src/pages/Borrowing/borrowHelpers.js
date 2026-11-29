@@ -134,7 +134,8 @@ export function borrowProgressOf(request) {
 
 function formatShortDate(value) {
   if (!value) return '—'
-  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' }).format(new Date(value))
+  const formatted = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' }).format(new Date(value))
+  return formatted
 }
 
 /** Đơn đại diện cho tình trạng mượn của một đề tài: đơn đang mở (hạn trả gần nhất) trước, không có thì đơn mới nhất. */

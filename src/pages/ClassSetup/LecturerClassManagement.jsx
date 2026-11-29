@@ -332,7 +332,9 @@ export default function LecturerClassManagement() {
       }
       groups.get(id).students.push(student)
     })
-    return Array.from(groups.values())
+    return Array.from(groups.values()).sort((a, b) =>
+      a.teamName.localeCompare(b.teamName, 'vi', { numeric: true }),
+    )
   }, [students])
 
   const filteredStudents = useMemo(() => {
@@ -466,17 +468,18 @@ export default function LecturerClassManagement() {
           <Stack spacing={2}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
               <FormControl fullWidth size="small">
-                <InputLabel id="lecturer-semester-label">Học kỳ</InputLabel>
+                <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
                 <Select
                   labelId="lecturer-semester-label"
                   label="Học kỳ"
+                  displayEmpty
                   value={semesterId}
                   onChange={handleSemesterChange}
                 >
                   <MenuItem value="">Tất cả học kỳ</MenuItem>
                   {semesters.map((semester) => (
                     <MenuItem key={semester.semesterId} value={semester.semesterId}>
-                      {semester.semesterCode} · HK{semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
+                      {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
                     </MenuItem>
                   ))}
                 </Select>
@@ -725,13 +728,13 @@ export default function LecturerClassManagement() {
                           </Box>
                           <Collapse in={isExpanded} unmountOnExit>
                           <TableContainer sx={{ overflowX: 'auto' }}>
-                            <Table size="small" sx={{ minWidth: 560 }}>
+                            <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
                               <TableHead>
                                 <TableRow sx={{ bgcolor: 'background.default' }}>
-                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>SINH VIÊN</TableCell>
-                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>MSSV</TableCell>
-                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>EMAIL</TableCell>
-                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>TRẠNG THÁI</TableCell>
+                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>SINH VIÊN</TableCell>
+                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>MSSV</TableCell>
+                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap', display: { xs: 'none', sm: 'table-cell' } }}>EMAIL</TableCell>
+                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
                                 </TableRow>
                               </TableHead>
                               <TableBody>
@@ -747,10 +750,15 @@ export default function LecturerClassManagement() {
                                           />
                                         )}
                                       </Stack>
+                                      {student.email && (
+                                        <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', sm: 'none' }, overflowWrap: 'anywhere' }}>
+                                          {student.email}
+                                        </Typography>
+                                      )}
                                     </TableCell>
-                                    <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace' }}>{student.studentCode || '—'}</TableCell>
-                                    <TableCell sx={{ py: 1.2 }}>{student.email || '—'}</TableCell>
-                                    <TableCell align="center" sx={{ py: 1.2 }}>{statusLabel(student.status || student.memberStatus)}</TableCell>
+                                    <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{student.studentCode || '—'}</TableCell>
+                                    <TableCell sx={{ py: 1.2, display: { xs: 'none', sm: 'table-cell' }, overflowWrap: 'anywhere' }}>{student.email || '—'}</TableCell>
+                                    <TableCell align="center" sx={{ py: 1.2, whiteSpace: 'nowrap' }}>{statusLabel(student.status || student.memberStatus)}</TableCell>
                                   </TableRow>
                                 ))}
                               </TableBody>
