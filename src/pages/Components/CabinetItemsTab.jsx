@@ -259,6 +259,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
   }, [cabinet.cabinetId, status, page, reloadKey])
 
   const items = rowsOf(result)
+  const hasSerial = items.some((item) => item.serialNumber)
 
   const handleSaved = (message, severity = 'success') => {
     setDialog(null)
@@ -306,21 +307,21 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: '#faf9ff' }}>
-              {['Mã thiết bị', 'Linh kiện', 'Serial', 'Bảo hành đến', 'Tình trạng', 'Trạng thái', ''].map((head) => (
+              {['Mã thiết bị', 'Linh kiện', ...(hasSerial ? ['Serial'] : []), 'Bảo hành đến', 'Tình trạng', 'Trạng thái', ''].map((head) => (
                 <TableCell key={head} sx={headCellSx}>{head}</TableCell>
               ))}
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={hasSerial ? 7 : 6} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
             ) : items.map((item) => {
               const itemStatus = itemStatusOf(item.status)
               return (
                 <TableRow key={item.itemId} hover>
                   <TableCell sx={{ color: '#0058be', fontWeight: 600 }}>{item.itemCode}</TableCell>
                   <TableCell>{item.componentName}</TableCell>
-                  <TableCell>{item.serialNumber || '—'}</TableCell>
+                  {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
                   <TableCell>{formatDate(item.warrantyExpiresAt)}</TableCell>
                   <TableCell>{item.condition || '—'}</TableCell>
                   <TableCell><Chip size="small" color={itemStatus.color} label={itemStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} /></TableCell>
@@ -350,7 +351,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
             })}
             {!loading && items.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>Tủ không có thiết bị quản lý theo từng chiếc.</TableCell>
+                <TableCell colSpan={hasSerial ? 7 : 6} align="center" sx={{ py: 4, color: 'text.secondary' }}>Tủ không có thiết bị quản lý theo từng chiếc.</TableCell>
               </TableRow>
             )}
           </TableBody>
