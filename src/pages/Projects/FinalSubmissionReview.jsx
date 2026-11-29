@@ -4,6 +4,8 @@ import {
   CheckCircle as ApproveIcon,
   ChevronRight as ChevronRightIcon,
   OpenInNew as OpenIcon,
+  PictureAsPdf as PdfIcon,
+  Description as SubmissionIcon,
   Replay as ReturnIcon,
   Search as SearchIcon,
 } from '@mui/icons-material'
@@ -11,6 +13,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -32,13 +35,22 @@ import { projectService } from '../../services/projectService'
 
 const PAGE_SIZE = 10
 
-const SUBMISSION_LINKS = [
-  { key: 'reportUrl', label: 'Báo cáo PDF' },
+const EXTRA_LINKS = [
   { key: 'githubUrl', label: 'GitHub' },
   { key: 'slideUrl', label: 'Slide thuyết trình' },
   { key: 'demoVideoUrl', label: 'Video demo' },
   { key: 'sourceCodeUrl', label: 'Mã nguồn ZIP' },
 ]
+
+/** Một ô thông tin trong popup: nhãn nhỏ màu xám, giá trị đậm. */
+function InfoBox({ label, value }) {
+  return (
+    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: '#f8fafc', border: '1px solid #eef0f5', minWidth: 0 }}>
+      <Typography sx={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>{label}</Typography>
+      <Typography sx={{ fontWeight: 700, color: '#131b2e', mt: 0.25 }} noWrap>{value || '—'}</Typography>
+    </Box>
+  )
+}
 
 function formatDateTime(value) {
   return value ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—'
@@ -196,36 +208,48 @@ export default function FinalSubmissionReview() {
             <Typography color="text.secondary">Không có bài nộp nào đang chờ xác nhận.</Typography>
           </Paper>
         ) : (
-          <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderRadius: 2.5, overflow: 'hidden' }}>
-            {items.map((submission) => (
-              <Box
-                key={submission.projectId}
-                onClick={() => openDetail(submission)}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  px: 2.5,
-                  py: 1.75,
-                  cursor: 'pointer',
-                  borderBottom: '1px solid #eef0f5',
-                  '&:last-of-type': { borderBottom: 0 },
-                  '&:hover': { bgcolor: '#f8fafc' },
-                }}
-              >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 800, color: '#131b2e' }} noWrap>{submission.title}</Typography>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    {submission.teamName || '—'} · {submission.classCode || '—'}
-                  </Typography>
+          <>
+            <Typography sx={{ fontWeight: 800, color: '#131b2e', mb: 1 }}>
+              {result?.totalCount || items.length} bài chờ xác nhận
+            </Typography>
+            <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderRadius: 2.5, overflow: 'hidden' }}>
+              {items.map((submission) => (
+                <Box
+                  key={submission.projectId}
+                  onClick={() => openDetail(submission)}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    px: 2.5,
+                    py: 2,
+                    cursor: 'pointer',
+                    borderBottom: '1px solid #eef0f5',
+                    '&:last-of-type': { borderBottom: 0 },
+                    '&:hover': { bgcolor: '#f8fafc' },
+                  }}
+                >
+                  <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eef4ff', color: '#0058be', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <SubmissionIcon />
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }} noWrap>{submission.title}</Typography>
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                      {submission.teamName || '—'} · Lớp {submission.classCode || '—'}
+                      {submission.leaderName ? ` · Trưởng nhóm ${submission.leaderName}` : ''}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                    <Chip label="Chờ xác nhận" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 }} />
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, whiteSpace: 'nowrap' }}>
+                      Nộp {formatDateTime(submission.finalSubmittedAt)}
+                    </Typography>
+                  </Box>
+                  <ChevronRightIcon sx={{ color: '#cbd5e1' }} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-                  Nộp {formatDateTime(submission.finalSubmittedAt)}
-                </Typography>
-                <ChevronRightIcon sx={{ color: '#cbd5e1' }} />
-              </Box>
-            ))}
-          </Paper>
+              ))}
+            </Paper>
+          </>
         )}
 
         <TablePagination
@@ -246,52 +270,59 @@ export default function FinalSubmissionReview() {
         maxWidth="sm"
         slotProps={{ paper: { sx: { borderRadius: 3 } } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>{dialog?.submission.title}</DialogTitle>
+        <DialogTitle sx={{ pb: 1 }}>
+          <Chip label="Chờ xác nhận" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700, mb: 1 }} />
+          <Typography sx={{ fontWeight: 800, fontSize: 20, color: '#131b2e', lineHeight: 1.3 }}>{dialog?.submission.title}</Typography>
+        </DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary">
-            {dialog?.submission.teamName || '—'} · Lớp {dialog?.submission.classCode || '—'}
-            {dialog?.submission.leaderName ? ` · Trưởng nhóm ${dialog.submission.leaderName}` : ''}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Nộp lúc {formatDateTime(dialog?.submission.finalSubmittedAt)}
-          </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
+            <InfoBox label="Nhóm" value={dialog?.submission.teamName} />
+            <InfoBox label="Lớp" value={dialog?.submission.classCode} />
+            <InfoBox label="Trưởng nhóm" value={dialog?.submission.leaderName} />
+            <InfoBox label="Nộp lúc" value={formatDateTime(dialog?.submission.finalSubmittedAt)} />
+          </Box>
 
-          <Paper variant="outlined" sx={{ mt: 2, borderColor: '#e4e6ef', borderRadius: 2, overflow: 'hidden' }}>
-            {SUBMISSION_LINKS.map(({ key, label }) => {
-              const url = dialog?.submission[key]
-              return (
-                <Box
+          {dialog?.submission.reportUrl ? (
+            <Box sx={{ mt: 2, p: 2, borderRadius: 2, border: '1px solid #bfdbfe', bgcolor: '#eff6ff', display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <PdfIcon sx={{ color: '#dc2626', fontSize: 36 }} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 800, color: '#131b2e' }}>Báo cáo cuối kỳ</Typography>
+                <Typography variant="body2" color="text.secondary">File PDF nhóm đã nộp</Typography>
+              </Box>
+              <Button
+                variant="contained"
+                href={dialog.submission.reportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                endIcon={<OpenIcon sx={{ fontSize: 16 }} />}
+                sx={{ textTransform: 'none', fontWeight: 700, boxShadow: 'none', bgcolor: '#0058be', flexShrink: 0 }}
+              >
+                Mở báo cáo
+              </Button>
+            </Box>
+          ) : (
+            <Alert severity="warning" sx={{ mt: 2 }}>Nhóm chưa có file báo cáo PDF.</Alert>
+          )}
+
+          {EXTRA_LINKS.some(({ key }) => dialog?.submission[key]) && (
+            <Box sx={{ mt: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {EXTRA_LINKS.filter(({ key }) => dialog?.submission[key]).map(({ key, label }) => (
+                <Button
                   key={key}
-                  component={url ? Link : 'div'}
-                  href={url || undefined}
-                  target={url ? '_blank' : undefined}
-                  rel={url ? 'noopener noreferrer' : undefined}
-                  underline="none"
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    px: 2,
-                    py: 1.25,
-                    borderBottom: '1px solid #eef0f5',
-                    '&:last-of-type': { borderBottom: 0 },
-                    color: url ? '#0058be' : '#94a3b8',
-                    '&:hover': url ? { bgcolor: '#f8fafc' } : undefined,
-                  }}
+                  size="small"
+                  variant="outlined"
+                  component={Link}
+                  href={dialog.submission[key]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  endIcon={<OpenIcon sx={{ fontSize: 14 }} />}
+                  sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 999 }}
                 >
-                  <Typography sx={{ flex: 1, fontWeight: 600, color: url ? '#1e293b' : '#94a3b8' }}>{label}</Typography>
-                  {url ? (
-                    <>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>Mở</Typography>
-                      <OpenIcon sx={{ fontSize: 16 }} />
-                    </>
-                  ) : (
-                    <Typography variant="body2">Không có</Typography>
-                  )}
-                </Box>
-              )
-            })}
-          </Paper>
+                  {label}
+                </Button>
+              ))}
+            </Box>
+          )}
 
           {isLecturer && (
             <TextField
