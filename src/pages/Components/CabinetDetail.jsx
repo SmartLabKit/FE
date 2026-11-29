@@ -161,7 +161,7 @@ export default function CabinetDetail() {
                           <TableCell sx={{ fontWeight: 600 }}>{item.componentName || item.name || '—'}</TableCell>
                           <TableCell>{item.componentCode || '—'}</TableCell>
                           <TableCell>
-                            <strong>{totalQty}</strong> {item.unit || ''}
+                            <strong>{totalQty}</strong> {item.unit ? String(item.unit).trim().toLowerCase() : ''}
                           </TableCell>
                           <TableCell>
                             <Chip

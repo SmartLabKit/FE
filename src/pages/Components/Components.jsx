@@ -371,8 +371,8 @@ export default function Components() {
               size="small"
               value={query}
               onChange={handleQueryChange}
-              placeholder="Tìm tên, mã, mã viết tắt (VD: CBNDDA)..."
-              sx={{ minWidth: 230 }}
+              placeholder="Tìm tên, mã, viết tắt..."
+              sx={{ minWidth: { xs: '100%', sm: 230 } }}
             />
             {canManage && (
               <>
@@ -414,7 +414,7 @@ export default function Components() {
         )}
 
         <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderTop: 0 }}>
-          <Table size="small">
+          <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#faf9ff' }}>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tên linh kiện</TableCell>
@@ -491,8 +491,9 @@ export default function Components() {
                           {refPrice > 0 ? `${refPrice.toLocaleString('vi-VN')} ₫` : '—'}
                         </TableCell>
                       )}
-                      <TableCell>
-                        {Number(component.totalQuantity || 0).toLocaleString('vi-VN')} {component.unit || ''}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {Number(component.totalQuantity || 0).toLocaleString('vi-VN')}
+                        {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>
                         {Number(component.availableQuantity || 0).toLocaleString('vi-VN')}
