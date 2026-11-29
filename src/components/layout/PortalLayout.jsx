@@ -42,7 +42,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth, DEMO_ACCOUNTS } from '../../context/AuthContext'
 import NotificationMenu from './NotificationMenu'
-import { useLabNewOrderCount } from '../../hooks/useLabNewOrderCount'
+import { useLabTodoCount } from '../../hooks/useLabTodoCount'
 import ForcePasswordChangeDialog from '../common/ForcePasswordChangeDialog'
 import { shouldBlockLeave } from '../../utils/leaveGuard'
 
@@ -264,7 +264,7 @@ export default function PortalLayout({
   ]
 
   // Lọc navigation theo đúng vai trò tài khoản đăng nhập (loại bỏ hoàn toàn tính năng không liên quan)
-  const labNewOrders = useLabNewOrderCount(hasUserRole('LabStaff'))
+  const labNewOrders = useLabTodoCount(hasUserRole('LabStaff'))
   const navCounts = { labNewOrders }
 
   const visibleNavItems = navItems.filter((item) => {
