@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
+import { createNotificationsHubConnection, startSignalRConnection } from '../utils/signalrConnection'
 
 const DEBOUNCE_MS = 400
 
@@ -16,23 +16,15 @@ export function useEntityChanged(onChanged) {
       timer = window.setTimeout(onChanged, DEBOUNCE_MS)
     }
 
-    const hubUrl = import.meta.env.DEV
-      ? `${window.location.origin}/hubs/notifications`
-      : `${(import.meta.env.VITE_API_URL || 'https://smartlab-production-ea45.up.railway.app').replace(/\/$/, '')}/hubs/notifications`
-    const connection = new HubConnectionBuilder()
-      .withUrl(hubUrl, { accessTokenFactory: () => localStorage.getItem('smartlabkit_token') || '' })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build()
-
+    const connection = createNotificationsHubConnection()
     connection.on('entityChanged', schedule)
     connection.onreconnected(schedule)
-    connection.start().catch(() => {})
 
-    return () => {
-      window.clearTimeout(timer)
-      connection.off('entityChanged', schedule)
-      connection.stop()
-    }
+    return startSignalRConnection(connection, {
+      onDispose: () => {
+        window.clearTimeout(timer)
+        connection.off('entityChanged', schedule)
+      },
+    })
   }, [onChanged])
 }

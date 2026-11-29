@@ -1,16 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { notificationService } from '../services/notificationService'
+import { createNotificationsHubConnection, startSignalRConnection } from '../utils/signalrConnection'
 
 const POLL_INTERVAL_MS = 30000
 const PREVIEW_SIZE = 10
 export const NOTIFICATIONS_CHANGED_EVENT = 'smartlab:notifications-changed'
-
-function getHubUrl() {
-  return import.meta.env.DEV
-    ? `${window.location.origin}/hubs/notifications`
-    : `${(import.meta.env.VITE_API_URL || 'https://smartlab-production-ea45.up.railway.app').replace(/\/$/, '')}/hubs/notifications`
-}
 
 /**
  * Quản lý thông báo cho chuông trên thanh header:
@@ -63,11 +57,7 @@ export function useNotifications() {
     if (!token) return undefined
     let active = true
 
-    const connection = new HubConnectionBuilder()
-      .withUrl(getHubUrl(), { accessTokenFactory: () => localStorage.getItem('smartlabkit_token') || '' })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build()
+    const connection = createNotificationsHubConnection()
 
     connection.on('notificationReceived', (notification) => {
       if (!active) return
@@ -78,13 +68,11 @@ export function useNotifications() {
       if (active) refreshCount()
     })
 
-    connection.start().catch(() => {
+    return startSignalRConnection(connection, {
+      onDispose: () => {
+        active = false
+      },
     })
-
-    return () => {
-      active = false
-      connection.stop()
-    }
   }, [refreshCount])
 
   const markAsRead = useCallback(async (notification) => {

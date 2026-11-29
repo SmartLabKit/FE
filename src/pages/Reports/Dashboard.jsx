@@ -16,7 +16,7 @@ import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { projectService } from '../../services/projectService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
-import { formatDate, formatMoney, formatNumber, getRows } from './reportFormat'
+import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 
 /** Tháng hiện tại theo giờ Việt Nam, dạng 11/2026. */
@@ -172,11 +172,11 @@ export default function Dashboard() {
             align: 'right',
             render: (row) =>
               row.available > 0
-                ? `${formatNumber(row.available)} ${row.unit || ''}`
+                ? formatQuantityUnit(row.available, row.unit)
                 : <Chip size="small" color="error" variant="outlined" label="Hết hàng" />,
           },
           ...(isLabStaff ? [{ key: 'systemQuantity', label: 'Tất cả lab', align: 'right', render: (row) => formatNumber(row.systemQuantity) }] : []),
-          { key: 'minStock', label: 'Tối thiểu', align: 'right', render: (row) => `${formatNumber(row.minStock)} ${row.unit || ''}` },
+          { key: 'minStock', label: 'Tối thiểu', align: 'right', render: (row) => formatQuantityUnit(row.minStock, row.unit) },
           { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatNumber(row.shortage)} /> },
         ]}
       />

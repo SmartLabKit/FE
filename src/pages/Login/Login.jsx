@@ -15,11 +15,16 @@ import {
   Box,
   Button,
   Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
   IconButton,
   InputAdornment,
   Paper,
   TextField,
+  Tooltip,
   Typography,
   Alert,
   CircularProgress,
@@ -35,6 +40,7 @@ function Login() {
   const [rememberLogin, setRememberLogin] = useState(true)
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [infoModal, setInfoModal] = useState(null) // 'support' | 'privacy' | 'terms' | null
 
   const navigate = useNavigate()
   const { login } = useAuth()
@@ -228,42 +234,51 @@ function Login() {
         <Box
           sx={{
             display: 'flex',
-            justifyContent: { xs: 'center', md: 'flex-end' },
+            justifyContent: { xs: 'space-between', md: 'flex-end' },
             alignItems: 'center',
             gap: { xs: 1.5, sm: 2.5 },
             color: 'text.secondary',
           }}
         >
-          <Typography
-            variant="caption"
-            sx={{ display: { xs: 'none', lg: 'block' }, whiteSpace: 'nowrap' }}
-          >
-            SmartLabKit - Hệ thống quản lý phòng lab
-          </Typography>
-          <Button
-            size="small"
-            color="inherit"
-            startIcon={<HelpOutlined />}
-            sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
-          >
-            Cần hỗ trợ?
-          </Button>
-          <Button
-            size="small"
-            color="inherit"
-            startIcon={<Language />}
-            sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
-          >
-            Tiếng Việt
-          </Button>
+          {/* Hiển thị logo gọn ở mobile vì panel giới thiệu bên trái bị ẩn */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
+            <BrandLogo size={28} />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
+            <Typography
+              variant="caption"
+              sx={{ display: { xs: 'none', lg: 'block' }, whiteSpace: 'nowrap' }}
+            >
+              SmartLabKit - Hệ thống quản lý phòng lab
+            </Typography>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setInfoModal('support')}
+              startIcon={<HelpOutlined />}
+              sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
+            >
+              Cần hỗ trợ?
+            </Button>
+            <Tooltip title="Ngôn ngữ hiện tại: Tiếng Việt">
+              <Button
+                size="small"
+                color="inherit"
+                startIcon={<Language />}
+                sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
+              >
+                Tiếng Việt
+              </Button>
+            </Tooltip>
+          </Box>
         </Box>
 
-        <Box sx={{ width: '100%', maxWidth: 440, mx: 'auto', my: 5 }}>
+        <Box sx={{ width: '100%', maxWidth: 440, mx: 'auto', my: { xs: 3, md: 5 } }}>
           <Typography
             variant="h4"
             sx={{ mb: 0.8, color: '#172033', fontSize: 24, fontWeight: 750, lineHeight: 1.3 }}
           >
-            Đăng nhập vào
+            Đăng nhập vào{' '}
             <br />
             SmartLabKit
           </Typography>
@@ -450,15 +465,56 @@ function Login() {
             © 2026 SmartLabKit
           </Typography>
           <Box sx={{ display: 'flex', gap: { xs: 1, sm: 2 } }}>
-            <Button size="small" color="inherit" sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 11 }}>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setInfoModal('privacy')}
+              sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 11 }}
+            >
               Quyền riêng tư
             </Button>
-            <Button size="small" color="inherit" sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 11 }}>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => setInfoModal('terms')}
+              sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 11 }}
+            >
               Điều khoản sử dụng
             </Button>
           </Box>
         </Box>
       </Box>
+
+      {/* Dialog thông tin hỗ trợ / quyền riêng tư / điều khoản */}
+      <Dialog open={Boolean(infoModal)} onClose={() => setInfoModal(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>
+          {infoModal === 'support' && 'Hỗ trợ đăng nhập SmartLabKit'}
+          {infoModal === 'privacy' && 'Quyền riêng tư'}
+          {infoModal === 'terms' && 'Điều khoản sử dụng'}
+        </DialogTitle>
+        <DialogContent dividers>
+          {infoModal === 'support' && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+              Nếu bạn chưa có tài khoản hoặc gặp sự cố đăng nhập, vui lòng liên hệ Quản trị viên đơn vị hoặc Lab Staff qua email <strong>hello@smartlabkit.vn</strong> (028 7300 2026). Nếu quên mật khẩu, bạn có thể dùng chức năng <strong>Quên mật khẩu?</strong> ngay tại màn hình đăng nhập.
+            </Typography>
+          )}
+          {infoModal === 'privacy' && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+              SmartLabKit chỉ thu thập và lưu trữ thông tin tài khoản, lịch sử mượn trả và nhật ký thao tác phục vụ vận hành phòng lab nội bộ của đơn vị giáo dục.
+            </Typography>
+          )}
+          {infoModal === 'terms' && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
+              Người dùng có trách nhiệm bảo mật thông tin đăng nhập cá nhân, tuân thủ quy định mượn - trả thiết bị và báo cáo kịp thời khi phát sinh hư hỏng hoặc mất mát.
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setInfoModal(null)} size="small">
+            Đóng
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }

@@ -1231,9 +1231,27 @@ export default function ImportRosterFaculty() {
             }}
           >
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: '#131b2e', mb: 1.5 }}>
-                Giảng viên phụ trách
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: '#131b2e' }}>
+                  Giảng viên phụ trách
+                </Typography>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
+                  onClick={handleOpenAddInstructorDialog}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    borderRadius: 1.5,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  Thêm mới
+                </Button>
+              </Box>
 
               {/* Giảng viên hiện tại của lớp */}
               {assignedInstructor ? (
@@ -1288,55 +1306,41 @@ export default function ImportRosterFaculty() {
                 </Alert>
               )}
 
-              <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                <Autocomplete
-                  size="small"
-                  sx={{ flex: 1, minWidth: 0 }}
-                  options={instructors}
-                  value={instructors.find((inst) => inst.code === instructorForm.instructorCode) || null}
-                  onChange={(_, selected) => {
-                    if (selected) handleSelectSampleInstructor(selected)
-                  }}
-                  getOptionLabel={(inst) => inst.name}
-                  isOptionEqualToValue={(option, value) => option.code === value.code}
-                  filterOptions={(options, { inputValue }) => {
-                    const q = inputValue.trim().toLowerCase()
-                    if (!q) return options
-                    return options.filter((inst) =>
-                      [inst.name, inst.code, inst.email].some((v) => v && v.toLowerCase().includes(q))
-                    )
-                  }}
-                  renderOption={(props, inst) => (
-                    <li {...props} key={inst.code}>
-                      <Typography sx={{ fontSize: 13 }}>
-                        <b>{inst.name}</b>
-                        <Box component="span" sx={{ color: '#6b7280', ml: 1 }}>{inst.email}</Box>
-                      </Typography>
-                    </li>
-                  )}
-                  noOptionsText="Không tìm thấy giảng viên"
-                  renderInput={(params) => (
-                    <TextField {...params} label={assignedInstructor ? 'Đổi giảng viên' : 'Chọn giảng viên'} placeholder="Gõ tên, mã hoặc email" />
-                  )}
-                />
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
-                  onClick={handleOpenAddInstructorDialog}
-                  sx={{
-                    height: 40,
-                    flexShrink: 0,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    borderRadius: 1.5,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  Thêm mới
-                </Button>
-              </Box>
+              <Autocomplete
+                fullWidth
+                size="small"
+                options={instructors}
+                value={instructors.find((inst) => inst.code === instructorForm.instructorCode) || null}
+                onChange={(_, selected) => {
+                  if (selected) handleSelectSampleInstructor(selected)
+                }}
+                getOptionLabel={(inst) => inst.name}
+                isOptionEqualToValue={(option, value) => option.code === value.code}
+                filterOptions={(options, { inputValue }) => {
+                  const q = inputValue.trim().toLowerCase()
+                  if (!q) return options
+                  return options.filter((inst) =>
+                    [inst.name, inst.code, inst.email].some((v) => v && v.toLowerCase().includes(q))
+                  )
+                }}
+                renderOption={(props, inst) => (
+                  <li {...props} key={inst.code}>
+                    <Typography sx={{ fontSize: 13 }}>
+                      <b>{inst.name}</b>
+                      <Box component="span" sx={{ color: '#6b7280', ml: 1 }}>{inst.email}</Box>
+                    </Typography>
+                  </li>
+                )}
+                noOptionsText="Không tìm thấy giảng viên"
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={assignedInstructor ? 'Đổi giảng viên' : 'Chọn giảng viên'}
+                    placeholder="Gõ tên, mã hoặc email"
+                    slotProps={{ inputLabel: { shrink: true } }}
+                  />
+                )}
+              />
             </Box>
 
             {/* Bottom Form Actions */}
@@ -1345,7 +1349,7 @@ export default function ImportRosterFaculty() {
                 fullWidth
                 variant="contained"
                 onClick={handleAssignInstructor}
-                disabled={assigning || !selectedClassId}
+                disabled={assigning || !selectedClassId || !instructorForm.instructorCode}
                 startIcon={assigning ? <CircularProgress size={16} color="inherit" /> : <AssignmentIndIcon />}
                 sx={{
                   bgcolor: '#0058be',
