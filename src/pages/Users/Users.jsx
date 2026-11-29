@@ -106,6 +106,8 @@ export default function Users() {
     password: '',
     fullName: '',
     phoneNumber: '',
+    studentCode: '',
+    isStudent: false,
     role: 'LabStaff',
     isActive: true,
   })
@@ -306,6 +308,8 @@ export default function Users() {
       errors.password = passwordError(editForm.password)
     }
     if (!editForm.fullName.trim()) errors.fullName = 'Họ và tên không được để trống'
+    if (editForm.isStudent && !editForm.studentCode.trim()) errors.studentCode = 'Mã sinh viên không được để trống'
+    else if (editForm.isStudent && !/^[A-Za-z0-9]+$/.test(editForm.studentCode.trim())) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
 
     setEditErrors(errors)
     return Object.keys(errors).length === 0
@@ -332,6 +336,8 @@ export default function Users() {
       password: '',
       fullName: target.fullName || user.fullName || '',
       phoneNumber: target.phoneNumber || user.phoneNumber || '',
+      studentCode: target.studentProfile?.studentCode || user.studentCode || '',
+      isStudent: Boolean(target.studentProfile || user.studentCode),
       role: resolvedRole,
       isActive: (target.isActive !== undefined ? target.isActive : user.isActive) !== false,
     })
@@ -353,6 +359,7 @@ export default function Users() {
       email: editForm.email.trim(),
       fullName: editForm.fullName.trim(),
       phoneNumber: editForm.phoneNumber ? editForm.phoneNumber.trim() : '',
+      studentCode: editForm.isStudent ? editForm.studentCode.trim().toUpperCase() : undefined,
       isActive: Boolean(editForm.isActive),
     }
 
@@ -644,6 +651,11 @@ export default function Users() {
                             <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11 }}>
                               @{item.username}
                             </Typography>
+                            {item.studentCode && (
+                              <Typography variant="caption" sx={{ display: 'block', color: '#059669', fontSize: 11, fontWeight: 700 }}>
+                                MSSV: {item.studentCode}
+                              </Typography>
+                            )}
                           </Box>
                         </Box>
                       </TableCell>
@@ -1217,6 +1229,17 @@ export default function Users() {
                     onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
                   />
                 </Box>
+
+                {editForm.isStudent && (
+                  <TextField
+                    label="Mã sinh viên (MSSV) *"
+                    size="small"
+                    value={editForm.studentCode}
+                    onChange={(e) => setEditForm({ ...editForm, studentCode: e.target.value.toUpperCase() })}
+                    error={Boolean(editErrors.studentCode)}
+                    helperText={editErrors.studentCode || 'Đổi MSSV không đổi tên đăng nhập.'}
+                  />
+                )}
 
                 {/* Trường Mật khẩu mới (tùy chọn) */}
                 <TextField
