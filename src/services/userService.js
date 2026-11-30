@@ -38,6 +38,36 @@ export const userService = {
     }
   },
 
+  /** Danh sách phân công dùng mã/học hàm thật từ hồ sơ, không tạo mã từ userId. */
+  async getInstructors() {
+    const users = []
+    let page = 1
+    let data
+    do {
+      data = await this.getUsers({ role: 'Lecturer', page, size: 100 })
+      users.push(...(Array.isArray(data) ? data : data?.items || []))
+      page += 1
+    } while (!Array.isArray(data) && data?.hasNext)
+
+    const instructors = []
+    // Giới hạn số request đồng thời vì API danh sách không chứa InstructorProfile.
+    for (let start = 0; start < users.length; start += 10) {
+      const details = await Promise.all(
+        users.slice(start, start + 10).map((user) => this.getUserById(user.userId))
+      )
+      for (const user of details) {
+        if (!user.instructorProfile?.instructorCode) continue
+        instructors.push({
+          code: user.instructorProfile.instructorCode,
+          name: user.fullName || user.username,
+          email: user.email,
+          title: user.instructorProfile.academicTitle || 'Giảng viên',
+        })
+      }
+    }
+    return instructors
+  },
+
   /**
    * Tạo tài khoản mới (LabStaff, InventoryManager, Lecturer)
    * POST /api/users
