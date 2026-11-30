@@ -160,9 +160,11 @@ export default function ImportRosterFaculty() {
   const [uploading, setUploading] = useState(false)
   const [importResult, setImportResult] = useState(null)
 
-  // Danh sách giảng viên trong hệ thống (khởi tạo với các giảng viên mẫu và cập nhật từ API)
-  // Chỉ giảng viên thật lấy từ API (không dùng danh sách mẫu, tránh phân công nhầm tài khoản giả)
+  // Chỉ dùng giảng viên có hồ sơ thật từ API.
   const [instructors, setInstructors] = useState([])
+  const [loadingInstructors, setLoadingInstructors] = useState(true)
+  const [instructorsError, setInstructorsError] = useState('')
+  const [instructorReload, setInstructorReload] = useState(0)
 
   // State phân công giảng viên
   const [instructorForm, setInstructorForm] = useState({
@@ -444,33 +446,21 @@ export default function ImportRosterFaculty() {
   useEffect(() => {
     let ignore = false
     userService
-      .getUsers({ role: 'Lecturer', page: 1, size: 50 })
+      .getInstructors()
       .then((data) => {
-        if (!ignore && data) {
-          const items = Array.isArray(data) ? data : data?.items || []
-          if (items.length > 0) {
-            const apiInstructors = items.map((u) => ({
-              code:
-                u.instructorProfile?.instructorCode ||
-                u.instructorCode ||
-                `LEC-${String(u.userId || '').slice(0, 4) || '00'}`,
-              name: u.fullName || u.username,
-              email: u.email,
-              title: u.instructorProfile?.academicTitle || u.academicTitle || 'Giảng viên',
-            }))
-
-            setInstructors(apiInstructors)
-          }
-        }
+        if (!ignore) setInstructors(data)
       })
       .catch((err) => {
-        console.warn('Không thể tải danh sách giảng viên từ API:', err)
+        if (!ignore) setInstructorsError(err.message || 'Không thể tải danh sách giảng viên')
+      })
+      .finally(() => {
+        if (!ignore) setLoadingInstructors(false)
       })
 
     return () => {
       ignore = true
     }
-  }, [])
+  }, [instructorReload])
 
   // Lớp đang chọn hiện tại
   const currentClass = classes.find((c) => c.classId === selectedClassId) || null
@@ -618,12 +608,12 @@ export default function ImportRosterFaculty() {
   }
 
   // Chọn một giảng viên từ danh sách
-  const handleSelectSampleInstructor = (sample) => {
+  const handleSelectInstructor = (instructor) => {
     setInstructorForm({
-      instructorCode: sample.code,
-      fullName: sample.name,
-      email: sample.email,
-      academicTitle: sample.title || 'Giảng viên',
+      instructorCode: instructor?.code || '',
+      fullName: instructor?.name || '',
+      email: instructor?.email || '',
+      academicTitle: instructor?.title || '',
     })
   }
 
@@ -1306,13 +1296,28 @@ export default function ImportRosterFaculty() {
                 </Alert>
               )}
 
+              {instructorsError && (
+                <Alert
+                  severity="error"
+                  sx={{ mb: 1.5 }}
+                  action={<Button color="inherit" size="small" onClick={() => {
+                    setInstructorsError('')
+                    setLoadingInstructors(true)
+                    setInstructorReload((value) => value + 1)
+                  }}>Thử lại</Button>}
+                >
+                  {instructorsError}
+                </Alert>
+              )}
               <Autocomplete
                 fullWidth
                 size="small"
                 options={instructors}
+                loading={loadingInstructors}
+                loadingText="Đang tải giảng viên..."
                 value={instructors.find((inst) => inst.code === instructorForm.instructorCode) || null}
                 onChange={(_, selected) => {
-                  if (selected) handleSelectSampleInstructor(selected)
+                  handleSelectInstructor(selected)
                 }}
                 getOptionLabel={(inst) => inst.name}
                 isOptionEqualToValue={(option, value) => option.code === value.code}
@@ -1327,7 +1332,7 @@ export default function ImportRosterFaculty() {
                   <li {...props} key={inst.code}>
                     <Typography sx={{ fontSize: 13 }}>
                       <b>{inst.name}</b>
-                      <Box component="span" sx={{ color: '#6b7280', ml: 1 }}>{inst.email}</Box>
+                      <Box component="span" sx={{ color: '#6b7280', ml: 1 }}>{inst.code} · {inst.email}</Box>
                     </Typography>
                   </li>
                 )}
@@ -1337,7 +1342,10 @@ export default function ImportRosterFaculty() {
                     {...params}
                     label={assignedInstructor ? 'Đổi giảng viên' : 'Chọn giảng viên'}
                     placeholder="Gõ tên, mã hoặc email"
-                    slotProps={{ inputLabel: { shrink: true } }}
+                    slotProps={{
+                      ...params.slotProps,
+                      inputLabel: { ...params.slotProps?.inputLabel, shrink: true },
+                    }}
                   />
                 )}
               />

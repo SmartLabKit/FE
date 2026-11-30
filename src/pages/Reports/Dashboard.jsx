@@ -112,7 +112,7 @@ export default function Dashboard() {
       key: 'outOfStockCount',
       label: 'Hết hàng',
       value: formatNumber(data.outOfStockCount),
-      hint: has('stockedComponents') ? `trên ${formatNumber(data.stockedComponents)} linh kiện từng có trong kho` : undefined,
+      hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} linh kiện đang hoạt động` : undefined,
       icon: <OutOfStockIcon />,
       color: '#c62828',
       valueColor: data.outOfStockCount > 0 ? '#c62828' : undefined,

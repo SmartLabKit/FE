@@ -20,9 +20,9 @@ const STOCK_FILTERS = [
 ]
 
 function stockChip(row) {
-  if (!row.isStocked) return <Chip size="small" variant="outlined" label="Chưa nhập" />
   if (row.available === 0 && row.borrowed > 0) return <Chip size="small" color="info" label="Cho mượn hết" />
   if (row.available === 0) return <Chip size="small" color="error" label="Hết hàng" />
+  if (!row.isStocked) return <Chip size="small" variant="outlined" label="Chưa nhập" />
   if (row.isLowStock) return <Chip size="small" color="warning" label="Sắp hết" />
   return <Chip size="small" color="success" label="Còn hàng" />
 }
