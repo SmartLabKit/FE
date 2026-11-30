@@ -521,9 +521,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                               </Typography>
                             )}
                           </Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 90 }}>
-                            Xin mượn: {line.quantity} {line.unit || ''}
-                          </Typography>
                           <TextField
                             type="number"
                             size="small"

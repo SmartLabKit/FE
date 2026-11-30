@@ -32,7 +32,6 @@ import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import {
-  getComponentLatestPrice,
   getComponentShortCode,
   getDisplayCode,
   normalizeSearchText,
@@ -245,7 +244,6 @@ export default function Components() {
   }, [filtered, page, rowsPerPage])
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
-  const showsPrice = !showsReceipt && !showsCreatedAt
 
   const totalQuantity = components.reduce((sum, component) => sum + Number(component.totalQuantity || 0), 0)
   const availableQuantity = components.reduce((sum, component) => sum + Number(component.availableQuantity || 0), 0)
@@ -255,7 +253,7 @@ export default function Components() {
       headerTitle="Quản lý linh kiện"
       headerSubtitle={
         canManage
-          ? 'Danh mục linh kiện, mã viết tắt tra cứu nhanh, giá nhập gần nhất và tồn kho hiện tại'
+          ? 'Danh mục linh kiện, mã viết tắt tra cứu nhanh và tồn kho hiện tại'
           : 'Tra cứu thông tin linh kiện phục vụ môn học và đồ án'
       }
     >
@@ -427,7 +425,6 @@ export default function Components() {
                 {showsCreatedAt && <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Ngày khai báo</TableCell>}
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
-                {showsPrice && <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Giá nhập gần nhất</TableCell>}
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tổng tồn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Khả dụng</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
@@ -440,7 +437,7 @@ export default function Components() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 10 : 9} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} sx={{ color: '#0058be', mb: 1 }} />
                     <Typography variant="body2" sx={{ color: '#64748b' }}>
                       Đang tải danh sách linh kiện...
@@ -449,16 +446,14 @@ export default function Components() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 10 : 9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {receivedFilter === 'receipt' && !receiptId
                       ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
                       : 'Không có linh kiện phù hợp với bộ lọc.'}
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedRows.map((component) => {
-                  const refPrice = getComponentLatestPrice(component)
-                  return (
+                paginatedRows.map((component) => (
                     <TableRow key={component.componentId} hover>
                       <TableCell
                         onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
@@ -486,11 +481,6 @@ export default function Components() {
                       <TableCell>
                         <TrackingTypeBadge type={component.trackingType} />
                       </TableCell>
-                      {showsPrice && (
-                        <TableCell sx={{ fontWeight: 600, color: refPrice > 0 ? '#0f172a' : '#94a3b8' }}>
-                          {refPrice > 0 ? `${refPrice.toLocaleString('vi-VN')} ₫` : '—'}
-                        </TableCell>
-                      )}
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {Number(component.totalQuantity || 0).toLocaleString('vi-VN')}
                         {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
@@ -576,8 +566,7 @@ export default function Components() {
                         </Box>
                       </TableCell>
                     </TableRow>
-                  )
-                })
+                  ))
               )}
             </TableBody>
           </Table>
