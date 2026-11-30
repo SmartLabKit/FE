@@ -134,6 +134,7 @@ export default function IssueReports() {
                     setIssueType(event.target.value)
                     setPage(1)
                   }}
+                  slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                   sx={{ minWidth: 155 }}
                 >
                   <MenuItem value="">Tất cả loại</MenuItem>
@@ -176,8 +177,45 @@ export default function IssueReports() {
         </Box>
 
         <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderTop: 0, borderRadius: '0 0 6px 6px' }}>
-          <TableContainer>
-            <Table size="small">
+          {/* Mobile card list cho Sự cố thiết bị để tránh ép cột Thiết bị và tràn ngang 390px */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
+            {loading ? (
+              <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress size={26} /></Box>
+            ) : items.length === 0 ? (
+              <Typography align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có báo cáo sự cố nào.</Typography>
+            ) : items.map((report) => {
+              const reportStatus = issueStatusOf(report.status)
+              return (
+                <Paper
+                  key={report.issueReportId}
+                  variant="outlined"
+                  onClick={() => setSelectedId(report.issueReportId)}
+                  sx={{ p: 1.5, borderColor: '#e4e6ef', borderRadius: 1.5, cursor: 'pointer', '&:hover': { bgcolor: '#fafbff' } }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                    <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
+                      {issueTypeLabel(report.issueType)} · {report.roomCode || '—'}
+                    </Typography>
+                    <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
+                  </Box>
+                  <Typography sx={{ color: '#0058be', fontWeight: 700, fontSize: 13.5, mb: 0.5 }}>
+                    {report.componentName || '—'}
+                  </Typography>
+                  {report.description && (
+                    <Typography variant="body2" sx={{ color: '#334155', fontSize: 12.5, mb: 0.5 }}>
+                      {report.description}
+                    </Typography>
+                  )}
+                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block' }}>
+                    {report.borrowRequestCode || 'Trong tủ'} · {report.reportedBy?.fullName || '—'} · {formatDateTime(report.createdAt)}
+                  </Typography>
+                </Paper>
+              )
+            })}
+          </Box>
+
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#faf9ff' }}>
                   {['Thời gian', 'Thiết bị', 'Đơn mượn', 'Lab', 'Loại', 'Mô tả', 'Người ghi nhận', 'Trạng thái'].map((head) => (
@@ -195,7 +233,7 @@ export default function IssueReports() {
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(report.createdAt)}</TableCell>
-                      <TableCell>
+                      <TableCell sx={{ minWidth: 150 }}>
                         <Typography variant="body2" sx={{ color: '#0058be', fontWeight: 600 }}>
                           {report.componentName || '—'}
                         </Typography>
@@ -209,7 +247,7 @@ export default function IssueReports() {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{issueTypeLabel(report.issueType)}</TableCell>
                       <TableCell sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.description}</TableCell>
                       <TableCell>{report.reportedBy?.fullName || '—'}</TableCell>
-                      <TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
                       </TableCell>
                     </TableRow>

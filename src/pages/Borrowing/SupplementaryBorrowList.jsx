@@ -819,85 +819,139 @@ export default function SupplementaryBorrowList() {
                 <CircularProgress size={30} />
               </Box>
             ) : (
-              <TableContainer sx={{ border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                <Table size="small">
-                  <TableHead sx={{ bgcolor: '#fafbff' }}>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>MÃ ĐƠN</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>ĐỀ TÀI / DỰ ÁN</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>LỚP MÔN HỌC</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>HẠN TRẢ</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>TRẠNG THÁI</TableCell>
-                      <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', textAlign: 'right' }}>THAO TÁC</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {filteredBorrowRequests.map((b) => {
+              <>
+                {/* Mobile card list cho Đơn mượn của tôi để không bóp nghẹt tên đề tài và cắt cột trên 390px */}
+                <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
+                  {filteredBorrowRequests.length === 0 ? (
+                    <Paper variant="outlined" sx={{ py: 3.5, px: 2, textAlign: 'center', borderColor: '#f0f2f5', color: 'text.secondary' }}>
+                      {borrowSearch.trim()
+                        ? 'Không tìm thấy đơn mượn nào phù hợp với từ khóa.'
+                        : borrowStatusFilter === 'history'
+                          ? 'Bạn chưa có đơn mượn nào trong lịch sử (Đã trả / Đã hủy / Từ chối).'
+                          : borrowStatusFilter === 'overdue'
+                            ? 'Không có đơn mượn nào đang quá hạn.'
+                            : borrowStatusFilter === 'active'
+                              ? 'Không có đơn mượn nào đang xử lý.'
+                              : 'Chưa có đơn mượn nào.'}
+                    </Paper>
+                  ) : (
+                    filteredBorrowRequests.map((b) => {
                       const overdue = isRequestOverdue(b)
                       const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status)
                       return (
-                        <TableRow key={b.borrowRequestId} hover>
-                          <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>
-                            {b.requestCode || '—'}
-                          </TableCell>
-                          <TableCell>
-                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
-                              {b.projectTitle || '—'}
+                        <Paper key={b.borrowRequestId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                            <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
+                              {b.requestCode || '—'}
                             </Typography>
-                            <Typography variant="caption" title={labName(b)} sx={{ color: '#64748b', fontSize: 11 }}>
-                              {labCode(b, 'Phòng Lab')}
-                              {typeof b.itemCount === 'number' && b.itemCount > 0 ? ` · ${b.itemCount} món` : ''}
-                            </Typography>
-                          </TableCell>
-                          <TableCell sx={{ fontSize: 12, color: '#424754' }}>
-                            <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
-                              {b.classCode || '—'}
-                            </Typography>
-                            {b.teamName && (
-                              <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11 }}>
-                                {b.teamName}
-                              </Typography>
-                            )}
-                          </TableCell>
-                          <TableCell sx={{ fontSize: 12, color: overdue ? '#dc2626' : '#131b2e', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                            {b.dueDate ? formatVietnamDate(b.dueDate) : '—'}
-                          </TableCell>
-                          <TableCell>
                             <Chip label={meta.label} size="small" sx={meta.sx} />
-                          </TableCell>
-                          <TableCell sx={{ textAlign: 'right' }}>
-                            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                onClick={() => navigate(`/borrow/requests/${b.borrowRequestId}`)}
-                                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, borderRadius: 1 }}
-                              >
-                                Chi tiết
-                              </Button>
-                            </Box>
+                          </Box>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13.5, color: '#131b2e', mb: 0.5 }}>
+                            {b.projectTitle || '—'}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
+                            {b.classCode || '—'}{b.teamName ? ` · ${b.teamName}` : ''} · {labCode(b, 'Phòng Lab')}
+                            {typeof b.itemCount === 'number' && b.itemCount > 0 ? ` · ${b.itemCount} món` : ''}
+                          </Typography>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
+                            <Typography variant="caption" sx={{ color: overdue ? '#dc2626' : '#334155', fontWeight: 600 }}>
+                              Hạn trả: {b.dueDate ? formatVietnamDate(b.dueDate) : '—'}
+                            </Typography>
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              onClick={() => navigate(`/borrow/requests/${b.borrowRequestId}`)}
+                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, borderRadius: 1 }}
+                            >
+                              Chi tiết
+                            </Button>
+                          </Box>
+                        </Paper>
+                      )
+                    })
+                  )}
+                </Box>
+
+                <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
+                  <Table size="small">
+                    <TableHead sx={{ bgcolor: '#fafbff' }}>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>MÃ ĐƠN</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>ĐỀ TÀI / DỰ ÁN</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>LỚP MÔN HỌC</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>HẠN TRẢ</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>TRẠNG THÁI</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', textAlign: 'right' }}>THAO TÁC</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {filteredBorrowRequests.map((b) => {
+                        const overdue = isRequestOverdue(b)
+                        const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status)
+                        return (
+                          <TableRow key={b.borrowRequestId} hover>
+                            <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>
+                              {b.requestCode || '—'}
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
+                                {b.projectTitle || '—'}
+                              </Typography>
+                              <Typography variant="caption" title={labName(b)} sx={{ color: '#64748b', fontSize: 11 }}>
+                                {labCode(b, 'Phòng Lab')}
+                                {typeof b.itemCount === 'number' && b.itemCount > 0 ? ` · ${b.itemCount} món` : ''}
+                              </Typography>
+                            </TableCell>
+                            <TableCell sx={{ fontSize: 12, color: '#424754' }}>
+                              <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
+                                {b.classCode || '—'}
+                              </Typography>
+                              {b.teamName && (
+                                <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11 }}>
+                                  {b.teamName}
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell sx={{ fontSize: 12, color: overdue ? '#dc2626' : '#131b2e', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                              {b.dueDate ? formatVietnamDate(b.dueDate) : '—'}
+                            </TableCell>
+                            <TableCell>
+                              <Chip label={meta.label} size="small" sx={meta.sx} />
+                            </TableCell>
+                            <TableCell sx={{ textAlign: 'right' }}>
+                              <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  onClick={() => navigate(`/borrow/requests/${b.borrowRequestId}`)}
+                                  sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, borderRadius: 1 }}
+                                >
+                                  Chi tiết
+                                </Button>
+                              </Box>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                      {filteredBorrowRequests.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={6} align="center" sx={{ py: 3.5, color: 'text.secondary' }}>
+                            {borrowSearch.trim()
+                              ? 'Không tìm thấy đơn mượn nào phù hợp với từ khóa.'
+                              : borrowStatusFilter === 'history'
+                                ? 'Bạn chưa có đơn mượn nào trong lịch sử (Đã trả / Đã hủy / Từ chối).'
+                                : borrowStatusFilter === 'overdue'
+                                  ? 'Không có đơn mượn nào đang quá hạn.'
+                                  : borrowStatusFilter === 'active'
+                                    ? 'Không có đơn mượn nào đang xử lý.'
+                                    : 'Chưa có đơn mượn nào.'}
                           </TableCell>
                         </TableRow>
-                      )
-                    })}
-                    {filteredBorrowRequests.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={6} align="center" sx={{ py: 3.5, color: 'text.secondary' }}>
-                          {borrowSearch.trim()
-                            ? 'Không tìm thấy đơn mượn nào phù hợp với từ khóa.'
-                            : borrowStatusFilter === 'history'
-                              ? 'Bạn chưa có đơn mượn nào trong lịch sử (Đã trả / Đã hủy / Từ chối).'
-                              : borrowStatusFilter === 'overdue'
-                                ? 'Không có đơn mượn nào đang quá hạn.'
-                                : borrowStatusFilter === 'active'
-                                  ? 'Không có đơn mượn nào đang xử lý.'
-                                  : 'Chưa có đơn mượn nào.'}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </TableContainer>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </>
             )}
           </Paper>
         )}
@@ -929,7 +983,63 @@ export default function SupplementaryBorrowList() {
               />
             </Box>
 
-            <TableContainer sx={{ border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
+            {/* Mobile card list cho Phiếu mượn bổ sung */}
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
+              {supplementaryRequests.length === 0 ? (
+                <Paper variant="outlined" sx={{ py: 3, px: 2, textAlign: 'center', borderColor: '#f0f2f5', color: 'text.secondary' }}>
+                  Chưa có phiếu mượn bổ sung nào.
+                </Paper>
+              ) : (
+                supplementaryRequests.map((req) => {
+                  const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status)
+                  return (
+                    <Paper key={req.borrowRequestId || req.requestCode} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
+                          {req.requestCode || '—'}
+                        </Typography>
+                        <Chip label={meta.label} size="small" sx={meta.sx} />
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e', mb: 0.5 }}>
+                        {req.projectTitle || '—'}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
+                        Đơn gốc: {req.originalBorrowCode || '—'} · {req.classCode || '—'}{req.teamName ? ` · ${req.teamName}` : ''} · {labCode(req)}
+                        {typeof req.itemCount === 'number' && req.itemCount > 0 ? ` · ${req.itemCount} món` : ''}
+                      </Typography>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, gap: 1 }}>
+                        <Typography variant="caption" sx={{ color: '#334155', fontWeight: 600 }}>
+                          Hạn trả: {req.dueDate ? formatVietnamDate(req.dueDate) : '—'}
+                        </Typography>
+                        <Box sx={{ display: 'flex', gap: 0.75 }}>
+                          {req.status === 'Pending' && req.projectId && (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="warning"
+                              onClick={() => handleWithdrawSupplementary(req)}
+                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, borderRadius: 1 }}
+                            >
+                              Rút lại
+                            </Button>
+                          )}
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => navigate(`/borrow/requests/${req.borrowRequestId}`)}
+                            sx={{ textTransform: 'none', fontWeight: 700, fontSize: 11, borderRadius: 1, borderColor: '#dcdfe6' }}
+                          >
+                            Chi tiết
+                          </Button>
+                        </Box>
+                      </Box>
+                    </Paper>
+                  )
+                })
+              )}
+            </Box>
+
+            <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
               <Table size="small">
                 <TableHead sx={{ bgcolor: '#fafbff' }}>
                   <TableRow>

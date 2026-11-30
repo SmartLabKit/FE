@@ -466,8 +466,17 @@ export default function InventorySetup() {
   }
 
   const tabBar = tabs.length > 1 && (
-    <Tabs value={tabIndex} onChange={(_, index) => navigate(tabs[index][0])} sx={{ mb: 2 }}>
-      {tabs.map(([, label]) => <Tab key={label} label={label} sx={{ fontWeight: 700 }} />)}
+    <Tabs
+      value={tabIndex}
+      onChange={(_, index) => navigate(tabs[index][0])}
+      variant="scrollable"
+      allowScrollButtonsMobile
+      sx={{
+        mb: 2,
+        '& .MuiTab-root': { px: { xs: 1.5, sm: 2 }, fontWeight: 700 },
+      }}
+    >
+      {tabs.map(([, label]) => <Tab key={label} label={label} />)}
     </Tabs>
   )
 

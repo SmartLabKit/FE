@@ -185,7 +185,7 @@ export default function Dashboard() {
           },
           ...(isLabStaff ? [{ key: 'systemQuantity', label: 'Tất cả lab', align: 'right', render: (row) => formatNumber(row.systemQuantity) }] : []),
           { key: 'minStock', label: 'Tối thiểu', align: 'right', render: (row) => formatQuantityUnit(row.minStock, row.unit) },
-          { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatNumber(row.shortage)} /> },
+          { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatQuantityUnit(row.shortage, row.unit)} /> },
         ]}
       />
     </ReportSection>

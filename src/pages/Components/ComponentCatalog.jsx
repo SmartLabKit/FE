@@ -271,12 +271,12 @@ export default function ComponentCatalog() {
         {/* Danh sách linh kiện dạng lưới (E-commerce Grid Cards - Đúng theo Hình 2) */}
         {!loading && !error && viewMode === 'table' && filteredComponents.length > 0 && (
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3, borderColor: '#e2e8f0' }}>
-            <Table size="small">
+            <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
               <TableHead>
-                <TableRow sx={{ '& th': { fontWeight: 700, color: '#475569', bgcolor: '#f8fafc' } }}>
-                  <TableCell sx={{ width: 64 }}>Ảnh</TableCell>
+                <TableRow sx={{ '& th': { fontWeight: 700, color: '#475569', bgcolor: '#f8fafc', whiteSpace: 'nowrap' } }}>
+                  <TableCell sx={{ width: { xs: 48, sm: 64 } }}>Ảnh</TableCell>
                   <TableCell>Linh kiện</TableCell>
-                  <TableCell>Danh mục</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Danh mục</TableCell>
                   <TableCell>Loại</TableCell>
                   {!hideStock && <TableCell align="right">Còn</TableCell>}
                 </TableRow>
@@ -298,8 +298,8 @@ export default function ComponentCatalog() {
                       <TableCell>
                         <Box
                           sx={{
-                            width: 44,
-                            height: 44,
+                            width: { xs: 36, sm: 44 },
+                            height: { xs: 36, sm: 44 },
                             borderRadius: 1.5,
                             bgcolor: '#f8fafc',
                             display: 'flex',
@@ -317,15 +317,20 @@ export default function ComponentCatalog() {
                         </Box>
                       </TableCell>
                       <TableCell>
-                        <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#1e293b' }}>{component.componentName}</Typography>
-                        <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: { xs: 13, sm: 14 }, color: '#1e293b' }}>{component.componentName}</Typography>
+                        <Typography sx={{ fontSize: 11.5, color: '#64748b' }}>
                           {getDisplayCode(component)}
+                          {component.categoryName ? (
+                            <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                              {` · ${component.categoryName}`}
+                            </Box>
+                          ) : null}
                         </Typography>
                       </TableCell>
-                      <TableCell sx={{ fontSize: 13, color: '#475569' }}>{component.categoryName || '—'}</TableCell>
-                      <TableCell><TrackingTypeBadge type={component.trackingType} /></TableCell>
+                      <TableCell sx={{ fontSize: 13, color: '#475569', display: { xs: 'none', sm: 'table-cell' } }}>{component.categoryName || '—'}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}><TrackingTypeBadge type={component.trackingType} /></TableCell>
                       {!hideStock && (
-                        <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, color: availableQty > 0 ? '#0f172a' : '#94a3b8' }}>
+                        <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: availableQty > 0 ? '#0f172a' : '#94a3b8' }}>
                           {availableQty > 0 ? `${availableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
                         </TableCell>
                       )}

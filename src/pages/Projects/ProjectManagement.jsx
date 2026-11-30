@@ -111,7 +111,7 @@ function isValidComponentQuantity(quantity) {
 
 function getFormError(form) {
   if (!form.title.trim() || !form.description.trim()) {
-    return 'Vui lòng nhập tên và mô tả project.'
+    return 'Vui lòng nhập tên và mô tả đề tài.'
   }
   if (form.components.some((item) => !item.componentId || !isValidComponentQuantity(item.quantity))) {
     return `Vui lòng chọn linh kiện và nhập số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`
@@ -1224,7 +1224,7 @@ export default function ProjectManagement() {
           <Stack spacing={2.5}>
             {!isLeader && (
               <Alert severity="info">
-                Chế độ chỉ xem: chỉ trưởng nhóm mới được tạo, chỉnh sửa, gửi duyệt hoặc rút project.
+                Chế độ chỉ xem: chỉ trưởng nhóm mới được tạo, chỉnh sửa, gửi duyệt hoặc rút đề tài.
               </Alert>
             )}
 
@@ -1239,7 +1239,7 @@ export default function ProjectManagement() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
                 <Box>
                   <Typography variant="h6" sx={{ fontWeight: 800 }}>
-                    {project ? 'Thông tin dự án' : 'Tạo project'}
+                    {project ? 'Thông tin dự án' : 'Tạo đề tài'}
                   </Typography>
                 </Box>
                 {project && <ProjectStatus status={project.status} />}
@@ -1249,7 +1249,7 @@ export default function ProjectManagement() {
                 {canEdit ? (
                   <>
                     <TextField
-                      label="Tên project"
+                      label="Tên đề tài"
                       value={form.title}
                       onChange={(event) => updateForm('title', event.target.value)}
                       disabled={saving}
@@ -1279,7 +1279,7 @@ export default function ProjectManagement() {
                       }}
                     >
                       <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>
-                        Tên project
+                        Tên đề tài
                       </Typography>
                       <Typography variant="body1" sx={{ fontWeight: 600, color: '#0f172a' }}>
                         {form.title || '—'}
@@ -1580,7 +1580,7 @@ export default function ProjectManagement() {
                         onClick={saveProject}
                         sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}
                       >
-                        {saving ? 'Đang lưu...' : project ? 'Lưu project' : 'Lưu'}
+                        {saving ? 'Đang lưu...' : project ? 'Lưu đề tài' : 'Lưu'}
                       </Button>
                       {project && ['Draft', 'Rejected'].includes(project.status) && (
                         <Button

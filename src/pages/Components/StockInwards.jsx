@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Add as AddIcon,
   ArrowBack as BackIcon,
@@ -64,15 +64,15 @@ import { trackingTypeLabel } from '../../utils/trackingTypeLabel'
 
 const MAX_DROPDOWN_OPTIONS = 50
 
-// Bề rộng cột của bảng dòng hàng, chia theo phần trăm để thấy đủ tới nút xóa
+// Bề rộng cột của bảng dòng hàng, giữ gọn để vừa màn hình desktop 1280px không cắt cột Tủ cất
 const LINE_COLUMNS = [
-  { head: 'Linh kiện', width: '19%' },
-  { head: 'Số lượng', width: '9%' },
-  { head: 'Đơn giá (VNĐ) & Cho tặng', width: '16%' },
-  { head: 'Thành tiền', width: '12%' },
-  { head: 'Tủ cất', width: '16%' },
-  { head: 'Thông tin máy (Serial / Version / Bảo hành)', width: '23%' },
-  { head: '', width: '5%' },
+  { head: 'Linh kiện', width: '24%' },
+  { head: 'Số lượng', width: '10%' },
+  { head: 'Đơn giá (VNĐ) & Cho tặng', width: '19%' },
+  { head: 'Thành tiền', width: '13%' },
+  { head: 'Tủ cất', width: '18%' },
+  { head: 'Thông tin máy (Serial / Version / Bảo hành)', width: '22%' },
+  { head: '', width: '48px' },
 ]
 
 const newLine = () => ({
@@ -147,6 +147,8 @@ export default function StockInwards() {
   const [note, setNote] = useState('')
   const [invoiceFile, setInvoiceFile] = useState(null)
   const [invoiceError, setInvoiceError] = useState('')
+  const invoiceInputRef = useRef(null)
+  const excelInputRef = useRef(null)
   const [lines, setLines] = useState([newLine()])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -936,7 +938,7 @@ export default function StockInwards() {
       headerSubtitle={
         editId
           ? 'Chỉ được sửa Nhà cung cấp, Số hóa đơn, Ngày nhập kho, Ngày xuất hóa đơn và Ghi chú. Không được sửa mặt hàng.'
-          : 'Nhập hàng từ Excel Template hoặc chọn linh kiện theo danh mục; lưu phiếu là hàng vào kho ngay'
+          : 'Nhập hàng từ file mẫu Excel hoặc chọn linh kiện theo danh mục; lưu phiếu là hàng vào kho ngay'
       }
     >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
@@ -1131,14 +1133,15 @@ export default function StockInwards() {
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 56 }}>
                     <Button
-                      component="label"
+                      type="button"
                       variant="outlined"
                       startIcon={<UploadIcon />}
+                      onClick={() => invoiceInputRef.current?.click()}
                       sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
                     >
                       {invoiceFile ? 'Đổi tệp hóa đơn' : 'Ảnh / PDF hóa đơn NCC'}
-                      <input hidden type="file" accept={INVOICE_ACCEPT} onChange={chooseInvoice} />
                     </Button>
+                    <input ref={invoiceInputRef} hidden type="file" accept={INVOICE_ACCEPT} onChange={chooseInvoice} />
                     {invoiceFile && (
                       <Chip
                         label={invoiceFile.name}
@@ -1240,7 +1243,7 @@ export default function StockInwards() {
                 >
                   <Box>
                     <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 14 }}>
-                      Nhập nhanh danh sách hàng từ Template Excel
+                      Nhập nhanh danh sách hàng từ file mẫu Excel
                     </Typography>
                     <Typography sx={{ fontSize: 12, color: '#64748b' }}>
                       Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
@@ -1261,19 +1264,20 @@ export default function StockInwards() {
                         '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
                       }}
                     >
-                      Tải Template Phiếu Nhập (.xlsx)
+                      Tải file mẫu Phiếu Nhập (.xlsx)
                     </Button>
                     <Button
+                      type="button"
                       size="small"
-                      component="label"
                       variant="contained"
                       startIcon={<UploadIcon />}
                       disabled={initialLoading}
+                      onClick={() => excelInputRef.current?.click()}
                       sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
                     >
                       Đọc từ Excel
-                      <input hidden type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} />
                     </Button>
+                    <input ref={excelInputRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} />
                   </Stack>
                 </Box>
 
@@ -1319,8 +1323,8 @@ export default function StockInwards() {
                   <Table
                     size="small"
                     sx={{
-                      tableLayout: 'fixed',
-                      minWidth: 880,
+                      tableLayout: { xs: 'auto', lg: hasHighValueLine ? 'fixed' : 'auto' },
+                      minWidth: { xs: 720, lg: 0 },
                       '& .MuiTableCell-root': { px: 0.75 },
                       '& .MuiInputBase-input': { fontSize: 14 },
                       '& .MuiFormHelperText-root': { mx: 0.5 },

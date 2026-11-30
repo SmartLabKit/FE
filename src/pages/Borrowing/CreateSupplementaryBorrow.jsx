@@ -86,6 +86,7 @@ export default function CreateSupplementaryBorrow() {
   const [deadline, setDeadline] = useState(null)
   const [loadingDeadline, setLoadingDeadline] = useState(false)
   const [deadlineError, setDeadlineError] = useState('')
+  const [leaderForbidden, setLeaderForbidden] = useState(false)
 
   // Danh mục linh kiện kho từ GET /api/components?isActive=true
   const [availableComponents, setAvailableComponents] = useState([])
@@ -140,18 +141,27 @@ export default function CreateSupplementaryBorrow() {
       if (!selectedProjectId) {
         setDeadline(null)
         setDeadlineError('')
+        setLeaderForbidden(false)
         setLoadingDeadline(false)
         return
       }
       setLoadingDeadline(true)
       setDeadlineError('')
+      setLeaderForbidden(false)
       try {
         const res = await projectService.getBorrowDeadline(selectedProjectId)
         if (active) setDeadline(res)
       } catch (err) {
         if (active) {
           setDeadline(null)
-          setDeadlineError(err.message || 'Không thể tải hạn trả theo học kỳ của đề tài.')
+          const status = err?.cause?.response?.status
+          const msg = String(err?.message || '')
+          if (status === 403 || /nhóm trưởng|trưởng nhóm/i.test(msg)) {
+            setLeaderForbidden(true)
+            setDeadlineError('')
+          } else {
+            setDeadlineError(msg || 'Không thể tải hạn trả theo học kỳ của đề tài.')
+          }
         }
       } finally {
         if (active) setLoadingDeadline(false)
@@ -204,6 +214,7 @@ export default function CreateSupplementaryBorrow() {
   const isFinalSubmitted = ['Pending', 'Accepted'].includes(selectedProject?.finalStatus)
   const canSubmitForProject =
     Boolean(selectedProject) &&
+    !leaderForbidden &&
     !pendingSupplementary &&
     !isFinalSubmitted &&
     deadline?.canBorrow !== false
@@ -498,7 +509,7 @@ export default function CreateSupplementaryBorrow() {
               >
                 {approvedProjects.length === 0 && (
                   <MenuItem value="" disabled>
-                    Chưa có đề tài nào ở trạng thái Đã duyệt (Approved)
+                    Chưa có đề tài nào ở trạng thái Đã duyệt
                   </MenuItem>
                 )}
                 {approvedProjects.map((proj) => (
@@ -514,7 +525,7 @@ export default function CreateSupplementaryBorrow() {
         {/* Cảnh báo trạng thái đề tài không đủ điều kiện mượn thêm */}
         {!loadingProjects && approvedProjects.length === 0 && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt (Approved)</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
+            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
           </Alert>
         )}
 
@@ -553,6 +564,12 @@ export default function CreateSupplementaryBorrow() {
         {isFinalSubmitted && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
             Đề tài này đã nộp bài cuối (<strong>{selectedProject.finalStatus}</strong>) nên không thể tạo đơn mượn thêm linh kiện.
+          </Alert>
+        )}
+
+        {leaderForbidden && (
+          <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
+            Chỉ trưởng nhóm mới có quyền gửi phiếu mượn thêm linh kiện cho đề tài này. Bạn đang xem ở chế độ chỉ đọc.
           </Alert>
         )}
 
@@ -692,7 +709,7 @@ export default function CreateSupplementaryBorrow() {
                               <strong>Hết tồn khả dụng</strong>
                             ) : (
                               <>
-                                Có thể mượn: <strong>{borrowable}</strong> {comp.unit || 'cái'}
+                                Có thể mượn: <strong>{borrowable}</strong> {String(comp.unit || 'cái').trim().toLowerCase()}
                               </>
                             )}
                           </Typography>
@@ -829,25 +846,25 @@ export default function CreateSupplementaryBorrow() {
                       <Typography variant="caption" color="error">
                         {deadlineError}
                       </Typography>
-                    ) : deadline ? (
+                    ) : deadline || selectedProject?.dueDate ? (
                       <>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <CalendarIcon sx={{ fontSize: 16, color: '#0058be' }} />
                             <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
-                              Học kỳ {deadline.semesterCode || selectedProject?.semesterCode || 'hiện tại'}
+                              Học kỳ {deadline?.semesterCode || selectedProject?.semesterCode || 'hiện tại'}
                             </Typography>
                           </Box>
                           <Typography
                             variant="body2"
                             sx={{
                               fontWeight: 800,
-                              color: deadline.canBorrow === false ? '#dc2626' : '#0058be',
+                              color: deadline?.canBorrow === false ? '#dc2626' : '#0058be',
                               fontSize: 13,
                             }}
                           >
-                            {formatVietnamDate(deadline.dueDate)}
-                            {typeof deadline.daysLeft === 'number'
+                            {formatVietnamDate(deadline?.dueDate || selectedProject?.dueDate)}
+                            {typeof deadline?.daysLeft === 'number'
                               ? deadline.daysLeft >= 0
                                 ? ` (còn ${deadline.daysLeft} ngày)`
                                 : ' (đã quá hạn)'
@@ -860,7 +877,9 @@ export default function CreateSupplementaryBorrow() {
                       </>
                     ) : (
                       <Typography variant="caption" color="text.secondary">
-                        Chọn đề tài đã duyệt để xem hạn trả theo học kỳ.
+                        {leaderForbidden
+                          ? 'Hạn trả áp dụng theo cuối học kỳ hiện tại của lớp.'
+                          : 'Chọn đề tài đã duyệt để xem hạn trả theo học kỳ.'}
                       </Typography>
                     )}
                   </Paper>
@@ -905,7 +924,7 @@ export default function CreateSupplementaryBorrow() {
                                   {item.componentName}
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
-                                  {item.componentCode} · Khả dụng: {item.borrowableQuantity} {item.unit}
+                                  {item.componentCode} · Khả dụng: {item.borrowableQuantity} {String(item.unit || 'cái').trim().toLowerCase()}
                                 </Typography>
                               </TableCell>
 
