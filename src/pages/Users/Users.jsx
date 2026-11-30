@@ -56,11 +56,11 @@ import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
 
 // Danh sách vai trò hệ thống
 const SYSTEM_ROLES = [
-  { value: 'Admin', short: 'Quản trị viên', label: 'Quản trị viên (Admin)', color: '#0058be', icon: <AdminIcon fontSize="small" /> },
-  { value: 'LabStaff', short: 'Nhân viên lab', label: 'Nhân viên lab (LabStaff)', color: '#7c3aed', icon: <StaffIcon fontSize="small" /> },
-  { value: 'InventoryManager', short: 'Quản lý kho', label: 'Quản lý kho (InventoryManager)', color: '#0d9488', icon: <InventoryIcon fontSize="small" /> },
-  { value: 'Lecturer', short: 'Giảng viên', label: 'Giảng viên (Lecturer)', color: '#0284c7', icon: <SchoolIcon fontSize="small" /> },
-  { value: 'Student', short: 'Sinh viên', label: 'Sinh viên (Student)', color: '#059669', icon: <PersonIcon fontSize="small" /> },
+  { value: 'Admin', short: 'Quản trị viên', label: 'Quản trị viên', color: '#0058be', icon: <AdminIcon fontSize="small" /> },
+  { value: 'LabStaff', short: 'Nhân viên lab', label: 'Nhân viên lab', color: '#7c3aed', icon: <StaffIcon fontSize="small" /> },
+  { value: 'InventoryManager', short: 'Quản lý kho', label: 'Quản lý kho', color: '#0d9488', icon: <InventoryIcon fontSize="small" /> },
+  { value: 'Lecturer', short: 'Giảng viên', label: 'Giảng viên', color: '#0284c7', icon: <SchoolIcon fontSize="small" /> },
+  { value: 'Student', short: 'Sinh viên', label: 'Sinh viên', color: '#059669', icon: <PersonIcon fontSize="small" /> },
 ]
 
 export default function Users() {
