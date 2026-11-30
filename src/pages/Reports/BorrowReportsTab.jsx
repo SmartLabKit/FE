@@ -155,7 +155,7 @@ export default function BorrowReportsTab({ filters }) {
           columns={[
             { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#0058be', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => <>{row.requesterName}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.requesterUsername}</Box></> },
-            { key: 'classCode', label: 'Lớp / Project', render: (row) => <>{row.classCode || '—'}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.projectTitle || ''}</Box></> },
+            { key: 'classCode', label: 'Lớp / Đề tài', render: (row) => <>{row.classCode || '—'}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.projectTitle || ''}</Box></> },
             { key: 'roomCode', label: 'Lab' },
             { key: 'dueDate', label: 'Hạn trả', render: (row) => formatDate(row.dueDate) },
             { key: 'daysOverdue', label: 'Trễ', align: 'right', render: (row) => <Chip size="small" color="error" label={`${row.daysOverdue} ngày`} /> },

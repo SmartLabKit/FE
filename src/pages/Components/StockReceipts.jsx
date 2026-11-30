@@ -350,13 +350,54 @@ export default function StockReceipts() {
           </CardContent>
         </Card>
 
-        {/* Bảng danh sách phiếu nhập kho */}
-        <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0' }}>
-          <Table size="small">
+        {/* Danh sách phiếu nhập kho: dạng thẻ ở mobile, dạng bảng ở desktop */}
+        <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
+          {paginatedReceipts.length === 0 ? (
+            <Box sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0', py: 3, px: 2, textAlign: 'center', color: 'text.secondary' }}>
+              {receipts.length === 0 ? 'Chưa có phiếu nhập.' : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
+            </Box>
+          ) : paginatedReceipts.map((receipt) => {
+            const invDate = receipt.invoiceDate || ''
+            return (
+              <Card key={receipt.receiptId} variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
+                <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
+                    <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
+                      {receipt.receiptCode || receipt.receiptId}
+                    </Typography>
+                    <Chip size="small" label={receiptStatusOf(receipt.status).label} color={receiptStatusOf(receipt.status).color} />
+                  </Box>
+                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: '#131b2e', mb: 0.5 }}>
+                    {receipt.supplierName || '—'}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.75 }}>
+                    Nhập: {formatDate(receipt.receivedAt)}{invDate ? ` · HĐ: ${formatDate(invDate)}` : ''} · {receipt.lineCount ?? receipt.items?.length ?? '—'} dòng
+                  </Typography>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
+                      {formatMoney(receipt.totalAmount)} ₫
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
+                      sx={{ textTransform: 'none', fontWeight: 600 }}
+                    >
+                      Chi tiết
+                    </Button>
+                  </Box>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </Box>
+
+        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0' }}>
+          <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#faf9ff' }}>
                 {['Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Ngày xuất hóa đơn', 'Tổng tiền', 'Trạng thái', 'Số dòng', ''].map((head) => (
-                  <TableCell key={head} sx={{ fontWeight: 600, color: '#334155' }}>
+                  <TableCell key={head} sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
                     {head}
                   </TableCell>
                 ))}
@@ -367,24 +408,24 @@ export default function StockReceipts() {
                 const invDate = receipt.invoiceDate || ''
                 return (
                   <TableRow key={receipt.receiptId} hover>
-                    <TableCell sx={{ fontWeight: 500 }}>{receipt.receiptCode || receipt.receiptId}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{receipt.receiptCode || receipt.receiptId}</TableCell>
                     <TableCell>{receipt.supplierName || '—'}</TableCell>
-                    <TableCell>{formatDate(receipt.receivedAt)}</TableCell>
-                    <TableCell>{invDate ? formatDate(invDate) : '—'}</TableCell>
-                    <TableCell>{formatMoney(receipt.totalAmount)} ₫</TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(receipt.receivedAt)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{invDate ? formatDate(invDate) : '—'}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatMoney(receipt.totalAmount)} ₫</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <Chip
                         size="small"
                         label={receiptStatusOf(receipt.status).label}
                         color={receiptStatusOf(receipt.status).color}
                       />
                     </TableCell>
-                    <TableCell>{receipt.lineCount ?? receipt.items?.length ?? '—'}</TableCell>
-                    <TableCell align="right">
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{receipt.lineCount ?? receipt.items?.length ?? '—'}</TableCell>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       <Button
                         size="small"
                         onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
-                        sx={{ textTransform: 'none', fontWeight: 500 }}
+                        sx={{ textTransform: 'none', fontWeight: 500, whiteSpace: 'nowrap' }}
                       >
                         Chi tiết
                       </Button>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Box,
   Button,
@@ -60,6 +60,7 @@ export default function Profile() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
+  const avatarInputRef = useRef(null)
 
   // Form thông tin cá nhân
   const [profileForm, setProfileForm] = useState({
@@ -265,9 +266,10 @@ export default function Profile() {
                 </Box>
               )}
               <IconButton
-                component="label"
+                type="button"
                 size="small"
                 disabled={avatarUploading}
+                onClick={() => avatarInputRef.current?.click()}
                 aria-label="Đổi ảnh đại diện"
                 title="Đổi ảnh đại diện (JPG, PNG, WEBP, tối đa 5 MB)"
                 sx={{
@@ -283,8 +285,8 @@ export default function Profile() {
                 }}
               >
                 <PhotoCameraIcon sx={{ fontSize: 16, color: '#0058be' }} />
-                <input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFile} />
               </IconButton>
+              <input ref={avatarInputRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFile} />
             </Box>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', lineHeight: 1.2 }}>
@@ -343,7 +345,8 @@ export default function Profile() {
               '& .MuiTab-root': {
                 textTransform: 'none',
                 fontWeight: 700,
-                fontSize: 13,
+                fontSize: { xs: 12, sm: 13 },
+                px: { xs: 1.5, sm: 2 },
                 minHeight: 46,
                 color: '#6b7280',
               },
@@ -352,7 +355,7 @@ export default function Profile() {
             }}
           >
             <Tab icon={<PersonIcon fontSize="small" />} iconPosition="start" label="Thông tin cá nhân" />
-            <Tab icon={<SecurityIcon fontSize="small" />} iconPosition="start" label="Đổi mật khẩu & Bảo mật" />
+            <Tab icon={<SecurityIcon fontSize="small" />} iconPosition="start" label="Đổi mật khẩu" />
           </Tabs>
         </Paper>
 
@@ -407,7 +410,7 @@ export default function Profile() {
                   sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
                 />
                 <TextField
-                  label="Tên đăng nhập (Username)"
+                  label="Tên đăng nhập"
                   fullWidth
                   size="small"
                   disabled

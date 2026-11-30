@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Alert,
@@ -107,6 +107,7 @@ export default function ComponentExcelImport() {
   const [importSummary, setImportSummary] = useState(null)
   const [summaryToastOpen, setSummaryToastOpen] = useState(false)
   const [pendingFile, setPendingFile] = useState(null)
+  const excelInputRef = useRef(null)
   const createdIds = rows.map((row) => row.componentId).filter(Boolean)
 
   const existingByName = useMemo(() => {
@@ -476,7 +477,7 @@ export default function ComponentExcelImport() {
                   onClick={() => downloadComponentsTemplate(categories, existingComponents)}
                   sx={{ textTransform: 'none', fontWeight: 700, borderColor: '#16a34a', color: '#15803d', '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' } }}
                 >
-                  Tải Template Linh Kiện (.xlsx)
+                  Tải file mẫu Linh Kiện (.xlsx)
                 </Button>
               </Box>
 
@@ -494,20 +495,22 @@ export default function ComponentExcelImport() {
                 </Typography>
                 <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
                   <Button
-                    component="label"
+                    type="button"
                     variant="contained"
                     startIcon={<UploadIcon />}
                     disabled={importing}
+                    onClick={() => excelInputRef.current?.click()}
                     sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
                   >
                     Chọn file Excel
-                    <input
-                      hidden
-                      type="file"
-                      accept=".xlsx,.xls,.csv"
-                      onChange={handleFileSelected}
-                    />
                   </Button>
+                  <input
+                    ref={excelInputRef}
+                    hidden
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    onChange={handleFileSelected}
+                  />
                   {fileName && (
                     <Chip
                       label={fileName}

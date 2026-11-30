@@ -69,14 +69,20 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
   if (current === -1) current = steps.length
 
   return (
-    <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2, bgcolor: '#f8fafc', px: 2, py: 1.75, mb: 2 }}>
-      <Stepper activeStep={current} alternativeLabel>
+    <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2, bgcolor: '#f8fafc', px: { xs: 1, sm: 2 }, py: 1.75, mb: 2 }}>
+      <Stepper
+        activeStep={current}
+        alternativeLabel
+        sx={{
+          '& .MuiStep-root': { px: { xs: 0.4, sm: 1 } },
+        }}
+      >
         {steps.map((step, index) => (
           <Step key={step.label} completed={step.done}>
             <StepLabel
               sx={{
                 '& .MuiStepIcon-root.Mui-completed': { color: '#16a34a' },
-                '& .MuiStepLabel-label': { fontSize: 12, mt: 0.75 },
+                '& .MuiStepLabel-label': { fontSize: { xs: 10.5, sm: 12 }, lineHeight: 1.25, mt: 0.75 },
               }}
               optional={
                 step.done && step.doneText ? (

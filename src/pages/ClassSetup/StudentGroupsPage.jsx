@@ -1478,22 +1478,22 @@ export default function StudentGroupsPage() {
                       </Typography>
                     </Box>
 
-                    {/* Bảng thành viên nhóm (4 cột cân đối, đã bỏ cột THAO TÁC) */}
+                    {/* Bảng thành viên nhóm (ẩn cột MÃ SV riêng ở mobile, gộp dưới tên để cột VAI TRÒ không bị cắt) */}
                     <TableContainer sx={{ border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                      <Table size="small">
+                      <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
                         <TableHead sx={{ bgcolor: '#fafbff' }}>
                           <TableRow>
-                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', width: '40%' }}>
+                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
                               THÀNH VIÊN
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', width: '20%' }}>
+                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', display: { xs: 'none', sm: 'table-cell' }, whiteSpace: 'nowrap' }}>
                               MÃ SV
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', width: '20%' }}>
+                            <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>
                               VAI TRÒ
                             </TableCell>
                             {pendingMembers.length > 0 && (
-                              <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', width: '20%', textAlign: 'right' }}>
+                              <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', textAlign: 'right', whiteSpace: 'nowrap' }}>
                                 TRẠNG THÁI
                               </TableCell>
                             )}
@@ -1527,7 +1527,7 @@ export default function StudentGroupsPage() {
                                 }}
                               >
                                 <TableCell>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                                     {isSelectable && (
                                       <SelectCircleIcon
                                         sx={{
@@ -1549,20 +1549,27 @@ export default function StudentGroupsPage() {
                                     >
                                       {m.fullName?.charAt(0) || 'U'}
                                     </Avatar>
-                                    <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
-                                      {m.fullName}
-                                      {isSelf && (
-                                        <Box component="span" sx={{ color: '#0058be', fontWeight: 600, ml: 0.5 }}>
-                                          (Bạn)
-                                        </Box>
+                                    <Box sx={{ minWidth: 0 }}>
+                                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
+                                        {m.fullName}
+                                        {isSelf && (
+                                          <Box component="span" sx={{ color: '#0058be', fontWeight: 600, ml: 0.5 }}>
+                                            (Bạn)
+                                          </Box>
+                                        )}
+                                      </Typography>
+                                      {m.studentCode && (
+                                        <Typography variant="caption" sx={{ display: { xs: 'block', sm: 'none' }, color: '#64748b', fontSize: 11 }}>
+                                          {m.studentCode}
+                                        </Typography>
                                       )}
-                                    </Typography>
+                                    </Box>
                                   </Box>
                                 </TableCell>
-                                <TableCell sx={{ fontSize: 12, color: '#424754', fontWeight: 600 }}>
+                                <TableCell sx={{ fontSize: 12, color: '#424754', fontWeight: 600, display: { xs: 'none', sm: 'table-cell' }, whiteSpace: 'nowrap' }}>
                                   {m.studentCode}
                                 </TableCell>
-                                <TableCell>
+                                <TableCell sx={{ whiteSpace: 'nowrap' }}>
                                   {memberIsLeader ? (
                                     <Chip
                                       icon={<StarIcon sx={{ fontSize: '12px !important' }} />}

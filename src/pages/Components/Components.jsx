@@ -344,6 +344,7 @@ export default function Components() {
               label="Phân loại danh mục"
               value={categoryFilter}
               onChange={(e) => handleCategoryFilterChange(e.target.value)}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               sx={{ minWidth: 185 }}
             >
               <MenuItem value="">Tất cả danh mục</MenuItem>
@@ -359,6 +360,7 @@ export default function Components() {
               label="Lọc theo loại"
               value={typeFilter}
               onChange={(e) => handleTypeFilterChange(e.target.value)}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
               sx={{ minWidth: 185 }}
             >
               {TRACKING_TYPE_OPTIONS.map((opt) => (
@@ -432,7 +434,7 @@ export default function Components() {
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Khả dụng</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
-                <TableCell sx={{ width: canManage ? 110 : 70, fontWeight: 700, color: '#334155' }}>
+                <TableCell align="right" sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
                   Thao tác
                 </TableCell>
               </TableRow>
@@ -555,8 +557,8 @@ export default function Components() {
                           )
                         })()}
                       </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', gap: 0.5 }}>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', gap: 0.5, whiteSpace: 'nowrap' }}>
                           <Button
                             size="small"
                             onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}

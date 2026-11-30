@@ -909,7 +909,7 @@ export default function StudentProjectList() {
                         id="student-project-search"
                         fullWidth
                         type="search"
-                        placeholder="Tên dự án, tên nhóm, môn học hoặc mã lớp..."
+                        placeholder="Tìm dự án, nhóm, mã lớp..."
                         size="small"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}

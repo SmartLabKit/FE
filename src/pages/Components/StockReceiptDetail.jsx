@@ -346,9 +346,9 @@ export default function StockReceiptDetail() {
                       <Typography fontWeight={600} fontSize={13.5}>{formatDateTime(receipt.createdAt)}</Typography>
                     </Grid>
                   )}
-                  <Grid size={{ xs: 12, sm: 6, md: 1.5 }}>
+                  <Grid size={{ xs: 12, sm: 6, md: 2 }}>
                     <Typography color="text.secondary" fontSize={13}>Tổng tiền</Typography>
-                    <Typography fontWeight={700} color="primary">{money(receipt.totalAmount)} ₫</Typography>
+                    <Typography fontWeight={700} color="primary" sx={{ whiteSpace: 'nowrap' }}>{money(receipt.totalAmount)} ₫</Typography>
                   </Grid>
 
                   {currentNote && (
@@ -387,16 +387,16 @@ export default function StockReceiptDetail() {
                           {line.componentName || '—'}
                           <Typography sx={{ color: '#0058be', fontWeight: 700, fontSize: 12 }}>{line.componentCode}</Typography>
                         </TableCell>
-                        <TableCell>{Number(line.quantity || 0).toLocaleString('vi-VN')}</TableCell>
-                        <TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{Number(line.quantity || 0).toLocaleString('vi-VN')}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           {Number(line.unitPrice || 0) === 0 ? (
                             <Chip size="small" label="0 ₫ (Cho tặng)" color="info" variant="outlined" sx={{ fontSize: 11 }} />
                           ) : (
                             `${money(line.unitPrice)} ₫`
                           )}
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 600 }}>{money(lineTotal)} ₫</TableCell>
-                        <TableCell>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
+                        <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{money(lineTotal)} ₫</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
                         {hasUnits && (
                         <TableCell>
                           {units.length > 0 ? (

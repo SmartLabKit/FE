@@ -16,6 +16,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
@@ -161,11 +162,38 @@ export default function InventoryLedger() {
           <Button onClick={() => update(EMPTY_FILTERS)} sx={{ textTransform: 'none', height: 40 }}>Xóa bộ lọc</Button>
         </Box>
         <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderTop: 0, borderRadius: '0 0 6px 6px' }}>
-          <TableContainer>
-            <Table size="small">
+          {/* Mobile card list cho Sổ kho để tránh tràn ngang 390px */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
+            {loading ? (
+              <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress size={26} /></Box>
+            ) : rows.length === 0 ? (
+              <Typography align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có dòng nào.</Typography>
+            ) : rows.map((row) => (
+              <Paper key={row.transactionId} variant="outlined" sx={{ p: 1.5, borderColor: '#e4e6ef', borderRadius: 1.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#0058be' }}>
+                    {TRANSACTION_TYPES[row.type] || row.type}
+                  </Typography>
+                  <Typography sx={{ fontWeight: 800, fontSize: 13, color: row.quantityChange < 0 ? '#c62828' : row.quantityChange > 0 ? '#2e7d32' : '#64748b' }}>
+                    {row.quantityChange > 0 ? `+${row.quantityChange}` : row.quantityChange}
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#131b2e', mb: 0.25 }}>{row.componentName}</Typography>
+                <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
+                  {formatDateTime(row.createdAt)} · Tủ {row.cabinetCode || '—'} · {row.createdByName || '—'}
+                </Typography>
+                <Typography variant="caption" sx={{ color: '#334155', display: 'block', overflowWrap: 'anywhere' }}>
+                  {[readableReason(row.reason), row.receiptCode].filter(Boolean).join(' · ') || '—'}
+                </Typography>
+              </Paper>
+            ))}
+          </Box>
+
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            <Table size="small" sx={{ '& th, & td': { px: 1.1, py: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                  {COLUMNS.map((head) => <TableCell key={head} sx={headCellSx}>{head}</TableCell>)}
+                  {COLUMNS.map((head) => <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>)}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -173,15 +201,15 @@ export default function InventoryLedger() {
                   <TableRow><TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell></TableRow>
                 ) : rows.map((row) => (
                   <TableRow key={row.transactionId} hover>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt)}</TableCell>
-                    <TableCell>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5 }}>{formatDateTime(row.createdAt)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>
                     <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{row.componentName}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.cabinetCode || '—'}</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: row.quantityChange < 0 ? '#c62828' : row.quantityChange > 0 ? '#2e7d32' : '#64748b' }}>
+                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{row.cabinetCode || '—'}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: row.quantityChange < 0 ? '#c62828' : row.quantityChange > 0 ? '#2e7d32' : '#64748b' }}>
                       {row.quantityChange > 0 ? `+${row.quantityChange}` : row.quantityChange}
                     </TableCell>
-                    <TableCell>{row.createdByName}</TableCell>
-                    <TableCell sx={{ minWidth: 180 }}>{[readableReason(row.reason), row.receiptCode].filter(Boolean).join(' · ') || '—'}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5 }}>{row.createdByName}</TableCell>
+                    <TableCell sx={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>{[readableReason(row.reason), row.receiptCode].filter(Boolean).join(' · ') || '—'}</TableCell>
                   </TableRow>
                 ))}
                 {!loading && rows.length === 0 && (
