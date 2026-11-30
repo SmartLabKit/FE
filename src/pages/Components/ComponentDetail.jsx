@@ -203,7 +203,7 @@ export default function ComponentDetail() {
 
   const currentMainImage = images[selectedImageIndex]?.imageUrl || images[0]?.imageUrl || ''
   const availableQty = Number(component?.availableQuantity ?? component?.stock ?? 0)
-  const unit = component?.unit || 'cái'
+  const unit = String(component?.unit || 'cái').trim().toLowerCase()
   const datasheet = getDatasheetInfo(component)
   const refPrice = getComponentLatestPrice(component)
 
@@ -562,11 +562,15 @@ export default function ComponentDetail() {
                 >
                   <DocIcon sx={{ fontSize: 20 }} />
                 </Box>
-                <Box>
+                <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#1e293b' }}>
                     Datasheet
                   </Typography>
-                  {datasheet.url && datasheet.name && <Typography sx={{ fontSize: 12, color: '#64748b' }}>{datasheet.name}</Typography>}
+                  {datasheet.url && datasheet.name && (
+                    <Typography sx={{ fontSize: 12, color: '#64748b', overflowWrap: 'anywhere' }}>
+                      {datasheet.name}
+                    </Typography>
+                  )}
                 </Box>
               </Box>
 
@@ -578,7 +582,7 @@ export default function ComponentDetail() {
                   target="_blank"
                   rel="noopener noreferrer"
                   endIcon={<LaunchIcon sx={{ fontSize: 14 }} />}
-                  sx={{ textTransform: 'none', borderRadius: '9999px', fontSize: 13, whiteSpace: 'nowrap' }}
+                  sx={{ textTransform: 'none', borderRadius: '9999px', fontSize: 13, px: 1.5, whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
                   Xem Datasheet
                 </Button>
@@ -660,8 +664,17 @@ export default function ComponentDetail() {
                           <Typography sx={{ fontSize: 14, fontWeight: 600, color: '#1e293b' }}>
                             {tut.title || tut.Title || 'Hướng dẫn sử dụng'}
                           </Typography>
-                          <Typography sx={{ fontSize: 12, color: '#64748b' }}>
-                            {tut.description || tut.content?.slice(0, 80) || (isYt ? 'Video hướng dẫn trên YouTube' : isPdf ? 'Tài liệu PDF hướng dẫn' : 'Chi tiết cách lắp mạch')}
+                          <Typography
+                            sx={{
+                              fontSize: 12,
+                              color: '#64748b',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {tut.description || tut.content || (isYt ? 'Video hướng dẫn trên YouTube' : isPdf ? 'Tài liệu PDF hướng dẫn' : 'Chi tiết cách lắp mạch')}
                           </Typography>
                         </Box>
                       </Box>
@@ -675,7 +688,7 @@ export default function ComponentDetail() {
                           target="_blank"
                           rel="noopener noreferrer"
                           endIcon={<LaunchIcon sx={{ fontSize: 14 }} />}
-                          sx={{ textTransform: 'none', borderRadius: '9999px', fontSize: 13, whiteSpace: 'nowrap' }}
+                          sx={{ textTransform: 'none', borderRadius: '9999px', fontSize: 13, px: 1.5, whiteSpace: 'nowrap', flexShrink: 0 }}
                         >
                           {isYt ? 'Xem YouTube' : isPdf ? 'Mở PDF' : 'Xem'}
                         </Button>

@@ -509,7 +509,7 @@ export default function CreateSupplementaryBorrow() {
               >
                 {approvedProjects.length === 0 && (
                   <MenuItem value="" disabled>
-                    Chưa có đề tài nào ở trạng thái Đã duyệt (Approved)
+                    Chưa có đề tài nào ở trạng thái Đã duyệt
                   </MenuItem>
                 )}
                 {approvedProjects.map((proj) => (
@@ -525,7 +525,7 @@ export default function CreateSupplementaryBorrow() {
         {/* Cảnh báo trạng thái đề tài không đủ điều kiện mượn thêm */}
         {!loadingProjects && approvedProjects.length === 0 && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt (Approved)</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
+            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
           </Alert>
         )}
 
