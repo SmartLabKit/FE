@@ -192,9 +192,9 @@ function extractDetailedSettingsError(err, sizes) {
     normalized === 'bad request'
   ) {
     if (!sizes || sizes.sizes.length === 0 || sizes.leftover > 0) {
-      return 'Cỡ nhóm chưa phù hợp với số sinh viên đang học của lớp. Vui lòng điều chỉnh số thành viên tối thiểu, tối đa hoặc kiểm tra lại hạn chót.'
+      return 'Cỡ nhóm này chưa chia trọn được cho sĩ số lớp hiện tại, bạn hãy chỉnh lại số thành viên tối thiểu, tối đa hoặc kiểm tra lại thời gian chốt nhóm.'
     }
-    return 'Cấu hình nhóm không hợp lệ. Vui lòng kiểm tra lại số thành viên tối thiểu, tối đa và hạn chót.'
+    return 'Chưa lưu được cấu hình nhóm, bạn hãy kiểm tra lại số thành viên tối thiểu, tối đa và thời gian chốt nhóm.'
   }
 
   return extracted
@@ -383,41 +383,53 @@ export default function TeamFormationTab({
     const min = Number(minTeamSize)
     const max = Number(maxTeamSize)
 
-    if (!Number.isInteger(min) || min <= 0) {
-      setSettingsError('Số lượng tối thiểu mỗi nhóm phải là số nguyên lớn hơn 0.')
+    if (Number.isNaN(min) || min <= 0) {
+      setSettingsError('Mỗi nhóm cần có ít nhất 1 thành viên.')
       setSavingSettings(false)
       return
     }
 
-    if (!Number.isInteger(max) || max <= 0) {
-      setSettingsError('Số lượng tối đa mỗi nhóm phải là số nguyên lớn hơn 0.')
+    if (!Number.isInteger(min)) {
+      setSettingsError('Số người tối thiểu mỗi nhóm không thể là số thập phân.')
+      setSavingSettings(false)
+      return
+    }
+
+    if (Number.isNaN(max) || max <= 0) {
+      setSettingsError('Số thành viên tối đa của mỗi nhóm cần ít nhất 1 người.')
+      setSavingSettings(false)
+      return
+    }
+
+    if (!Number.isInteger(max)) {
+      setSettingsError('Số người tối đa mỗi nhóm không thể là số thập phân.')
       setSavingSettings(false)
       return
     }
 
     if (min > max) {
-      setSettingsError('Số lượng tối thiểu không được lớn hơn số lượng tối đa.')
+      setSettingsError('Số thành viên tối thiểu không thể vượt quá số tối đa của nhóm.')
       setSavingSettings(false)
       return
     }
 
     if (mergedStudents.studyingStudentsCount > 0 && min > mergedStudents.studyingStudentsCount) {
       setSettingsError(
-        `Số lượng tối thiểu (${min}) không được lớn hơn số sinh viên đang học (${mergedStudents.studyingStudentsCount}).`
+        `Lớp hiện chỉ có ${mergedStudents.studyingStudentsCount} bạn đang học, nên mỗi nhóm chưa thể đặt tối thiểu ${min} người.`
       )
       setSavingSettings(false)
       return
     }
 
     if (!deadline) {
-      setSettingsError('Vui lòng chọn hạn chót chọn nhóm.')
+      setSettingsError('Bạn chưa chọn hạn chót để sinh viên tự chọn nhóm.')
       setSavingSettings(false)
       return
     }
 
     const parsedDeadline = new Date(deadline)
-    if (Number.isNaN(parsedDeadline.getTime()) || parsedDeadline <= new Date()) {
-      setSettingsError('Hạn chót chọn nhóm phải lớn hơn thời điểm hiện tại.')
+    if (Number.isNaN(parsedDeadline.getTime())) {
+      setSettingsError('Thời gian chốt nhóm chưa hợp lệ, bạn hãy chọn lại ngày giờ.')
       setSavingSettings(false)
       return
     }
