@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Alert,
   Box,
@@ -40,6 +40,7 @@ import {
   moveMember,
   removeTeamMember,
 } from '../../services/teamFormationApi'
+import { academicService } from '../../services/academicService'
 import { extractErrorMessage } from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -93,6 +94,113 @@ function toDatetimeLocalInput(dateStr) {
 }
 
 /**
+ * Gộp danh sách sinh viên đang học của lớp (bao gồm tài khoản chưa kích hoạt)
+ * vào tổng quan chia nhóm để không bị thiếu sinh viên chưa kích hoạt.
+ */
+function mergeTeamOverviewStudents(overview, classStudents = []) {
+  if (!overview) {
+    return { studyingStudentsCount: 0, unassignedStudents: [], unassignedCount: 0 }
+  }
+
+  const activeStudents = (classStudents || []).filter(
+    (s) => s?.studentProfileId && String(s.status || '').toLowerCase() !== 'dropped',
+  )
+  const classStudentById = new Map(activeStudents.map((s) => [s.studentProfileId, s]))
+  const assignedIds = new Set(
+    (overview.teams || [])
+      .flatMap((team) => team.members || [])
+      .filter((member) => String(member.status || '').toLowerCase() !== 'pending')
+      .map((member) => member.studentProfileId)
+      .filter(Boolean),
+  )
+
+  const unassignedMap = new Map()
+  ;(overview.unassignedStudents || []).forEach((student) => {
+    if (!student?.studentProfileId) return
+    const extra = classStudentById.get(student.studentProfileId)
+    unassignedMap.set(student.studentProfileId, {
+      ...student,
+      isActive: extra?.isActive ?? student.isActive,
+      activationPending: extra?.activationPending ?? student.activationPending,
+    })
+  })
+
+  activeStudents.forEach((student) => {
+    const id = student.studentProfileId
+    const hasTeam = assignedIds.has(id) || Boolean(student.teamId || student.team?.teamId)
+    if (hasTeam || unassignedMap.has(id)) return
+    unassignedMap.set(id, {
+      studentProfileId: id,
+      fullName: student.fullName || student.studentName || student.name || 'Chưa có tên',
+      studentCode: student.studentCode || '',
+      isActive: student.isActive,
+      activationPending: student.activationPending,
+    })
+  })
+
+  const unassignedStudents = Array.from(unassignedMap.values())
+  const studyingStudentsCount = Math.max(overview.studyingStudents ?? 0, activeStudents.length)
+  const unassignedCount = Math.max(overview.unassignedCount ?? 0, unassignedStudents.length)
+
+  return { studyingStudentsCount, unassignedStudents, unassignedCount }
+}
+
+/**
+ * Bóc tách thông báo lỗi chi tiết khi lưu cấu hình nhóm, ưu tiên errors từ BE
+ * và thay thông báo chung chung "Dữ liệu không hợp lệ" bằng hướng dẫn rõ ràng hơn.
+ */
+function extractDetailedSettingsError(err, sizes) {
+  const responseData = err?.cause?.response?.data || err?.response?.data
+  const rawErrors = responseData?.errors
+  const errorMessages = []
+
+  if (Array.isArray(rawErrors)) {
+    rawErrors.forEach((item) => {
+      if (typeof item === 'string' && item.trim()) errorMessages.push(item.trim())
+      else if (item && typeof item === 'object') {
+        const msg = item.message || item.errorMessage || item.description
+        if (typeof msg === 'string' && msg.trim()) errorMessages.push(msg.trim())
+      }
+    })
+  } else if (rawErrors && typeof rawErrors === 'object') {
+    Object.values(rawErrors).forEach((val) => {
+      if (Array.isArray(val)) {
+        val.forEach((item) => {
+          if (typeof item === 'string' && item.trim()) errorMessages.push(item.trim())
+        })
+      } else if (typeof val === 'string' && val.trim()) {
+        errorMessages.push(val.trim())
+      }
+    })
+  }
+
+  const uniqueErrors = Array.from(new Set(errorMessages))
+  if (uniqueErrors.length > 0) {
+    return uniqueErrors.join(' ')
+  }
+
+  const extracted =
+    (err?.cause ? extractErrorMessage(err.cause, '') : '') ||
+    extractErrorMessage(err, '') ||
+    'Lưu cấu hình thất bại.'
+
+  const normalized = extracted.trim().toLowerCase()
+  if (
+    normalized === 'dữ liệu không hợp lệ' ||
+    normalized === 'dữ liệu không hợp lệ.' ||
+    normalized === 'one or more validation errors occurred.' ||
+    normalized === 'bad request'
+  ) {
+    if (!sizes || sizes.sizes.length === 0 || sizes.leftover > 0) {
+      return 'Cỡ nhóm chưa phù hợp với số sinh viên đang học của lớp. Vui lòng điều chỉnh số thành viên tối thiểu, tối đa hoặc kiểm tra lại hạn chót.'
+    }
+    return 'Cấu hình nhóm không hợp lệ. Vui lòng kiểm tra lại số thành viên tối thiểu, tối đa và hạn chót.'
+  }
+
+  return extracted
+}
+
+/**
  * Component Tab "Chia nhóm" dành cho Giảng viên (Màn 1)
  * 1. Đặt cỡ nhóm và hạn chót thì sinh viên mới tự chọn nhóm được.
  * 2. Hết hạn (hoặc kết thúc sớm) thì chia nhóm tự động cho các bạn còn lại, xem trước rồi mới lưu.
@@ -104,6 +212,7 @@ export default function TeamFormationTab({
 }) {
   // Dữ liệu tổng quan chia nhóm từ backend
   const [overview, setOverview] = useState(null)
+  const [classStudents, setClassStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [pageError, setPageError] = useState('')
 
@@ -144,9 +253,13 @@ export default function TeamFormationTab({
       setSettingsSuccess('')
       setSelectedStudentIds([])
       try {
-        const data = await getTeamFormationOverview(classId)
+        const [data, studentList] = await Promise.all([
+          getTeamFormationOverview(classId),
+          academicService.getClassStudents(classId).catch(() => []),
+        ])
         if (active && data) {
           setOverview(data)
+          setClassStudents(Array.isArray(studentList) ? studentList : [])
           setMinTeamSize(data.minTeamSize !== null && data.minTeamSize !== undefined ? data.minTeamSize : '')
           setMaxTeamSize(data.maxTeamSize !== null && data.maxTeamSize !== undefined ? data.maxTeamSize : '')
           setDeadline(toDatetimeLocalInput(data.deadline))
@@ -172,17 +285,28 @@ export default function TeamFormationTab({
   // Tải lại sau khi thay đổi (hoặc khi sinh viên vừa đổi nhóm), giữ nguyên ô cấu hình đang nhập
   const reload = useCallback(() => {
     if (!classId) return
-    getTeamFormationOverview(classId)
-      .then((data) => {
+    Promise.all([
+      getTeamFormationOverview(classId),
+      academicService.getClassStudents(classId).catch(() => []),
+    ])
+      .then(([data, studentList]) => {
         if (!data) return
+        const nextStudents = Array.isArray(studentList) ? studentList : []
+        const merged = mergeTeamOverviewStudents(data, nextStudents)
         setOverview(data)
+        setClassStudents(nextStudents)
         setSelectedStudentIds((previous) =>
-          previous.filter((id) => (data.unassignedStudents || []).some((student) => student.studentProfileId === id))
+          previous.filter((id) => merged.unassignedStudents.some((student) => student.studentProfileId === id))
         )
       })
       .catch(() => {})
   }, [classId])
   useEntityChanged(reload)
+
+  const mergedStudents = useMemo(
+    () => mergeTeamOverviewStudents(overview, classStudents),
+    [overview, classStudents],
+  )
 
   // Bấm Chia nhóm tự động: bình thường xếp luôn; có gộp nhóm, vượt tối đa hoặc cảnh báo thì mở bảng xem trước để GV xác nhận
   const handleAutoAssign = async () => {
@@ -259,13 +383,13 @@ export default function TeamFormationTab({
     const min = Number(minTeamSize)
     const max = Number(maxTeamSize)
 
-    if (Number.isNaN(min) || min <= 0) {
+    if (!Number.isInteger(min) || min <= 0) {
       setSettingsError('Số lượng tối thiểu mỗi nhóm phải là số nguyên lớn hơn 0.')
       setSavingSettings(false)
       return
     }
 
-    if (Number.isNaN(max) || max <= 0) {
+    if (!Number.isInteger(max) || max <= 0) {
       setSettingsError('Số lượng tối đa mỗi nhóm phải là số nguyên lớn hơn 0.')
       setSavingSettings(false)
       return
@@ -277,8 +401,23 @@ export default function TeamFormationTab({
       return
     }
 
+    if (mergedStudents.studyingStudentsCount > 0 && min > mergedStudents.studyingStudentsCount) {
+      setSettingsError(
+        `Số lượng tối thiểu (${min}) không được lớn hơn số sinh viên đang học (${mergedStudents.studyingStudentsCount}).`
+      )
+      setSavingSettings(false)
+      return
+    }
+
     if (!deadline) {
       setSettingsError('Vui lòng chọn hạn chót chọn nhóm.')
+      setSavingSettings(false)
+      return
+    }
+
+    const parsedDeadline = new Date(deadline)
+    if (Number.isNaN(parsedDeadline.getTime()) || parsedDeadline <= new Date()) {
+      setSettingsError('Hạn chót chọn nhóm phải lớn hơn thời điểm hiện tại.')
       setSavingSettings(false)
       return
     }
@@ -286,20 +425,17 @@ export default function TeamFormationTab({
     const payload = {
       minTeamSize: min,
       maxTeamSize: max,
-      deadline: new Date(deadline).toISOString(),
+      deadline: parsedDeadline.toISOString(),
     }
+
+    const currentSizes = planSizes(mergedStudents.studyingStudentsCount, min, max)
 
     try {
       const data = await updateTeamSettings(classId, payload)
       setOverview(data)
       setSettingsSuccess('Đã lưu, sinh viên trong lớp được báo.')
     } catch (err) {
-      // Bóc tách message phản hồi từ backend (đặc biệt khi HTTP 409 Conflict)
-      const respMessage =
-        err?.cause?.response?.data?.message ||
-        err?.response?.data?.message ||
-        extractErrorMessage(err, 'Lưu cấu hình thất bại.')
-      setSettingsError(respMessage)
+      setSettingsError(extractDetailedSettingsError(err, currentSizes))
     } finally {
       setSavingSettings(false)
     }
@@ -320,7 +456,7 @@ export default function TeamFormationTab({
    * Chọn tất cả hoặc bỏ chọn tất cả sinh viên lẻ
    */
   const handleToggleSelectAllStudents = () => {
-    const allStudents = overview?.unassignedStudents || []
+    const allStudents = mergedStudents.unassignedStudents
     if (selectedStudentIds.length === allStudents.length) {
       setSelectedStudentIds([])
     } else {
@@ -372,7 +508,7 @@ export default function TeamFormationTab({
     )
   }
 
-  const unassignedCount = overview.unassignedCount ?? 0
+  const { studyingStudentsCount, unassignedStudents, unassignedCount } = mergedStudents
   const isSettingsConfigured =
     overview.minTeamSize !== null &&
     overview.minTeamSize !== undefined &&
@@ -381,8 +517,7 @@ export default function TeamFormationTab({
 
   const choosing = overview.studentsCanChangeTeams === true
   const needsLecturer = unassignedCount > 0 || (overview.underMinTeamCount ?? 0) > 0
-  const sizes = planSizes(overview.studyingStudents, Number(minTeamSize), Number(maxTeamSize))
-  const unassignedStudents = overview.unassignedStudents || []
+  const sizes = planSizes(studyingStudentsCount, Number(minTeamSize), Number(maxTeamSize))
   const teams = overview.teams || []
 
   return (
@@ -479,7 +614,7 @@ export default function TeamFormationTab({
             variant="h4"
             sx={{ fontWeight: 900, color: '#111827', mt: 0.75, lineHeight: 1 }}
           >
-            {overview.studyingStudents ?? 0}
+            {studyingStudentsCount}
           </Typography>
         </Paper>
 
@@ -527,7 +662,7 @@ export default function TeamFormationTab({
             variant="h4"
             sx={{ fontWeight: 900, color: '#ea580c', mt: 0.75, lineHeight: 1 }}
           >
-            {overview.unassignedCount ?? 0}
+            {unassignedCount}
           </Typography>
         </Paper>
 
@@ -641,13 +776,13 @@ export default function TeamFormationTab({
             </Button>
           </Stack>
 
-          {Number(minTeamSize) > 0 && Number(maxTeamSize) > 0 && overview.studyingStudents > 0 && (
+          {Number(minTeamSize) > 0 && Number(maxTeamSize) > 0 && studyingStudentsCount > 0 && (
             <Typography variant="body2" sx={{ mt: 1.5, color: sizes?.leftover ? '#b45309' : 'text.secondary' }}>
               {!sizes
                 ? 'Số tối thiểu phải nhỏ hơn hoặc bằng số tối đa'
                 : sizes.sizes.length === 0
-                  ? `${overview.studyingStudents} bạn chưa đủ ${minTeamSize} người để lập nhóm`
-                  : `${overview.studyingStudents} bạn → ${sizes.sizes.length} nhóm: ${sizes.sizes.join(', ')} người` +
+                  ? `${studyingStudentsCount} bạn chưa đủ ${minTeamSize} người để lập nhóm`
+                  : `${studyingStudentsCount} bạn → ${sizes.sizes.length} nhóm: ${sizes.sizes.join(', ')} người` +
                     (sizes.leftover > 0 ? ` · ${sizes.leftover} bạn chưa có nhóm, giảng viên tự xếp` : '')}
             </Typography>
           )}
@@ -945,10 +1080,19 @@ export default function TeamFormationTab({
                       inputProps={{ 'aria-label': student.fullName }}
                     />
                   )}
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }} noWrap>
-                      {student.fullName}
-                    </Typography>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }} noWrap>
+                        {student.fullName}
+                      </Typography>
+                      {(student.activationPending || student.isActive === false) && (
+                        <Chip
+                          size="small"
+                          label={student.activationPending ? 'Chờ kích hoạt' : 'Chưa kích hoạt'}
+                          sx={{ height: 20, fontSize: 10, fontWeight: 700, bgcolor: '#fffbeb', color: '#b45309' }}
+                        />
+                      )}
+                    </Stack>
                     <Typography
                       variant="caption"
                       sx={{ color: 'text.secondary', fontFamily: 'monospace', display: 'block' }}
