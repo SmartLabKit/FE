@@ -24,7 +24,7 @@ export function StatusPill({ status }) {
 }
 
 /** Một khung có tiêu đề (và số lượng) chứa các dòng ReturnRow. */
-export function RowGroup({ title, count, children, footer, sx = {} }) {
+export function RowGroup({ title, count, children, footer, maxBodyHeight, sx = {} }) {
   return (
     <Paper elevation={0} sx={{ border: '1px solid #e4e6ef', borderRadius: 2.5, overflow: 'hidden', ...sx }}>
       {title && (
@@ -35,7 +35,19 @@ export function RowGroup({ title, count, children, footer, sx = {} }) {
           )}
         </Box>
       )}
-      <Box sx={{ px: 2.5 }}>{children}</Box>
+      <Box
+        role={maxBodyHeight ? 'region' : undefined}
+        aria-label={maxBodyHeight ? title : undefined}
+        tabIndex={maxBodyHeight ? 0 : undefined}
+        sx={{
+          px: 2.5,
+          maxHeight: maxBodyHeight,
+          overflowY: maxBodyHeight ? 'auto' : undefined,
+          '&:focus-visible': { outline: '2px solid #0058be', outlineOffset: -2 },
+        }}
+      >
+        {children}
+      </Box>
       {footer && <Box sx={{ px: 2.5, pb: 2.5, pt: 0.5 }}>{footer}</Box>}
     </Paper>
   )

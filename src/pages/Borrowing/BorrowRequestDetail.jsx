@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Container, Paper, Snackbar, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, Paper, Snackbar, Stack, Typography } from '@mui/material'
 import { ArrowBack as ArrowBackIcon, AssignmentReturn as AssignmentReturnIcon, Cancel as CancelIcon } from '@mui/icons-material'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -15,6 +15,8 @@ import ReturnSlipDialog from './ReturnSlipDialog'
 import { COLORS, daysUntil, itemSubtitle, returnResult, shortDate, slipStatusText } from './returnSlipHelpers'
 
 const isBorrowed = (request) => ['Borrowing', 'Overdue'].includes(request?.status)
+const detailCardSx = { border: '1px solid #e4e6ef', borderRadius: 2.5 }
+const listHeight = (count) => count > 5 ? 340 : undefined
 
 /** Chữ trạng thái của một món trong đơn; món đang mượn để trống, trạng thái phiếu trả xem ở mục Phiếu trả. */
 function itemStatus(item, request) {
@@ -96,6 +98,9 @@ export default function BorrowRequestDetail() {
   const items = request?.items || []
   const stillOut = items.filter((item) => item.status === 'Issued')
   const others = items.filter((item) => item.status !== 'Issued')
+  const displayedItems = borrowed ? stillOut : items
+  const slips = request?.returnSlips || []
+  const photos = request?.photos || []
   const returnable = stillOut.filter((item) => !item.returnSlipId)
   const canReturn = Boolean(request?.canCreateReturnSlip) && returnable.length > 0
   const due = request?.dueDate ? dueText(request.dueDate) : null
@@ -116,7 +121,7 @@ export default function BorrowRequestDetail() {
 
   return (
     <PortalLayout headerTitle="Chi tiết đơn mượn" headerSubtitle={request?.requestCode || 'Đơn mượn của tôi'}>
-      <Container maxWidth="sm" disableGutters sx={{ py: 3 }}>
+      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={goBack}
@@ -133,114 +138,43 @@ export default function BorrowRequestDetail() {
             {error && <Alert severity="error">{error}</Alert>}
 
             {/* Thẻ đầu: mã đơn, trạng thái, đề tài · lab và các ô tóm tắt */}
-            <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 3 }, border: '1px solid #e4e6ef', borderRadius: 2.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 800, fontSize: 20, color: '#0f172a' }}>{request.requestCode}</Typography>
-                <StatusPill
-                  status={{
-                    text: getBorrowRequestStatusMeta(request.status).label,
-                    color: getBorrowRequestStatusMeta(request.status).sx?.color || COLORS.grey,
-                  }}
-                />
-              </Box>
-              <Typography sx={{ fontSize: 14, color: COLORS.grey, mt: 0.5 }}>
-                {[request.projectTitle, labLabel(request)].filter(Boolean).join(' · ')}
-              </Typography>
+            <Paper elevation={0} sx={{ ...detailCardSx, p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 2, alignItems: 'center' }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                    <Typography component="h1" sx={{ fontWeight: 800, fontSize: { xs: 20, sm: 24 }, color: '#0f172a', overflowWrap: 'anywhere' }}>
+                      {request.requestCode}
+                    </Typography>
+                    <StatusPill
+                      status={{
+                        text: getBorrowRequestStatusMeta(request.status).label,
+                        color: getBorrowRequestStatusMeta(request.status).sx?.color || COLORS.grey,
+                      }}
+                    />
+                  </Box>
+                  <Typography sx={{ fontSize: 14, color: COLORS.grey, mt: 0.5, overflowWrap: 'anywhere' }}>
+                    {[request.isSupplementary && 'Mượn bổ sung', request.projectTitle, labLabel(request)].filter(Boolean).join(' · ')}
+                  </Typography>
+                </Box>
 
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' }, gap: 1.25, mt: 2.5 }}>
-                {request.dueDate && (
-                  <SummaryBox
-                    label="Hạn trả"
-                    value={formatVietnamDate(request.dueDate)}
-                    note={borrowed ? due.text : ''}
-                    noteColor={due?.color}
-                  />
-                )}
-                {request.status === 'Ready' && request.borrowDate && (
-                  <SummaryBox label="Ngày nhận" value={formatVietnamDate(request.borrowDate)} note="mang thẻ sinh viên" noteColor={COLORS.blue} />
-                )}
-                {borrowed && <SummaryBox label="Đang mượn" value={`${stillOut.length} món`} />}
-                {borrowed && <SummaryBox label="Phiếu trả" value={`${request.returnSlips?.length || 0}`} />}
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.25 }}>
+                  {request.dueDate && (
+                    <SummaryBox
+                      label="Hạn trả"
+                      value={formatVietnamDate(request.dueDate)}
+                      note={borrowed ? due.text : ''}
+                      noteColor={due?.color}
+                    />
+                  )}
+                  {request.status === 'Ready' && request.borrowDate && (
+                    <SummaryBox label="Ngày nhận" value={formatVietnamDate(request.borrowDate)} note="mang thẻ sinh viên" noteColor={COLORS.blue} />
+                  )}
+                  {borrowed && <SummaryBox label="Đang mượn" value={`${stillOut.length} món`} />}
+                  {borrowed && <SummaryBox label="Phiếu trả" value={slips.length} />}
+                </Box>
               </Box>
               {request.rejectReason && <Alert severity="warning" sx={{ mt: 2 }}>{request.rejectReason}</Alert>}
             </Paper>
-
-            <RowGroup
-              title={borrowed ? 'Đang mượn' : 'Linh kiện'}
-              count={(borrowed ? stillOut : items).length}
-              footer={
-                canReturn && (
-                  <Button
-                    fullWidth
-                    variant="contained"
-                    startIcon={<AssignmentReturnIcon />}
-                    onClick={() => setReturnOpen(true)}
-                    sx={{ mt: 1.5, py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#0058be', boxShadow: 'none' }}
-                  >
-                    Trả linh kiện
-                  </Button>
-                )
-              }
-            >
-              {(borrowed ? stillOut : items).map((item) => (
-                <ReturnRow
-                  key={item.borrowItemId}
-                  title={item.componentName}
-                  subtitle={itemSubtitle(item)}
-                  status={itemStatus(item, request)}
-                />
-              ))}
-              {(borrowed ? stillOut : items).length === 0 && (
-                <Typography sx={{ py: 2, color: COLORS.grey, fontSize: 14 }}>
-                  {items.length === 0 ? 'Đơn chưa có linh kiện.' : 'Đã trả hết linh kiện.'}
-                </Typography>
-              )}
-            </RowGroup>
-
-            {request.returnSlips?.length > 0 && (
-              <RowGroup title="Phiếu trả" count={request.returnSlips.length}>
-                {request.returnSlips.map((slip) => (
-                  <ReturnRow
-                    key={slip.returnSlipId}
-                    title={slip.slipCode}
-                    subtitle={`${slip.itemCount} món`}
-                    status={slipStatusText(slip)}
-                    onClick={() => navigate(`/borrow/return-slips/${slip.returnSlipId}`)}
-                  />
-                ))}
-              </RowGroup>
-            )}
-
-            {borrowed && others.length > 0 && (
-              <RowGroup title="Đã xử lý" count={others.length}>
-                {others.map((item) => (
-                  <ReturnRow
-                    key={item.borrowItemId}
-                    title={item.componentName}
-                    subtitle={itemSubtitle(item)}
-                    status={itemStatus(item, request)}
-                  />
-                ))}
-              </RowGroup>
-            )}
-
-            {request.photos?.length > 0 && (
-              <Paper elevation={0} sx={{ p: 2.5, border: '1px solid #e4e6ef', borderRadius: 2.5 }}>
-                <HandoverPhotos photos={request.photos} />
-              </Paper>
-            )}
-
-            <Typography sx={{ px: 0.5, fontSize: 13, color: COLORS.grey, lineHeight: 1.7 }}>
-              {request.requesterName} ({request.studentCode}) · {request.classCode}
-              <br />
-              Gửi {formatVietnamDateTime(request.requestDate)}
-              {getShownPurpose(request.purpose) && (
-                <>
-                  <br />
-                  {getShownPurpose(request.purpose)}
-                </>
-              )}
-            </Typography>
 
             {canCancel && (
               <Alert
@@ -259,9 +193,90 @@ export default function BorrowRequestDetail() {
                 Bạn có thể hủy đơn đã duyệt trước khi Lab giao linh kiện.
               </Alert>
             )}
+
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 3fr) minmax(0, 2fr)' },
+                gap: 2,
+                alignItems: 'start',
+              }}
+            >
+              <Stack spacing={2} sx={{ minWidth: 0 }}>
+                <RowGroup
+                  title={borrowed ? 'Đang mượn' : 'Linh kiện'}
+                  count={displayedItems.length}
+                  maxBodyHeight={listHeight(displayedItems.length)}
+                  footer={canReturn && (
+                    <Button
+                      fullWidth
+                      variant="contained"
+                      startIcon={<AssignmentReturnIcon />}
+                      onClick={() => setReturnOpen(true)}
+                      sx={{ mt: 1.5, py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#0058be', boxShadow: 'none' }}
+                    >
+                      Trả linh kiện
+                    </Button>
+                  )}
+                >
+                  {displayedItems.map((item) => (
+                    <ReturnRow key={item.borrowItemId} title={item.componentName} subtitle={itemSubtitle(item)} status={itemStatus(item, request)} />
+                  ))}
+                  {displayedItems.length === 0 && (
+                    <Typography sx={{ py: 2, color: COLORS.grey, fontSize: 14 }}>
+                      {items.length === 0 ? 'Đơn chưa có linh kiện.' : 'Đã trả hết linh kiện.'}
+                    </Typography>
+                  )}
+                </RowGroup>
+
+                {borrowed && others.length > 0 && (
+                  <RowGroup title="Đã xử lý" count={others.length} maxBodyHeight={listHeight(others.length)}>
+                    {others.map((item) => (
+                      <ReturnRow key={item.borrowItemId} title={item.componentName} subtitle={itemSubtitle(item)} status={itemStatus(item, request)} />
+                    ))}
+                  </RowGroup>
+                )}
+              </Stack>
+
+              <Stack spacing={2} sx={{ minWidth: 0 }}>
+                {slips.length > 0 && (
+                  <RowGroup title="Phiếu trả" count={slips.length} maxBodyHeight={listHeight(slips.length)}>
+                    {slips.map((slip) => (
+                      <ReturnRow
+                        key={slip.returnSlipId}
+                        title={slip.slipCode}
+                        subtitle={`${slip.itemCount} món`}
+                        status={slipStatusText(slip)}
+                        onClick={() => navigate(`/borrow/return-slips/${slip.returnSlipId}`)}
+                      />
+                    ))}
+                  </RowGroup>
+                )}
+
+                {photos.length > 0 && (
+                  <RowGroup title="Ảnh giao nhận" count={photos.length} maxBodyHeight={listHeight(photos.length)}>
+                    <HandoverPhotos photos={photos} sx={{ pt: 2 }} />
+                  </RowGroup>
+                )}
+
+                <RowGroup title="Thông tin đơn">
+                  <Typography sx={{ py: 1.5, fontSize: 13, color: COLORS.grey, lineHeight: 1.7, overflowWrap: 'anywhere' }}>
+                    {request.requesterName} ({request.studentCode}) · {request.classCode}
+                    <br />
+                    Gửi {formatVietnamDateTime(request.requestDate)}
+                    {getShownPurpose(request.purpose) && (
+                      <>
+                        <br />
+                        {getShownPurpose(request.purpose)}
+                      </>
+                    )}
+                  </Typography>
+                </RowGroup>
+              </Stack>
+            </Box>
           </Stack>
         )}
-      </Container>
+      </Box>
 
       {returnOpen && canReturn && (
         <ReturnSlipDialog
