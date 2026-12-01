@@ -23,6 +23,26 @@ const ACTIONS = [
   { value: 'ADD_PERMISSION', label: 'Thêm quyền' },
   { value: 'REMOVE_PERMISSION', label: 'Bỏ quyền' },
   { value: 'UPDATE_SETTING', label: 'Đổi cài đặt' },
+  { value: 'CREATE_SEMESTER', label: 'Tạo học kỳ' },
+  { value: 'UPDATE_SEMESTER', label: 'Cập nhật học kỳ' },
+  { value: 'CREATE_CLASS', label: 'Tạo lớp học' },
+  { value: 'UPDATE_CLASS', label: 'Cập nhật lớp học' },
+  { value: 'IMPORT_ROSTER', label: 'Nhập danh sách SV' },
+  { value: 'APPROVE_PROJECT', label: 'Duyệt đề tài' },
+  { value: 'REJECT_PROJECT', label: 'Từ chối đề tài' },
+  { value: 'APPROVE_FINAL', label: 'Xác nhận bài cuối' },
+  { value: 'REJECT_FINAL', label: 'Trả lại bài cuối' },
+  { value: 'LAB_ACCEPT_BORROW', label: 'Lab nhận đơn mượn' },
+  { value: 'ISSUE_BORROW', label: 'Bàn giao linh kiện' },
+  { value: 'RETURN_BORROW', label: 'Thu hồi linh kiện' },
+  { value: 'CANCEL_BORROW', label: 'Hủy đơn mượn' },
+  { value: 'CREATE_STOCK_RECEIPT', label: 'Tạo phiếu nhập kho' },
+  { value: 'CANCEL_STOCK_RECEIPT', label: 'Hủy phiếu nhập kho' },
+  { value: 'SUBMIT_AUDIT', label: 'Gửi kiểm kê' },
+  { value: 'APPROVE_AUDIT', label: 'Duyệt kiểm kê' },
+  { value: 'RECOUNT_AUDIT', label: 'Yêu cầu đếm lại' },
+  { value: 'CONFIRM_ISSUE_REPORT', label: 'Xác nhận sự cố' },
+  { value: 'REJECT_ISSUE_REPORT', label: 'Từ chối sự cố' },
 ]
 const ACTION_LABELS = Object.fromEntries(ACTIONS.map((item) => [item.value, item.label]))
 
@@ -30,6 +50,13 @@ const SECTIONS = [
   { value: 'User', label: 'Tài khoản' },
   { value: 'Role', label: 'Vai trò & quyền' },
   { value: 'SystemSetting', label: 'Cài đặt hệ thống' },
+  { value: 'Semester', label: 'Học kỳ' },
+  { value: 'Class', label: 'Lớp học' },
+  { value: 'Project', label: 'Đề tài & bài cuối' },
+  { value: 'BorrowRequest', label: 'Mượn & trả' },
+  { value: 'StockReceipt', label: 'Nhập kho' },
+  { value: 'InventoryAudit', label: 'Kiểm kê' },
+  { value: 'IssueReport', label: 'Sự cố' },
 ]
 const SECTION_LABELS = Object.fromEntries(SECTIONS.map((item) => [item.value, item.label]))
 
@@ -118,6 +145,46 @@ function describe(log) {
       return `Bỏ quyền ${before.Permission || ''} khỏi ${before.RoleName || 'vai trò'}`
     case 'UPDATE_SETTING':
       return `Đổi ${log.entityId}: ${showValue(before.Value)} → ${showValue(after.Value)}`
+    case 'CREATE_SEMESTER':
+      return `Tạo học kỳ ${after.SemesterCode || ''}`.trim()
+    case 'UPDATE_SEMESTER':
+      return `Cập nhật học kỳ ${after.SemesterCode || ''}`.trim()
+    case 'CREATE_CLASS':
+      return `Tạo lớp ${after.ClassCode || ''}`.trim()
+    case 'UPDATE_CLASS':
+      return `Cập nhật lớp ${after.ClassCode || ''}`.trim()
+    case 'IMPORT_ROSTER':
+      return `Nhập danh sách lớp ${after.ClassCode || ''} (${after.EnrolledStudents ?? 0} SV)`.trim()
+    case 'APPROVE_PROJECT':
+      return after.IsSupplementary ? 'Duyệt đơn mượn thêm' : 'Duyệt đề tài'
+    case 'REJECT_PROJECT':
+      return `${after.IsSupplementary ? 'Từ chối đơn mượn thêm' : 'Từ chối đề tài'}${after.Reason ? `: ${after.Reason}` : ''}`
+    case 'APPROVE_FINAL':
+      return 'Xác nhận bài nộp cuối kỳ'
+    case 'REJECT_FINAL':
+      return `Trả lại bài cuối kỳ${after.Comment ? `: ${after.Comment}` : ''}`
+    case 'LAB_ACCEPT_BORROW':
+      return `Lab nhận đơn ${after.RequestCode || ''}`.trim()
+    case 'ISSUE_BORROW':
+      return `Bàn giao đơn ${after.RequestCode || ''}`.trim()
+    case 'RETURN_BORROW':
+      return `Thu hồi linh kiện (${after.LineCount ?? 0} dòng)`
+    case 'CANCEL_BORROW':
+      return `Hủy đơn mượn${after.Reason ? `: ${after.Reason}` : ''}`
+    case 'CREATE_STOCK_RECEIPT':
+      return `Tạo phiếu nhập ${after.ReceiptCode || ''} (${after.LineCount ?? 0} dòng)`.trim()
+    case 'CANCEL_STOCK_RECEIPT':
+      return `Hủy phiếu nhập${after.Reason ? `: ${after.Reason}` : ''}`
+    case 'SUBMIT_AUDIT':
+      return 'Gửi kết quả kiểm kê'
+    case 'APPROVE_AUDIT':
+      return 'Duyệt phiên kiểm kê'
+    case 'RECOUNT_AUDIT':
+      return `Yêu cầu kiểm kê lại${after.Reason ? `: ${after.Reason}` : ''}`
+    case 'CONFIRM_ISSUE_REPORT':
+      return `Xác nhận sự cố (${after.IssueType || ''})`.trim()
+    case 'REJECT_ISSUE_REPORT':
+      return `Từ chối báo cáo sự cố (${after.IssueType || ''})`.trim()
     default:
       return ACTION_LABELS[log.action] || log.action
   }
