@@ -1,4 +1,5 @@
 import api, { extractErrorMessage } from './api'
+import { notifyAuthTokenChanged } from '../utils/signalrConnection'
 
 /**
  * authService: Tích hợp toàn bộ API Xác thực & Người dùng hiện tại
@@ -21,6 +22,7 @@ export const authService = {
       const result = response.data?.data || response.data
       if (result?.accessToken) {
         localStorage.setItem('smartlabkit_token', result.accessToken)
+        notifyAuthTokenChanged()
       }
       return result
     } catch (error) {
@@ -44,6 +46,7 @@ export const authService = {
     } finally {
       localStorage.removeItem('smartlabkit_token')
       localStorage.removeItem('smartlabkit_user')
+      notifyAuthTokenChanged()
     }
   },
 
@@ -111,6 +114,7 @@ export const authService = {
       const result = response.data?.data || response.data
       if (result?.accessToken) {
         localStorage.setItem('smartlabkit_token', result.accessToken)
+        notifyAuthTokenChanged()
       }
       return result
     } catch (error) {

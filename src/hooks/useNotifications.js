@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notificationService } from '../services/notificationService'
-import { createNotificationsHubConnection, startSignalRConnection } from '../utils/signalrConnection'
+import { subscribeNotificationsHub } from '../utils/signalrConnection'
 
 const POLL_INTERVAL_MS = 30000
 const PREVIEW_SIZE = 10
@@ -57,22 +57,21 @@ export function useNotifications() {
     if (!token) return undefined
     let active = true
 
-    const connection = createNotificationsHubConnection()
-
-    connection.on('notificationReceived', (notification) => {
-      if (!active) return
-      setUnreadCount((count) => count + 1)
-      setItems((prev) => [notification, ...prev.filter((item) => item.notificationId !== notification.notificationId)].slice(0, PREVIEW_SIZE))
-    })
-    connection.onreconnected(() => {
-      if (active) refreshCount()
-    })
-
-    return startSignalRConnection(connection, {
-      onDispose: () => {
-        active = false
+    const unsubscribe = subscribeNotificationsHub({
+      onNotificationReceived: (notification) => {
+        if (!active) return
+        setUnreadCount((count) => count + 1)
+        setItems((prev) => [notification, ...prev.filter((item) => item.notificationId !== notification.notificationId)].slice(0, PREVIEW_SIZE))
+      },
+      onReconnected: () => {
+        if (active) refreshCount()
       },
     })
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }, [refreshCount])
 
   const markAsRead = useCallback(async (notification) => {

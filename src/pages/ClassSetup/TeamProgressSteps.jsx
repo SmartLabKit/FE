@@ -79,6 +79,17 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
   let current = steps.findIndex((step) => !step.done)
   if (current === -1) current = steps.length
 
+  // Lớp dự phòng nhẹ khi sinh viên đang chờ duyệt / nhận linh kiện phòng trường hợp WebSocket bị trình duyệt hoặc mạng ngắt
+  useEffect(() => {
+    if (!projectId || current >= steps.length) return undefined
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        reloadDetail()
+      }
+    }, 10000)
+    return () => window.clearInterval(timer)
+  }, [projectId, current, steps.length, reloadDetail])
+
   return (
     <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2, bgcolor: '#f8fafc', px: { xs: 1, sm: 2 }, py: 1.75, mb: 2 }}>
       <Stepper
