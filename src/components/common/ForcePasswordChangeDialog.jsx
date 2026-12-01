@@ -8,7 +8,7 @@ import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
  * Tài khoản đang dùng mật khẩu tạm do Admin đặt (kích hoạt thủ công hoặc reset): phải đổi mật khẩu trước khi dùng tiếp.
  * Không đóng được, chỉ đổi mật khẩu hoặc đăng xuất.
  */
-export default function ForcePasswordChangeDialog() {
+export default function ForcePasswordChangeDialog({ onLogout }) {
   const { updateUser, logout } = useAuth()
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
   const [errors, setErrors] = useState({})
@@ -83,7 +83,7 @@ export default function ForcePasswordChangeDialog() {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={logout} sx={{ textTransform: 'none' }}>Đăng xuất</Button>
+          <Button onClick={onLogout || logout} sx={{ textTransform: 'none' }}>Đăng xuất</Button>
           <Button type="submit" variant="contained" disabled={saving} sx={{ textTransform: 'none', fontWeight: 700 }}>
             Đổi mật khẩu
           </Button>
