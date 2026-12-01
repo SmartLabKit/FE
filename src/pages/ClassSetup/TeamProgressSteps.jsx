@@ -4,6 +4,7 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { projectService } from '../../services/projectService'
 
 const RECEIVED_STATUSES = ['Borrowing', 'Overdue', 'Returned']
+const LAB_ACCEPTED_STATUSES = ['Ready', ...RECEIVED_STATUSES]
 const DROPPED_STATUSES = ['Cancelled', 'Rejected']
 
 /**
@@ -14,6 +15,8 @@ function buildSteps({ choosingOpen, project, borrowRequests }) {
   const status = project?.status || ''
   const finalStatus = project?.finalStatus || ''
   const liveRequests = borrowRequests.filter((br) => !DROPPED_STATUSES.includes(br.status))
+  const someLabAccepted = liveRequests.some((br) => LAB_ACCEPTED_STATUSES.includes(br.status))
+  const allLabAccepted = liveRequests.length > 0 && liveRequests.every((br) => LAB_ACCEPTED_STATUSES.includes(br.status))
   const received = liveRequests.some((br) => RECEIVED_STATUSES.includes(br.status))
   const approved = status === 'Approved'
 
@@ -21,8 +24,10 @@ function buildSteps({ choosingOpen, project, borrowRequests }) {
   if (status === 'Draft') projectHint = 'Đề tài đang nháp, trưởng nhóm gửi duyệt khi xong.'
   if (status === 'Rejected') projectHint = 'Giảng viên trả lại đề tài, sửa rồi gửi duyệt lại.'
 
-  let borrowHint = 'Chờ lab chuẩn bị đồ và hẹn ngày nhận.'
-  if (liveRequests.some((br) => br.status === 'Ready')) borrowHint = 'Lab đã hẹn ngày, mang thẻ sinh viên đến nhận đồ.'
+  const labAcceptHint = someLabAccepted
+    ? 'Một số lab đã hẹn ngày, đang chờ các lab còn lại xác nhận.'
+    : 'Chờ nhân viên lab kiểm tra kho và hẹn ngày nhận linh kiện.'
+  const borrowHint = 'Lab đã hẹn ngày, mang thẻ sinh viên đến nhận đồ.'
 
   let finalHint = 'Nộp link GitHub, slide, video demo và báo cáo khi làm xong.'
   if (finalStatus === 'Pending') finalHint = 'Đã nộp, chờ giảng viên xác nhận.'
@@ -32,6 +37,11 @@ function buildSteps({ choosingOpen, project, borrowRequests }) {
     { label: 'Lập nhóm', done: !choosingOpen || Boolean(project), hint: 'Nhóm vẫn đổi thành viên được tới hết hạn chọn nhóm.' },
     { label: 'Đăng ký đề tài', done: ['Submitted', 'Approved'].includes(status), hint: projectHint },
     { label: 'GV duyệt đề tài', done: approved, hint: 'Đề tài đang chờ giảng viên duyệt.' },
+    {
+      label: 'Lab duyệt đơn',
+      done: approved && (allLabAccepted || liveRequests.length === 0),
+      hint: labAcceptHint,
+    },
     {
       label: 'Nhận linh kiện',
       done: approved && (received || liveRequests.length === 0),
