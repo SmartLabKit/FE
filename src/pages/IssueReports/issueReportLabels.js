@@ -17,7 +17,7 @@ export const issueStatusOf = (value) =>
   ISSUE_STATUSES.find((status) => status.value === value) || { value, label: value || '—', color: 'default' }
 
 export const formatDateTime = (value) =>
-  value ? new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+  value ? new Date(value).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
 
 /** Câu thông báo sau khi ghi nhận sự cố (POST /api/issue-reports). */
 export function issueCreatedMessage(report, { replaceRequested }) {

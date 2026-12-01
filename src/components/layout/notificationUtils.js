@@ -9,7 +9,7 @@ export function formatRelativeTime(value) {
   if (hours < 24) return `${hours} giờ trước`
   const days = Math.floor(hours / 24)
   if (days < 7) return `${days} ngày trước`
-  return date.toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+  return date.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /**

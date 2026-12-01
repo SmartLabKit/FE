@@ -810,7 +810,7 @@ export default function SemesterClassManager({ onNext }) {
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
           {semesterModalMode === 'create' ? 'Tạo Học Kỳ Mới' : 'Cập Nhật Học Kỳ'}
         </DialogTitle>
-        <Box component="form" onSubmit={handleSaveSemester}>
+        <Box component="form" onSubmit={handleSaveSemester} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField
@@ -883,7 +883,7 @@ export default function SemesterClassManager({ onNext }) {
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
           {classModalMode === 'create' ? 'Tạo Lớp Học Phần Mới' : 'Cập Nhật Lớp Học'}
         </DialogTitle>
-        <Box component="form" onSubmit={handleSaveClass}>
+        <Box component="form" onSubmit={handleSaveClass} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField

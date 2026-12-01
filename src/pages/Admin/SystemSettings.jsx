@@ -545,8 +545,13 @@ export default function SystemSettings() {
               label={`Giá trị mới (${range})`}
               value={editValue}
               onChange={(e) => {
-                setEditValue(e.target.value)
-                setEditError('')
+                const nextValue = e.target.value
+                setEditValue(nextValue)
+                if (!selectedSetting || String(nextValue).trim() === '') {
+                  setEditError('')
+                } else {
+                  setEditError(checkValue(selectedSetting, nextValue))
+                }
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleSaveSetting()

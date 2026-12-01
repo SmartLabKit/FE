@@ -383,6 +383,7 @@ export default function Profile() {
           <Paper
             elevation={0}
             component="form"
+            noValidate
             onSubmit={handleSaveProfile}
             sx={{
               p: 3.5,
@@ -504,6 +505,7 @@ export default function Profile() {
           <Paper
             elevation={0}
             component="form"
+            noValidate
             onSubmit={handleChangePassword}
             sx={{
               p: 3.5,

@@ -631,7 +631,7 @@ export default function GroupInviteManager() {
                   </Box>
                   <Typography variant="caption" sx={{ color: '#6b7280' }}>
                     Người mời: <strong>{inv.leaderFullName || inv.leaderStudentCode || inv.invitedBy || 'Trưởng nhóm'}</strong> • Ngày gửi:{' '}
-                    {inv.invitedAt ? new Date(inv.invitedAt).toLocaleDateString('vi-VN') : 'Gần đây'}
+                    {inv.invitedAt ? new Date(inv.invitedAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Gần đây'}
                   </Typography>
                 </Box>
 

@@ -733,7 +733,7 @@ export default function TeamFormationTab({
           Lưu xong, cả lớp được báo và tự chọn nhóm tới hạn chót.
         </Typography>
 
-        <Box component="form" onSubmit={handleSaveSettings}>
+        <Box component="form" onSubmit={handleSaveSettings} noValidate>
           <Stack
             direction={{ xs: 'column', md: 'row' }}
             spacing={2}

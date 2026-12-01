@@ -462,6 +462,7 @@ export default function NewComponent() {
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Card
           component="form"
+          noValidate
           onSubmit={handleSubmit}
           variant="outlined"
           sx={{ borderColor: '#d8dced', borderRadius: 1.5, boxShadow: 'none', bgcolor: '#fff' }}

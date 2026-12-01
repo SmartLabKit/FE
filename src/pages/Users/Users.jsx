@@ -971,8 +971,11 @@ export default function Users() {
                         <Typography variant="caption" sx={{ color: '#424754', fontSize: 12 }}>
                           {item.lastLoginAt
                             ? new Date(item.lastLoginAt).toLocaleString('vi-VN', {
-                                dateStyle: 'short',
-                                timeStyle: 'short',
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
                               })
                             : 'Chưa từng đăng nhập'}
                         </Typography>

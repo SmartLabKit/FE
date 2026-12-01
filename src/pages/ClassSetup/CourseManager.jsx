@@ -422,7 +422,7 @@ export default function CourseManager() {
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
           {modalMode === 'create' ? 'Tạo Môn Học Mới' : `Chỉnh Sửa Môn Học: ${form.courseCode}`}
         </DialogTitle>
-        <Box component="form" onSubmit={handleSaveCourse}>
+        <Box component="form" onSubmit={handleSaveCourse} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>

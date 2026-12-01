@@ -1508,7 +1508,7 @@ export default function ImportRosterFaculty() {
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
           Thêm sinh viên vào lớp
         </DialogTitle>
-        <Box component="form" onSubmit={handleAddSingleStudent}>
+        <Box component="form" onSubmit={handleAddSingleStudent} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
               {newStudentErrors.submit && (

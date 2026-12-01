@@ -378,7 +378,7 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
                   <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', fontSize: 12 }}>
                     Trưởng nhóm:{' '}
                     <strong>{inv.leaderFullName || inv.leaderStudentCode || inv.invitedBy || 'Trưởng nhóm'}</strong>
-                    {inv.invitedAt && ` • ${new Date(inv.invitedAt).toLocaleDateString('vi-VN')}`}
+                    {inv.invitedAt && ` • ${new Date(inv.invitedAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`}
                   </Typography>
                 </Box>
 
