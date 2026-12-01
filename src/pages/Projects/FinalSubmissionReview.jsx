@@ -38,7 +38,7 @@ const PAGE_SIZE = 10
 const EXTRA_LINKS = [
   { key: 'githubUrl', label: 'GitHub' },
   { key: 'slideUrl', label: 'Slide thuyết trình' },
-  { key: 'demoVideoUrl', label: 'Video demo' },
+  { key: 'demoVideoUrl', label: 'Video giới thiệu' },
   { key: 'sourceCodeUrl', label: 'Mã nguồn ZIP' },
 ]
 

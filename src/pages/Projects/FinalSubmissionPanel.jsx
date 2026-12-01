@@ -34,9 +34,9 @@ const FINAL_STATUS = {
 }
 
 const LINK_FIELDS = [
-  { key: 'githubUrl', label: 'Link GitHub' },
-  { key: 'slideUrl', label: 'Link slide thuyết trình' },
-  { key: 'demoVideoUrl', label: 'Link video demo' },
+  { key: 'githubUrl', label: 'Đường dẫn GitHub' },
+  { key: 'slideUrl', label: 'Đường dẫn slide thuyết trình' },
+  { key: 'demoVideoUrl', label: 'Đường dẫn video giới thiệu' },
 ]
 
 const isValidUrl = (value) => {
@@ -112,7 +112,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         slideUrl: links.slideUrl.trim() || null,
         demoVideoUrl: links.demoVideoUrl.trim() || null,
       }),
-      'Đã lưu link project.',
+      'Đã lưu đường dẫn đề tài.',
     )
     setSavingLinks(false)
   }

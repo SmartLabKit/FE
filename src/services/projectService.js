@@ -16,7 +16,7 @@ export const projectService = {
     try {
       return unwrap(await api.get('/api/projects/pending-approval', { params }))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải danh sách project chờ duyệt'), {
+      throw new Error(extractErrorMessage(error, 'Không thể tải danh sách đề tài chờ duyệt'), {
         cause: error,
       })
     }
@@ -116,7 +116,7 @@ export const projectService = {
       const data = await getProjectPage({ classId, page: 1, size: 100 })
       return Array.isArray(data) ? data : data?.items || []
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải project của lớp'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể tải đề tài của lớp'), { cause: error })
     }
   },
 
@@ -124,7 +124,7 @@ export const projectService = {
     try {
       return unwrap(await api.get(`/api/projects/${projectId}`))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải thông tin project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể tải thông tin đề tài'), { cause: error })
     }
   },
 
@@ -143,7 +143,7 @@ export const projectService = {
     try {
       return unwrap(await api.post(`/api/teams/${teamId}/project`, data))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tạo project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể tạo đề tài'), { cause: error })
     }
   },
 
@@ -151,7 +151,7 @@ export const projectService = {
     try {
       return unwrap(await api.put(`/api/projects/${projectId}`, data))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể lưu project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể lưu đề tài'), { cause: error })
     }
   },
 
@@ -184,7 +184,7 @@ export const projectService = {
         headers: { 'Content-Type': 'application/json' },
       }))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể gửi duyệt project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể gửi duyệt đề tài'), { cause: error })
     }
   },
 
@@ -192,7 +192,7 @@ export const projectService = {
     try {
       return unwrap(await api.post(`/api/projects/${projectId}/withdraw`))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể rút lại project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể rút lại đề tài'), { cause: error })
     }
   },
 
@@ -200,7 +200,7 @@ export const projectService = {
     try {
       return unwrap(await api.post(`/api/projects/${projectId}/approve`, { comment: comment || null, adjustments }))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể duyệt project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể duyệt đề tài'), { cause: error })
     }
   },
 
@@ -208,7 +208,7 @@ export const projectService = {
     try {
       return unwrap(await api.post(`/api/projects/${projectId}/reject`, { reason }))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể từ chối project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể từ chối đề tài'), { cause: error })
     }
   },
 
@@ -222,7 +222,7 @@ export const projectService = {
     try {
       return unwrap(await api.put(`/api/projects/${projectId}/links`, data))
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể cập nhật link project'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể cập nhật đường dẫn đề tài'), { cause: error })
     }
   },
 
