@@ -52,6 +52,7 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { userService } from '../../services/userService'
+import { academicService } from '../../services/academicService'
 import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
 
 // Danh sách vai trò hệ thống
@@ -79,6 +80,8 @@ export default function Users() {
   // State Modal Tạo người dùng
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [createSubmitting, setCreateSubmitting] = useState(false)
+  const [createClasses, setCreateClasses] = useState([])
+  const [loadingCreateClasses, setLoadingCreateClasses] = useState(false)
   const [createForm, setCreateForm] = useState({
     username: '',
     email: '',
@@ -88,6 +91,10 @@ export default function Users() {
     role: 'LabStaff',
     instructorCode: '',
     academicTitle: 'Giảng viên',
+    studentCode: '',
+    major: '',
+    cohort: '',
+    classId: '',
   })
   const [createErrors, setCreateErrors] = useState({})
 
@@ -229,9 +236,19 @@ export default function Users() {
       role: 'LabStaff',
       instructorCode: '',
       academicTitle: 'Giảng viên',
+      studentCode: '',
+      major: '',
+      cohort: '',
+      classId: '',
     })
     setCreateErrors({})
     setCreateDialogOpen(true)
+    setLoadingCreateClasses(true)
+    academicService
+      .getClasses()
+      .then((list) => setCreateClasses(Array.isArray(list) ? list : []))
+      .catch(() => setCreateClasses([]))
+      .finally(() => setLoadingCreateClasses(false))
   }
 
   // Validate form tạo tài khoản
@@ -247,6 +264,12 @@ export default function Users() {
     if (createForm.role === 'Lecturer' && !createForm.instructorCode.trim()) {
       errors.instructorCode = 'Mã giảng viên không được để trống'
     }
+    if (createForm.role === 'Student') {
+      const code = createForm.studentCode.trim()
+      if (!code) errors.studentCode = 'Mã sinh viên không được để trống'
+      else if (code.length > 20) errors.studentCode = 'Mã sinh viên tối đa 20 ký tự'
+      else if (!/^[A-Za-z0-9]+$/.test(code)) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
+    }
 
     setCreateErrors(errors)
     return Object.keys(errors).length === 0
@@ -259,8 +282,35 @@ export default function Users() {
 
     setCreateSubmitting(true)
     try {
-      await userService.createUser(createForm)
-      showToast('Tạo tài khoản mới thành công!', 'success')
+      const payload = {
+        username: createForm.username.trim(),
+        email: createForm.email.trim(),
+        password: createForm.password,
+        fullName: createForm.fullName.trim(),
+        phoneNumber: createForm.phoneNumber.trim() || null,
+        role: createForm.role,
+        ...(createForm.role === 'Lecturer'
+          ? {
+              instructorCode: createForm.instructorCode.trim(),
+              academicTitle: createForm.academicTitle || null,
+            }
+          : {}),
+        ...(createForm.role === 'Student'
+          ? {
+              studentCode: createForm.studentCode.trim().toUpperCase(),
+              major: createForm.major.trim() || null,
+              cohort: createForm.cohort.trim() || null,
+              classId: createForm.classId || null,
+            }
+          : {}),
+      }
+      await userService.createUser(payload)
+      showToast(
+        createForm.role === 'Student' && createForm.classId
+          ? 'Tạo tài khoản sinh viên và gán vào lớp thành công!'
+          : 'Tạo tài khoản mới thành công!',
+        'success'
+      )
       setCreateDialogOpen(false)
       fetchUsers()
     } catch (err) {
@@ -1030,7 +1080,7 @@ export default function Users() {
           <Box component="form" onSubmit={handleCreateSubmit}>
             <DialogContent sx={{ py: 2.5 }}>
               <Typography variant="caption" sx={{ color: '#6b7280', mb: 2, display: 'block' }}>
-                Cấp tài khoản vận hành cho Cán bộ Lab, Cán bộ kho hoặc Giảng viên.
+                Cấp tài khoản cho Cán bộ Lab, Cán bộ kho, Giảng viên hoặc Sinh viên.
               </Typography>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1044,7 +1094,7 @@ export default function Users() {
                     <MenuItem value="LabStaff">Cán bộ Phòng Lab (LabStaff)</MenuItem>
                     <MenuItem value="InventoryManager">Quản lý kho linh kiện (InventoryManager)</MenuItem>
                     <MenuItem value="Lecturer">Giảng viên bộ môn (Lecturer)</MenuItem>
-                    <MenuItem value="Admin">Quản trị viên hệ thống (Admin)</MenuItem>
+                    <MenuItem value="Student">Sinh viên (Student)</MenuItem>
                   </Select>
                 </FormControl>
 
@@ -1136,6 +1186,68 @@ export default function Users() {
                         </Select>
                       </FormControl>
                     </Box>
+                  </Box>
+                )}
+
+                {/* Nếu chọn Sinh viên, bổ sung MSSV, thông tin tùy chọn & gán lớp */}
+                {createForm.role === 'Student' && (
+                  <Box
+                    sx={{
+                      p: 2,
+                      bgcolor: '#ecfdf5',
+                      borderRadius: 1.5,
+                      border: '1px solid #a7f3d0',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 1.5,
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#047857' }}>
+                      THÔNG TIN SINH VIÊN & GÁN LỚP (STUDENT PROFILE)
+                    </Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+                      <TextField
+                        label="Mã sinh viên (MSSV) *"
+                        size="small"
+                        placeholder="VD: SE180123"
+                        value={createForm.studentCode}
+                        onChange={(e) => setCreateForm({ ...createForm, studentCode: e.target.value.toUpperCase() })}
+                        error={Boolean(createErrors.studentCode)}
+                        helperText={createErrors.studentCode}
+                      />
+                      <TextField
+                        label="Khóa (tùy chọn)"
+                        size="small"
+                        placeholder="VD: K18"
+                        value={createForm.cohort}
+                        onChange={(e) => setCreateForm({ ...createForm, cohort: e.target.value })}
+                      />
+                    </Box>
+                    <TextField
+                      label="Chuyên ngành (tùy chọn)"
+                      size="small"
+                      placeholder="VD: Kỹ thuật phần mềm"
+                      value={createForm.major}
+                      onChange={(e) => setCreateForm({ ...createForm, major: e.target.value })}
+                    />
+                    <FormControl size="small" fullWidth>
+                      <InputLabel>Gán vào lớp (tùy chọn)</InputLabel>
+                      <Select
+                        value={createForm.classId}
+                        label="Gán vào lớp (tùy chọn)"
+                        disabled={loadingCreateClasses}
+                        onChange={(e) => setCreateForm({ ...createForm, classId: e.target.value })}
+                      >
+                        <MenuItem value="">
+                          <em>Chưa gán lớp ngay (có thể gán sau ở mục Danh sách lớp)</em>
+                        </MenuItem>
+                        {createClasses.map((cls) => (
+                          <MenuItem key={cls.classId} value={cls.classId}>
+                            {cls.classCode} — {cls.courseName} ({cls.semesterCode}) · {cls.currentStudents}/{cls.maxStudents} SV
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
                   </Box>
                 )}
               </Box>

@@ -36,6 +36,7 @@ import {
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
+import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { borrowService } from '../../services/borrowService'
 import { inventoryService } from '../../services/inventoryService'
 import { projectService } from '../../services/projectService'
@@ -506,6 +507,39 @@ export default function ProjectManagement() {
       active = false
     }
   }, [loadData])
+
+  const currentProjectId = project?.projectId
+  const currentProjectStatus = project?.status
+  const reloadProjectQuietly = useCallback(() => {
+    if (!currentProjectId || !['Submitted', 'Approved'].includes(currentProjectStatus)) return
+    projectService
+      .getProject(currentProjectId)
+      .then((detail) => {
+        setProject(detail)
+        const projectForm = normalizeProjectForm(detail)
+        setSavedFormSnapshot(getProjectFormSnapshot(projectForm))
+        setForm(projectForm)
+      })
+      .catch(() => {})
+  }, [currentProjectId, currentProjectStatus])
+
+  useEntityChanged(reloadProjectQuietly)
+
+  useEffect(() => {
+    if (!project?.projectId || project?.status !== 'Approved' || !isLeader) return undefined
+    let active = true
+    Promise.resolve().then(async () => {
+      try {
+        const deadline = await projectService.getBorrowDeadline(project.projectId)
+        if (active) setBorrowDeadline(deadline)
+      } catch {
+        if (active) setBorrowDeadline(null)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [project?.projectId, project?.status, project?.borrowRequests?.length, isLeader])
 
   const updateForm = (key, value) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -1653,6 +1687,7 @@ export default function ProjectManagement() {
                         variant="contained"
                         size="small"
                         startIcon={<AddIcon />}
+                        disabled={borrowDeadline ? !borrowDeadline.canSupplementaryBorrow : false}
                         onClick={() => navigate(`/borrow/supplementary/create?projectId=${project.projectId}`)}
                         sx={{
                           bgcolor: '#0058be',
@@ -1667,6 +1702,57 @@ export default function ProjectManagement() {
                       </Button>
                     )}
                   </Box>
+
+                  {isLeader && borrowDeadline && (
+                    <Box
+                      sx={{
+                        mb: 2,
+                        p: 1.5,
+                        borderRadius: 1.5,
+                        bgcolor: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 1.5,
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                        <Chip
+                          size="small"
+                          label={
+                            borrowDeadline.supplementaryMaxTimes === 0
+                              ? 'Đang khóa mượn thêm'
+                              : `Lượt mượn thêm: Đã dùng ${borrowDeadline.supplementaryUsedCount}/${borrowDeadline.supplementaryMaxTimes} (còn ${borrowDeadline.supplementaryRemainingCount} lượt)`
+                          }
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: 12,
+                            bgcolor: borrowDeadline.supplementaryRemainingCount <= 0 ? '#fee2e2' : '#eff6ff',
+                            color: borrowDeadline.supplementaryRemainingCount <= 0 ? '#b91c1c' : '#0058be',
+                          }}
+                        />
+                        <Typography variant="caption" sx={{ color: '#475569' }}>
+                          Hạn chót gửi đơn:{' '}
+                          <strong style={{ color: borrowDeadline.daysLeftToBorrow < 0 ? '#b91c1c' : '#0f172a' }}>
+                            {formatVietnamDate(borrowDeadline.borrowCloseDate)}
+                          </strong>
+                          {typeof borrowDeadline.daysLeftToBorrow === 'number' && borrowDeadline.daysLeftToBorrow >= 0
+                            ? ` (còn ${borrowDeadline.daysLeftToBorrow} ngày)`
+                            : ' (đã đóng)'}
+                        </Typography>
+                      </Stack>
+                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                        Hạn trả thiết bị: <strong>{formatVietnamDate(borrowDeadline.dueDate)}</strong>
+                        {typeof borrowDeadline.daysLeft === 'number'
+                          ? borrowDeadline.daysLeft >= 0
+                            ? ` (còn ${borrowDeadline.daysLeft} ngày)`
+                            : ' (đã quá hạn)'
+                          : ''}
+                      </Typography>
+                    </Box>
+                  )}
 
                   {pendingSupplementary && (
                     <Alert
@@ -1810,15 +1896,25 @@ export default function ProjectManagement() {
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="caption" color="text.secondary" display="block">Hạn trả thiết bị</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b' }}>
-                      {formatVietnamDate(borrowDeadline.dueDate)}
+                    <Typography variant="caption" color="text.secondary" display="block">Hạn chót gửi đơn</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: 700, color: borrowDeadline.daysLeftToBorrow < 0 ? '#b91c1c' : '#1d4ed8' }}
+                    >
+                      {borrowDeadline.borrowCloseDate ? formatVietnamDate(borrowDeadline.borrowCloseDate) : '—'}
+                      {typeof borrowDeadline.daysLeftToBorrow === 'number' && borrowDeadline.daysLeftToBorrow >= 0
+                        ? ` (còn ${borrowDeadline.daysLeftToBorrow} ngày)`
+                        : ''}
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="caption" color="text.secondary" display="block">Thời gian còn lại</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: borrowDeadline.daysLeft < 0 ? '#b91c1c' : '#1d4ed8' }}>
-                      {borrowDeadline.daysLeft} ngày
+                    <Typography variant="caption" color="text.secondary" display="block">Hạn trả thiết bị</Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: 700, color: borrowDeadline.daysLeft < 0 ? '#b91c1c' : '#1e293b' }}
+                    >
+                      {formatVietnamDate(borrowDeadline.dueDate)}
+                      {typeof borrowDeadline.daysLeft === 'number' ? ` (còn ${borrowDeadline.daysLeft} ngày)` : ''}
                     </Typography>
                   </Box>
                 </Box>
@@ -1828,7 +1924,9 @@ export default function ProjectManagement() {
                 </Typography>
                 {!borrowDeadline.canBorrow && (
                   <Alert severity="error" sx={{ py: 0 }}>
-                    Học kỳ đã kết thúc hoặc hiện không còn trong thời gian cho phép mượn linh kiện.
+                    {borrowDeadline.daysLeft >= 0 && borrowDeadline.daysLeftToBorrow < 0
+                      ? `Đã quá hạn gửi đơn mượn mới (hạn chót ${formatVietnamDate(borrowDeadline.borrowCloseDate)}, trước hạn trả ${borrowDeadline.cutoffDaysBeforeDue ?? 3} ngày).`
+                      : 'Học kỳ đã kết thúc hoặc hiện không còn trong thời gian cho phép mượn linh kiện.'}
                   </Alert>
                 )}
               </>

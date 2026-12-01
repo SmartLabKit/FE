@@ -317,6 +317,22 @@ export const academicService = {
   },
 
   /**
+   * Thêm 1 sinh viên trực tiếp vào lớp (tự tạo tài khoản + gửi email kích hoạt nếu chưa có)
+   * POST /api/classes/{classId}/students
+   * Quyền: ACADEMIC_MANAGE (Admin)
+   * Body (JSON): AddClassStudentRequest { email, studentCode, fullName }
+   * Trả về (201): ClassStudentResponse
+   */
+  async addClassStudent(classId, data) {
+    try {
+      const response = await api.post(`/api/classes/${classId}/students`, data)
+      return response.data?.data || response.data
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Không thể thêm sinh viên vào lớp'), { cause: error })
+    }
+  },
+
+  /**
    * Đổi trạng thái sinh viên trong lớp: Studying (đang học) hoặc Dropped (thôi học)
    * PUT /api/classes/{classId}/students/{studentProfileId}/status
    * Quyền: ACADEMIC_MANAGE (Admin). 409 khi sinh viên còn ở trong nhóm.

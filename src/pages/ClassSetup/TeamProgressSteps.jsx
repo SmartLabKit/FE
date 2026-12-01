@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Box, Step, StepLabel, Stepper, Typography } from '@mui/material'
+import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { projectService } from '../../services/projectService'
 
 const RECEIVED_STATUSES = ['Borrowing', 'Overdue', 'Returned']
@@ -45,6 +46,14 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
   const projectId = project?.projectId || ''
   const [detail, setDetail] = useState(null)
 
+  const reloadDetail = useCallback(() => {
+    if (!projectId) return
+    projectService
+      .getProject(projectId)
+      .then(setDetail)
+      .catch(() => {})
+  }, [projectId])
+
   useEffect(() => {
     if (!projectId) return undefined
     let active = true
@@ -57,7 +66,9 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
     return () => {
       active = false
     }
-  }, [projectId])
+  }, [projectId, project?.status, project?.finalStatus, project?.updatedAt])
+
+  useEntityChanged(reloadDetail)
 
   const shown = detail?.projectId === projectId ? detail : null
   const steps = buildSteps({

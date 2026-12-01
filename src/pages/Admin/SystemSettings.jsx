@@ -46,6 +46,8 @@ import { systemSettingService } from '../../services/systemSettingService'
  */
 const HIDDEN_SETTING_KEY_BADGES = new Set([
   'BORROW_DAYS_BEFORE_SEMESTER_END',
+  'BORROW_CUTOFF_DAYS_BEFORE_DUE',
+  'SUPPLEMENTARY_BORROW_MAX_TIMES',
   'BORROW_REMINDER_HOUR',
   'CLASS_MAX_STUDENTS_LIMIT',
   'CLASS_DEFAULT_MAX_STUDENTS',
@@ -58,6 +60,20 @@ const SETTING_META = {
     min: 0,
     max: 365,
     fallback: 7,
+  },
+  BORROW_CUTOFF_DAYS_BEFORE_DUE: {
+    name: 'Ngừng gửi đơn mượn trước hạn trả',
+    unit: 'ngày',
+    min: 0,
+    max: 365,
+    fallback: 3,
+  },
+  SUPPLEMENTARY_BORROW_MAX_TIMES: {
+    name: 'Số lần mượn thêm tối đa / đề tài',
+    unit: 'lần',
+    min: 0,
+    max: 50,
+    fallback: 3,
   },
   BORROW_REMINDER_HOUR: {
     name: 'Giờ gửi email nhắc trả',

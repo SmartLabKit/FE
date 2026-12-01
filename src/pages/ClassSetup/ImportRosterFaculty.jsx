@@ -177,6 +177,16 @@ export default function ImportRosterFaculty() {
   const [assignedResult, setAssignedResult] = useState(null)
   const [openAssignDialog, setOpenAssignDialog] = useState(false)
 
+  // State form modal Thêm Sinh Viên Mới vào lớp
+  const [openAddStudentDialog, setOpenAddStudentDialog] = useState(false)
+  const [newStudentForm, setNewStudentForm] = useState({
+    studentCode: '',
+    fullName: '',
+    email: '',
+  })
+  const [newStudentErrors, setNewStudentErrors] = useState({})
+  const [addingStudent, setAddingStudent] = useState(false)
+
   // State form modal Thêm Giảng Viên Mới
   const [newInstructorForm, setNewInstructorForm] = useState({
     instructorCode: '',
@@ -544,6 +554,65 @@ export default function ImportRosterFaculty() {
     }
   }
 
+  // Mở modal Thêm sinh viên mới trực tiếp vào lớp
+  const handleOpenAddStudentDialog = () => {
+    setNewStudentForm({
+      studentCode: '',
+      fullName: '',
+      email: '',
+    })
+    setNewStudentErrors({})
+    setOpenAddStudentDialog(true)
+  }
+
+  // Thêm lẻ 1 sinh viên vào lớp qua POST /api/classes/{classId}/students
+  const handleAddSingleStudent = async (e) => {
+    if (e && e.preventDefault) e.preventDefault()
+
+    const errors = {}
+    if (!selectedClassId) errors.submit = 'Vui lòng chọn một lớp học'
+    const studentCode = newStudentForm.studentCode.trim().toUpperCase()
+    const fullName = newStudentForm.fullName.trim()
+    const email = newStudentForm.email.trim().toLowerCase()
+
+    if (!studentCode) errors.studentCode = 'Mã sinh viên không được để trống'
+    else if (studentCode.length > 20) errors.studentCode = 'Mã sinh viên tối đa 20 ký tự'
+    else if (!/^[A-Za-z0-9]+$/.test(studentCode)) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
+
+    if (!fullName) errors.fullName = 'Họ và tên không được để trống'
+    if (!email) errors.email = 'Email không được để trống'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Email không đúng định dạng'
+
+    if (Object.keys(errors).length > 0) {
+      setNewStudentErrors(errors)
+      return
+    }
+
+    setAddingStudent(true)
+    setNewStudentErrors({})
+    try {
+      const created = await academicService.addClassStudent(selectedClassId, {
+        studentCode,
+        fullName,
+        email,
+      })
+      setOpenAddStudentDialog(false)
+      setShowStudents(true)
+      setToast({
+        open: true,
+        message: created?.activationPending
+          ? `Đã thêm ${fullName} (${studentCode}) vào lớp và gửi email kích hoạt tới ${email}.`
+          : `Đã thêm ${fullName} (${studentCode}) vào lớp thành công!`,
+        severity: 'success',
+      })
+      await Promise.all([fetchClasses(), fetchClassStudents(selectedClassId)])
+    } catch (err) {
+      setNewStudentErrors({ submit: err.message || 'Không thể thêm sinh viên vào lớp.' })
+    } finally {
+      setAddingStudent(false)
+    }
+  }
+
   // Thực hiện phân công giảng viên qua API POST /api/classes/assign-instructor
   const handleAssignInstructor = async (e) => {
     e.preventDefault()
@@ -840,14 +909,35 @@ export default function ImportRosterFaculty() {
               <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: '#131b2e' }}>
                 Sinh viên
               </Typography>
-              <Button
-                size="small"
-                startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
-                onClick={downloadRosterTemplate}
-                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
-              >
-                Tải file mẫu
-              </Button>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Button
+                  size="small"
+                  startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
+                  onClick={downloadRosterTemplate}
+                  sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
+                >
+                  Tải file mẫu
+                </Button>
+                {canManageRoster && (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
+                    disabled={!selectedClassId}
+                    onClick={handleOpenAddStudentDialog}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      fontSize: 12,
+                      borderRadius: 1.5,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Thêm mới
+                  </Button>
+                )}
+              </Box>
             </Box>
 
             {/* Drag and Drop Zone */}
@@ -1388,6 +1478,101 @@ export default function ImportRosterFaculty() {
           </Paper>
         </Grid>
       </Grid>
+
+      {/* Modal Thêm Sinh Viên Mới Vào Lớp */}
+      <Dialog
+        open={openAddStudentDialog}
+        onClose={() => !addingStudent && setOpenAddStudentDialog(false)}
+        maxWidth="xs"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 2 } } }}
+      >
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
+          Thêm sinh viên vào lớp
+        </DialogTitle>
+        <Box component="form" onSubmit={handleAddSingleStudent}>
+          <DialogContent dividers>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
+              {newStudentErrors.submit && (
+                <Alert severity="error">
+                  {newStudentErrors.submit}
+                </Alert>
+              )}
+
+              <Box sx={{ p: 1.5, bgcolor: '#ecfdf5', borderRadius: 1.5, border: '1px solid #a7f3d0' }}>
+                <Typography variant="caption" sx={{ color: '#047857', display: 'block', lineHeight: 1.5 }}>
+                  Nếu sinh viên chưa có tài khoản, hệ thống tự tạo tài khoản mới và gửi email kích hoạt. Nếu đã có tài khoản (khớp Email &amp; MSSV), sinh viên sẽ được thêm thẳng vào lớp này.
+                </Typography>
+              </Box>
+
+              <Box>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#6b7280', display: 'block', mb: 0.5 }}>
+                  MÃ SINH VIÊN (MSSV) *
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  autoFocus
+                  value={newStudentForm.studentCode}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, studentCode: e.target.value.toUpperCase() })}
+                  error={Boolean(newStudentErrors.studentCode)}
+                  helperText={newStudentErrors.studentCode}
+                  placeholder="Ví dụ: SE180123"
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#6b7280', display: 'block', mb: 0.5 }}>
+                  HỌ VÀ TÊN SINH VIÊN *
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  value={newStudentForm.fullName}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, fullName: e.target.value })}
+                  error={Boolean(newStudentErrors.fullName)}
+                  helperText={newStudentErrors.fullName}
+                  placeholder="Ví dụ: Nguyễn Văn An"
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#6b7280', display: 'block', mb: 0.5 }}>
+                  EMAIL *
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="email"
+                  value={newStudentForm.email}
+                  onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
+                  error={Boolean(newStudentErrors.email)}
+                  helperText={newStudentErrors.email}
+                  placeholder="annv@fpt.edu.vn"
+                />
+              </Box>
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ p: 2 }}>
+            <Button
+              onClick={() => setOpenAddStudentDialog(false)}
+              disabled={addingStudent}
+              sx={{ textTransform: 'none', fontWeight: 700, color: '#6b7280' }}
+            >
+              Đóng
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={addingStudent}
+              startIcon={addingStudent ? <CircularProgress size={16} color="inherit" /> : <CheckCircleIcon />}
+              sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#0049a3' } }}
+            >
+              {addingStudent ? 'Đang thêm...' : 'Thêm vào lớp'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
 
       {/* Modal Thêm Giảng Viên Mới */}
       <Dialog open={Boolean(replaceConfirm)} onClose={() => setReplaceConfirm(null)} maxWidth="xs" fullWidth>

@@ -212,12 +212,19 @@ export default function CreateSupplementaryBorrow() {
 
   // Kiểm tra đề tài đã nộp bài cuối hay chưa (Pending / Accepted -> không được mượn thêm)
   const isFinalSubmitted = ['Pending', 'Accepted'].includes(selectedProject?.finalStatus)
+  const supplementaryMaxTimes = deadline?.supplementaryMaxTimes
+  const supplementaryUsedCount = deadline?.supplementaryUsedCount ?? 0
+  const supplementaryRemainingCount = deadline?.supplementaryRemainingCount
+  const supplementaryQuotaExhausted =
+    typeof supplementaryMaxTimes === 'number' &&
+    (supplementaryMaxTimes === 0 || (typeof supplementaryRemainingCount === 'number' && supplementaryRemainingCount <= 0))
   const canSubmitForProject =
     Boolean(selectedProject) &&
     !leaderForbidden &&
     !pendingSupplementary &&
     !isFinalSubmitted &&
-    deadline?.canBorrow !== false
+    deadline?.canBorrow !== false &&
+    !supplementaryQuotaExhausted
 
   // Chọn / bỏ chọn linh kiện từ danh mục bên trái
   const handleToggleComponent = (comp) => {
@@ -350,7 +357,23 @@ export default function CreateSupplementaryBorrow() {
       return
     }
     if (deadline?.canBorrow === false) {
-      setToast({ open: true, message: 'Học kỳ đã quá hạn mượn linh kiện.', severity: 'error' })
+      setToast({
+        open: true,
+        message: deadline.daysLeft >= 0 && deadline.daysLeftToBorrow < 0
+          ? `Đã qua hạn chót gửi đơn mượn thêm (${formatVietnamDate(deadline.borrowCloseDate)}).`
+          : 'Học kỳ đã quá hạn mượn linh kiện.',
+        severity: 'error',
+      })
+      return
+    }
+    if (supplementaryQuotaExhausted) {
+      setToast({
+        open: true,
+        message: supplementaryMaxTimes === 0
+          ? 'Hệ thống hiện đang khóa chức năng mượn thêm linh kiện.'
+          : `Đề tài đã dùng hết ${supplementaryMaxTimes}/${supplementaryMaxTimes} lượt gửi đơn mượn thêm.`,
+        severity: 'warning',
+      })
       return
     }
     if (!reason.trim()) {
@@ -564,6 +587,31 @@ export default function CreateSupplementaryBorrow() {
         {isFinalSubmitted && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
             Đề tài này đã nộp bài cuối (<strong>{selectedProject.finalStatus}</strong>) nên không thể tạo đơn mượn thêm linh kiện.
+          </Alert>
+        )}
+
+        {!leaderForbidden && deadline?.canBorrow === false && (
+          <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+            {deadline.daysLeft >= 0 && deadline.daysLeftToBorrow < 0 ? (
+              <>
+                Đã hết thời gian nhận đơn mượn thêm cho kỳ <strong>{deadline.semesterCode}</strong> (hạn chót gửi đơn:{' '}
+                <strong>{formatVietnamDate(deadline.borrowCloseDate)}</strong>, trước hạn trả{' '}
+                {deadline.cutoffDaysBeforeDue ?? 3} ngày). Hạn trả linh kiện:{' '}
+                <strong>{formatVietnamDate(deadline.dueDate)}</strong>.
+              </>
+            ) : (
+              <>
+                Học kỳ <strong>{deadline.semesterCode}</strong> hiện không còn trong thời gian cho phép mượn linh kiện.
+              </>
+            )}
+          </Alert>
+        )}
+
+        {!leaderForbidden && deadline?.canBorrow !== false && supplementaryQuotaExhausted && (
+          <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
+            {supplementaryMaxTimes === 0
+              ? 'Hệ thống hiện đang khóa chức năng mượn thêm linh kiện.'
+              : `Đề tài đã dùng hết ${supplementaryUsedCount}/${supplementaryMaxTimes} lượt gửi đơn mượn thêm (không tính đơn bị từ chối hoặc đã hủy).`}
           </Alert>
         )}
 
@@ -821,10 +869,10 @@ export default function CreateSupplementaryBorrow() {
                   />
                 </Box>
 
-                {/* 2. HẠN TRẢ THEO HỌC KỲ (CHỈ ĐỌC - GET /api/projects/{id}/borrow-deadline) */}
+                {/* 2. MỐC THỜI GIAN ĐĂNG KÝ, LƯỢT MƯỢN THÊM & HẠN TRẢ */}
                 <Box sx={{ mb: 2.5 }}>
                   <Typography variant="caption" sx={{ fontWeight: 800, color: '#263247', mb: 0.75, display: 'block', fontSize: 12 }}>
-                    HẠN TRẢ (THEO HỌC KỲ CỦA LỚP)
+                    MỐC THỜI GIAN & LƯỢT MƯỢN THÊM
                   </Typography>
                   <Paper
                     elevation={0}
@@ -839,7 +887,7 @@ export default function CreateSupplementaryBorrow() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <CircularProgress size={16} />
                         <Typography variant="caption" color="text.secondary">
-                          Đang tải hạn trả theo học kỳ...
+                          Đang tải hạn mượn & hạn trả theo học kỳ...
                         </Typography>
                       </Box>
                     ) : deadlineError ? (
@@ -847,7 +895,7 @@ export default function CreateSupplementaryBorrow() {
                         {deadlineError}
                       </Typography>
                     ) : deadline || selectedProject?.dueDate ? (
-                      <>
+                      <Stack spacing={0.75}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <CalendarIcon sx={{ fontSize: 16, color: '#0058be' }} />
@@ -855,12 +903,89 @@ export default function CreateSupplementaryBorrow() {
                               Học kỳ {deadline?.semesterCode || selectedProject?.semesterCode || 'hiện tại'}
                             </Typography>
                           </Box>
+                          {typeof supplementaryMaxTimes === 'number' && (
+                            <Chip
+                              size="small"
+                              label={
+                                supplementaryMaxTimes === 0
+                                  ? 'Đang khóa mượn thêm'
+                                  : `Còn ${supplementaryRemainingCount}/${supplementaryMaxTimes} lượt gửi`
+                              }
+                              sx={{
+                                height: 22,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                bgcolor: supplementaryQuotaExhausted ? '#fee2e2' : '#eff6ff',
+                                color: supplementaryQuotaExhausted ? '#b91c1c' : '#0058be',
+                              }}
+                            />
+                          )}
+                        </Box>
+
+                        {typeof supplementaryMaxTimes === 'number' && (
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                              Số lần mượn thêm đã dùng
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontWeight: 800,
+                                color: supplementaryQuotaExhausted ? '#dc2626' : '#0f172a',
+                                fontSize: 12.5,
+                              }}
+                            >
+                              {supplementaryMaxTimes === 0
+                                ? 'Đang khóa chức năng mượn thêm'
+                                : `${supplementaryUsedCount} / ${supplementaryMaxTimes} lần (còn ${supplementaryRemainingCount} lượt)`}
+                            </Typography>
+                          </Box>
+                        )}
+
+                        {deadline?.supplementaryOpenDate && (
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                              Mở đăng ký mượn thêm
+                            </Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#1e293b', fontSize: 12.5 }}>
+                              Từ {formatVietnamDate(deadline.supplementaryOpenDate)}
+                            </Typography>
+                          </Box>
+                        )}
+
+                        {deadline?.borrowCloseDate && (
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                              Hạn chót gửi đơn
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontWeight: 800,
+                                color: deadline.daysLeftToBorrow < 0 ? '#dc2626' : '#0058be',
+                                fontSize: 12.5,
+                              }}
+                            >
+                              {formatVietnamDate(deadline.borrowCloseDate)}
+                              {typeof deadline.daysLeftToBorrow === 'number'
+                                ? deadline.daysLeftToBorrow >= 0
+                                  ? ` (còn ${deadline.daysLeftToBorrow} ngày)`
+                                  : ' (đã đóng)'
+                                : ''}
+                            </Typography>
+                          </Box>
+                        )}
+
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                          <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                            Hạn trả linh kiện
+                          </Typography>
                           <Typography
-                            variant="body2"
+                            variant="caption"
                             sx={{
                               fontWeight: 800,
-                              color: deadline?.canBorrow === false ? '#dc2626' : '#0058be',
-                              fontSize: 13,
+                              color: typeof deadline?.daysLeft === 'number' && deadline.daysLeft < 0 ? '#dc2626' : '#1e293b',
+                              fontSize: 12.5,
                             }}
                           >
                             {formatVietnamDate(deadline?.dueDate || selectedProject?.dueDate)}
@@ -871,15 +996,16 @@ export default function CreateSupplementaryBorrow() {
                               : ''}
                           </Typography>
                         </Box>
-                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: 12, mt: 0.5, display: 'block' }}>
-                          Hạn trả cố định theo học kỳ của lớp, sinh viên không tự chọn ngày.
+
+                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11.5, display: 'block' }}>
+                          Đơn bị từ chối hoặc tự rút không bị trừ lượt. Hạn trả cố định theo học kỳ.
                         </Typography>
-                      </>
+                      </Stack>
                     ) : (
                       <Typography variant="caption" color="text.secondary">
                         {leaderForbidden
                           ? 'Hạn trả áp dụng theo cuối học kỳ hiện tại của lớp.'
-                          : 'Chọn đề tài đã duyệt để xem hạn trả theo học kỳ.'}
+                          : 'Chọn đề tài đã duyệt để xem hạn đăng ký và hạn trả theo học kỳ.'}
                       </Typography>
                     )}
                   </Paper>
