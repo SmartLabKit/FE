@@ -65,8 +65,6 @@ export default function SupplementaryBorrowList() {
   const [borrowSearch, setBorrowSearch] = useState('')
   const [lecturerProjects, setLecturerProjects] = useState([])
   const [classRequests, setClassRequests] = useState([])
-  const [lecturerTab, setLecturerTab] = useState('projects')
-  const [classFilter, setClassFilter] = useState('')
   const [loadingLecturerProjects, setLoadingLecturerProjects] = useState(false)
   const [lecturerProjectsError, setLecturerProjectsError] = useState('')
   const [projectStatusFilter, setProjectStatusFilter] = useState('all') // 'all' | 'Submitted' | 'Approved' | 'Rejected'
@@ -74,9 +72,20 @@ export default function SupplementaryBorrowList() {
   const [selectedProject, setSelectedProject] = useState(null)
   // Bấm thông báo "Project chờ duyệt": ?project=<projectId> mở luôn hộp thoại duyệt của đề tài đó
   const [searchParams, setSearchParams] = useSearchParams()
+  const lecturerTab = searchParams.get('tab') === 'borrows' ? 'borrows' : 'projects'
+  const classFilter = searchParams.get('class') || ''
   const projectToOpen = searchParams.get('project')
   const requestToOpen = searchParams.get('request')
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
+
+  const setLecturerFilter = (name, value) => {
+    // BrowserRouter can still be rendering the previous URL when the next input event fires.
+    const params = new URLSearchParams(window.location.search)
+    if (value) params.set(name, value)
+    else params.delete(name)
+    setSearchParams(params, { replace: true })
+  }
+  const setLecturerTab = (value) => setLecturerFilter('tab', value === 'borrows' ? value : '')
 
   // Hàm tải toàn bộ dữ liệu theo vai trò (Sinh viên vs Giảng viên)
   useEffect(() => {
@@ -88,11 +97,10 @@ export default function SupplementaryBorrowList() {
           || (project.borrowRequests || []).some((request) => request.borrowRequestId === requestToOpen))
     const timer = window.setTimeout(() => {
       if (target) setSelectedProject(target)
-      setSearchParams((params) => {
-        params.delete('project')
-        params.delete('request')
-        return params
-      }, { replace: true })
+      const params = new URLSearchParams(window.location.search)
+      params.delete('project')
+      params.delete('request')
+      setSearchParams(params, { replace: true })
     }, 0)
     return () => window.clearTimeout(timer)
   }, [projectToOpen, requestToOpen, lecturerProjects, setSearchParams])
@@ -334,17 +342,26 @@ export default function SupplementaryBorrowList() {
                 size="small"
                 label="Lớp"
                 value={classFilter}
-                onChange={(event) => setClassFilter(event.target.value)}
+                onChange={(event) => setLecturerFilter('class', event.target.value)}
                 sx={{ minWidth: 180, my: 0.75, '& .MuiInputBase-root': { height: 34, fontSize: 13 } }}
               >
                 <MenuItem value="">Tất cả lớp</MenuItem>
+                {classFilter && !classOptions.includes(classFilter) && <MenuItem value={classFilter}>{classFilter}</MenuItem>}
                 {classOptions.map((code) => (
                   <MenuItem key={code} value={code}>{code}</MenuItem>
                 ))}
               </TextField>
             </Box>
 
-            {lecturerTab === 'borrows' && <LecturerBorrowTracking requests={classScopedRequests} />}
+            {lecturerTab === 'borrows' && (
+              <LecturerBorrowTracking
+                requests={classScopedRequests}
+                status={searchParams.get('borrowStatus')}
+                search={searchParams.get('borrowSearch') || ''}
+                onStatusChange={(value) => setLecturerFilter('borrowStatus', value === 'all' ? '' : value)}
+                onSearchChange={(value) => setLecturerFilter('borrowSearch', value)}
+              />
+            )}
 
             {lecturerTab === 'projects' && (
             <>

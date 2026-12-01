@@ -63,10 +63,13 @@ export default function BorrowRequestDetail() {
   const [returnOpen, setReturnOpen] = useState(Boolean(location.state?.returnItemIds))
   const isStudent = user?.roleLabel === 'STUDENT' || user?.roles?.some((role) => role.toLowerCase() === 'student')
   const isStaff = hasRole?.('LabStaff')
-  const hasMyRequests = isStudent || hasRole?.('Lecturer')
+  const isLecturer = hasRole?.('Lecturer')
+  const fromTracking = isLecturer && location.state?.fromLecturerBorrowTracking === true
+  const hasMyRequests = isStudent || isLecturer
   const backLabel = isStaff ? 'Xử lý đơn mượn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại'
   const goBack = () => {
-    if (isStaff) navigate('/borrow/lab-orders')
+    if (fromTracking) navigate(-1)
+    else if (isStaff) navigate('/borrow/lab-orders')
     else if (hasMyRequests) navigate('/borrow/my-requests')
     else navigate(-1)
   }

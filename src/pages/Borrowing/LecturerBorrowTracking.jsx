@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Search as SearchIcon } from '@mui/icons-material'
 import {
   Box,
@@ -33,10 +33,9 @@ const headCellSx = { fontWeight: 800, fontSize: 11, color: '#6b7280' }
  * Giảng viên theo dõi đơn mượn của các lớp mình dạy (chỉ xem): đơn đang ở bước nào, nhóm nào quá hạn.
  * Bấm một dòng để mở chi tiết đơn (món nào đã trả, hỏng hay mất).
  */
-export default function LecturerBorrowTracking({ requests }) {
+export default function LecturerBorrowTracking({ requests, status, search, onStatusChange, onSearchChange }) {
   const navigate = useNavigate()
-  const [filter, setFilter] = useState('all')
-  const [search, setSearch] = useState('')
+  const filter = FILTERS.some((item) => item.key === status) ? status : 'all'
 
   const rows = useMemo(
     () =>
@@ -92,7 +91,8 @@ export default function LecturerBorrowTracking({ requests }) {
                 key={item.key}
                 size="small"
                 variant={active ? 'contained' : 'outlined'}
-                onClick={() => setFilter(item.key)}
+                aria-pressed={active}
+                onClick={() => onStatusChange(item.key)}
                 sx={{
                   borderRadius: 2,
                   textTransform: 'none',
@@ -114,8 +114,9 @@ export default function LecturerBorrowTracking({ requests }) {
         <TextField
           size="small"
           placeholder="Tìm nhóm, đề tài, mã đơn..."
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          // Restore the input on mount while letting typing stay immediate during URL updates.
+          defaultValue={search}
+          onChange={(event) => onSearchChange(event.target.value)}
           slotProps={{
             input: {
               startAdornment: (
@@ -153,7 +154,7 @@ export default function LecturerBorrowTracking({ requests }) {
                 <TableRow
                   key={request.borrowRequestId}
                   hover
-                  onClick={() => navigate(`/borrow/requests/${request.borrowRequestId}`)}
+                  onClick={() => navigate(`/borrow/requests/${request.borrowRequestId}`, { state: { fromLecturerBorrowTracking: true } })}
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell sx={{ fontSize: 12, fontWeight: 700, color: '#0058be', whiteSpace: 'nowrap' }}>{request.requestCode}</TableCell>
