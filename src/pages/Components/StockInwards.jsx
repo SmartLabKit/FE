@@ -735,6 +735,7 @@ export default function StockInwards() {
     setSubmitAttempted(true)
     const currentTodayVn = getVietnamDateInputValue()
 
+    if (!editId && !roomId) return setError('Vui lòng chọn lab nhận hàng.')
     if (!supplier.trim()) return setError('Vui lòng nhập hoặc chọn nhà cung cấp (VD: HShop.vn).')
     if (!receivedAt || !isValidYmdDate(receivedAt)) {
       return setError('Ngày nhập kho không hợp lệ. Vui lòng chọn ngày đúng định dạng.')
@@ -954,6 +955,7 @@ export default function StockInwards() {
 
         <Card
           component="form"
+          noValidate
           onSubmit={handleSubmit}
           variant="outlined"
           sx={{ borderColor: '#d8dced', boxShadow: 'none' }}

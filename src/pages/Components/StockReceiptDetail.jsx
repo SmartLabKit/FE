@@ -260,25 +260,28 @@ export default function StockReceiptDetail() {
                 Xem hóa đơn
               </Button>
             )}
-            <Button
-              disabled={!receipt || isCancelled || receipt.status === 'Cancelled'}
-              variant="outlined"
-              startIcon={<EditIcon />}
-              onClick={handleOpenEdit}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
-            >
-              Sửa phiếu
-            </Button>
-            <Button
-              disabled={!receipt || isCancelled || receipt.status === 'Cancelled' || busy}
-              color="error"
-              variant="outlined"
-              startIcon={<CancelIcon />}
-              onClick={cancelReceipt}
-              sx={{ textTransform: 'none' }}
-            >
-              Hủy phiếu
-            </Button>
+            {receipt && !isCancelled && (
+              <>
+                <Button
+                  variant="outlined"
+                  startIcon={<EditIcon />}
+                  onClick={handleOpenEdit}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Sửa phiếu
+                </Button>
+                <Button
+                  disabled={busy}
+                  color="error"
+                  variant="outlined"
+                  startIcon={<CancelIcon />}
+                  onClick={cancelReceipt}
+                  sx={{ textTransform: 'none' }}
+                >
+                  Hủy phiếu
+                </Button>
+              </>
+            )}
           </Box>
         </Box>
 
