@@ -5,6 +5,7 @@ import { DEMO_ACCOUNTS, useAuth } from '../../../context/AuthContext'
 import { useLabTodoCount } from '../../../hooks/useLabTodoCount'
 import { useApprovalCounts } from '../../../hooks/useApprovalCounts'
 import ForcePasswordChangeDialog from '../../common/ForcePasswordChangeDialog'
+import LogoutConfirmDialog from '../../common/LogoutConfirmDialog'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
@@ -27,6 +28,8 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   const location = useLocation()
   const { collapsed, setCollapsed } = useSidebarCollapsed()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   // Hỗ trợ override user từ props để demo đúng vai trò trên UI
   const currentUser: ShellUser = propUser || user || (DEMO_ACCOUNTS.ADMIN as ShellUser)
@@ -48,9 +51,25 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
     navigate(item.path)
   }
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
+  const handleRequestLogout = () => {
+    setLogoutConfirmOpen(true)
+  }
+
+  const handleCancelLogout = () => {
+    if (loggingOut) return
+    setLogoutConfirmOpen(false)
+  }
+
+  const handleConfirmLogout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    try {
+      await logout()
+    } finally {
+      setLoggingOut(false)
+      setLogoutConfirmOpen(false)
+      navigate('/login', { replace: true })
+    }
   }
 
   const isActive = (item: NavItem) => isNavActive(item, location.pathname, activeMenuKey)
@@ -121,14 +140,20 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
           currentRole={currentRole}
           onOpenMobileMenu={() => setMobileOpen(true)}
           onGoProfile={() => navigate('/profile')}
-          onLogout={handleLogout}
+          onLogout={handleRequestLogout}
         />
         <Box sx={{ bgcolor: SHELL_COLORS.pageBg, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 3, md: 4 }, flexGrow: 1, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
           {children}
         </Box>
       </Box>
 
-      {user?.mustChangePassword && <ForcePasswordChangeDialog />}
+      {user?.mustChangePassword && <ForcePasswordChangeDialog onLogout={handleRequestLogout} />}
+      <LogoutConfirmDialog
+        open={logoutConfirmOpen}
+        loading={loggingOut}
+        onCancel={handleCancelLogout}
+        onConfirm={handleConfirmLogout}
+      />
     </Box>
   )
 }
