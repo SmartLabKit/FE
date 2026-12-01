@@ -737,6 +737,9 @@ export default function StockInwards() {
 
     if (!editId && !roomId) return setError('Vui lòng chọn lab nhận hàng.')
     if (!supplier.trim()) return setError('Vui lòng nhập hoặc chọn nhà cung cấp (VD: HShop.vn).')
+    if (supplier.trim().length > 150) return setError('Tên nhà cung cấp tối đa 150 ký tự.')
+    if (invoiceNumber.trim().length > 50) return setError('Số hóa đơn tối đa 50 ký tự.')
+    if (note.trim().length > 1000) return setError('Ghi chú tối đa 1000 ký tự.')
     if (!receivedAt || !isValidYmdDate(receivedAt)) {
       return setError('Ngày nhập kho không hợp lệ. Vui lòng chọn ngày đúng định dạng.')
     }
@@ -784,15 +787,21 @@ export default function StockInwards() {
     // TRƯỜNG HỢP TẠO MỚI PHIẾU NHẬP
     if (!roomId) return setError('Vui lòng chọn lab nhận hàng.')
     if (lines.length === 0) return setError('Cần ít nhất một dòng hàng.')
+    const seenPairs = new Set()
     for (const [index, line] of lines.entries()) {
       const comp = selectedComponent(line)
       const compName = comp ? `${getDisplayCode(comp)} - ${comp.componentName}` : `Dòng #${index + 1}`
       if (!line.componentId) return setError(`Vui lòng chọn linh kiện ở dòng #${index + 1}.`)
       if (!line.cabinetId) return setError(`Vui lòng chọn tủ cất cho ${compName}.`)
+      const pairKey = `${line.componentId}:${line.cabinetId}`
+      if (seenPairs.has(pairKey)) {
+        return setError(`${compName} bị trùng trong cùng một tủ. Vui lòng gộp số lượng vào cùng một dòng.`)
+      }
+      seenPairs.add(pairKey)
 
       const q = Number(line.quantity)
-      if (line.quantity === '' || !Number.isInteger(q) || q <= 0) {
-        return setError(`Số lượng của ${compName} phải là số nguyên dương (>= 1), không được âm hoặc bằng 0.`)
+      if (line.quantity === '' || !Number.isInteger(q) || q <= 0 || q > 10000) {
+        return setError(`Số lượng của ${compName} phải là số nguyên từ 1 đến 10.000.`)
       }
 
       const p = line.isGift ? 0 : Number(line.unitPrice)

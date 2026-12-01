@@ -20,9 +20,10 @@ export default function ForcePasswordChangeDialog({ onLogout }) {
   const submit = async (event) => {
     event.preventDefault()
     const nextErrors = {}
-    if (!form.currentPassword) nextErrors.currentPassword = 'Vui lòng nhập mật khẩu tạm'
+    if (!form.currentPassword.trim()) nextErrors.currentPassword = 'Vui lòng nhập mật khẩu tạm'
     const newError = passwordError(form.newPassword)
     if (newError) nextErrors.newPassword = newError
+    else if (form.newPassword === form.currentPassword) nextErrors.newPassword = 'Mật khẩu mới phải khác mật khẩu hiện tại'
     if (form.newPassword !== form.confirmPassword) nextErrors.confirmPassword = 'Mật khẩu nhập lại không khớp'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return

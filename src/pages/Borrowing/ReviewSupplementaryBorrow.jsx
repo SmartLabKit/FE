@@ -409,6 +409,8 @@ export default function ReviewSupplementaryBorrow() {
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
                     placeholder="Nhập lý do để thông báo cho sinh viên..."
+                    slotProps={{ htmlInput: { maxLength: 255 } }}
+                    helperText={`${rejectReason.length}/255 ký tự`}
                     sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12 } }}
                   />
                   <Typography variant="caption" sx={{ color: '#94a3b8', fontSize: 11, mt: 0.5, display: 'block' }}>

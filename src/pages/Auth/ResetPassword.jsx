@@ -40,8 +40,17 @@ export default function ResetPassword() {
     e.preventDefault()
     setErrorMsg('')
 
-    if (!email.trim()) {
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail) {
       setErrorMsg('Vui lòng nhập địa chỉ email')
+      return
+    }
+    if (trimmedEmail.length > 255) {
+      setErrorMsg('Email tối đa 255 ký tự')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMsg('Địa chỉ email không hợp lệ')
       return
     }
     if (!code.trim() || code.trim().length !== 6) {
@@ -150,7 +159,7 @@ export default function ResetPassword() {
             Đăng nhập ngay
           </Button>
         ) : (
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField
               fullWidth
               size="small"
@@ -158,6 +167,7 @@ export default function ResetPassword() {
               label="Email *"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 255 } }}
               sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
             />
 

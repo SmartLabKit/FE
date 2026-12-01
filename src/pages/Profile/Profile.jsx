@@ -68,6 +68,7 @@ export default function Profile() {
     phoneNumber: '',
     avatarUrl: '',
   })
+  const [profileErrors, setProfileErrors] = useState({})
 
   // Form đổi mật khẩu
   const [passwordForm, setPasswordForm] = useState({
@@ -89,6 +90,10 @@ export default function Profile() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    if (file.size === 0) {
+      showToast('File ảnh rỗng', 'warning')
+      return
+    }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       showToast('Chỉ nhận ảnh JPG, PNG hoặc WEBP', 'warning')
       return
@@ -143,10 +148,24 @@ export default function Profile() {
   // Lưu thông tin cá nhân PUT /api/auth/me
   const handleSaveProfile = async (e) => {
     e.preventDefault()
-    if (!profileForm.fullName.trim()) {
-      showToast('Họ và tên không được để trống', 'warning')
+    const nextErrors = {}
+    const trimmedName = profileForm.fullName.trim()
+    const trimmedPhone = profileForm.phoneNumber.trim()
+    if (!trimmedName) {
+      nextErrors.fullName = 'Họ và tên không được để trống'
+    } else if (trimmedName.length > 100) {
+      nextErrors.fullName = 'Họ và tên tối đa 100 ký tự'
+    }
+    if (trimmedPhone) {
+      if (trimmedPhone.length > 15 || !/^\+?[0-9]{8,14}$/.test(trimmedPhone)) {
+        nextErrors.phoneNumber = 'Số điện thoại gồm 8–14 chữ số (có thể bắt đầu bằng +)'
+      }
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setProfileErrors(nextErrors)
       return
     }
+    setProfileErrors({})
 
     setProfileSaving(true)
     try {
@@ -170,7 +189,7 @@ export default function Profile() {
     e.preventDefault()
     const errors = {}
 
-    if (!passwordForm.currentPassword) {
+    if (!passwordForm.currentPassword.trim()) {
       errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại'
     }
     if (!passwordForm.newPassword) {
@@ -386,7 +405,13 @@ export default function Profile() {
                   fullWidth
                   size="small"
                   value={profileForm.fullName}
-                  onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                  onChange={(e) => {
+                    setProfileForm({ ...profileForm, fullName: e.target.value })
+                    if (profileErrors.fullName) setProfileErrors((prev) => ({ ...prev, fullName: '' }))
+                  }}
+                  error={Boolean(profileErrors.fullName)}
+                  helperText={profileErrors.fullName}
+                  slotProps={{ htmlInput: { maxLength: 100 } }}
                   sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
                 />
                 <TextField
@@ -394,7 +419,13 @@ export default function Profile() {
                   fullWidth
                   size="small"
                   value={profileForm.phoneNumber}
-                  onChange={(e) => setProfileForm({ ...profileForm, phoneNumber: e.target.value })}
+                  onChange={(e) => {
+                    setProfileForm({ ...profileForm, phoneNumber: e.target.value })
+                    if (profileErrors.phoneNumber) setProfileErrors((prev) => ({ ...prev, phoneNumber: '' }))
+                  }}
+                  error={Boolean(profileErrors.phoneNumber)}
+                  helperText={profileErrors.phoneNumber}
+                  slotProps={{ htmlInput: { maxLength: 15 } }}
                   sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
                 />
               </Box>

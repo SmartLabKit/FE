@@ -8,7 +8,8 @@ import { authService } from '../../services/authService'
  */
 export default function ActivateAccount() {
   const navigate = useNavigate()
-  const token = useLocation().hash.slice(1)
+  const token = useLocation().hash.slice(1).trim()
+  const validToken = Boolean(token && token.length <= 200)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [account, setAccount] = useState(null)
@@ -36,12 +37,12 @@ export default function ActivateAccount() {
             ? `Chào ${account.fullName}, bạn đăng nhập bằng tên ${account.username} và mật khẩu trong email.`
             : 'Bấm nút bên dưới để kích hoạt tài khoản SmartLab của bạn.'}
         </Typography>
-        {!token && !account && <Alert severity="error" sx={{ mb: 2, textAlign: 'left' }}>Link kích hoạt không hợp lệ, vui lòng mở lại từ email.</Alert>}
+        {!validToken && !account && <Alert severity="error" sx={{ mb: 2, textAlign: 'left' }}>Link kích hoạt không hợp lệ, vui lòng mở lại từ email.</Alert>}
         {error && <Alert severity="error" sx={{ mb: 2, textAlign: 'left' }}>{error}</Alert>}
         <Button
           fullWidth
           variant="contained"
-          disabled={loading || (!token && !account)}
+          disabled={loading || (!validToken && !account)}
           onClick={account ? () => navigate('/login') : activate}
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
           sx={{ bgcolor: '#0058be', py: 1.2, textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}

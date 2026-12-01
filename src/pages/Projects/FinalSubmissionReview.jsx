@@ -332,6 +332,8 @@ export default function FinalSubmissionReview() {
               multiline
               minRows={3}
               fullWidth
+              slotProps={{ htmlInput: { maxLength: 500 } }}
+              helperText={`${comment.length}/500 ký tự`}
               sx={{ mt: 2.5 }}
             />
           )}

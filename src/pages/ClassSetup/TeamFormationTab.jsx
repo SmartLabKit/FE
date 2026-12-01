@@ -395,8 +395,14 @@ export default function TeamFormationTab({
       return
     }
 
-    if (Number.isNaN(max) || max <= 0) {
-      setSettingsError('Số thành viên tối đa của mỗi nhóm cần ít nhất 1 người.')
+    if (Number.isNaN(max) || max <= 0 || max > 10) {
+      setSettingsError('Số thành viên tối đa của mỗi nhóm phải từ 1 đến 10 người.')
+      setSavingSettings(false)
+      return
+    }
+
+    if (min > 10) {
+      setSettingsError('Số thành viên tối thiểu của mỗi nhóm không được vượt quá 10 người.')
       setSavingSettings(false)
       return
     }
@@ -430,6 +436,11 @@ export default function TeamFormationTab({
     const parsedDeadline = new Date(deadline)
     if (Number.isNaN(parsedDeadline.getTime())) {
       setSettingsError('Thời gian chốt nhóm chưa hợp lệ, bạn hãy chọn lại ngày giờ.')
+      setSavingSettings(false)
+      return
+    }
+    if (parsedDeadline.getTime() <= Date.now()) {
+      setSettingsError('Hạn chót chọn nhóm phải ở thời điểm trong tương lai.')
       setSavingSettings(false)
       return
     }

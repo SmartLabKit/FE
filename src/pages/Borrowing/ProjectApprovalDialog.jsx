@@ -128,16 +128,25 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
   }, [isSupplementaryPending, pendingBorrowDetail, detail])
 
   const adjustments = reviewLines
-    .filter((line) => approvedQty[line.componentId] !== undefined && approvedQty[line.componentId] !== '' && Number(approvedQty[line.componentId]) < line.quantity)
+    .filter((line) => {
+      const raw = approvedQty[line.componentId]
+      if (raw === undefined || String(raw).trim() === '') return false
+      const parsed = Number(raw)
+      return Number.isInteger(parsed) && parsed < line.quantity
+    })
     .map((line) => ({ componentId: line.componentId, quantity: Number(approvedQty[line.componentId]) }))
 
   const handleApprove = async () => {
     const invalid = reviewLines.some((line) => {
       const value = approvedQty[line.componentId]
-      return value !== undefined && (value === '' || Number(value) < 0 || Number(value) > line.quantity)
+      if (value === undefined) return false
+      const trimmed = String(value).trim()
+      if (!trimmed) return true
+      const parsed = Number(trimmed)
+      return !Number.isInteger(parsed) || parsed < 0 || parsed > line.quantity
     })
     if (invalid) {
-      setError('Số lượng duyệt phải từ 0 đến số lượng xin mượn.')
+      setError('Số lượng duyệt phải là số nguyên từ 0 đến số lượng xin mượn.')
       return
     }
     if (adjustments.length > 0 && !comment.trim()) {

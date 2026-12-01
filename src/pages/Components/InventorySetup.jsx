@@ -298,6 +298,10 @@ export default function InventorySetup() {
       setError(`Vui lòng nhập tên ${fields[kind].singular}.`)
       return
     }
+    if (trimmedName.length > 100) {
+      setError(`Tên ${fields[kind].singular} tối đa 100 ký tự.`)
+      return
+    }
 
     if (kind === 'cabinets' && !selectedRoom) {
       setError('Vui lòng chọn phòng lab chứa tủ.')

@@ -160,8 +160,12 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setError('Vui lòng chọn ảnh linh kiện mang trả.')
+    if (file.size === 0) {
+      setError('File ảnh rỗng.')
+      return
+    }
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
+      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {
@@ -193,8 +197,12 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
 
   const handleDamagePhotoSelected = async (item, file) => {
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setError('Vui lòng chọn ảnh thiết bị bị hỏng.')
+    if (file.size === 0) {
+      setError('File ảnh rỗng.')
+      return
+    }
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
+      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {

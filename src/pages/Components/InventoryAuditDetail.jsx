@@ -346,6 +346,7 @@ export default function InventoryAuditDetail() {
 
   const changeCount = (option, value) => {
     if (value !== '' && !/^\d+$/.test(value)) return
+    if (value !== '' && Number(value) > 1000000) return
     if (option.kind === 'device' && value !== '' && Number(value) > option.system) return
     setDirty(true)
     setCounts((current) => ({ ...current, [option.componentId]: value }))

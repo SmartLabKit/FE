@@ -9,6 +9,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, T
 export default function ConfirmDialog({ request, onClose }) {
   const [reason, setReason] = useState('')
   const needsReason = Boolean(request?.reasonLabel)
+  const maxReasonLength = request?.reasonMaxLength || 255
 
   const close = () => {
     setReason('')
@@ -35,6 +36,8 @@ export default function ConfirmDialog({ request, onClose }) {
             label={`${request.reasonLabel} *`}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: maxReasonLength } }}
+            helperText={`${reason.length}/${maxReasonLength} ký tự`}
             sx={{ mt: 2 }}
           />
         )}

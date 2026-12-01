@@ -299,6 +299,18 @@ export default function NewComponent() {
       setTab(0)
       return
     }
+    const trimmedName = form.componentName.trim()
+    if (trimmedName.length > 150) {
+      setError('Tên linh kiện tối đa 150 ký tự.')
+      setTab(0)
+      return
+    }
+    const trimmedShortCode = form.shortCode.trim()
+    if (trimmedShortCode && (trimmedShortCode.length > 30 || !/^[A-Za-z0-9.-]+$/.test(trimmedShortCode))) {
+      setError('Mã viết tắt tối đa 30 ký tự, chỉ gồm chữ, số, dấu chấm và gạch ngang.')
+      setTab(0)
+      return
+    }
     if (!form.categoryId) {
       setError('Vui lòng chọn danh mục linh kiện.')
       setTab(0)
@@ -309,6 +321,38 @@ export default function NewComponent() {
       setTab(0)
       return
     }
+    if (form.unit.trim().length > 20) {
+      setError('Đơn vị tính tối đa 20 ký tự.')
+      setTab(0)
+      return
+    }
+    if (form.manufacturer.trim().length > 100) {
+      setError('Hãng sản xuất tối đa 100 ký tự.')
+      setTab(0)
+      return
+    }
+    if (form.description.trim().length > 2000) {
+      setError('Mô tả tối đa 2000 ký tự.')
+      setTab(0)
+      return
+    }
+    const trimmedDatasheetUrl = form.datasheetUrl.trim()
+    if (trimmedDatasheetUrl) {
+      let validDatasheetUrl = trimmedDatasheetUrl.length <= 500
+      if (validDatasheetUrl) {
+        try {
+          const parsed = new URL(trimmedDatasheetUrl)
+          validDatasheetUrl = parsed.protocol === 'http:' || parsed.protocol === 'https:'
+        } catch {
+          validDatasheetUrl = false
+        }
+      }
+      if (!validDatasheetUrl) {
+        setError('Link datasheet phải là URL http:// hoặc https:// hợp lệ (tối đa 500 ký tự).')
+        setTab(1)
+        return
+      }
+    }
 
     const minStockText = String(form.minStock ?? '').trim()
     const parsedMinStock = minStockText === '' ? null : Number(minStockText)
@@ -317,8 +361,8 @@ export default function NewComponent() {
       setTab(0)
       return
     }
-    if (parsedMinStock !== null && (!Number.isInteger(parsedMinStock) || parsedMinStock < 0)) {
-      setError('Tồn tối thiểu phải là số nguyên >= 0.')
+    if (parsedMinStock !== null && (!Number.isInteger(parsedMinStock) || parsedMinStock < 0 || parsedMinStock > 2147483647)) {
+      setError('Tồn tối thiểu phải là số nguyên từ 0 đến 2.147.483.647.')
       setTab(0)
       return
     }
@@ -327,6 +371,12 @@ export default function NewComponent() {
     const duplicateSpecKeys = findDuplicateSpecKeys(specsList)
     if (duplicateSpecKeys.length > 0) {
       setError(`Thông số bị trùng tên: ${duplicateSpecKeys.join(', ')}.`)
+      setTab(0)
+      return
+    }
+    const invalidSpec = specsList.find((s) => s.specKey.length > 100 || s.specValue.length > 255)
+    if (invalidSpec) {
+      setError('Mỗi thông số có tên tối đa 100 ký tự và giá trị tối đa 255 ký tự.')
       setTab(0)
       return
     }
@@ -743,13 +793,25 @@ export default function NewComponent() {
                           hidden
                           multiple
                           type="file"
-                          accept="image/*"
-                          onChange={(event) => setImageFiles([...(event.target.files || [])])}
+                          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                          onChange={(event) => {
+                            const files = [...(event.target.files || [])]
+                            const invalid = files.find(
+                              (f) => f.size === 0 || f.size > 5 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(f.name) || !f.type.startsWith('image/')
+                            )
+                            if (invalid) {
+                              setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP dung lượng từ 1 byte đến 5 MB.')
+                              event.target.value = ''
+                              return
+                            }
+                            setError('')
+                            setImageFiles(files)
+                          }}
                         />
                       </Button>
                       <Typography sx={{ mt: 1, color: '#697386', fontSize: 12 }}>
                         {imageFiles.map((file) => file.name).join(', ') ||
-                          'Hỗ trợ PNG, JPG, JPEG. Ảnh sẽ được lưu khi bấm Lưu linh kiện.'}
+                          'Hỗ trợ PNG, JPG, JPEG, WEBP (tối đa 5 MB). Ảnh sẽ được lưu khi bấm Lưu linh kiện.'}
                       </Typography>
                     </Box>
                   </Grid>
@@ -806,15 +868,24 @@ export default function NewComponent() {
 
                       <Box sx={{ mb: 2.5 }}>
                         <Typography variant="body2" sx={{ fontWeight: 700, color: '#334155', mb: 0.5 }}>
-                          1. Đính kèm tệp Datasheet (.pdf, .doc, .docx):
+                          1. Đính kèm tệp Datasheet (chỉ hỗ trợ .pdf, tối đa 10 MB):
                         </Typography>
                         <Button component="label" variant="outlined" startIcon={<UploadFileIcon />} sx={{ textTransform: 'none', fontWeight: 600 }}>
-                          {datasheetFile?.name || 'Chọn tệp datasheet từ máy tính'}
+                          {datasheetFile?.name || 'Chọn tệp PDF datasheet từ máy tính'}
                           <input
                             hidden
                             type="file"
-                            accept=".pdf,.doc,.docx"
-                            onChange={(event) => setDatasheetFile(event.target.files?.[0] || null)}
+                            accept=".pdf,application/pdf"
+                            onChange={(event) => {
+                              const file = event.target.files?.[0] || null
+                              if (file && (!/\.pdf$/i.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024)) {
+                                setError('Datasheet chỉ nhận file PDF dung lượng từ 1 byte đến 10 MB.')
+                                event.target.value = ''
+                                return
+                              }
+                              setError('')
+                              setDatasheetFile(file)
+                            }}
                           />
                         </Button>
                         <Typography sx={{ mt: 0.5, color: '#697386', fontSize: 12 }}>

@@ -39,7 +39,16 @@ const LINK_FIELDS = [
   { key: 'demoVideoUrl', label: 'Link video demo' },
 ]
 
-const isValidUrl = (value) => /^https?:\/\/\S+$/i.test(value.trim())
+const isValidUrl = (value) => {
+  const trimmed = value.trim()
+  if (trimmed.length > 500) return false
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
 
 const linksOf = (project) => ({
   githubUrl: project?.githubUrl || '',
@@ -93,7 +102,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
 
   const saveLinks = async () => {
     if (invalidLink) {
-      showToast(`${invalidLink.label} phải bắt đầu bằng http:// hoặc https://`, 'error')
+      showToast(`${invalidLink.label} phải là URL http:// hoặc https:// hợp lệ (tối đa 500 ký tự)`, 'error')
       return
     }
     setSavingLinks(true)
@@ -114,6 +123,10 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
     const extension = isReport ? '.pdf' : '.zip'
     if (!file.name.toLowerCase().endsWith(extension)) {
       showToast(isReport ? 'Báo cáo phải là file PDF.' : 'Mã nguồn phải là file ZIP.', 'error')
+      return
+    }
+    if (file.size === 0) {
+      showToast('File tải lên rỗng.', 'error')
       return
     }
     if (file.size > MAX_FILE_SIZE) {

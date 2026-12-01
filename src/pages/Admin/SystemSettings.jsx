@@ -403,11 +403,13 @@ export default function SystemSettings() {
   }
 
   const checkValue = (setting, text) => {
-    if (!/^-?\d+$/.test(String(text).trim())) return 'Giá trị phải là số nguyên'
-    const num = Number(text)
-    const max = allowedMax(setting)
-    if (setting.min !== undefined && num < setting.min) return `Giá trị phải từ ${setting.min} đến ${max}`
-    if (max !== undefined && num > max) return `Giá trị phải từ ${setting.min ?? 0} đến ${max}`
+    const trimmed = String(text).trim()
+    if (!/^-?\d+$/.test(trimmed)) return 'Giá trị phải là số nguyên'
+    if (trimmed.length > 100) return 'Giá trị tối đa 100 ký tự'
+    const num = Number(trimmed)
+    const min = setting.min ?? 1
+    const max = allowedMax(setting) ?? 365
+    if (num < min || num > max) return `Giá trị phải từ ${min} đến ${max}`
     if (setting.key === 'CLASS_MAX_STUDENTS_LIMIT') {
       const defaultSize = Number(effectiveValue(byKey('CLASS_DEFAULT_MAX_STUDENTS')))
       if (num < defaultSize) {
@@ -418,7 +420,7 @@ export default function SystemSettings() {
   }
 
   const handleSaveSetting = async () => {
-    if (!selectedSetting) return
+    if (!selectedSetting || saving) return
 
     const problem = checkValue(selectedSetting, editValue)
     if (problem) {

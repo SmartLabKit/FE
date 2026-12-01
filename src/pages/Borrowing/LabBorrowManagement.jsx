@@ -369,8 +369,12 @@ export default function LabBorrowManagement() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setCardMessage({ severity: 'error', text: 'Vui lòng chọn ảnh thẻ sinh viên.' })
+    if (file.size === 0) {
+      setCardMessage({ severity: 'error', text: 'File ảnh rỗng.' })
+      return
+    }
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
+      setCardMessage({ severity: 'error', text: 'Chỉ nhận ảnh thẻ JPG, PNG hoặc WEBP.' })
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -1060,6 +1064,8 @@ export default function LabBorrowManagement() {
             label="Lý do hủy (bắt buộc)"
             value={cancelReason}
             onChange={(event) => setCancelReason(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 500 } }}
+            helperText={`${cancelReason.length}/500 ký tự`}
             sx={{ mt: 1 }}
           />
         </DialogContent>

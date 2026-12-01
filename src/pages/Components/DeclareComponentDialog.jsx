@@ -263,8 +263,20 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                     hidden
                     multiple
                     type="file"
-                    accept="image/*"
-                    onChange={(event) => setImages([...(event.target.files || [])])}
+                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    onChange={(event) => {
+                      const files = [...(event.target.files || [])]
+                      const invalid = files.find(
+                        (f) => f.size === 0 || f.size > 5 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(f.name) || !f.type.startsWith('image/')
+                      )
+                      if (invalid) {
+                        setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP (tối đa 5 MB).')
+                        event.target.value = ''
+                        return
+                      }
+                      setError('')
+                      setImages(files)
+                    }}
                   />
                 </Button>
                 <Typography sx={{ mt: 0.5, fontSize: 12, color: '#697386', wordBreak: 'break-word' }}>
@@ -273,12 +285,21 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
               </Box>
               <Box>
                 <Button component="label" variant="outlined" size="small" sx={{ textTransform: 'none', fontWeight: 600 }}>
-                  Chọn file datasheet
+                  Chọn file datasheet (PDF)
                   <input
                     hidden
                     type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={(event) => setDatasheet(event.target.files?.[0] || null)}
+                    accept=".pdf,application/pdf"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] || null
+                      if (file && (!/\.pdf$/i.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024)) {
+                        setError('Datasheet chỉ nhận file PDF (tối đa 10 MB).')
+                        event.target.value = ''
+                        return
+                      }
+                      setError('')
+                      setDatasheet(file)
+                    }}
                   />
                 </Button>
                 <Typography sx={{ mt: 0.5, fontSize: 12, color: '#697386', wordBreak: 'break-word' }}>

@@ -224,6 +224,11 @@ export default function SemesterClassManager({ onNext }) {
 
   const handleSaveSemester = async (e) => {
     e.preventDefault()
+    const trimmedCode = semesterForm.semesterCode.trim()
+    if (trimmedCode && (trimmedCode.length > 20 || !/^[A-Za-z0-9_-]+$/.test(trimmedCode))) {
+      showToast('Mã học kỳ tối đa 20 ký tự, chỉ gồm chữ, số, gạch ngang và gạch dưới', 'warning')
+      return
+    }
     if (!semesterForm.startDate || !semesterForm.endDate) {
       showToast('Vui lòng chọn ngày bắt đầu và ngày kết thúc', 'warning')
       return
@@ -338,11 +343,16 @@ export default function SemesterClassManager({ onNext }) {
 
   const validateClassForm = () => {
     const errors = {}
-    if (classModalMode !== 'create' && !classForm.classCode.trim()) errors.classCode = 'Mã lớp không được để trống'
+    const trimmedCode = classForm.classCode.trim()
+    if (classModalMode !== 'create' && !trimmedCode) errors.classCode = 'Mã lớp không được để trống'
+    else if (trimmedCode.length > 30) errors.classCode = 'Mã lớp tối đa 30 ký tự'
     if (!classForm.courseId) errors.courseId = 'Vui lòng chọn môn học'
     const max = Number(classForm.maxStudents)
-    if (!max || max < 1) errors.maxStudents = 'Sĩ số tối đa phải ít nhất 1'
-    if (max > 35) errors.maxStudents = 'Sĩ số tối đa của phòng lab là 35'
+    if (!classForm.maxStudents || Number.isNaN(max) || !Number.isInteger(max) || max < 1) {
+      errors.maxStudents = 'Sĩ số tối đa phải là số nguyên dương'
+    } else if (max > 200) {
+      errors.maxStudents = 'Sĩ số tối đa không được vượt quá 200 sinh viên'
+    }
     setClassErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -883,6 +893,7 @@ export default function SemesterClassManager({ onNext }) {
                 fullWidth
                 value={classForm.classCode}
                 onChange={(e) => setClassForm({ ...classForm, classCode: e.target.value })}
+                slotProps={{ htmlInput: { maxLength: 30 } }}
                 error={Boolean(classErrors.classCode)}
                 helperText={
                   classErrors.classCode ||
@@ -905,6 +916,11 @@ export default function SemesterClassManager({ onNext }) {
                     </MenuItem>
                   ))}
                 </Select>
+                {classErrors.courseId && (
+                  <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
+                    {classErrors.courseId}
+                  </Typography>
+                )}
               </FormControl>
 
               <TextField
@@ -914,8 +930,9 @@ export default function SemesterClassManager({ onNext }) {
                 fullWidth
                 value={classForm.maxStudents}
                 onChange={(e) => setClassForm({ ...classForm, maxStudents: e.target.value })}
+                slotProps={{ htmlInput: { min: 1, max: 200, step: 1 } }}
                 error={Boolean(classErrors.maxStudents)}
-                helperText={classErrors.maxStudents || 'Mặc định 30, tối đa 35 sinh viên'}
+                helperText={classErrors.maxStudents || 'Mặc định theo cấu hình hệ thống (tối đa 200 sinh viên)'}
               />
             </Box>
           </DialogContent>

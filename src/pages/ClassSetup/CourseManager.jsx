@@ -168,14 +168,20 @@ export default function CourseManager() {
   // Validate form
   const validateForm = () => {
     const errors = {}
-    if (modalMode === 'create' && !form.courseCode.trim()) {
-      errors.courseCode = 'Mã môn học không được để trống'
+    const code = form.courseCode.trim()
+    const name = form.courseName.trim()
+    const credits = Number(form.credits)
+    if (modalMode === 'create') {
+      if (!code) errors.courseCode = 'Mã môn học không được để trống'
+      else if (code.length > 20) errors.courseCode = 'Mã môn học tối đa 20 ký tự'
     }
-    if (!form.courseName.trim()) {
+    if (!name) {
       errors.courseName = 'Tên môn học không được để trống'
+    } else if (name.length > 100) {
+      errors.courseName = 'Tên môn học tối đa 100 ký tự'
     }
-    if (!form.credits || Number(form.credits) <= 0) {
-      errors.credits = 'Số tín chỉ phải lớn hơn 0'
+    if (!form.credits || Number.isNaN(credits) || !Number.isInteger(credits) || credits < 1 || credits > 10) {
+      errors.credits = 'Số tín chỉ phải là số nguyên từ 1 đến 10'
     }
     if (!form.roomId) {
       errors.roomId = 'Chọn lab phụ trách môn'
@@ -428,6 +434,7 @@ export default function CourseManager() {
                   disabled={modalMode === 'edit'}
                   value={form.courseCode}
                   onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
+                  slotProps={{ htmlInput: { maxLength: 20 } }}
                   error={Boolean(formErrors.courseCode)}
                   helperText={formErrors.courseCode || (modalMode === 'edit' ? 'Mã môn không thể thay đổi' : '')}
                 />
@@ -438,6 +445,7 @@ export default function CourseManager() {
                   fullWidth
                   value={form.credits}
                   onChange={(e) => setForm({ ...form, credits: e.target.value })}
+                  slotProps={{ htmlInput: { min: 1, max: 10, step: 1 } }}
                   error={Boolean(formErrors.credits)}
                   helperText={formErrors.credits}
                 />
@@ -450,6 +458,7 @@ export default function CourseManager() {
                 fullWidth
                 value={form.courseName}
                 onChange={(e) => setForm({ ...form, courseName: e.target.value })}
+                slotProps={{ htmlInput: { maxLength: 100 } }}
                 error={Boolean(formErrors.courseName)}
                 helperText={formErrors.courseName}
               />

@@ -380,8 +380,12 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setError('Vui lòng chọn ảnh định dạng JPG, PNG hoặc ảnh được hỗ trợ.')
+    if (file.size === 0) {
+      setError('File ảnh rỗng.')
+      return
+    }
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
+      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {

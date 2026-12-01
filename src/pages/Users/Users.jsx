@@ -64,6 +64,8 @@ const SYSTEM_ROLES = [
   { value: 'Student', short: 'Sinh viên', label: 'Sinh viên', color: '#059669', icon: <PersonIcon fontSize="small" /> },
 ]
 
+const ASSIGNABLE_ROLES = SYSTEM_ROLES.filter((role) => role.value !== 'Admin')
+
 export default function Users() {
   // State danh sách người dùng & phân trang
   const [users, setUsers] = useState([])
@@ -254,21 +256,41 @@ export default function Users() {
   // Validate form tạo tài khoản
   const validateCreateForm = () => {
     const errors = {}
-    if (!createForm.username.trim()) errors.username = 'Tên đăng nhập không được để trống'
-    if (!createForm.email.trim()) errors.email = 'Email không được để trống'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createForm.email)) errors.email = 'Email không đúng định dạng'
+    const username = createForm.username.trim()
+    const email = createForm.email.trim()
+    const fullName = createForm.fullName.trim()
+    const phone = createForm.phoneNumber.trim()
+
+    if (!username) errors.username = 'Tên đăng nhập không được để trống'
+    else if (username.length < 3 || username.length > 50) errors.username = 'Tên đăng nhập phải từ 3 đến 50 ký tự'
+    else if (!/^[a-zA-Z0-9._]+$/.test(username)) errors.username = 'Tên đăng nhập chỉ gồm chữ, số, dấu chấm và gạch dưới'
+
+    if (!email) errors.email = 'Email không được để trống'
+    else if (email.length > 255) errors.email = 'Email tối đa 255 ký tự'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Email không đúng định dạng'
+
     if (!createForm.password) errors.password = 'Mật khẩu không được để trống'
     else if (passwordError(createForm.password)) errors.password = passwordError(createForm.password)
-    if (!createForm.fullName.trim()) errors.fullName = 'Họ và tên không được để trống'
 
-    if (createForm.role === 'Lecturer' && !createForm.instructorCode.trim()) {
-      errors.instructorCode = 'Mã giảng viên không được để trống'
+    if (!fullName) errors.fullName = 'Họ và tên không được để trống'
+    else if (fullName.length > 100) errors.fullName = 'Họ và tên tối đa 100 ký tự'
+
+    if (phone && (phone.length > 15 || !/^\+?[0-9]{8,14}$/.test(phone))) {
+      errors.phoneNumber = 'Số điện thoại gồm 8–14 chữ số (có thể bắt đầu bằng +)'
+    }
+
+    if (createForm.role === 'Lecturer') {
+      const code = createForm.instructorCode.trim()
+      if (!code) errors.instructorCode = 'Mã giảng viên không được để trống'
+      else if (code.length > 20) errors.instructorCode = 'Mã giảng viên tối đa 20 ký tự'
     }
     if (createForm.role === 'Student') {
       const code = createForm.studentCode.trim()
       if (!code) errors.studentCode = 'Mã sinh viên không được để trống'
       else if (code.length > 20) errors.studentCode = 'Mã sinh viên tối đa 20 ký tự'
       else if (!/^[A-Za-z0-9]+$/.test(code)) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
+      if (createForm.cohort.trim().length > 20) errors.cohort = 'Khóa tối đa 20 ký tự'
+      if (createForm.major.trim().length > 100) errors.major = 'Chuyên ngành tối đa 100 ký tự'
     }
 
     setCreateErrors(errors)
@@ -351,15 +373,28 @@ export default function Users() {
   // Validate form sửa người dùng
   const validateEditForm = () => {
     const errors = {}
+    const email = editForm.email.trim()
+    const fullName = editForm.fullName.trim()
+    const phone = editForm.phoneNumber.trim()
+
     if (!editForm.username.trim()) errors.username = 'Tên đăng nhập không được để trống'
-    if (!editForm.email.trim()) errors.email = 'Email không được để trống'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email)) errors.email = 'Email không đúng định dạng'
+    if (!email) errors.email = 'Email không được để trống'
+    else if (email.length > 255) errors.email = 'Email tối đa 255 ký tự'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Email không đúng định dạng'
     if (editForm.password && passwordError(editForm.password)) {
       errors.password = passwordError(editForm.password)
     }
-    if (!editForm.fullName.trim()) errors.fullName = 'Họ và tên không được để trống'
-    if (editForm.isStudent && !editForm.studentCode.trim()) errors.studentCode = 'Mã sinh viên không được để trống'
-    else if (editForm.isStudent && !/^[A-Za-z0-9]+$/.test(editForm.studentCode.trim())) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
+    if (!fullName) errors.fullName = 'Họ và tên không được để trống'
+    else if (fullName.length > 100) errors.fullName = 'Họ và tên tối đa 100 ký tự'
+    if (phone && (phone.length > 15 || !/^\+?[0-9]{8,14}$/.test(phone))) {
+      errors.phoneNumber = 'Số điện thoại gồm 8–14 chữ số (có thể bắt đầu bằng +)'
+    }
+    if (editForm.isStudent) {
+      const code = editForm.studentCode.trim()
+      if (!code) errors.studentCode = 'Mã sinh viên không được để trống'
+      else if (code.length > 20) errors.studentCode = 'Mã sinh viên tối đa 20 ký tự'
+      else if (!/^[A-Za-z0-9]+$/.test(code)) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
+    }
 
     setEditErrors(errors)
     return Object.keys(errors).length === 0
@@ -1077,7 +1112,7 @@ export default function Users() {
             Tạo tài khoản người dùng mới
           </DialogTitle>
           <Divider />
-          <Box component="form" onSubmit={handleCreateSubmit}>
+          <Box component="form" onSubmit={handleCreateSubmit} noValidate>
             <DialogContent sx={{ py: 2.5 }}>
               <Typography variant="caption" sx={{ color: '#6b7280', mb: 2, display: 'block' }}>
                 Cấp tài khoản cho Cán bộ Lab, Cán bộ kho, Giảng viên hoặc Sinh viên.
@@ -1132,6 +1167,9 @@ export default function Users() {
                     size="small"
                     value={createForm.phoneNumber}
                     onChange={(e) => setCreateForm({ ...createForm, phoneNumber: e.target.value })}
+                    error={Boolean(createErrors.phoneNumber)}
+                    helperText={createErrors.phoneNumber}
+                    slotProps={{ htmlInput: { maxLength: 15 } }}
                   />
                 </Box>
 
@@ -1221,6 +1259,9 @@ export default function Users() {
                         placeholder="VD: K18"
                         value={createForm.cohort}
                         onChange={(e) => setCreateForm({ ...createForm, cohort: e.target.value })}
+                        error={Boolean(createErrors.cohort)}
+                        helperText={createErrors.cohort}
+                        slotProps={{ htmlInput: { maxLength: 20 } }}
                       />
                     </Box>
                     <TextField
@@ -1229,6 +1270,9 @@ export default function Users() {
                       placeholder="VD: Kỹ thuật phần mềm"
                       value={createForm.major}
                       onChange={(e) => setCreateForm({ ...createForm, major: e.target.value })}
+                      error={Boolean(createErrors.major)}
+                      helperText={createErrors.major}
+                      slotProps={{ htmlInput: { maxLength: 100 } }}
                     />
                     <FormControl size="small" fullWidth>
                       <InputLabel>Gán vào lớp (tùy chọn)</InputLabel>
@@ -1338,7 +1382,7 @@ export default function Users() {
                 </Typography>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  {SYSTEM_ROLES.map((role) => {
+                  {ASSIGNABLE_ROLES.map((role) => {
                     const isChecked = assignedRoles.includes(role.value)
                     return (
                       <Paper
@@ -1450,7 +1494,7 @@ export default function Users() {
             </IconButton>
           </DialogTitle>
           <Divider />
-          <Box component="form" onSubmit={handleSaveEditUser}>
+          <Box component="form" onSubmit={handleSaveEditUser} noValidate>
             <DialogContent sx={{ py: 2.5 }}>
               {editApiError && (
                 <Alert severity="error" sx={{ mb: 2, borderRadius: 1.5, fontSize: 13 }}>
@@ -1459,21 +1503,15 @@ export default function Users() {
               )}
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {/* Vai trò */}
-                <FormControl fullWidth size="small">
-                  <InputLabel>Vai trò hệ thống *</InputLabel>
-                  <Select
-                    value={editForm.role}
-                    label="Vai trò hệ thống *"
-                    onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
-                  >
-                    {SYSTEM_ROLES.map((r) => (
-                      <MenuItem key={r.value} value={r.value}>
-                        {r.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
+                {/* Vai trò (chỉ đọc — đổi vai trò bằng nút Gán vai trò) */}
+                <TextField
+                  label="Vai trò hệ thống"
+                  size="small"
+                  fullWidth
+                  disabled
+                  value={SYSTEM_ROLES.find((r) => r.value === editForm.role)?.label || editForm.role || '—'}
+                  helperText="Để thay đổi vai trò, hãy dùng chức năng Gán vai trò."
+                />
 
                 {/* Hàng 2: Grid 2 cột - Username & Email */}
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -1510,6 +1548,9 @@ export default function Users() {
                     size="small"
                     value={editForm.phoneNumber}
                     onChange={(e) => setEditForm({ ...editForm, phoneNumber: e.target.value })}
+                    error={Boolean(editErrors.phoneNumber)}
+                    helperText={editErrors.phoneNumber}
+                    slotProps={{ htmlInput: { maxLength: 15 } }}
                   />
                 </Box>
 

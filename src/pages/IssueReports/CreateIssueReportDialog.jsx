@@ -181,7 +181,10 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
   }
 
   const scanCard = (file) => runTask(async (isCurrent) => {
-    if (!file.type.startsWith('image/')) throw new Error('Vui lòng chọn ảnh thẻ sinh viên.')
+    if (file.size === 0) throw new Error('File ảnh rỗng.')
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
+      throw new Error('Chỉ nhận ảnh thẻ JPG, PNG hoặc WEBP.')
+    }
     if (file.size > MAX_IMAGE_SIZE) throw new Error('Ảnh thẻ tối đa 5 MB.')
     const reading = await borrowService.readStudentCard(file)
     if (!isCurrent()) return
@@ -228,7 +231,11 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
 
   const pickImage = (file) => {
     if (!file) return
-    if (!IMAGE_TYPES.includes(file.type)) {
+    if (file.size === 0) {
+      setError('File ảnh rỗng.')
+      return
+    }
+    if (!IMAGE_TYPES.includes(file.type) || !/\.(jpe?g|png|webp)$/i.test(file.name)) {
       setError('Ảnh phải là JPG, PNG hoặc WEBP.')
       return
     }

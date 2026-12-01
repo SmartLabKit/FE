@@ -54,8 +54,16 @@ function Login() {
       setErrorMessage('Vui lòng nhập email hoặc tên đăng nhập')
       return
     }
-    if (!password) {
+    if (identifier.trim().length > 255) {
+      setErrorMessage('Email hoặc tên đăng nhập tối đa 255 ký tự')
+      return
+    }
+    if (!password.trim()) {
       setErrorMessage('Vui lòng nhập mật khẩu')
+      return
+    }
+    if (password.length > 128) {
+      setErrorMessage('Mật khẩu tối đa 128 ký tự')
       return
     }
 
@@ -292,7 +300,7 @@ function Login() {
             </Alert>
           )}
 
-          <Box component="form" onSubmit={handleSubmit}>
+          <Box component="form" onSubmit={handleSubmit} noValidate>
             <Typography
               component="label"
               htmlFor="login-email"

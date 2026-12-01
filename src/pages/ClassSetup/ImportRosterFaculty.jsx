@@ -506,11 +506,25 @@ export default function ImportRosterFaculty() {
   // Chọn file Excel
   const handleFileChange = (e) => {
     const file = e.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      setImportResult(null)
-      setImportError('')
+    if (!file) return
+    if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
+      setImportError('Chỉ hỗ trợ file .xlsx, .xls hoặc .csv')
+      setSelectedFile(null)
+      return
     }
+    if (file.size === 0) {
+      setImportError('File danh sách rỗng')
+      setSelectedFile(null)
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImportError('File danh sách tối đa 5 MB')
+      setSelectedFile(null)
+      return
+    }
+    setSelectedFile(file)
+    setImportResult(null)
+    setImportError('')
   }
 
   // Thực hiện import roster qua API POST /api/classes/{id}/roster
@@ -580,7 +594,9 @@ export default function ImportRosterFaculty() {
     else if (!/^[A-Za-z0-9]+$/.test(studentCode)) errors.studentCode = 'Mã sinh viên chỉ gồm chữ và số'
 
     if (!fullName) errors.fullName = 'Họ và tên không được để trống'
+    else if (fullName.length > 100) errors.fullName = 'Họ và tên tối đa 100 ký tự'
     if (!email) errors.email = 'Email không được để trống'
+    else if (email.length > 255) errors.email = 'Email tối đa 255 ký tự'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Email không đúng định dạng'
 
     if (Object.keys(errors).length > 0) {
@@ -716,17 +732,19 @@ export default function ImportRosterFaculty() {
 
     const errors = {}
     if (!selectedClassId) errors.submit = 'Vui lòng chọn một lớp học'
-    if (!newInstructorForm.instructorCode.trim()) {
-      errors.instructorCode = 'Mã giảng viên không được để trống'
-    }
-    if (!newInstructorForm.fullName.trim()) {
-      errors.fullName = 'Họ và tên giảng viên không được để trống'
-    }
-    if (!newInstructorForm.email.trim()) {
-      errors.email = 'Email không được để trống'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newInstructorForm.email.trim())) {
-      errors.email = 'Email không đúng định dạng'
-    }
+    const instCode = newInstructorForm.instructorCode.trim()
+    const instName = newInstructorForm.fullName.trim()
+    const instEmail = newInstructorForm.email.trim()
+    const instTitle = newInstructorForm.academicTitle?.trim() || ''
+
+    if (!instCode) errors.instructorCode = 'Mã giảng viên không được để trống'
+    else if (instCode.length > 20) errors.instructorCode = 'Mã giảng viên tối đa 20 ký tự'
+    if (!instName) errors.fullName = 'Họ và tên giảng viên không được để trống'
+    else if (instName.length > 100) errors.fullName = 'Họ và tên tối đa 100 ký tự'
+    if (!instEmail) errors.email = 'Email không được để trống'
+    else if (instEmail.length > 255) errors.email = 'Email tối đa 255 ký tự'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(instEmail)) errors.email = 'Email không đúng định dạng'
+    if (instTitle.length > 50) errors.academicTitle = 'Học hàm / chức danh tối đa 50 ký tự'
 
     if (Object.keys(errors).length > 0) {
       setNewInstructorErrors(errors)

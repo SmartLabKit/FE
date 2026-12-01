@@ -124,7 +124,7 @@ export default function Roles() {
 
   // Xử lý bật / tắt permission cho vai trò
   const handleTogglePermission = async (permCode, currentAssigned) => {
-    if (!selectedRoleId) return
+    if (!selectedRoleId || togglingCode) return
 
     // Quy định: Role Admin bị khóa, không sửa được
     if (selectedRole?.roleName === 'Admin') {
@@ -519,7 +519,7 @@ export default function Roles() {
                                       <Switch
                                         size="small"
                                         checked={isAssigned}
-                                        disabled={selectedRole?.roleName === 'Admin'}
+                                        disabled={selectedRole?.roleName === 'Admin' || Boolean(togglingCode)}
                                         onChange={() => handleTogglePermission(p.permissionCode, isAssigned)}
                                         sx={{
                                           '& .MuiSwitch-switchBase.Mui-checked': {

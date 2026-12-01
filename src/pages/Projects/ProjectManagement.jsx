@@ -111,14 +111,47 @@ function isValidComponentQuantity(quantity) {
 }
 
 function getFormError(form) {
-  if (!form.title.trim() || !form.description.trim()) {
+  const title = form.title.trim()
+  const description = form.description.trim()
+  if (!title || !description) {
     return 'Vui lòng nhập tên và mô tả đề tài.'
   }
-  if (form.components.some((item) => !item.componentId || !isValidComponentQuantity(item.quantity))) {
-    return `Vui lòng chọn linh kiện và nhập số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`
+  if (title.length > 200) {
+    return 'Tên đề tài tối đa 200 ký tự.'
   }
-  if (form.selfSuppliedItems.some((item) => !item.itemName.trim() || Number(item.quantity) < 1)) {
-    return 'Vui lòng nhập tên món tự mua và số lượng hợp lệ cho tất cả các dòng.'
+  if (description.length > 5000) {
+    return 'Mô tả đề tài tối đa 5000 ký tự.'
+  }
+  if (form.components.length > 100) {
+    return 'Mỗi đề tài chọn tối đa 100 loại linh kiện.'
+  }
+  const seenComponents = new Set()
+  for (const item of form.components) {
+    if (!item.componentId || !isValidComponentQuantity(item.quantity)) {
+      return `Vui lòng chọn linh kiện và nhập số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`
+    }
+    if (seenComponents.has(item.componentId)) {
+      return 'Danh sách linh kiện bị trùng, vui lòng gộp số lượng vào cùng một dòng.'
+    }
+    seenComponents.add(item.componentId)
+  }
+  if (form.selfSuppliedItems.length > 50) {
+    return 'Mỗi đề tài nhập tối đa 50 món tự chuẩn bị.'
+  }
+  const seenSelfSupplied = new Set()
+  for (const item of form.selfSuppliedItems) {
+    const itemName = item.itemName.trim()
+    if (!itemName || !isValidComponentQuantity(item.quantity)) {
+      return `Vui lòng nhập tên món tự mua và số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`
+    }
+    if (itemName.length > 200) {
+      return 'Tên món tự chuẩn bị tối đa 200 ký tự.'
+    }
+    const key = itemName.toLowerCase()
+    if (seenSelfSupplied.has(key)) {
+      return `Món tự chuẩn bị "${itemName}" bị trùng tên.`
+    }
+    seenSelfSupplied.add(key)
   }
   return ''
 }
@@ -616,8 +649,17 @@ export default function ProjectManagement() {
   }
 
   const requestSuggestions = async () => {
-    if (!form.description.trim()) {
+    const desc = form.description.trim()
+    if (!desc) {
       showToast('Nhập mô tả project trước khi yêu cầu AI gợi ý.', 'warning')
+      return
+    }
+    if (desc.length < 20) {
+      showToast('Mô tả project cần tối thiểu 20 ký tự để AI gợi ý chính xác.', 'warning')
+      return
+    }
+    if (desc.length > 5000) {
+      showToast('Mô tả project tối đa 5000 ký tự.', 'warning')
       return
     }
     setSuggesting(true)

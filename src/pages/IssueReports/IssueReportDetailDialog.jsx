@@ -136,6 +136,8 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
                   multiline
                   minRows={2}
                   fullWidth
+                  slotProps={{ htmlInput: { maxLength: 200 } }}
+                  helperText={`${note.length}/200 ký tự`}
                   sx={{ mt: 2 }}
                 />
               )}
