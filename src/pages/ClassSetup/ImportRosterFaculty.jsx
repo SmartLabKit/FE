@@ -510,14 +510,24 @@ export default function ImportRosterFaculty() {
       return
     }
     if (!selectedFile) {
-      setToast({ open: true, message: 'Vui lòng chọn file danh sách sinh viên (.xlsx, .csv)', severity: 'warning' })
+      setToast({ open: true, message: 'Vui lòng chọn file danh sách sinh viên (.xlsx, .xls, .csv)', severity: 'warning' })
       return
     }
 
     setUploading(true)
     try {
       setImportError('')
-      const res = await academicService.importRoster(selectedClassId, selectedFile)
+      let fileToUpload = selectedFile
+      if (selectedFile.name.toLowerCase().endsWith('.xls')) {
+        const buffer = await selectedFile.arrayBuffer()
+        const wb = XLSX.read(buffer, { type: 'array' })
+        const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+        const newName = selectedFile.name.replace(/\.xls$/i, '.xlsx')
+        fileToUpload = new File([out], newName, {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        })
+      }
+      const res = await academicService.importRoster(selectedClassId, fileToUpload)
       setImportResult(res)
       setShowStudents(true)
       setToast({ open: true, message: importSummary(res), severity: importSeverity(res) })
@@ -864,7 +874,7 @@ export default function ImportRosterFaculty() {
                 {selectedFile ? selectedFile.name : 'Bấm để chọn file hoặc kéo thả file Excel vào đây'}
               </Typography>
               <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
-                Cột: Mã SV, Họ tên, Email (Ngành, Khóa không bắt buộc) · .xlsx, .xls, .csv · tối đa 10MB
+                Cột: Mã SV, Họ tên, Email (Ngành, Khóa không bắt buộc) · .xlsx, .xls, .csv · tối đa 5MB
               </Typography>
             </Box>
 
@@ -1079,7 +1089,7 @@ export default function ImportRosterFaculty() {
                   >
                     <Table size="small" stickyHeader sx={{ '& .MuiTableCell-root': { px: 1 } }}>
                       <TableHead>
-                        <TableRow sx={{ '& th': { bgcolor: '#f8fafc', fontWeight: 800, fontSize: 11, color: '#475569' } }}>
+                        <TableRow sx={{ '& th': { bgcolor: '#f8fafc', fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' } }}>
                           <TableCell align="center" sx={{ width: 40 }}>STT</TableCell>
                           <TableCell>MÃ SV</TableCell>
                           <TableCell>HỌ VÀ TÊN</TableCell>

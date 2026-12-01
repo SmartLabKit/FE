@@ -354,17 +354,11 @@ export default function Users() {
     setEditApiError('')
 
     const payload = {
-      role: editForm.role,
-      username: editForm.username.trim(),
       email: editForm.email.trim(),
       fullName: editForm.fullName.trim(),
       phoneNumber: editForm.phoneNumber ? editForm.phoneNumber.trim() : '',
       studentCode: editForm.isStudent ? editForm.studentCode.trim().toUpperCase() : undefined,
       isActive: Boolean(editForm.isActive),
-    }
-
-    if (editForm.password && editForm.password.trim()) {
-      payload.password = editForm.password.trim()
     }
 
     try {
@@ -1372,12 +1366,11 @@ export default function Users() {
                 {/* Hàng 2: Grid 2 cột - Username & Email */}
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                   <TextField
-                    label="Tên đăng nhập (Username) *"
+                    label="Tên đăng nhập (Username)"
                     size="small"
                     value={editForm.username}
-                    onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
-                    error={Boolean(editErrors.username)}
-                    helperText={editErrors.username}
+                    disabled
+                    helperText="Tên đăng nhập không thể thay đổi."
                   />
                   <TextField
                     label="Email liên kết *"
@@ -1418,17 +1411,6 @@ export default function Users() {
                     helperText={editErrors.studentCode || 'Đổi MSSV không đổi tên đăng nhập.'}
                   />
                 )}
-
-                {/* Trường Mật khẩu mới (tùy chọn) */}
-                <TextField
-                  label="Mật khẩu mới (để trống nếu không đổi)"
-                  size="small"
-                  type="password"
-                  value={editForm.password}
-                  onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
-                  error={Boolean(editErrors.password)}
-                  helperText={editErrors.password || `Để trống nếu không muốn đổi mật khẩu. ${PASSWORD_HINT}`}
-                />
 
                 {/* Trạng thái hoạt động */}
                 <Box
