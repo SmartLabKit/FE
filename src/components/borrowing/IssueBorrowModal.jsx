@@ -256,7 +256,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
         }
       } catch (loadError) {
         if (active) {
-          setError(extractErrorMessage(loadError, 'Không thể tải linh kiện Available tại lab nhận.'))
+          setError(extractErrorMessage(loadError, 'Không thể tải linh kiện khả dụng tại lab nhận.'))
           setLoadingData(false)
         }
       }
@@ -428,7 +428,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
       return
     }
     if (!itemSelectionValid) {
-      setError('Vui lòng chọn đúng số lượng linh kiện Available cho từng dòng.')
+      setError('Vui lòng chọn đúng số lượng linh kiện khả dụng cho từng dòng.')
       return
     }
     setError('')
@@ -773,7 +773,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                                 <TableRow>
                                   <TableCell padding="checkbox" />
                                   <TableCell>Mã con</TableCell>
-                                  {isHighValue && <TableCell>Serial number</TableCell>}
+                                  {isHighValue && <TableCell>Số sê-ri (Serial)</TableCell>}
                                   <TableCell>Trạng thái</TableCell>
                                 </TableRow>
                               </TableHead>

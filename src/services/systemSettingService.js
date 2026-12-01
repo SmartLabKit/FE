@@ -14,7 +14,7 @@ export const systemSettingService = {
       return Array.isArray(backendData) ? backendData : []
     } catch (error) {
       if (error.response?.status === 403) {
-        throw new Error('Bạn không có quyền truy cập cài đặt hệ thống (Yêu cầu vai trò Admin).', { cause: error })
+        throw new Error('Bạn không có quyền truy cập cài đặt hệ thống (Yêu cầu vai trò Quản trị viên).', { cause: error })
       }
       throw new Error(extractErrorMessage(error, 'Không thể tải cài đặt hệ thống'), { cause: error })
     }
@@ -38,7 +38,7 @@ export const systemSettingService = {
       return response.data?.data || response.data
     } catch (error) {
       if (error.response?.status === 403) {
-        throw new Error('Bạn không có quyền sửa cài đặt hệ thống (Yêu cầu vai trò Admin).', { cause: error })
+        throw new Error('Bạn không có quyền sửa cài đặt hệ thống (Yêu cầu vai trò Quản trị viên).', { cause: error })
       }
       if (error.response?.status === 404) {
         throw new Error(`Cài đặt hệ thống có mã "${key}" không tồn tại trên hệ thống.`, { cause: error })

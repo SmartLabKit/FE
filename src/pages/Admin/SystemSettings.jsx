@@ -236,7 +236,7 @@ function SettingSection({ section, items, onEdit, last }) {
         <Table size="small">
           <TableHead sx={{ bgcolor: '#f8fafc' }}>
             <TableRow>
-              <TableCell sx={{ fontWeight: 700, color: '#475569', py: 1.5 }}>TÊN THAM SỐ & MÃ (KEY)</TableCell>
+              <TableCell sx={{ fontWeight: 700, color: '#475569', py: 1.5 }}>TÊN & MÃ THAM SỐ</TableCell>
               <TableCell sx={{ fontWeight: 700, color: '#475569', py: 1.5 }}>GIÁ TRỊ ÁP DỤNG</TableCell>
               <TableCell sx={{ fontWeight: 700, color: '#475569', py: 1.5 }}>MÔ TẢ CHI TIẾT</TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, color: '#475569', py: 1.5 }}>
@@ -456,7 +456,7 @@ export default function SystemSettings() {
   return (
     <PortalLayout
       headerTitle="Cài đặt hệ thống"
-      headerSubtitle="Cấu hình hạn trả, nhắc nhở và sĩ số lớp (Dành cho Admin)"
+      headerSubtitle="Cấu hình hạn trả, nhắc nhở và sĩ số lớp (Dành cho Quản trị viên)"
     >
       <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
         <Grid container spacing={2.5} sx={{ mb: 3 }}>
@@ -533,7 +533,7 @@ export default function SystemSettings() {
             </DialogContentText>
 
             <TextField
-              label="Mã tham số (Key)"
+              label="Mã tham số"
               value={selectedSetting?.key || ''}
               fullWidth
               disabled

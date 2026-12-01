@@ -297,7 +297,7 @@ export const borrowService = {
       return response.data?.data || response.data
     } catch (error) {
       if (error.response?.status === 403) {
-        throw new Error('Bạn không có quyền xem danh sách đơn Lab (Yêu cầu LabStaff hoặc Admin).', { cause: error })
+        throw new Error('Bạn không có quyền xem danh sách đơn của phòng lab (Yêu cầu Nhân viên lab hoặc Quản trị viên).', { cause: error })
       }
       throw new Error(extractErrorMessage(error, 'Không thể tải danh sách đơn mượn Lab'), { cause: error })
     }

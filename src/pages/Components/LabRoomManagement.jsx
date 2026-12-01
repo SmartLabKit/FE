@@ -531,7 +531,7 @@ export default function LabRoomManagement() {
                     </MenuItem>
                   )
                 })}
-                {staffOptions.length === 0 && <MenuItem disabled value="">Không có tài khoản LabStaff đang hoạt động.</MenuItem>}
+                {staffOptions.length === 0 && <MenuItem disabled value="">Không có tài khoản Nhân viên lab đang hoạt động.</MenuItem>}
               </TextField>
               <Button
                 type="submit"

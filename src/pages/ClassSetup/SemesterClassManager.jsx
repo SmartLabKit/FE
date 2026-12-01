@@ -860,8 +860,8 @@ export default function SemesterClassManager({ onNext }) {
                     label="Trạng thái"
                     onChange={(e) => setSemesterForm({ ...semesterForm, isActive: e.target.value === 'true' })}
                   >
-                    <MenuItem value="true">Đang hoạt động (Active)</MenuItem>
-                    <MenuItem value="false">Đã kết thúc / Lưu trữ (Archived)</MenuItem>
+                    <MenuItem value="true">Đang hoạt động</MenuItem>
+                    <MenuItem value="false">Đã kết thúc / Lưu trữ</MenuItem>
                   </Select>
                 </FormControl>
               )}

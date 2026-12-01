@@ -809,7 +809,7 @@ export default function GroupInviteManager() {
                 size="small"
                 value={newTeamName}
                 onChange={(e) => setNewTeamName(e.target.value)}
-                placeholder="Ví dụ: Nhóm 1 - IoT Smart Home Project"
+                placeholder="Ví dụ: Nhóm 1 - Nhà thông minh IoT"
               />
             </Box>
 

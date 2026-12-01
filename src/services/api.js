@@ -100,7 +100,13 @@ export function extractErrorMessage(error, defaultMsg = 'Đã có lỗi xảy ra
 
   if (error.message) {
     if (error.message.includes('Network Error')) {
-      return 'Không thể kết nối tới máy chủ backend. Vui lòng kiểm tra kết nối mạng.'
+      return 'Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng.'
+    }
+    if (error.message.toLowerCase().includes('timeout')) {
+      return 'Kết nối tới máy chủ quá thời gian chờ. Vui lòng thử lại.'
+    }
+    if (/^Request failed with status code \d+$/i.test(error.message)) {
+      return defaultMsg
     }
     return error.message
   }

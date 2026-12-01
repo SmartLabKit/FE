@@ -290,7 +290,7 @@ export const academicService = {
       })
       return response.data?.data || response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Import danh sách sinh viên thất bại'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Nhập danh sách sinh viên thất bại'), { cause: error })
     }
   },
 

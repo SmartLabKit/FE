@@ -553,7 +553,7 @@ export default function Users() {
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, flexGrow: 1, minWidth: 0 }}>
               <TextField
                 size="small"
-                placeholder="Tìm theo họ tên, email, username..."
+                placeholder="Tìm theo họ tên, email, tên đăng nhập..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value)
@@ -799,7 +799,7 @@ export default function Users() {
                         onClick={() => setResetConfirmUser(item)}
                         sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#f59e0b40', color: '#b45309', bgcolor: '#fffbeb' }}
                       >
-                        Reset MK
+                        Đặt lại MK
                       </Button>
                       <Button
                         variant="outlined"
@@ -1054,7 +1054,7 @@ export default function Users() {
                               '&:hover': { bgcolor: '#fef3c7', borderColor: '#d97706' },
                             }}
                           >
-                            Reset MK
+                            Đặt lại MK
                           </Button>
                           <Button
                             variant="outlined"
@@ -1129,16 +1129,16 @@ export default function Users() {
                     label="Vai trò gán ban đầu *"
                     onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })}
                   >
-                    <MenuItem value="LabStaff">Cán bộ Phòng Lab (LabStaff)</MenuItem>
-                    <MenuItem value="InventoryManager">Quản lý kho linh kiện (InventoryManager)</MenuItem>
-                    <MenuItem value="Lecturer">Giảng viên bộ môn (Lecturer)</MenuItem>
-                    <MenuItem value="Student">Sinh viên (Student)</MenuItem>
+                    <MenuItem value="LabStaff">Cán bộ phòng lab</MenuItem>
+                    <MenuItem value="InventoryManager">Quản lý kho linh kiện</MenuItem>
+                    <MenuItem value="Lecturer">Giảng viên bộ môn</MenuItem>
+                    <MenuItem value="Student">Sinh viên</MenuItem>
                   </Select>
                 </FormControl>
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                   <TextField
-                    label="Tên đăng nhập (Username) *"
+                    label="Tên đăng nhập *"
                     size="small"
                     value={createForm.username}
                     onChange={(e) => setCreateForm({ ...createForm, username: e.target.value })}
@@ -1519,7 +1519,7 @@ export default function Users() {
                 {/* Hàng 2: Grid 2 cột - Username & Email */}
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                   <TextField
-                    label="Tên đăng nhập (Username)"
+                    label="Tên đăng nhập"
                     size="small"
                     value={editForm.username}
                     disabled
@@ -1678,7 +1678,7 @@ export default function Users() {
                 onClick={handleCopyTempPassword}
                 sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 1 }}
               >
-                Copy
+                Sao chép
               </Button>
             </Paper>
           </DialogContent>
@@ -1711,7 +1711,7 @@ export default function Users() {
         </Snackbar>
       </Container>
       <Dialog open={Boolean(resetConfirmUser)} onClose={() => setResetConfirmUser(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Reset mật khẩu?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Đặt lại mật khẩu?</DialogTitle>
         <DialogContent>
           <Typography sx={{ fontSize: 14, color: '#3d4556', lineHeight: 1.6 }}>
             Mật khẩu hiện tại của <strong>{resetConfirmUser?.fullName || resetConfirmUser?.username}</strong> sẽ

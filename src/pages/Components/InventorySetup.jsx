@@ -847,7 +847,7 @@ export default function InventorySetup() {
               <TextField
                 select
                 size="small"
-                label="Chọn thêm Cán bộ Lab (LabStaff)"
+                label="Chọn thêm Nhân viên lab"
                 value={selectedStaffId}
                 onChange={(e) => setSelectedStaffId(e.target.value)}
                 helperText="Chọn nhân viên để phân công phụ trách phòng lab này"

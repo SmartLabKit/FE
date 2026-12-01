@@ -1059,7 +1059,7 @@ export default function StudentGroupsPage() {
                         value={newTeamName}
                         onChange={(e) => setNewTeamName(e.target.value)}
                         disabled={creatingTeam}
-                        placeholder="Ví dụ: Nhóm 1 - IoT Smart Home Project"
+                        placeholder="Ví dụ: Nhóm 1 - Nhà thông minh IoT"
                         inputProps={{ maxLength: 100 }}
                       />
                     </Box>

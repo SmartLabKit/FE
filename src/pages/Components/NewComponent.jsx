@@ -931,7 +931,7 @@ export default function NewComponent() {
             {tab === 2 && (
               <Box>
                 <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 2.5 }}>
-                  <strong>Tutorial / Hướng dẫn sử dụng</strong> giúp sinh viên học cách đấu nối, cài thư viện và chạy code mẫu
+                  <strong>Hướng dẫn sử dụng</strong> giúp sinh viên học cách đấu nối, cài thư viện và chạy mã mẫu
                   qua <strong>Video YouTube</strong> hoặc <strong>Tài liệu PDF hướng dẫn</strong> (khác với Datasheet chỉ nêu thông số kỹ thuật từ NSX).
                   {!componentId && ' Các hướng dẫn bạn thêm tại đây sẽ tự động được lưu ngay khi bấm "Lưu linh kiện".'}
                 </Alert>

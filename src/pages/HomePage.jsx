@@ -221,7 +221,7 @@ export default function HomePage() {
           <div className="flex gap-8 sm:gap-16 flex-wrap">
             {[
               { title: 'Sản phẩm', links: [{ label: 'Tính năng', target: 'features' }, { label: 'Quy trình', target: 'workflow' }, { label: 'Bảo mật', target: 'solutions' }, { label: 'Cập nhật', target: 'solutions' }] },
-              { title: 'Giải pháp', links: [{ label: 'Cho sinh viên', target: 'solutions' }, { label: 'Cho giảng viên', target: 'solutions' }, { label: 'Cho lab staff', target: 'solutions' }, { label: 'Cho nhà trường', target: 'solutions' }] },
+              { title: 'Giải pháp', links: [{ label: 'Cho sinh viên', target: 'solutions' }, { label: 'Cho giảng viên', target: 'solutions' }, { label: 'Dành cho nhân viên lab', target: 'solutions' }, { label: 'Cho nhà trường', target: 'solutions' }] },
               { title: 'Hỗ trợ', links: [{ label: 'Trung tâm trợ giúp', target: 'about' }, { label: 'Tài liệu triển khai', target: 'workflow' }, { label: 'Liên hệ', target: 'about' }, { label: 'Trạng thái hệ thống', target: 'solutions' }] },
             ].map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
@@ -243,7 +243,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="border-t border-[#e4e6ef] pt-5 flex flex-col sm:flex-row justify-between gap-3 text-[#6b7280] text-[11px]">
-          <p>© 2026 SmartLabKit. All rights reserved.</p>
+          <p>© 2026 SmartLabKit. Bảo lưu mọi quyền.</p>
           <div className="flex gap-5">
             <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about') }} className="hover:text-[#0058be] transition-colors">Quyền riêng tư</a>
             <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about') }} className="hover:text-[#0058be] transition-colors">Điều khoản</a>
