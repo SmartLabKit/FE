@@ -706,7 +706,7 @@ export default function LabBorrowManagement() {
                       </TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>{request.requesterName || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{request.classCode || '—'}</TableCell>
-                      <TableCell>{request.projectTitle || '—'}</TableCell>
+                      <TableCell sx={{ minWidth: 180, maxWidth: 260 }}>{request.projectTitle || '—'}</TableCell>
                       <TableCell align="right">{typeof request.itemCount === 'number' ? request.itemCount : '—'}</TableCell>
                       <TableCell title={labName(request)} sx={{ whiteSpace: 'nowrap' }}>{labCode(request)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: isOverdue(request) ? '#dc2626' : 'inherit' }}>

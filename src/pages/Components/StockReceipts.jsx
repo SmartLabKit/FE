@@ -42,6 +42,7 @@ const formatMoney = (value) => Number(value || 0).toLocaleString('vi-VN')
 export default function StockReceipts() {
   const navigate = useNavigate()
   const [receipts, setReceipts] = useState([])
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   // Các state tìm kiếm và lọc
@@ -62,6 +63,7 @@ export default function StockReceipts() {
 
   useEffect(() => {
     let active = true
+    setLoading(true)
     inventoryService
       .getStockReceipts()
       .then((items) => {
@@ -69,6 +71,9 @@ export default function StockReceipts() {
       })
       .catch((loadError) => {
         if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách phiếu nhập.'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
       })
     return () => {
       active = false
@@ -354,7 +359,11 @@ export default function StockReceipts() {
         <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
           {paginatedReceipts.length === 0 ? (
             <Box sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0', py: 3, px: 2, textAlign: 'center', color: 'text.secondary' }}>
-              {receipts.length === 0 ? 'Chưa có phiếu nhập.' : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
+              {loading
+                ? 'Đang tải danh sách phiếu nhập...'
+                : receipts.length === 0
+                  ? 'Chưa có phiếu nhập.'
+                  : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
             </Box>
           ) : paginatedReceipts.map((receipt) => {
             const invDate = receipt.invoiceDate || ''
@@ -436,9 +445,11 @@ export default function StockReceipts() {
               {filteredReceipts.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    {receipts.length === 0
-                      ? 'Chưa có phiếu nhập.'
-                      : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
+                    {loading
+                      ? 'Đang tải danh sách phiếu nhập...'
+                      : receipts.length === 0
+                        ? 'Chưa có phiếu nhập.'
+                        : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
                   </TableCell>
                 </TableRow>
               )}
