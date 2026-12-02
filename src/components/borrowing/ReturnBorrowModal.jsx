@@ -33,6 +33,17 @@ import { borrowService } from '../../services/borrowService'
 import { inventoryService } from '../../services/inventoryService'
 import { cabinetAccepts } from '../../pages/Components/inventoryLabels'
 import { labLabel } from '../../utils/labLabel'
+import PhotoComponentsCheck from './PhotoComponentsCheck'
+
+function parseAiDetail(photo) {
+  if (!photo?.aiDetail) return {}
+  if (typeof photo.aiDetail === 'object') return photo.aiDetail
+  try {
+    return JSON.parse(photo.aiDetail)
+  } catch {
+    return {}
+  }
+}
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
@@ -304,7 +315,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                     )}
                   </Stack>
                   <Typography variant="body2" color="text.secondary">
-                    Chụp linh kiện nhận trả để lưu hồ sơ · Tối đa 5 MB
+                    Chụp linh kiện nhận trả để AI đối chiếu và lưu hồ sơ · Tối đa 5 MB
                   </Typography>
                 </Box>
                 <Button
@@ -326,7 +337,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
               {uploading && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <CircularProgress size={18} />
-                  <Typography variant="body2" color="text.secondary">Đang tải ảnh lên…</Typography>
+                  <Typography variant="body2" color="text.secondary">Đang tải ảnh lên và nhờ AI đối chiếu linh kiện…</Typography>
                 </Box>
               )}
               {photoPreviewUrl && photo?.photoId && (
@@ -358,6 +369,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
               )}
             </Stack>
           </Paper>
+          {photo && <PhotoComponentsCheck detail={parseAiDetail(photo)} mode="return" />}
 
           <Box>
             {loadingData ? (
