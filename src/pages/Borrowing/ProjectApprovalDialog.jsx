@@ -21,9 +21,7 @@ import { useNavigate } from 'react-router-dom'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { projectService } from '../../services/projectService'
 import { borrowService } from '../../services/borrowService'
-import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
-import { getComponentStockSummary } from '../Components/componentHelpers'
 import { formatDateTime, issueStatusOf, issueTypeLabel } from '../IssueReports/issueReportLabels'
 import { formatVietnamDate } from '../../utils/dateFormatting'
 import { getBorrowRequestStatusMeta, getShownPurpose, isSupplementaryPurpose } from './borrowHelpers'
@@ -41,7 +39,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
   const [approvedQty, setApprovedQty] = useState({})
-  const [stockByComponent, setStockByComponent] = useState({})
   const [showHistory, setShowHistory] = useState(false)
   const [error, setError] = useState('')
   const rejectValidationMessage = 'Vui lòng nhập lý do từ chối.'
@@ -59,7 +56,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
       setIssues([])
       setComment('')
       setApprovedQty({})
-      setStockByComponent({})
       setShowHistory(false)
       try {
         const result = await projectService.getProject(project.projectId)
@@ -130,36 +126,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
     })
     return [...byComponent.values()]
   }, [isSupplementaryPending, pendingBorrowDetail, detail])
-
-  useEffect(() => {
-    if (!open || !detail) return undefined
-    const ids = [
-      ...new Set([
-        ...reviewLines.map((l) => l.componentId),
-        ...(detail.components || []).map((c) => c.componentId),
-      ].filter(Boolean)),
-    ]
-    if (ids.length === 0) return undefined
-    let active = true
-    Promise.all(
-      ids.map((id) =>
-        inventoryService
-          .getComponentById(id)
-          .then((comp) => [id, getComponentStockSummary(comp)])
-          .catch(() => null)
-      )
-    ).then((entries) => {
-      if (!active) return
-      const next = {}
-      entries.forEach((entry) => {
-        if (entry) next[entry[0]] = entry[1]
-      })
-      setStockByComponent(next)
-    })
-    return () => {
-      active = false
-    }
-  }, [open, detail, reviewLines])
 
   const adjustments = reviewLines
     .filter((line) => {
@@ -385,39 +351,19 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                     Linh kiện mượn kho của đề tài ({detail.components?.length || 0})
                   </Typography>
                   {detail.components?.length ? (
-                    <Stack spacing={1}>
-                      {detail.components.map((item, index) => {
-                        const stock = stockByComponent[item.componentId]
-                        return (
-                          <Box
-                            key={`${item.componentId}-${index}`}
-                            sx={{
-                              px: 1.5,
-                              py: 1,
-                              borderRadius: 1.5,
-                              bgcolor: '#f8fafc',
-                              border: '1px solid #e2e8f0',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              flexWrap: 'wrap',
-                              gap: 1,
-                            }}
-                          >
-                            <Tooltip title={[item.componentCode, item.note].filter(Boolean).join(' · ') || ' '}>
-                              <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
-                                {item.componentName} ×{item.quantity}
-                              </Typography>
-                            </Tooltip>
-                            {stock && (
-                              <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600 }}>
-                                Trong tủ: {stock.available.toLocaleString('vi-VN')}
-                              </Typography>
-                            )}
-                          </Box>
-                        )
-                      })}
-                    </Stack>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      {detail.components.map((item, index) => (
+                        <Tooltip
+                          key={`${item.componentId}-${index}`}
+                          title={[item.componentCode, item.note].filter(Boolean).join(' · ') || ' '}
+                        >
+                          <Chip
+                            label={`${item.componentName} ×${item.quantity}`}
+                            sx={{ bgcolor: '#f1f5f9', color: '#1e293b', border: 0, fontWeight: 600 }}
+                          />
+                        </Tooltip>
+                      ))}
+                    </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">Không có linh kiện mượn kho.</Typography>
                   )}
@@ -488,13 +434,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                                   <Chip label="Mượn thêm" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 }} />
                                 )}
                                 <Chip label={meta.label} size="small" sx={meta.sx} />
-                                {['Approved', 'Ready'].includes(br.status) && (
-                                  <Chip
-                                    label="Đang giữ chỗ trong kho"
-                                    size="small"
-                                    sx={{ bgcolor: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', fontWeight: 700 }}
-                                  />
-                                )}
                                 {labCode(br, '') && (
                                   <Typography variant="caption" title={labName(br)} sx={{ color: '#64748b' }}>
                                     · {labCode(br)}
@@ -578,7 +517,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                       Số lượng duyệt
                     </Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                      Chỉ giảm được (0 = bỏ linh kiện khỏi đơn). Muốn tăng thì trả về để nhóm gửi lại. Có giảm thì phải ghi lý do. Khi bấm Duyệt, hệ thống sẽ giữ chỗ ngay số lượng này trong kho (tồn trong tủ giảm khi Lab bàn giao).
+                      Chỉ giảm được (0 = bỏ linh kiện khỏi đơn). Muốn tăng thì trả về để nhóm gửi lại. Có giảm thì phải ghi lý do.
                     </Typography>
                     <Stack spacing={1}>
                       {reviewLines.map((line) => (
