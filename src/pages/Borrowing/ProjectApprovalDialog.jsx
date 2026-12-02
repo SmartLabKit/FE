@@ -21,7 +21,9 @@ import { useNavigate } from 'react-router-dom'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { projectService } from '../../services/projectService'
 import { borrowService } from '../../services/borrowService'
+import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
+import { getComponentStockSummary } from '../Components/componentHelpers'
 import { formatDateTime, issueStatusOf, issueTypeLabel } from '../IssueReports/issueReportLabels'
 import { formatVietnamDate } from '../../utils/dateFormatting'
 import { getBorrowRequestStatusMeta, getShownPurpose, isSupplementaryPurpose } from './borrowHelpers'
@@ -39,6 +41,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
   const [busy, setBusy] = useState(false)
   const [comment, setComment] = useState('')
   const [approvedQty, setApprovedQty] = useState({})
+  const [stockByComponent, setStockByComponent] = useState({})
   const [showHistory, setShowHistory] = useState(false)
   const [error, setError] = useState('')
   const rejectValidationMessage = 'Vui lòng nhập lý do từ chối.'
@@ -56,6 +59,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
       setIssues([])
       setComment('')
       setApprovedQty({})
+      setStockByComponent({})
       setShowHistory(false)
       try {
         const result = await projectService.getProject(project.projectId)
@@ -126,6 +130,30 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
     })
     return [...byComponent.values()]
   }, [isSupplementaryPending, pendingBorrowDetail, detail])
+
+  useEffect(() => {
+    if (!open || !canReview || reviewLines.length === 0) return undefined
+    let active = true
+    const ids = [...new Set(reviewLines.map((l) => l.componentId).filter(Boolean))]
+    Promise.all(
+      ids.map((id) =>
+        inventoryService
+          .getComponentById(id)
+          .then((comp) => [id, getComponentStockSummary(comp)])
+          .catch(() => null)
+      )
+    ).then((entries) => {
+      if (!active) return
+      const next = {}
+      entries.forEach((entry) => {
+        if (entry) next[entry[0]] = entry[1]
+      })
+      setStockByComponent(next)
+    })
+    return () => {
+      active = false
+    }
+  }, [open, canReview, reviewLines])
 
   const adjustments = reviewLines
     .filter((line) => {
@@ -517,31 +545,59 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                       Số lượng duyệt
                     </Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                      Chỉ giảm được (0 = bỏ linh kiện khỏi đơn). Muốn tăng thì trả về để nhóm gửi lại. Có giảm thì phải ghi lý do.
+                      Chỉ giảm được (0 = bỏ linh kiện khỏi đơn). Muốn tăng thì trả về để nhóm gửi lại. Có giảm thì phải ghi lý do. Khi bấm Duyệt, hệ thống sẽ giữ chỗ ngay số lượng này trong kho (tồn trong tủ giảm khi Lab bàn giao).
                     </Typography>
                     <Stack spacing={1}>
-                      {reviewLines.map((line) => (
-                        <Box key={line.componentId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                          <Typography variant="body2" sx={{ flex: '1 1 220px', fontWeight: 600 }}>
-                            {line.componentName}
-                            {pendingCount > 1 && line.roomCode && (
-                              <Typography component="span" variant="caption" sx={{ color: '#64748b', ml: 0.75 }}>
-                                · {line.roomCode}
+                      {reviewLines.map((line) => {
+                        const stock = stockByComponent[line.componentId]
+                        const currentVal = Number(approvedQty[line.componentId] ?? line.quantity)
+                        const exceedsStock = stock && Number.isFinite(currentVal) && currentVal > stock.borrowable
+                        return (
+                          <Box key={line.componentId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                            <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                {line.componentName}
+                                {pendingCount > 1 && line.roomCode && (
+                                  <Typography component="span" variant="caption" sx={{ color: '#64748b', ml: 0.75 }}>
+                                    · {line.roomCode}
+                                  </Typography>
+                                )}
                               </Typography>
-                            )}
-                          </Typography>
-                          <TextField
-                            type="number"
-                            size="small"
-                            label="Duyệt"
-                            value={approvedQty[line.componentId] ?? line.quantity}
-                            onChange={(event) => setApprovedQty((current) => ({ ...current, [line.componentId]: event.target.value }))}
-                            disabled={busy}
-                            slotProps={{ htmlInput: { min: 0, max: line.quantity, step: 1 } }}
-                            sx={{ width: 110 }}
-                          />
-                        </Box>
-                      ))}
+                              {stock && (
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    display: 'block',
+                                    color: exceedsStock ? '#dc2626' : '#64748b',
+                                    fontWeight: exceedsStock ? 700 : 500,
+                                  }}
+                                >
+                                  Trong tủ: {stock.available.toLocaleString('vi-VN')}
+                                  {' · '}
+                                  <Box component="span" sx={{ color: stock.reserved > 0 ? '#b45309' : 'inherit', fontWeight: stock.reserved > 0 ? 700 : 'inherit' }}>
+                                    Giữ chỗ: {stock.reserved.toLocaleString('vi-VN')}
+                                  </Box>
+                                  {' · '}
+                                  <Box component="span" sx={{ color: exceedsStock ? '#dc2626' : '#059669', fontWeight: 700 }}>
+                                    Có thể mượn: {stock.borrowable.toLocaleString('vi-VN')}
+                                  </Box>
+                                  {exceedsStock ? ' (vượt tồn có thể mượn)' : ''}
+                                </Typography>
+                              )}
+                            </Box>
+                            <TextField
+                              type="number"
+                              size="small"
+                              label="Duyệt"
+                              value={approvedQty[line.componentId] ?? line.quantity}
+                              onChange={(event) => setApprovedQty((current) => ({ ...current, [line.componentId]: event.target.value }))}
+                              disabled={busy}
+                              slotProps={{ htmlInput: { min: 0, max: line.quantity, step: 1 } }}
+                              sx={{ width: 110 }}
+                            />
+                          </Box>
+                        )
+                      })}
                     </Stack>
                   </Box>
                 )}
