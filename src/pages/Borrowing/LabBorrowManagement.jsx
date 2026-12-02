@@ -42,9 +42,7 @@ import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
 import { useLabBorrowRequests } from '../../hooks/useLabBorrowRequests'
 import { useLabTodo } from '../../hooks/useLabTodoCount'
 import { borrowService } from '../../services/borrowService'
-import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
-import { getComponentStockSummary } from '../Components/componentHelpers'
 import { formatVietnamDate, formatVietnamDateTime } from '../../utils/dateFormatting'
 import { getBorrowRequestStatusMeta, getShownPurpose } from './borrowHelpers'
 import { labCode, labLabel, labName } from '../../utils/labLabel'
@@ -291,7 +289,6 @@ export default function LabBorrowManagement() {
 
   const [selectedRequestId, setSelectedRequestId] = useState('')
   const [requestDetail, setRequestDetail] = useState(null)
-  const [stockByComponent, setStockByComponent] = useState({})
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -310,37 +307,15 @@ export default function LabBorrowManagement() {
   const loadDetail = useCallback(async (id) => {
     if (!id) {
       setRequestDetail(null)
-      setStockByComponent({})
       return
     }
     setDetailLoading(true)
     setDetailError('')
     try {
-      const detail = await borrowService.getBorrowRequestById(id)
-      setRequestDetail(detail)
-      const compIds = [...new Set((detail?.items || []).map((i) => i.componentId).filter(Boolean))]
-      if (compIds.length > 0) {
-        Promise.all(
-          compIds.map((cid) =>
-            inventoryService
-              .getComponentById(cid)
-              .then((comp) => [cid, getComponentStockSummary(comp)])
-              .catch(() => null)
-          )
-        ).then((entries) => {
-          const next = {}
-          entries.forEach((entry) => {
-            if (entry) next[entry[0]] = entry[1]
-          })
-          setStockByComponent(next)
-        })
-      } else {
-        setStockByComponent({})
-      }
+      setRequestDetail(await borrowService.getBorrowRequestById(id))
     } catch (loadError) {
       setDetailError(loadError.message || 'Không thể tải chi tiết đơn mượn.')
       setRequestDetail(null)
-      setStockByComponent({})
     } finally {
       setDetailLoading(false)
     }
@@ -902,35 +877,15 @@ export default function LabBorrowManagement() {
                 </Box>
                 <TableContainer>
                   <Table size="small">
-                    <TableHead><TableRow><TableCell>Linh kiện</TableCell><TableCell>Loại quản lý</TableCell><TableCell>Số lượng</TableCell><TableCell>Tồn kho</TableCell><TableCell>Trạng thái dòng</TableCell>{showLineActions && <TableCell align="right">Thao tác</TableCell>}</TableRow></TableHead>
+                    <TableHead><TableRow><TableCell>Linh kiện</TableCell><TableCell>Loại quản lý</TableCell><TableCell>Số lượng</TableCell><TableCell>Trạng thái dòng</TableCell>{showLineActions && <TableCell align="right">Thao tác</TableCell>}</TableRow></TableHead>
                     <TableBody>
                       {detailItems.map((item) => {
                         const statusInfo = getItemStatusInfo(item, requestDetail.status)
-                        const stock = stockByComponent[item.componentId]
                         return (
                           <TableRow key={item.borrowItemId}>
                             <TableCell>{item.componentName}</TableCell>
                             <TableCell><TrackingTypeBadge type={item.trackingType} /></TableCell>
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.quantity} {item.unit || ''}</TableCell>
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                              {stock ? (
-                                <Box>
-                                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a', fontSize: 13 }}>
-                                    Trong tủ: {stock.available.toLocaleString('vi-VN')}
-                                  </Typography>
-                                  <Typography variant="caption" sx={{ color: '#059669', fontWeight: 600, display: 'block' }}>
-                                    Có thể mượn: {stock.borrowable.toLocaleString('vi-VN')}
-                                    {stock.reserved > 0 && (
-                                      <Box component="span" sx={{ color: '#b45309', fontWeight: 700 }}>
-                                        {` · Giữ chỗ: ${stock.reserved.toLocaleString('vi-VN')}`}
-                                      </Box>
-                                    )}
-                                  </Typography>
-                                </Box>
-                              ) : (
-                                '—'
-                              )}
-                            </TableCell>
+                            <TableCell>{item.quantity} {item.unit || ''}</TableCell>
                             <TableCell>
                               <Chip
                                 size="small"
@@ -987,7 +942,7 @@ export default function LabBorrowManagement() {
                           </TableRow>
                         )
                       })}
-                      {!detailItems.length && <TableRow><TableCell colSpan={showLineActions ? 6 : 5} align="center">Đơn không có linh kiện mượn kho.</TableCell></TableRow>}
+                      {!detailItems.length && <TableRow><TableCell colSpan={showLineActions ? 5 : 4} align="center">Đơn không có linh kiện mượn kho.</TableCell></TableRow>}
                     </TableBody>
                   </Table>
                 </TableContainer>
