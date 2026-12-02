@@ -132,9 +132,15 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
   }, [isSupplementaryPending, pendingBorrowDetail, detail])
 
   useEffect(() => {
-    if (!open || !canReview || reviewLines.length === 0) return undefined
+    if (!open || !detail) return undefined
+    const ids = [
+      ...new Set([
+        ...reviewLines.map((l) => l.componentId),
+        ...(detail.components || []).map((c) => c.componentId),
+      ].filter(Boolean)),
+    ]
+    if (ids.length === 0) return undefined
     let active = true
-    const ids = [...new Set(reviewLines.map((l) => l.componentId).filter(Boolean))]
     Promise.all(
       ids.map((id) =>
         inventoryService
@@ -153,7 +159,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
     return () => {
       active = false
     }
-  }, [open, canReview, reviewLines])
+  }, [open, detail, reviewLines])
 
   const adjustments = reviewLines
     .filter((line) => {
@@ -379,19 +385,53 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                     Linh kiện mượn kho của đề tài ({detail.components?.length || 0})
                   </Typography>
                   {detail.components?.length ? (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                      {detail.components.map((item, index) => (
-                        <Tooltip
-                          key={`${item.componentId}-${index}`}
-                          title={[item.componentCode, item.note].filter(Boolean).join(' · ') || ' '}
-                        >
-                          <Chip
-                            label={`${item.componentName} ×${item.quantity}`}
-                            sx={{ bgcolor: '#f1f5f9', color: '#1e293b', border: 0, fontWeight: 600 }}
-                          />
-                        </Tooltip>
-                      ))}
-                    </Box>
+                    <Stack spacing={1}>
+                      {detail.components.map((item, index) => {
+                        const stock = stockByComponent[item.componentId]
+                        return (
+                          <Box
+                            key={`${item.componentId}-${index}`}
+                            sx={{
+                              px: 1.5,
+                              py: 1,
+                              borderRadius: 1.5,
+                              bgcolor: '#f8fafc',
+                              border: '1px solid #e2e8f0',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              flexWrap: 'wrap',
+                              gap: 1,
+                            }}
+                          >
+                            <Tooltip title={[item.componentCode, item.note].filter(Boolean).join(' · ') || ' '}>
+                              <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                                {item.componentName} ×{item.quantity}
+                              </Typography>
+                            </Tooltip>
+                            {stock && (
+                              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
+                                Trong tủ: {stock.available.toLocaleString('vi-VN')}
+                                {' · '}
+                                <Box
+                                  component="span"
+                                  sx={{
+                                    color: stock.reserved > 0 ? '#b45309' : 'inherit',
+                                    fontWeight: stock.reserved > 0 ? 700 : 'inherit',
+                                  }}
+                                >
+                                  Giữ chỗ: {stock.reserved.toLocaleString('vi-VN')}
+                                </Box>
+                                {' · '}
+                                <Box component="span" sx={{ color: '#059669', fontWeight: 700 }}>
+                                  Có thể mượn: {stock.borrowable.toLocaleString('vi-VN')}
+                                </Box>
+                              </Typography>
+                            )}
+                          </Box>
+                        )
+                      })}
+                    </Stack>
                   ) : (
                     <Typography variant="body2" color="text.secondary">Không có linh kiện mượn kho.</Typography>
                   )}
@@ -462,6 +502,13 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                                   <Chip label="Mượn thêm" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 }} />
                                 )}
                                 <Chip label={meta.label} size="small" sx={meta.sx} />
+                                {['Approved', 'Ready'].includes(br.status) && (
+                                  <Chip
+                                    label="Đang giữ chỗ trong kho"
+                                    size="small"
+                                    sx={{ bgcolor: '#fffbeb', color: '#b45309', border: '1px solid #fde68a', fontWeight: 700 }}
+                                  />
+                                )}
                                 {labCode(br, '') && (
                                   <Typography variant="caption" title={labName(br)} sx={{ color: '#64748b' }}>
                                     · {labCode(br)}
