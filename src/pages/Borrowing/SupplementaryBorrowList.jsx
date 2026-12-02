@@ -523,7 +523,17 @@ export default function SupplementaryBorrowList() {
                       }
                       return (
                         <Paper key={project.projectId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mb: 0.5 }}>
+                          <Typography
+                            variant="body2"
+                            onClick={() => setSelectedProject(project)}
+                            sx={{
+                              fontWeight: 800,
+                              color: '#131b2e',
+                              mb: 0.5,
+                              cursor: 'pointer',
+                              '&:hover': { color: '#0058be', textDecoration: 'underline' },
+                            }}
+                          >
                             {project.title}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600, display: 'block', mb: 1 }}>
@@ -616,7 +626,16 @@ export default function SupplementaryBorrowList() {
                           return (
                             <TableRow key={project.projectId} hover>
                               <TableCell sx={{ minWidth: 200 }}>
-                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                                <Typography
+                                  variant="body2"
+                                  onClick={() => setSelectedProject(project)}
+                                  sx={{
+                                    fontWeight: 800,
+                                    color: '#131b2e',
+                                    cursor: 'pointer',
+                                    '&:hover': { color: '#0058be', textDecoration: 'underline' },
+                                  }}
+                                >
                                   {project.title}
                                 </Typography>
                                 {pendingRequests.length > 1 && (
