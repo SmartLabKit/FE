@@ -410,22 +410,8 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                               </Typography>
                             </Tooltip>
                             {stock && (
-                              <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 500 }}>
+                              <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600 }}>
                                 Trong tủ: {stock.available.toLocaleString('vi-VN')}
-                                {' · '}
-                                <Box
-                                  component="span"
-                                  sx={{
-                                    color: stock.reserved > 0 ? '#b45309' : 'inherit',
-                                    fontWeight: stock.reserved > 0 ? 700 : 'inherit',
-                                  }}
-                                >
-                                  Giữ chỗ: {stock.reserved.toLocaleString('vi-VN')}
-                                </Box>
-                                {' · '}
-                                <Box component="span" sx={{ color: '#059669', fontWeight: 700 }}>
-                                  Có thể mượn: {stock.borrowable.toLocaleString('vi-VN')}
-                                </Box>
                               </Typography>
                             )}
                           </Box>
@@ -595,56 +581,28 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                       Chỉ giảm được (0 = bỏ linh kiện khỏi đơn). Muốn tăng thì trả về để nhóm gửi lại. Có giảm thì phải ghi lý do. Khi bấm Duyệt, hệ thống sẽ giữ chỗ ngay số lượng này trong kho (tồn trong tủ giảm khi Lab bàn giao).
                     </Typography>
                     <Stack spacing={1}>
-                      {reviewLines.map((line) => {
-                        const stock = stockByComponent[line.componentId]
-                        const currentVal = Number(approvedQty[line.componentId] ?? line.quantity)
-                        const exceedsStock = stock && Number.isFinite(currentVal) && currentVal > stock.borrowable
-                        return (
-                          <Box key={line.componentId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                            <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                {line.componentName}
-                                {pendingCount > 1 && line.roomCode && (
-                                  <Typography component="span" variant="caption" sx={{ color: '#64748b', ml: 0.75 }}>
-                                    · {line.roomCode}
-                                  </Typography>
-                                )}
+                      {reviewLines.map((line) => (
+                        <Box key={line.componentId} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                          <Typography variant="body2" sx={{ flex: '1 1 220px', fontWeight: 600 }}>
+                            {line.componentName}
+                            {pendingCount > 1 && line.roomCode && (
+                              <Typography component="span" variant="caption" sx={{ color: '#64748b', ml: 0.75 }}>
+                                · {line.roomCode}
                               </Typography>
-                              {stock && (
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    display: 'block',
-                                    color: exceedsStock ? '#dc2626' : '#64748b',
-                                    fontWeight: exceedsStock ? 700 : 500,
-                                  }}
-                                >
-                                  Trong tủ: {stock.available.toLocaleString('vi-VN')}
-                                  {' · '}
-                                  <Box component="span" sx={{ color: stock.reserved > 0 ? '#b45309' : 'inherit', fontWeight: stock.reserved > 0 ? 700 : 'inherit' }}>
-                                    Giữ chỗ: {stock.reserved.toLocaleString('vi-VN')}
-                                  </Box>
-                                  {' · '}
-                                  <Box component="span" sx={{ color: exceedsStock ? '#dc2626' : '#059669', fontWeight: 700 }}>
-                                    Có thể mượn: {stock.borrowable.toLocaleString('vi-VN')}
-                                  </Box>
-                                  {exceedsStock ? ' (vượt tồn có thể mượn)' : ''}
-                                </Typography>
-                              )}
-                            </Box>
-                            <TextField
-                              type="number"
-                              size="small"
-                              label="Duyệt"
-                              value={approvedQty[line.componentId] ?? line.quantity}
-                              onChange={(event) => setApprovedQty((current) => ({ ...current, [line.componentId]: event.target.value }))}
-                              disabled={busy}
-                              slotProps={{ htmlInput: { min: 0, max: line.quantity, step: 1 } }}
-                              sx={{ width: 110 }}
-                            />
-                          </Box>
-                        )
-                      })}
+                            )}
+                          </Typography>
+                          <TextField
+                            type="number"
+                            size="small"
+                            label="Duyệt"
+                            value={approvedQty[line.componentId] ?? line.quantity}
+                            onChange={(event) => setApprovedQty((current) => ({ ...current, [line.componentId]: event.target.value }))}
+                            disabled={busy}
+                            slotProps={{ htmlInput: { min: 0, max: line.quantity, step: 1 } }}
+                            sx={{ width: 110 }}
+                          />
+                        </Box>
+                      ))}
                     </Stack>
                   </Box>
                 )}
