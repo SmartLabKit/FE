@@ -1146,6 +1146,11 @@ export default function ProjectManagement() {
             })
           }}
           getOptionLabel={(component) => component?.componentName || ''}
+          getOptionDisabled={(option) =>
+            form.components.some(
+              (item) => item.componentId === option.componentId && item.clientKey !== inlineDraft.clientKey
+            )
+          }
           isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
           openOnFocus
           autoHighlight
