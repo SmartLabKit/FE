@@ -359,3 +359,22 @@ export async function getLabStocksForComponent(component, inventoryService) {
 
   return []
 }
+
+/**
+ * Tổng hợp các chỉ số tồn kho của linh kiện:
+ * - total: Tổng tồn tài sản
+ * - available: Đang nằm trong tủ (chưa giao cho SV)
+ * - borrowable: Còn có thể cho mượn (đã trừ phần giữ chỗ cho các đơn Approved/Ready)
+ * - reserved: Đang giữ chỗ cho các đơn đã duyệt nhưng chưa giao
+ */
+export function getComponentStockSummary(component) {
+  const total = Number(component?.totalQuantity ?? 0)
+  const available = Number(component?.availableQuantity ?? component?.stock ?? 0)
+  const rawBorrowable = component?.borrowableQuantity
+  const borrowable =
+    typeof rawBorrowable === 'number' && !Number.isNaN(rawBorrowable)
+      ? Math.max(0, rawBorrowable)
+      : available
+  const reserved = Math.max(0, available - borrowable)
+  return { total, available, borrowable, reserved }
+}

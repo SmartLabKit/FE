@@ -38,6 +38,7 @@ import {
   classifyTutorialType,
   getComponentImages,
   getComponentLatestPrice,
+  getComponentStockSummary,
   getDisplayCode,
   getDatasheetInfo,
   getLabStocksForComponent,
@@ -202,7 +203,7 @@ export default function ComponentDetail() {
   }
 
   const currentMainImage = images[selectedImageIndex]?.imageUrl || images[0]?.imageUrl || ''
-  const availableQty = Number(component?.availableQuantity ?? component?.stock ?? 0)
+  const { available: availableQty, borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
   const unit = String(component?.unit || 'cái').trim().toLowerCase()
   const datasheet = getDatasheetInfo(component)
   const refPrice = getComponentLatestPrice(component)
@@ -348,19 +349,36 @@ export default function ComponentDetail() {
           {/* Badge tồn kho & giá nhập gần nhất */}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
             {!hideStock && (
-            <Chip
-              label={`Còn ${availableQty.toLocaleString('vi-VN')} ${unit}`}
-              size="small"
-              sx={{
-                bgcolor: '#ecfdf5',
-                color: '#059669',
-                fontWeight: 700,
-                fontSize: 13,
-                borderRadius: '9999px',
-                height: 28,
-                px: 0.5,
-              }}
-            />
+              <>
+                <Chip
+                  label={`Có thể mượn: ${borrowableQty.toLocaleString('vi-VN')} ${unit}`}
+                  size="small"
+                  sx={{
+                    bgcolor: borrowableQty > 0 ? '#ecfdf5' : '#f1f5f9',
+                    color: borrowableQty > 0 ? '#059669' : '#64748b',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    borderRadius: '9999px',
+                    height: 28,
+                    px: 0.5,
+                  }}
+                />
+                {reservedQty > 0 && (
+                  <Chip
+                    label={`Đang giữ chỗ: ${reservedQty.toLocaleString('vi-VN')} ${unit} (trong tủ: ${availableQty.toLocaleString('vi-VN')})`}
+                    size="small"
+                    sx={{
+                      bgcolor: '#fffbeb',
+                      color: '#b45309',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      borderRadius: '9999px',
+                      height: 28,
+                      px: 0.5,
+                    }}
+                  />
+                )}
+              </>
             )}
             {refPrice > 0 && (
               <Chip

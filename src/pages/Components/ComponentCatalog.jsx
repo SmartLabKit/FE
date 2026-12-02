@@ -35,6 +35,7 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   getComponentImage,
   getComponentShortCode,
+  getComponentStockSummary,
   getDisplayCode,
   normalizeSearchText,
 } from './componentHelpers'
@@ -284,7 +285,7 @@ export default function ComponentCatalog() {
               <TableBody>
                 {filteredComponents.map((component) => {
                   const imgUrl = getComponentImage(component)
-                  const availableQty = Number(component.availableQuantity ?? component.stock ?? 0)
+                  const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
                   const unit = String(component.unit || 'cái').trim().toLowerCase()
                   return (
                     <TableRow
@@ -330,8 +331,13 @@ export default function ComponentCatalog() {
                       <TableCell sx={{ fontSize: 13, color: '#475569', display: { xs: 'none', sm: 'table-cell' } }}>{component.categoryName || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}><TrackingTypeBadge type={component.trackingType} /></TableCell>
                       {!hideStock && (
-                        <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: availableQty > 0 ? '#0f172a' : '#94a3b8' }}>
-                          {availableQty > 0 ? `${availableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
+                        <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: borrowableQty > 0 ? '#0f172a' : '#94a3b8' }}>
+                          {borrowableQty > 0 ? `${borrowableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
+                          {reservedQty > 0 && (
+                            <Typography component="div" sx={{ fontSize: 11, color: '#b45309', fontWeight: 600 }}>
+                              Giữ chỗ: {reservedQty.toLocaleString('vi-VN')}
+                            </Typography>
+                          )}
                         </TableCell>
                       )}
                     </TableRow>
@@ -357,8 +363,8 @@ export default function ComponentCatalog() {
           >
             {filteredComponents.map((component) => {
               const imgUrl = getComponentImage(component)
-              const availableQty = Number(component.availableQuantity ?? component.stock ?? 0)
-              const isAvailable = availableQty > 0
+              const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
+              const isAvailable = borrowableQty > 0
               const unit = String(component.unit || 'cái').trim().toLowerCase()
 
               return (
@@ -482,7 +488,8 @@ export default function ComponentCatalog() {
                             color: isAvailable ? '#475569' : '#94a3b8',
                           }}
                         >
-                          {isAvailable ? `Còn ${availableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
+                          {isAvailable ? `Còn ${borrowableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
+                          {reservedQty > 0 ? ` · Giữ chỗ: ${reservedQty.toLocaleString('vi-VN')}` : ''}
                         </Typography>
                       </Box>
                       )}

@@ -33,6 +33,7 @@ import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import {
   getComponentShortCode,
+  getComponentStockSummary,
   getDisplayCode,
   normalizeSearchText,
 } from './componentHelpers'
@@ -245,8 +246,9 @@ export default function Components() {
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
 
-  const totalQuantity = components.reduce((sum, component) => sum + Number(component.totalQuantity || 0), 0)
-  const availableQuantity = components.reduce((sum, component) => sum + Number(component.availableQuantity || 0), 0)
+  const totalQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).total, 0)
+  const reservedQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).reserved, 0)
+  const borrowableQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).borrowable, 0)
 
   return (
     <PortalLayout
@@ -267,17 +269,20 @@ export default function Components() {
 
         <Grid container spacing={2} sx={{ mb: 2 }}>
           {[
-            ['Tổng linh kiện', components.length, <InventoryIcon />],
-            ['Tổng tồn kho', totalQuantity.toLocaleString('vi-VN'), <InventoryIcon />],
-            ['Khả dụng', availableQuantity.toLocaleString('vi-VN'), <InventoryIcon />],
-          ].map(([label, value, icon]) => (
-            <Grid key={label} size={{ xs: 12, sm: 4 }}>
+            ['Tổng linh kiện', components.length, <InventoryIcon />, '#0865ce'],
+            ['Tổng tồn kho', totalQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#0865ce'],
+            ['Đang giữ chỗ', reservedQuantity.toLocaleString('vi-VN'), <InventoryIcon />, reservedQuantity > 0 ? '#b45309' : '#64748b'],
+            ['Có thể mượn', borrowableQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#059669'],
+          ].map(([label, value, icon, color]) => (
+            <Grid key={label} size={{ xs: 12, sm: 6, md: 3 }}>
               <Card variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
                 <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Box sx={{ color: '#0865ce' }}>{icon}</Box>
+                  <Box sx={{ color }}>{icon}</Box>
                   <Box>
                     <Typography color="text.secondary" fontSize={12}>{label}</Typography>
-                    <Typography fontWeight={800} fontSize={21}>{value}</Typography>
+                    <Typography fontWeight={800} fontSize={21} sx={{ color: label === 'Đang giữ chỗ' && reservedQuantity > 0 ? '#b45309' : 'inherit' }}>
+                      {value}
+                    </Typography>
                   </Box>
                 </CardContent>
               </Card>
@@ -427,8 +432,10 @@ export default function Components() {
                 {showsCreatedAt && <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Ngày khai báo</TableCell>}
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tổng tồn</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Khả dụng</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Trong tủ</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
@@ -439,7 +446,7 @@ export default function Components() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 10 : 9} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 12 : 11} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} sx={{ color: '#0058be', mb: 1 }} />
                     <Typography variant="body2" sx={{ color: '#64748b' }}>
                       Đang tải danh sách linh kiện...
@@ -448,7 +455,7 @@ export default function Components() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 10 : 9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 12 : 11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {receivedFilter === 'receipt' && !receiptId
                       ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
                       : 'Không có linh kiện phù hợp với bộ lọc.'}
@@ -483,13 +490,26 @@ export default function Components() {
                       <TableCell>
                         <TrackingTypeBadge type={component.trackingType} />
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        {Number(component.totalQuantity || 0).toLocaleString('vi-VN')}
-                        {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>
-                        {Number(component.availableQuantity || 0).toLocaleString('vi-VN')}
-                      </TableCell>
+                      {(() => {
+                        const stock = getComponentStockSummary(component)
+                        return (
+                          <>
+                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                              {stock.total.toLocaleString('vi-VN')}
+                              {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
+                            </TableCell>
+                            <TableCell sx={{ color: '#334155', fontWeight: 600 }}>
+                              {stock.available.toLocaleString('vi-VN')}
+                            </TableCell>
+                            <TableCell sx={{ fontWeight: 700, color: stock.reserved > 0 ? '#b45309' : '#94a3b8' }}>
+                              {stock.reserved.toLocaleString('vi-VN')}
+                            </TableCell>
+                            <TableCell sx={{ fontWeight: 700, color: stock.borrowable > 0 ? '#059669' : '#94a3b8' }}>
+                              {stock.borrowable.toLocaleString('vi-VN')}
+                            </TableCell>
+                          </>
+                        )
+                      })()}
                       <TableCell sx={{ color: '#64748b' }}>
                         {component.minStock == null ? '—' : Number(component.minStock).toLocaleString('vi-VN')}
                       </TableCell>
@@ -505,8 +525,18 @@ export default function Components() {
                               />
                             )
                           }
-                          const totalQty = Number(component.totalQuantity || 0)
-                          const availQty = Number(component.availableQuantity || 0)
+                          const { total: totalQty, available: availQty, borrowable: borrowQty, reserved: reservedQty } =
+                            getComponentStockSummary(component)
+                          if (availQty > 0 && borrowQty === 0 && reservedQty > 0) {
+                            return (
+                              <Chip
+                                size="small"
+                                label="Đã giữ chỗ hết"
+                                color="warning"
+                                sx={{ fontWeight: 600, fontSize: 11 }}
+                              />
+                            )
+                          }
                           if (totalQty > 0 && availQty === 0) {
                             return (
                               <Chip
