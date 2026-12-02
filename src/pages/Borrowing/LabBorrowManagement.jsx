@@ -164,7 +164,7 @@ function getItemStatusInfo(item, requestStatus) {
   // 3. Con thay thế thêm vào đơn đang mượn, chưa giao
   if (isPendingReplacement(item, requestStatus)) {
     return {
-      label: 'Con thay thế, chờ giao',
+      label: 'Thiết bị thay thế, chờ giao',
       bgcolor: '#e0f2fe',
       textColor: '#0369a1',
     }
@@ -453,7 +453,7 @@ export default function LabBorrowManagement() {
       () => (cancelLine
         ? borrowService.cancelReplacement(selectedRequestId, { borrowItemId: cancelLine.borrowItemId, reason })
         : borrowService.cancelBorrowRequest(selectedRequestId, { reason })),
-      cancelLine ? 'Hủy con thay thế thất bại.' : 'Hủy đơn thất bại.',
+      cancelLine ? 'Hủy thiết bị thay thế thất bại.' : 'Hủy đơn thất bại.',
     )
     if (success) {
       setCancelOpen(false)
@@ -1054,7 +1054,7 @@ export default function LabBorrowManagement() {
       )}
 
       <Dialog open={cancelOpen} onClose={closeCancel} fullWidth maxWidth="sm">
-        <DialogTitle>{cancelLine ? `Hủy con thay thế: ${cancelLine.componentName}` : 'Hủy đơn mượn'}</DialogTitle>
+        <DialogTitle>{cancelLine ? `Hủy thiết bị thay thế: ${cancelLine.componentName}` : 'Hủy đơn mượn'}</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus

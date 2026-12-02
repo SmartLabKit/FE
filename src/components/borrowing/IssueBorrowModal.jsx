@@ -245,7 +245,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
               }
             } catch (loadError) {
               if (active && !controller.signal.aborted) {
-                setError(extractErrorMessage(loadError, `Không thể tải mã con của ${firstLine.componentCode}.`))
+                setError(extractErrorMessage(loadError, `Không thể tải mã thiết bị của ${firstLine.componentCode}.`))
               }
             } finally {
               lineLoadsRef.current.delete(lineId)
@@ -289,7 +289,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
       setLoadedByLine((current) => ({ ...current, [lineId]: true }))
     } catch (loadError) {
       if (!controller.signal.aborted) {
-        setError(extractErrorMessage(loadError, `Không thể tải mã con của ${line.componentCode}.`))
+        setError(extractErrorMessage(loadError, `Không thể tải mã thiết bị của ${line.componentCode}.`))
       }
     } finally {
       lineLoadsRef.current.delete(lineId)
@@ -489,7 +489,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
       fullWidth
       maxWidth="lg"
     >
-      <DialogTitle>{request?.replacementLine ? 'Giao con thay thế' : 'Giao linh kiện'} · {request?.requestCode}</DialogTitle>
+      <DialogTitle>{request?.replacementLine ? 'Giao thiết bị thay thế' : 'Giao linh kiện'} · {request?.requestCode}</DialogTitle>
       <DialogContent>
         <Stepper
           activeStep={step}
@@ -718,7 +718,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                           }}
                         >
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography fontWeight={700}>Mã con khả dụng</Typography>
+                            <Typography fontWeight={700}>Mã thiết bị khả dụng</Typography>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                               <Typography variant="body2" color="text.secondary" noWrap>
                                 {activeLine.componentName}
@@ -737,8 +737,8 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                                 size="small"
                                 value={itemSearch}
                                 onChange={(event) => setItemSearch(event.target.value)}
-                                placeholder="Lọc mã con..."
-                                inputProps={{ 'aria-label': 'Lọc mã con khả dụng' }}
+                                placeholder="Lọc mã thiết bị..."
+                                inputProps={{ 'aria-label': 'Lọc mã thiết bị khả dụng' }}
                                 sx={{ width: 170, flex: '0 0 auto' }}
                               />
                             )}
@@ -772,7 +772,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                               <TableHead>
                                 <TableRow>
                                   <TableCell padding="checkbox" />
-                                  <TableCell>Mã con</TableCell>
+                                  <TableCell>Mã thiết bị</TableCell>
                                   {isHighValue && <TableCell>Số sê-ri (Serial)</TableCell>}
                                   <TableCell>Trạng thái</TableCell>
                                 </TableRow>
@@ -827,7 +827,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                                   <TableRow>
                                     <TableCell colSpan={isHighValue ? 4 : 3} align="center">
                                       {activeAvailable.length
-                                        ? 'Không tìm thấy mã con phù hợp.'
+                                        ? 'Không tìm thấy mã thiết bị phù hợp.'
                                         : 'Không có linh kiện sẵn sàng tại lab này.'}
                                     </TableCell>
                                   </TableRow>

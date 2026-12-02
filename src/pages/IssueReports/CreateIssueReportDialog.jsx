@@ -324,7 +324,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
       const detail = await borrowService.getBorrowRequestById(done.replacementRequestId)
       const line = (detail.items || []).find((item) => item.borrowItemId === done.replacementBorrowItemId)
       if (!line || line.status !== 'Pending') {
-        setError('Con thay thế này đã được giao hoặc đã hủy.')
+        setError('Thiết bị thay thế này đã được giao hoặc đã hủy.')
         return
       }
       setReplacementRequest({ ...detail, items: [line], replacementLine: line })
@@ -346,7 +346,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
         overrideReason: payload.overrideReason,
       })
     } catch (issueError) {
-      setError(issueError.message || 'Giao con thay thế thất bại.')
+      setError(issueError.message || 'Giao thiết bị thay thế thất bại.')
       setReplacementRequest(null)
       return false
     } finally {
@@ -365,7 +365,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
   const consequences = unit && [
     `${unit.item.itemCode} sẽ chuyển sang ${isLost ? 'Thất lạc' : 'Thanh lý'}, không cho mượn được nữa.`,
     unit.borrowContext && `Dòng mượn trong đơn ${unit.borrowContext.borrowRequestCode} được đóng, sinh viên nhận email.`,
-    replace && 'Đơn có thêm một con thay thế chờ giao.',
+    replace && 'Đơn có thêm một thiết bị thay thế chờ giao.',
     'Không hoàn tác được.',
   ].filter(Boolean).join(' ')
 
@@ -422,7 +422,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
               <CheckCircleIcon sx={{ fontSize: 56, color: '#16a34a' }} />
               <Typography variant="h6" sx={{ fontWeight: 800, mt: 1 }}>Đã ghi nhận {done.itemCode}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                {done.handedOver ? 'Đã giao con thay thế cho sinh viên.' : done.message}
+                {done.handedOver ? 'Đã giao thiết bị thay thế cho sinh viên.' : done.message}
               </Typography>
             </Box>
           )}
@@ -465,12 +465,12 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
                         onChange={(event) => updateForm('replace', event.target.checked)}
                       />
                     )}
-                    label="Đổi con khác cho sinh viên"
+                    label="Đổi thiết bị khác cho sinh viên"
                   />
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4 }}>
                     {unit.freeReplacementUnits === 0
-                      ? 'Lab không còn con nào để đổi.'
-                      : `Lab còn ${unit.freeReplacementUnits} con. Ghi nhận xong là giao con thay thế được ngay.`}
+                      ? 'Lab không còn thiết bị nào để đổi.'
+                      : `Lab còn ${unit.freeReplacementUnits} thiết bị. Ghi nhận xong là giao thiết bị thay thế được ngay.`}
                   </Typography>
                 </Box>
               )}
@@ -497,7 +497,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
             startIcon={handingOver ? <CircularProgress size={16} color="inherit" /> : null}
             sx={{ bgcolor: '#0058be' }}
           >
-            Giao con thay thế ngay
+            Giao thiết bị thay thế ngay
           </Button>
         )}
         {step === 'photo' && (

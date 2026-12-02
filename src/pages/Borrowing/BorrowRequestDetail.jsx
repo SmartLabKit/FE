@@ -26,7 +26,7 @@ function itemStatus(item, request) {
     return { ...result, text: `${result.text}${day}` }
   }
   if (item.status === 'Issued') return null
-  if (isBorrowed(request)) return { text: 'Con thay thế, chờ giao', color: COLORS.blue }
+  if (isBorrowed(request)) return { text: 'Thiết bị thay thế, chờ giao', color: COLORS.blue }
   if (['Approved', 'Ready'].includes(request.status)) return { text: 'Chờ giao', color: COLORS.grey }
   if (['Cancelled', 'Rejected'].includes(request.status)) return { text: 'Không giao', color: COLORS.grey }
   return null
