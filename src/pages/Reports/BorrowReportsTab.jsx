@@ -66,7 +66,7 @@ export default function BorrowReportsTab({ filters }) {
             <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
               <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
               <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Sinh viên đang giữ" value={classTotal((row) => row.holdingQuantity)} hint="lúc này" /></Grid>
+              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Linh kiện đang mượn" value={classTotal((row) => row.holdingQuantity)} hint="số món, tính tại lúc này" /></Grid>
               <Grid size={{ xs: 6, md: 4 }}>
                 <StatTile
                   label="Trả hỏng hoặc mất"
