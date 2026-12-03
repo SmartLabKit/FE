@@ -158,6 +158,7 @@ export default function IssueReports() {
                       input: {
                         startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>,
                       },
+                      htmlInput: { maxLength: 60 },
                     }}
                   />
                 </Box>
