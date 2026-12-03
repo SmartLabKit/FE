@@ -129,7 +129,7 @@ function downloadRosterTemplate() {
   const guide = XLSX.utils.aoa_to_sheet([
     ['Hướng dẫn'],
     ['Điền sinh viên vào sheet đầu tiên, từ dòng 2. Giữ nguyên thứ tự cột.'],
-    ['Bắt buộc: Mã SV và Email. Dòng trùng MSSV hoặc email trong file sẽ bị bỏ qua.'],
+    ['Bắt buộc: Mã SV và Email. Dòng trùng MSSV hoặc email trong tệp sẽ bị bỏ qua.'],
     ['Sinh viên chưa có tài khoản sẽ được tạo tài khoản và nhận email tên đăng nhập, mật khẩu; đăng nhập lần đầu là kích hoạt.'],
   ])
   guide['!cols'] = [{ wch: 90 }]
@@ -508,17 +508,17 @@ export default function ImportRosterFaculty() {
     const file = e.target.files?.[0]
     if (!file) return
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
-      setImportError('Chỉ hỗ trợ file .xlsx, .xls hoặc .csv')
+      setImportError('Chỉ hỗ trợ tệp .xlsx, .xls hoặc .csv')
       setSelectedFile(null)
       return
     }
     if (file.size === 0) {
-      setImportError('File danh sách rỗng')
+      setImportError('Tệp danh sách rỗng')
       setSelectedFile(null)
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      setImportError('File danh sách tối đa 5 MB')
+      setImportError('Tệp danh sách tối đa 5 MB')
       setSelectedFile(null)
       return
     }
@@ -534,7 +534,7 @@ export default function ImportRosterFaculty() {
       return
     }
     if (!selectedFile) {
-      setToast({ open: true, message: 'Vui lòng chọn file danh sách sinh viên (.xlsx, .xls, .csv)', severity: 'warning' })
+      setToast({ open: true, message: 'Vui lòng chọn tệp danh sách sinh viên (.xlsx, .xls, .csv)', severity: 'warning' })
       return
     }
 
@@ -934,7 +934,7 @@ export default function ImportRosterFaculty() {
                   onClick={downloadRosterTemplate}
                   sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
                 >
-                  Tải file mẫu
+                  Tải tệp mẫu
                 </Button>
                 {canManageRoster && (
                   <Button
@@ -979,7 +979,7 @@ export default function ImportRosterFaculty() {
               <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />
               <CloudUploadIcon sx={{ fontSize: 26, color: '#0058be', mb: 0.5 }} />
               <Typography variant="body2" sx={{ fontWeight: 700, color: '#0058be', mb: 0.5 }}>
-                {selectedFile ? selectedFile.name : 'Bấm để chọn file hoặc kéo thả file Excel vào đây'}
+                {selectedFile ? selectedFile.name : 'Bấm để chọn tệp hoặc kéo thả tệp Excel vào đây'}
               </Typography>
               <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
                 Cột: Mã SV, Họ tên, Email (Ngành, Khóa không bắt buộc) · .xlsx, .xls, .csv · tối đa 5MB
@@ -1013,7 +1013,7 @@ export default function ImportRosterFaculty() {
                   '&:hover': { bgcolor: '#0049a3' },
                 }}
               >
-                {uploading ? 'Đang nạp file...' : 'Tải lên & Ghi danh'}
+                {uploading ? 'Đang nạp tệp...' : 'Tải lên & Ghi danh'}
               </Button>
             </Box>
 

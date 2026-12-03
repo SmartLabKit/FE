@@ -38,6 +38,7 @@ const ROLE_COLORS = {
 const MODULE_LABELS = {
   Academic: 'Học vụ & Lớp học',
   Audit: 'Nhật ký hệ thống',
+  Identity: 'Tài khoản & Phân quyền',
   Borrowing: 'Mượn trả thiết bị',
   Inventory: 'Kho & Linh kiện',
   Issue: 'Báo cáo sự cố',

@@ -422,7 +422,7 @@ export default function LabRoomManagement() {
         )}
 
         <Dialog open={roomDialogOpen} onClose={() => !savingRoom && setRoomDialogOpen(false)} fullWidth maxWidth="sm">
-          <Box component="form" onSubmit={handleSaveRoom}>
+          <Box component="form" onSubmit={handleSaveRoom} noValidate>
             <DialogTitle sx={{ fontWeight: 800 }}>{editingRoom ? 'Điều chỉnh' : 'Tạo phòng'}</DialogTitle>
             <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
               {error && <Alert severity="error">{error}</Alert>}

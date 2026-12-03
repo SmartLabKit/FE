@@ -114,6 +114,7 @@ export default function SemesterClassManager({ onNext }) {
   const [semesterModalMode, setSemesterModalMode] = useState('create') // 'create' | 'edit'
   const [editingSemesterId, setEditingSemesterId] = useState(null)
   const [originalDates, setOriginalDates] = useState({ startDate: '', endDate: '' })
+  const [semesterError, setSemesterError] = useState('')
   const [semesterForm, setSemesterForm] = useState({
     semesterCode: '',
     startDate: '',
@@ -190,6 +191,7 @@ export default function SemesterClassManager({ onNext }) {
     setSemesterModalMode('create')
     setEditingSemesterId(null)
     setOriginalDates({ startDate: '', endDate: '' })
+    setSemesterError('')
     setSemesterForm({
       semesterCode: '',
       startDate: getVietnamDateInputValue(),
@@ -202,6 +204,7 @@ export default function SemesterClassManager({ onNext }) {
   const handleOpenEditSemester = async (sem) => {
     setSemesterModalMode('edit')
     setEditingSemesterId(sem.semesterId)
+    setSemesterError('')
     let target = sem
     try {
       const detail = await academicService.getSemesterById(sem.semesterId)
@@ -224,37 +227,37 @@ export default function SemesterClassManager({ onNext }) {
 
   const handleSaveSemester = async (e) => {
     e.preventDefault()
+    setSemesterError('')
     const trimmedCode = semesterForm.semesterCode.trim()
     if (trimmedCode && (trimmedCode.length > 20 || !/^[A-Za-z0-9_-]+$/.test(trimmedCode))) {
-      showToast('Mã học kỳ tối đa 20 ký tự, chỉ gồm chữ, số, gạch ngang và gạch dưới', 'warning')
+      setSemesterError('Mã học kỳ tối đa 20 ký tự, chỉ gồm chữ, số, gạch ngang và gạch dưới')
       return
     }
     if (!semesterForm.startDate || !semesterForm.endDate) {
-      showToast('Vui lòng chọn ngày bắt đầu và ngày kết thúc', 'warning')
+      setSemesterError('Vui lòng chọn ngày bắt đầu và ngày kết thúc')
       return
     }
     if (semesterForm.endDate <= semesterForm.startDate) {
-      showToast('Ngày kết thúc phải sau ngày bắt đầu', 'warning')
+      setSemesterError('Ngày kết thúc phải sau ngày bắt đầu')
       return
     }
     const semesterDays = (Date.parse(semesterForm.endDate) - Date.parse(semesterForm.startDate)) / 86400000
     if (semesterDays > MAX_SEMESTER_DAYS) {
-      showToast('Kỳ học dài tối đa 6 tháng, hãy kiểm tra lại ngày kết thúc', 'warning')
+      setSemesterError('Kỳ học dài tối đa 6 tháng, hãy kiểm tra lại ngày kết thúc')
       return
     }
     const todayVn = getVietnamDateInputValue()
     const isCreate = semesterModalMode === 'create'
     if ((isCreate || semesterForm.startDate !== originalDates.startDate) && semesterForm.startDate < todayVn) {
-      showToast(
+      setSemesterError(
         isCreate
           ? 'Không thể tạo kỳ học trong quá khứ: ngày bắt đầu phải từ hôm nay trở đi'
-          : 'Ngày bắt đầu mới không được ở quá khứ',
-        'warning'
+          : 'Ngày bắt đầu mới không được ở quá khứ'
       )
       return
     }
     if (!isCreate && semesterForm.endDate !== originalDates.endDate && semesterForm.endDate < todayVn) {
-      showToast('Ngày kết thúc mới không được ở quá khứ', 'warning')
+      setSemesterError('Ngày kết thúc mới không được ở quá khứ')
       return
     }
 
@@ -500,7 +503,7 @@ export default function SemesterClassManager({ onNext }) {
               </Button>
             </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.3fr 0.7fr' }, gap: 1, mb: 1.5 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 1.5 }}>
               <FormControl fullWidth size="small" sx={{ minWidth: 0 }}>
                 <InputLabel id="semester-status-label">Trạng thái</InputLabel>
                 <Select
@@ -813,6 +816,7 @@ export default function SemesterClassManager({ onNext }) {
         <Box component="form" onSubmit={handleSaveSemester} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {semesterError && <Alert severity="error">{semesterError}</Alert>}
               <TextField
                 label="Mã học kỳ"
                 placeholder={semesterModalMode === 'create' ? `Để trống để tự sinh (VD: ${suggestSemesterCode(semesterForm.startDate)})` : ''}
