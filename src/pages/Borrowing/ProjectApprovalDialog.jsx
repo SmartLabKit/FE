@@ -84,7 +84,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
           }
         }
       } catch (requestError) {
-        if (active) setError(requestError.message || 'Không thể tải chi tiết project.')
+        if (active) setError(requestError.message || 'Không thể tải chi tiết đề tài.')
       } finally {
         if (active) setLoading(false)
       }
@@ -183,7 +183,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
       onReviewed(
         isSupplementaryPending
           ? 'Đã từ chối đơn mượn thêm và gửi lý do cho nhóm (đề tài vẫn giữ trạng thái Đã duyệt).'
-          : 'Đã từ chối project và gửi lý do cho nhóm.'
+          : 'Đã từ chối đề tài và gửi lý do cho nhóm.'
       )
     } catch (requestError) {
       setError(requestError.message || 'Không thể từ chối yêu cầu.')

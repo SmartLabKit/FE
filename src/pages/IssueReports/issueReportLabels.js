@@ -22,6 +22,6 @@ export const formatDateTime = (value) =>
 /** Câu thông báo sau khi ghi nhận sự cố (POST /api/issue-reports). */
 export function issueCreatedMessage(report, { replaceRequested }) {
   if (!replaceRequested) return 'Đã ghi nhận sự cố.'
-  if (report.replacementBorrowItemId) return 'Đã ghi nhận sự cố. Đơn có thêm con thay thế chờ giao.'
-  return 'Đã ghi nhận sự cố, nhưng lab vừa hết con để đổi.'
+  if (report.replacementBorrowItemId) return 'Đã ghi nhận sự cố. Đơn có thêm thiết bị thay thế chờ giao.'
+  return 'Đã ghi nhận sự cố, nhưng lab vừa hết thiết bị để đổi.'
 }

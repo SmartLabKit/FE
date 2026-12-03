@@ -223,8 +223,8 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
               slotProps={{ select: { multiple: true, renderValue: () => chosenCodes.join(', ') } }}
               helperText={
                 suggestion
-                  ? `Gợi ý ${suggestion.roomCode}: ${suggestion.count} linh kiện cùng danh mục đang ở lab này. Đồ dùng chung (điện trở, dây) chọn nhiều lab.`
-                  : 'Đồ dùng chung (điện trở, dây) chọn nhiều lab.'
+                  ? `Gợi ý ${suggestion.roomCode}: ${suggestion.count} linh kiện cùng danh mục đang ở lab này. Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.`
+                  : 'Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.'
               }
             >
               {labRooms.map((room) => (

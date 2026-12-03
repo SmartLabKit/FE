@@ -463,7 +463,7 @@ export default function ProjectManagement() {
     try {
       const teamData = await teamService.getTeamById(teamId)
       if (!teamData?.classId) {
-        throw new Error('Không tìm thấy lớp của nhóm để tải project.')
+        throw new Error('Không tìm thấy lớp của nhóm để tải đề tài.')
       }
       setTeam(teamData)
 
@@ -477,7 +477,7 @@ export default function ProjectManagement() {
       setComponentTypes(componentsResult.status === 'fulfilled' ? componentsResult.value : [])
       setComponentError(
         componentsResult.status === 'rejected'
-          ? 'Không thể tải danh sách linh kiện. Các thông tin project hiện có vẫn được hiển thị.'
+          ? 'Không thể tải danh sách linh kiện. Các thông tin đề tài hiện có vẫn được hiển thị.'
           : ''
       )
       const projects = projectsResult.value
@@ -525,7 +525,7 @@ export default function ProjectManagement() {
         setSelectedSuggestions([])
       }
     } catch (error) {
-      setLoadError(error.message || 'Không thể tải dữ liệu project.')
+      setLoadError(error.message || 'Không thể tải dữ liệu đề tài.')
     } finally {
       setLoading(false)
     }
@@ -640,9 +640,9 @@ export default function ProjectManagement() {
       setSavedFormSnapshot(getProjectFormSnapshot(savedForm))
       setProject(saved)
       setForm(savedForm)
-      showToast(project ? 'Đã lưu thay đổi project.' : 'Đã tạo project ở trạng thái bản nháp.')
+      showToast(project ? 'Đã lưu thay đổi đề tài.' : 'Đã tạo đề tài ở trạng thái bản nháp.')
     } catch (error) {
-      showToast(error.message || 'Không thể lưu project.', 'error')
+      showToast(error.message || 'Không thể lưu đề tài.', 'error')
     } finally {
       setSaving(false)
     }
@@ -651,15 +651,15 @@ export default function ProjectManagement() {
   const requestSuggestions = async () => {
     const desc = form.description.trim()
     if (!desc) {
-      showToast('Nhập mô tả project trước khi yêu cầu AI gợi ý.', 'warning')
+      showToast('Nhập mô tả đề tài trước khi yêu cầu AI gợi ý.', 'warning')
       return
     }
     if (desc.length < 20) {
-      showToast('Mô tả project cần tối thiểu 20 ký tự để AI gợi ý chính xác.', 'warning')
+      showToast('Mô tả đề tài cần tối thiểu 20 ký tự để AI gợi ý chính xác.', 'warning')
       return
     }
     if (desc.length > 5000) {
-      showToast('Mô tả project tối đa 5000 ký tự.', 'warning')
+      showToast('Mô tả đề tài tối đa 5000 ký tự.', 'warning')
       return
     }
     setSuggesting(true)
@@ -991,7 +991,7 @@ export default function ProjectManagement() {
 
   const submitProject = async () => {
     if (!project?.projectId) {
-      showToast('Không tìm thấy project để gửi duyệt.', 'error')
+      showToast('Không tìm thấy đề tài để gửi duyệt.', 'error')
       return
     }
     if (requiresBorrow && (!borrowDeadline || deadlineError)) {
@@ -1029,12 +1029,12 @@ export default function ProjectManagement() {
       setSubmitDialogOpen(false)
       showToast(
         refreshError
-          ? `Đã gửi project thành công nhưng không thể tải lại trạng thái: ${refreshError.message}`
-          : 'Đã gửi project chờ giảng viên duyệt.',
+          ? `Đã gửi đề tài thành công nhưng không thể tải lại trạng thái: ${refreshError.message}`
+          : 'Đã gửi đề tài chờ giảng viên duyệt.',
         refreshError ? 'warning' : 'success'
       )
     } catch (error) {
-      showToast(error.message || 'Không thể gửi duyệt project.', 'error')
+      showToast(error.message || 'Không thể gửi duyệt đề tài.', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -1046,9 +1046,9 @@ export default function ProjectManagement() {
     try {
       const result = await projectService.withdrawProject(project.projectId)
       setProject(result)
-      showToast('Đã rút project về bản nháp.')
+      showToast('Đã rút đề tài về bản nháp.')
     } catch (error) {
-      showToast(error.message || 'Không thể rút project.', 'error')
+      showToast(error.message || 'Không thể rút đề tài.', 'error')
     } finally {
       setWithdrawing(false)
     }
@@ -1291,7 +1291,7 @@ export default function ProjectManagement() {
             Thiết lập dự án
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {team ? `${team.teamName} · Lớp ${team.classCode}` : 'Tạo, cập nhật và gửi duyệt project của nhóm.'}
+            {team ? `${team.teamName} · Lớp ${team.classCode}` : 'Tạo, cập nhật và gửi duyệt đề tài của nhóm.'}
           </Typography>
         </Box>
 
@@ -1980,7 +1980,7 @@ export default function ProjectManagement() {
             )}
             {!requiresBorrow && !loadingDeadline && !deadlineError && (
               <Typography variant="body2" color="text.secondary">
-                Project chỉ bao gồm linh kiện tự chuẩn bị, hệ thống sẽ gửi đề tài cho Giảng viên duyệt mà không tạo đơn mượn kho.
+                Đề tài chỉ bao gồm linh kiện tự chuẩn bị, hệ thống sẽ gửi đề tài cho Giảng viên duyệt mà không tạo đơn mượn kho.
               </Typography>
             )}
           </Stack>

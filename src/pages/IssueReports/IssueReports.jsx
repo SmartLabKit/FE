@@ -102,7 +102,7 @@ export default function IssueReports() {
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {hasRole?.('Student') && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            Thiết bị hỏng hoặc mất: hãy mang tới lab đã mượn (hoặc báo nhân viên nếu mất) để nhân viên kiểm tra, ghi nhận và đổi con khác nếu còn.
+            Thiết bị hỏng hoặc mất: hãy mang tới lab đã mượn (hoặc báo nhân viên nếu mất) để nhân viên kiểm tra, ghi nhận và đổi thiết bị khác nếu còn.
           </Alert>
         )}
 

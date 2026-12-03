@@ -117,7 +117,7 @@ export default function SupplementaryBorrowList() {
         setClassRequests(Array.isArray(requests) ? requests : [])
         setLecturerProjectsError('')
       } catch (err) {
-        setLecturerProjectsError(err.message || 'Không thể tải danh sách project của sinh viên.')
+        setLecturerProjectsError(err.message || 'Không thể tải danh sách đề tài của sinh viên.')
       } finally {
         setLoadingLecturerProjects(false)
       }
@@ -596,7 +596,7 @@ export default function SupplementaryBorrowList() {
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NGÀY GỬI</TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>HẠN TRẢ</TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>MƯỢN ĐỒ</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>MƯỢN LINH KIỆN</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>THAO TÁC</TableCell>
                       </TableRow>
                     </TableHead>

@@ -867,7 +867,7 @@ export default function LecturerClassManagement() {
               {isLecturer && projectRegistered && (
                 <Alert severity="info">
                   Nhóm đã có đề tài: giảng viên đổi trưởng nhóm được ngay (ví dụ trưởng nhóm thôi học), trưởng nhóm mới nhận
-                  lại đề tài, mượn thêm và trả đồ của nhóm.
+                  lại đề tài, mượn thêm và trả linh kiện của nhóm.
                 </Alert>
               )}
               <Stack direction="row" spacing={1} alignItems="center">
@@ -952,7 +952,7 @@ export default function LecturerClassManagement() {
                     </Box>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
-                      Không có thành viên Accepted đủ điều kiện để nhận quyền trưởng nhóm.
+                      Không có thành viên chính thức đủ điều kiện để nhận quyền trưởng nhóm.
                     </Typography>
                   )}
                 </Box>

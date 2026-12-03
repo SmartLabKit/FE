@@ -375,7 +375,7 @@ export default function StockReceiptDetail() {
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                    {['Linh kiện', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Tủ lưu trữ', ...(hasUnits ? ['Mã con / Serial'] : [])].map((head) => (
+                    {['Linh kiện', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Tủ lưu trữ', ...(hasUnits ? ['Mã thiết bị / Số sê-ri'] : [])].map((head) => (
                       <TableCell key={head} sx={{ fontWeight: 600 }}>{head}</TableCell>
                     ))}
                   </TableRow>

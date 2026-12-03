@@ -7,7 +7,7 @@ const LINE_STATUS = {
   Returned: { label: 'Đã trả', color: 'success' },
   Damaged: { label: 'Đã ghi nhận hỏng', color: 'error' },
   Lost: { label: 'Đã ghi nhận mất', color: 'error' },
-  Pending: { label: 'Con thay thế, chờ giao', color: 'info' },
+  Pending: { label: 'Thiết bị thay thế, chờ giao', color: 'info' },
 }
 
 const isSelectable = (item) => item.status === 'Issued' && Boolean(item.itemCode)

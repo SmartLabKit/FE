@@ -27,9 +27,9 @@ function buildSteps({ choosingOpen, project, borrowRequests }) {
   const labAcceptHint = someLabAccepted
     ? 'Một số lab đã hẹn ngày, đang chờ các lab còn lại xác nhận.'
     : 'Chờ nhân viên lab kiểm tra kho và hẹn ngày nhận linh kiện.'
-  const borrowHint = 'Lab đã hẹn ngày, mang thẻ sinh viên đến nhận đồ.'
+  const borrowHint = 'Lab đã hẹn ngày, mang thẻ sinh viên đến nhận linh kiện.'
 
-  let finalHint = 'Nộp link GitHub, slide, video demo và báo cáo khi làm xong.'
+  let finalHint = 'Nộp đường dẫn GitHub, slide, video giới thiệu và báo cáo khi làm xong.'
   if (finalStatus === 'Pending') finalHint = 'Đã nộp, chờ giảng viên xác nhận.'
   if (finalStatus === 'Returned') finalHint = 'Giảng viên trả lại bài nộp, sửa rồi nộp lại.'
 

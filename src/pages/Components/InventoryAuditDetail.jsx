@@ -1022,7 +1022,7 @@ export default function InventoryAuditDetail() {
             )}
 
             {audit.status !== 'InProgress' && (audit.extras || []).length > 0 && (
-              <SectionCard title="Thiết bị thừa" subtitle="Có trong tủ mà danh sách không có. Xử lý từng con trước khi duyệt.">
+              <SectionCard title="Thiết bị thừa" subtitle="Có trong tủ mà danh sách không có. Xử lý từng thiết bị trước khi duyệt.">
                 <AuditExtrasReview
                   audit={audit}
                   canResolve={canRestore}
@@ -1076,7 +1076,7 @@ export default function InventoryAuditDetail() {
                 • <strong>{missingIds.length}</strong> thiết bị báo <strong>thiếu</strong> (kể cả loại chưa đếm), chuyển sang Thất lạc khi được duyệt.
               </Typography>
               <Typography variant="body2" sx={{ color: extras.length > 0 ? '#1d4ed8' : undefined }}>
-                • <strong>{extras.length}</strong> thiết bị <strong>thừa</strong>, quản lý kho xử lý từng con (không tự cộng vào tồn kho).
+                • <strong>{extras.length}</strong> thiết bị <strong>thừa</strong>, quản lý kho xử lý từng thiết bị (không tự cộng vào tồn kho).
               </Typography>
               {extras.length > 0 && (
                 <Typography variant="body2" sx={{ color: '#64748b', pl: 1.5 }}>

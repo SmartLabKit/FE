@@ -39,7 +39,7 @@ function AppointmentDialog({ slip, approving, onClose, onSave }) {
       <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>{approving ? `Duyệt ${slip.slipCode}` : 'Đổi ngày hẹn'}</DialogTitle>
       <DialogContent>
         <Typography sx={{ fontSize: 14, color: COLORS.grey, mb: 2 }}>
-          {slip.items.length} món · hạn trả {formatVietnamDate(slip.dueDate)}. Sinh viên được báo mang đồ lên ngày:
+          {slip.items.length} thiết bị · hạn trả {formatVietnamDate(slip.dueDate)}. Sinh viên được báo mang linh kiện lên ngày:
         </Typography>
         <TextField
           fullWidth
