@@ -192,12 +192,13 @@ export default function InventoryAuditDetail() {
 
   const canCount = Boolean(hasRole?.('LabStaff'))
 
-  // Danh sách linh kiện để ghi thiết bị thừa không có nhãn
+  // Danh sách linh kiện để ghi thiết bị thừa không có nhãn: chỉ linh kiện thuộc danh sách của lab đang kiểm
+  const auditRoomId = audit?.roomId
   useEffect(() => {
-    if (!canCount) return undefined
+    if (!canCount || !auditRoomId) return undefined
     let active = true
     inventoryService
-      .getComponents()
+      .getComponents({ page: 1, size: 1000, roomId: auditRoomId })
       .then((list) => {
         if (active) setAllComponents(rowsOf(list))
       })
@@ -205,7 +206,7 @@ export default function InventoryAuditDetail() {
     return () => {
       active = false
     }
-  }, [canCount])
+  }, [canCount, auditRoomId])
   const inProgress = audit?.status === 'InProgress' && canCount
   const countingByStaff = audit?.status === 'InProgress' && !canCount
   const submitted = audit?.status === 'Submitted'
