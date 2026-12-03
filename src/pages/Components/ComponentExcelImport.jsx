@@ -87,6 +87,39 @@ function getDuplicateMessages(rows, existingByName) {
   return messages
 }
 
+const SHORT_CODE_PATTERN = /^[A-Za-z0-9.-]*$/
+
+/** Link http(s) đầy đủ, giống kiểm tra Datasheet URL ở BE. */
+function isHttpUrl(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Mã viết tắt trùng nhau giữa các dòng được chọn trong file (không phân biệt hoa thường).
+ * Trả về key dòng → lý do, chỉ ra dòng đầu tiên dùng mã đó.
+ */
+function getShortCodeDuplicates(rows) {
+  const firstByCode = new Map()
+  const messages = new Map()
+  for (const row of rows) {
+    if (row.status === 'success' || !row.selected) continue
+    const code = String(row.shortCode || '').trim().toUpperCase()
+    if (!code) continue
+    const first = firstByCode.get(code)
+    if (first) {
+      messages.set(row.key, `Trùng mã viết tắt ${code} với dòng #${first.rowNumber} trong file`)
+    } else {
+      firstByCode.set(code, row)
+    }
+  }
+  return messages
+}
+
 /**
  * Màn hình Nhập hàng loạt linh kiện kho từ file Excel (.xlsx / .xls / .csv).
  * Cho phép tải template mẫu (dữ liệu thực tế ngoài thị trường như HShop.vn), đọc file,
@@ -162,8 +195,17 @@ export default function ComponentExcelImport() {
   const validateRow = (row) => {
     const errors = []
     if (!row.componentName?.trim()) errors.push('Thiếu tên linh kiện')
+    else if (row.componentName.trim().length > 150) errors.push('Tên linh kiện tối đa 150 ký tự')
+    const shortCode = String(row.shortCode || '').trim()
+    if (shortCode.length > 30) errors.push('Mã viết tắt tối đa 30 ký tự')
+    if (!SHORT_CODE_PATTERN.test(shortCode)) errors.push('Mã viết tắt chỉ gồm chữ không dấu, số, dấu chấm và gạch ngang')
+    if ((row.manufacturer || '').trim().length > 100) errors.push('Hãng sản xuất tối đa 100 ký tự')
+    const datasheetUrl = (row.datasheetUrl || '').trim()
+    if (datasheetUrl.length > 500) errors.push('Link datasheet tối đa 500 ký tự')
+    else if (datasheetUrl && !isHttpUrl(datasheetUrl)) errors.push('Link datasheet không hợp lệ (cần bắt đầu bằng http:// hoặc https://)')
     if (!row.categoryId) errors.push(`Không khớp danh mục "${row.categoryName || 'trống'}"`)
     if (!row.unit?.trim()) errors.push('Thiếu đơn vị tính')
+    else if (row.unit.trim().length > 20) errors.push('Đơn vị tính tối đa 20 ký tự')
     const labCodes = row.labCodes || []
     if (labCodes.length === 0) {
       const hint = suggestLabForCategory(existingComponents, row.categoryId, row.categoryName)?.roomCode
@@ -248,8 +290,10 @@ export default function ComponentExcelImport() {
 
   const evaluatedRows = useMemo(() => {
     const duplicates = getDuplicateMessages(rows, existingByName)
+    const codeDuplicates = getShortCodeDuplicates(rows)
     return rows.map((row) => {
       const errors = validateRow(row)
+      if (codeDuplicates.has(row.key)) errors.unshift(codeDuplicates.get(row.key))
       if (duplicates.has(row.key)) errors.unshift(duplicates.get(row.key))
       const duplicateMessage = duplicates.get(row.key) || ''
       return { ...row, errors, isDuplicate: duplicates.has(row.key), existsAlready: duplicateMessage.startsWith('Đã có') }
