@@ -872,11 +872,8 @@ export default function ProjectManagement() {
       return
     }
     const quantity = Number(draft.quantity)
-    const validQuantity = isComponent ? isValidComponentQuantity(quantity) : Number.isInteger(quantity) && quantity >= 1
-    if (!validQuantity) {
-      showToast(isComponent
-        ? `Vui lòng nhập số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`
-        : 'Vui lòng nhập số lượng nguyên lớn hơn 0.', 'warning')
+    if (!isValidComponentQuantity(quantity)) {
+      showToast(`Vui lòng nhập số lượng nguyên từ 1 đến ${MAX_PROJECT_COMPONENT_QUANTITY}.`, 'warning')
       window.requestAnimationFrame(() => inlineQuantityInputRef.current?.focus())
       return
     }
@@ -915,6 +912,26 @@ export default function ProjectManagement() {
         ])
       }
     } else {
+      if (name.length > 200) {
+        showToast('Tên món tự chuẩn bị tối đa 200 ký tự.', 'warning')
+        window.requestAnimationFrame(() => inlineNameInputRef.current?.focus())
+        return
+      }
+      const normalizedDraftName = name.toLocaleLowerCase()
+      const isDuplicateSelfItem = form.selfSuppliedItems.some(
+        (item) =>
+          (draft.mode !== 'edit' || item.clientKey !== draft.clientKey) &&
+          item.itemName.trim().toLocaleLowerCase() === normalizedDraftName
+      )
+      if (isDuplicateSelfItem) {
+        showToast(`Món tự chuẩn bị "${name}" đã có trong danh sách. Hãy nhấp đúp vào mục hiện có để sửa số lượng.`, 'warning')
+        window.requestAnimationFrame(() => inlineNameInputRef.current?.focus())
+        return
+      }
+      if (draft.mode !== 'edit' && form.selfSuppliedItems.length >= 50) {
+        showToast('Mỗi đề tài nhập tối đa 50 món tự chuẩn bị.', 'warning')
+        return
+      }
       if (draft.mode === 'edit') {
         const oldItem = form.selfSuppliedItems.find((item) => item.clientKey === draft.clientKey)
         updateForm('selfSuppliedItems', form.selfSuppliedItems.map((item) => (
@@ -1087,7 +1104,7 @@ export default function ProjectManagement() {
         input: { disableUnderline: true },
         htmlInput: {
           min: 1,
-          max: inlineDraft.type === 'component' ? MAX_PROJECT_COMPONENT_QUANTITY : undefined,
+          max: MAX_PROJECT_COMPONENT_QUANTITY,
           step: 1,
           'aria-label': 'Số lượng',
         },
