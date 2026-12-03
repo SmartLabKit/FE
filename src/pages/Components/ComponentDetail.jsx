@@ -43,6 +43,7 @@ import {
   getDatasheetInfo,
   getLabStocksForComponent,
 } from './componentHelpers'
+import { IMAGE_ACCEPT } from '../../utils/imageFile'
 
 /**
  * ComponentDetail: Màn hình chi tiết linh kiện khi bấm vào từ danh mục (Đúng theo Hình 3)
@@ -807,7 +808,7 @@ export default function ComponentDetail() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             hidden
             onChange={handleUploadImage}
           />

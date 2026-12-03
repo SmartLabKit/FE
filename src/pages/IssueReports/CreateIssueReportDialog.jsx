@@ -28,10 +28,10 @@ import IssueItemsStep from './IssueItemsStep'
 import IssuePhotoStep from './IssuePhotoStep'
 import { issueCreatedMessage, issueTypeLabel } from './issueReportLabels'
 import { locationLabel } from '../../utils/locationLabel'
+import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
 
 const MAX_DESCRIPTION = 1000
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const emptyForm = { issueType: 'Damaged', description: '', image: null, replace: false }
 
 const LOAN_STEPS = ['find', 'items', 'photo', 'result']
@@ -235,8 +235,8 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
       setError('File ảnh rỗng.')
       return
     }
-    if (!IMAGE_TYPES.includes(file.type) || !/\.(jpe?g|png|webp)$/i.test(file.name)) {
-      setError('Ảnh phải là JPG, PNG hoặc WEBP.')
+    if (!isAllowedImage(file)) {
+      setError(`Ảnh phải là ${IMAGE_LABEL}.`)
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {
@@ -412,7 +412,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
                   updateForm('image', null)
                   setPreviewUrl('')
                 }}
-                accept={IMAGE_TYPES.join(',')}
+                accept={IMAGE_ACCEPT}
               />
             </>
           )}

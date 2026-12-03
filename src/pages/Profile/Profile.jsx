@@ -32,6 +32,7 @@ import { getRoleLabel } from '../../components/layout/AppShell/roleLabels'
 import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
 import { useAuth } from '../../context/AuthContext'
 import { authService } from '../../services/authService'
+import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
 
 // Nhãn tiếng Việt dễ đọc cho các mã quyền từ backend
 const PERMISSION_LABELS = {
@@ -94,8 +95,8 @@ export default function Profile() {
       showToast('File ảnh rỗng', 'warning')
       return
     }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      showToast('Chỉ nhận ảnh JPG, PNG hoặc WEBP', 'warning')
+    if (!isAllowedImage(file)) {
+      showToast(`Chỉ nhận ảnh ${IMAGE_LABEL}`, 'warning')
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -305,7 +306,7 @@ export default function Profile() {
               >
                 <PhotoCameraIcon sx={{ fontSize: 16, color: '#0058be' }} />
               </IconButton>
-              <input ref={avatarInputRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFile} />
+              <input ref={avatarInputRef} hidden type="file" accept={IMAGE_ACCEPT} onChange={handleAvatarFile} />
             </Box>
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', lineHeight: 1.2 }}>

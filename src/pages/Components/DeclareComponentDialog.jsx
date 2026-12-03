@@ -16,6 +16,7 @@ import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import { suggestLabForCategory } from '../../utils/labSuggestion'
 import { findDuplicateSpecKeys, generateComponentShortCode, isYoutubeUrl, parseSpecsText } from './componentHelpers'
+import { IMAGE_ACCEPT } from '../../utils/imageFile'
 
 const TRACKING_TYPES = [
   { value: 'CONSUMABLE', label: 'Tiêu hao (dùng một lần)' },
@@ -263,7 +264,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                     hidden
                     multiple
                     type="file"
-                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                    accept={IMAGE_ACCEPT}
                     onChange={(event) => {
                       const files = [...(event.target.files || [])]
                       const invalid = files.find(

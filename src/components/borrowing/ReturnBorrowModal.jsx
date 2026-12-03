@@ -34,6 +34,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { cabinetAccepts } from '../../pages/Components/inventoryLabels'
 import { labLabel } from '../../utils/labLabel'
 import PhotoComponentsCheck from './PhotoComponentsCheck'
+import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
 
 function parseAiDetail(photo) {
   if (!photo?.aiDetail) return {}
@@ -180,8 +181,8 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
       setError('File ảnh rỗng.')
       return
     }
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
-      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
+    if (!isAllowedImage(file)) {
+      setError(`Chỉ nhận ảnh ${IMAGE_LABEL}.`)
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {
@@ -217,8 +218,8 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
       setError('File ảnh rỗng.')
       return
     }
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
-      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
+    if (!isAllowedImage(file)) {
+      setError(`Chỉ nhận ảnh ${IMAGE_LABEL}.`)
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {
@@ -343,7 +344,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                   <input
                     hidden
                     type="file"
-                    accept="image/*"
+                    accept={IMAGE_ACCEPT}
                     capture="environment"
                     onChange={handlePhotoSelected}
                   />
@@ -600,7 +601,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                                             <input
                                               hidden
                                               type="file"
-                                              accept="image/*"
+                                              accept={IMAGE_ACCEPT}
                                               capture="environment"
                                               onChange={(event) => {
                                                 const file = event.target.files?.[0]

@@ -34,6 +34,7 @@ import { extractErrorMessage } from '../../services/api'
 import PhotoComponentsCheck from './PhotoComponentsCheck'
 import { borrowService } from '../../services/borrowService'
 import { inventoryService } from '../../services/inventoryService'
+import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
@@ -384,8 +385,8 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
       setError('File ảnh rỗng.')
       return
     }
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
-      setError('Chỉ nhận ảnh JPG, PNG hoặc WEBP.')
+    if (!isAllowedImage(file)) {
+      setError(`Chỉ nhận ảnh ${IMAGE_LABEL}.`)
       return
     }
     if (file.size > MAX_IMAGE_SIZE) {
@@ -536,7 +537,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                     <input
                       hidden
                       type="file"
-                      accept="image/*"
+                      accept={IMAGE_ACCEPT}
                       capture="environment"
                       onChange={handlePhotoSelected}
                     />

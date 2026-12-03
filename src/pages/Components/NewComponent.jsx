@@ -42,6 +42,7 @@ import {
   isYoutubeUrl,
   parseSpecsText,
 } from './componentHelpers'
+import { IMAGE_ACCEPT } from '../../utils/imageFile'
 
 const blankForm = {
   componentName: '',
@@ -794,7 +795,7 @@ export default function NewComponent() {
                           hidden
                           multiple
                           type="file"
-                          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                          accept={IMAGE_ACCEPT}
                           onChange={(event) => {
                             const files = [...(event.target.files || [])]
                             const invalid = files.find(

@@ -49,6 +49,7 @@ import { labCode, labLabel, labName } from '../../utils/labLabel'
 import LabReturnSlips from './LabReturnSlips'
 import PickupDateDialog from './PickupDateDialog'
 import HandoverPhotos from '../../components/borrowing/HandoverPhotos'
+import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
 
 const PAGE_SIZE = 20
 
@@ -373,8 +374,8 @@ export default function LabBorrowManagement() {
       setCardMessage({ severity: 'error', text: 'File ảnh rỗng.' })
       return
     }
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name) || !file.type.startsWith('image/')) {
-      setCardMessage({ severity: 'error', text: 'Chỉ nhận ảnh thẻ JPG, PNG hoặc WEBP.' })
+    if (!isAllowedImage(file)) {
+      setCardMessage({ severity: 'error', text: `Chỉ nhận ảnh thẻ ${IMAGE_LABEL}.` })
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -581,7 +582,7 @@ export default function LabBorrowManagement() {
                     ref={cardInputRef}
                     hidden
                     type="file"
-                    accept="image/*"
+                    accept={IMAGE_ACCEPT}
                     capture="environment"
                     onChange={handleStudentCardPhoto}
                   />
