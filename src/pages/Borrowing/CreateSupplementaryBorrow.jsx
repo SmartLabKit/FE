@@ -593,7 +593,7 @@ export default function CreateSupplementaryBorrow() {
 
         {isFinalSubmitted && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-            Đề tài này đã nộp bài cuối (<strong>{selectedProject.finalStatus}</strong>) nên không thể tạo đơn mượn thêm linh kiện.
+            Đề tài này đã nộp bài cuối (<strong>{selectedProject.finalStatus === 'Accepted' ? 'đã được xác nhận' : selectedProject.finalStatus === 'Pending' ? 'chờ giảng viên xác nhận' : selectedProject.finalStatus}</strong>) nên không thể tạo đơn mượn thêm linh kiện.
           </Alert>
         )}
 

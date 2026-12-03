@@ -241,7 +241,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         />
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Chỉ bắt buộc file báo cáo PDF. Các link và mã nguồn ZIP không bắt buộc. File tối đa 10 MB.
+        Chỉ bắt buộc tệp báo cáo PDF. Các đường dẫn và mã nguồn ZIP không bắt buộc. Tệp tối đa 10 MB.
       </Typography>
 
       <Stack spacing={2}>
@@ -296,7 +296,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
               onClick={saveLinks}
               sx={{ textTransform: 'none', fontWeight: 700 }}
             >
-              {savingLinks ? 'Đang lưu...' : 'Lưu link'}
+              {savingLinks ? 'Đang lưu...' : 'Lưu đường dẫn'}
             </Button>
           </Box>
         )}
@@ -304,7 +304,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         {renderFileRow({
           kind: 'report',
           title: 'Báo cáo (PDF, bắt buộc)',
-          hint: 'Chưa có file báo cáo.',
+          hint: 'Chưa có tệp báo cáo.',
           url: project.reportUrl,
           accept: '.pdf,application/pdf',
           icon: <ReportIcon />,
@@ -312,7 +312,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         {renderFileRow({
           kind: 'source',
           title: 'Mã nguồn (ZIP, không bắt buộc)',
-          hint: 'Chưa có file mã nguồn.',
+          hint: 'Chưa có tệp mã nguồn.',
           url: project.sourceCodeUrl,
           accept: '.zip,application/zip',
           icon: <ZipIcon />,
@@ -322,7 +322,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
             <Typography variant="body2" color={missing.length || linksChanged ? 'error' : 'text.secondary'}>
               {linksChanged
-                ? 'Bạn có link chưa lưu.'
+                ? 'Bạn có đường dẫn chưa lưu.'
                 : missing.length
                   ? `Còn thiếu: ${missing.join(', ')}.`
                   : 'Đã đủ thông tin, có thể nộp bài.'}
@@ -347,7 +347,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         <DialogTitle sx={{ fontWeight: 800 }}>Xác nhận nộp bài cuối kỳ</DialogTitle>
         <DialogContent>
           <Typography variant="body2">
-            Sau khi nộp, nhóm sẽ không sửa được link và file cho tới khi giảng viên xác nhận hoặc trả bài. Bạn chắc chắn muốn nộp?
+            Sau khi nộp, nhóm sẽ không sửa được đường dẫn và tệp cho tới khi giảng viên xác nhận hoặc trả bài. Bạn chắc chắn muốn nộp?
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
