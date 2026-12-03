@@ -36,7 +36,7 @@ const emptyForm = { issueType: 'Damaged', description: '', image: null, replace:
 
 const LOAN_STEPS = ['find', 'items', 'photo', 'result']
 const CABINET_STEPS = ['find', 'photo', 'result']
-const STEP_LABELS = { items: 'Chọn món hư', photo: 'Ảnh món hư', result: 'Kết quả' }
+const STEP_LABELS = { items: 'Chọn thiết bị hư', photo: 'Ảnh thiết bị hư', result: 'Kết quả' }
 
 function rowsOf(result) {
   return Array.isArray(result) ? result : result?.items || []
@@ -50,7 +50,7 @@ function UnitCard({ unit }) {
         <Box>
           <Typography sx={{ fontWeight: 800 }}>{item.componentName}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {[item.itemCode, item.serialNumber && `Serial ${item.serialNumber}`, locationLabel(item.roomCode, item.cabinetCode)]
+            {[item.itemCode, item.serialNumber && `Số sê-ri ${item.serialNumber}`, locationLabel(item.roomCode, item.cabinetCode)]
               .filter(Boolean)
               .join(' · ')}
           </Typography>
@@ -486,7 +486,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
         <Button onClick={close} disabled={submitting}>Đóng</Button>
         {step === 'done' && (
           <Button variant={done?.replacementRequestId && !done.handedOver ? 'outlined' : 'contained'} onClick={recordAnother}>
-            Ghi tiếp món khác
+            Ghi tiếp thiết bị khác
           </Button>
         )}
         {step === 'done' && done?.replacementRequestId && !done.handedOver && (

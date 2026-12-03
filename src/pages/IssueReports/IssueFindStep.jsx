@@ -59,7 +59,7 @@ export default function IssueFindStep({
       >
         <TextField
           key={mode}
-          label={fromLoan ? 'MSSV, tên, mã đơn hoặc mã thiết bị' : 'Mã thiết bị hoặc serial'}
+          label={fromLoan ? 'MSSV, tên, mã đơn hoặc mã thiết bị' : 'Mã thiết bị hoặc số sê-ri'}
           placeholder="Nhập hoặc quét mã rồi Enter"
           value={code}
           onChange={(event) => onCodeChange(event.target.value)}

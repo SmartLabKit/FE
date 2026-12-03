@@ -35,7 +35,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
       </Paper>
 
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {hasSelectable ? 'Chọn món bị hư' : 'Đơn không còn thiết bị nào đang mượn'}
+        {hasSelectable ? 'Chọn thiết bị bị hư' : 'Đơn không còn thiết bị nào đang mượn'}
       </Typography>
       <Stack spacing={1}>
         {items.map((item) => {
@@ -59,7 +59,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
                 <Typography variant="caption" color="text.secondary">
                   {[
                     item.itemCode || item.componentCode,
-                    item.serialNumber && `Serial ${item.serialNumber}`,
+                    item.serialNumber && `Số sê-ri ${item.serialNumber}`,
                     !item.itemCode && `${item.quantity} ${item.unit || ''}`,
                   ].filter(Boolean).join(' · ')}
                 </Typography>
@@ -74,7 +74,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
                   onClick={() => onPick(item)}
                   sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
                 >
-                  Món này hư
+                  Thiết bị này hư
                 </Button>
               )}
             </Paper>
