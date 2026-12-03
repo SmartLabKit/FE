@@ -149,6 +149,14 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
       setError('Số lượng duyệt phải là số nguyên từ 0 đến số lượng xin mượn.')
       return
     }
+    const totalApproved = reviewLines.reduce((sum, line) => {
+      const value = approvedQty[line.componentId]
+      return sum + (value === undefined ? line.quantity : Number(String(value).trim()))
+    }, 0)
+    if (reviewLines.length > 0 && totalApproved === 0) {
+      setError('Tổng số lượng duyệt phải lớn hơn 0. Nếu không duyệt linh kiện nào, hãy chọn Từ chối.')
+      return
+    }
     if (adjustments.length > 0 && !comment.trim()) {
       setError('Đã giảm số lượng thì phải ghi lý do cho nhóm ở ô nhận xét.')
       return

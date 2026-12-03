@@ -520,7 +520,14 @@ export default function CreateSupplementaryBorrow() {
                 size="small"
                 displayEmpty
                 value={selectedProjectId}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value
+                  if (nextId !== selectedProjectId) {
+                    setSelectedProjectId(nextId)
+                    setSelectedItems([])
+                    setSearchComponent('')
+                  }
+                }}
                 sx={{
                   borderRadius: 1.5,
                   height: 40,
