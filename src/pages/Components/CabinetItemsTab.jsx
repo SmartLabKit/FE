@@ -85,7 +85,7 @@ function EditItemDialog({ itemId, onClose, onSaved }) {
           !error && <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}><CircularProgress size={24} /></Box>
         ) : (
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <TextField label="Serial" value={form.serialNumber} onChange={(event) => update('serialNumber', event.target.value)} fullWidth />
+            <TextField label="Số sê-ri" value={form.serialNumber} onChange={(event) => update('serialNumber', event.target.value)} fullWidth />
             <TextField label="Phiên bản phần cứng" value={form.hardwareVersion} onChange={(event) => update('hardwareVersion', event.target.value)} fullWidth />
             <TextField
               type="date"
@@ -307,7 +307,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: '#faf9ff' }}>
-              {['Mã thiết bị', 'Linh kiện', ...(hasSerial ? ['Serial'] : []), 'Bảo hành đến', 'Tình trạng', 'Trạng thái', ''].map((head) => (
+              {['Mã thiết bị', 'Linh kiện', ...(hasSerial ? ['Số sê-ri'] : []), 'Bảo hành đến', 'Tình trạng', 'Trạng thái', ''].map((head) => (
                 <TableCell key={head} sx={headCellSx}>{head}</TableCell>
               ))}
             </TableRow>

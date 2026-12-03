@@ -348,7 +348,7 @@ export default function NewComponent() {
         }
       }
       if (!validDatasheetUrl) {
-        setError('Link datasheet phải là URL http:// hoặc https:// hợp lệ (tối đa 500 ký tự).')
+        setError('Đường dẫn datasheet phải là URL http:// hoặc https:// hợp lệ (tối đa 500 ký tự).')
         setTab(1)
         return
       }
@@ -500,7 +500,7 @@ export default function NewComponent() {
                       '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
                     }}
                   >
-                    Nhập từ file mẫu
+                    Nhập từ tệp mẫu
                   </Button>
                 )}
               </Box>
@@ -901,7 +901,7 @@ export default function NewComponent() {
                         <TextField
                           fullWidth
                           size="small"
-                          label="Link datasheet (URL)"
+                          label="Đường dẫn datasheet (URL)"
                           name="datasheetUrl"
                           value={form.datasheetUrl}
                           onChange={updateField}
@@ -972,7 +972,7 @@ export default function NewComponent() {
                         size="small"
                         label={
                           tutorialForm.type === 'youtube'
-                            ? 'Link YouTube *'
+                            ? 'Đường dẫn YouTube *'
                             : tutorialForm.type === 'pdf'
                               ? 'Link file PDF hướng dẫn *'
                               : 'URL hướng dẫn *'

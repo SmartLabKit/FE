@@ -394,7 +394,7 @@ export default function Components() {
                     '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
                   }}
                 >
-                  Nhập từ file mẫu
+                  Nhập từ tệp mẫu
                 </Button>
                 <Button
                   startIcon={<AddIcon />}

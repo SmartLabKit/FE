@@ -479,7 +479,7 @@ export default function StockInwards() {
     try {
       const parsedRows = await parseStockReceiptExcel(file)
       if (parsedRows.length === 0) {
-        setError('File Excel không có dòng hàng nào. Vui lòng kiểm tra lại theo file mẫu.')
+        setError('Tệp Excel không có dòng hàng nào. Vui lòng kiểm tra lại theo tệp mẫu.')
         return
       }
       const filledLines = lines.filter((line) => line.componentId).length
@@ -961,7 +961,7 @@ export default function StockInwards() {
       headerSubtitle={
         editId
           ? 'Chỉ được sửa Nhà cung cấp, Số hóa đơn, Ngày nhập kho, Ngày xuất hóa đơn và Ghi chú. Không được sửa mặt hàng.'
-          : 'Nhập hàng từ file mẫu Excel hoặc chọn linh kiện theo danh mục; lưu phiếu là hàng vào kho ngay'
+          : 'Nhập hàng từ tệp mẫu Excel hoặc chọn linh kiện theo danh mục; lưu phiếu là hàng vào kho ngay'
       }
     >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
@@ -1267,7 +1267,7 @@ export default function StockInwards() {
                 >
                   <Box>
                     <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 14 }}>
-                      Nhập nhanh danh sách hàng từ file mẫu Excel
+                      Nhập nhanh danh sách hàng từ tệp mẫu Excel
                     </Typography>
                     <Typography sx={{ fontSize: 12, color: '#64748b' }}>
                       Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
@@ -1288,7 +1288,7 @@ export default function StockInwards() {
                         '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
                       }}
                     >
-                      Tải file mẫu Phiếu Nhập (.xlsx)
+                      Tải tệp mẫu Phiếu Nhập (.xlsx)
                     </Button>
                     <Button
                       type="button"
@@ -1443,13 +1443,14 @@ export default function StockInwards() {
                                   onClick={() => setDeclareRow(line.importRow)}
                                   sx={{ mt: 0.75, textTransform: 'none', fontWeight: 700, fontSize: 12 }}
                                 >
-                                  Khai báo món này
+                                  Khai báo linh kiện này
                                 </Button>
                               )}
                             </TableCell>
-                            <TableCell>
+                            <TableCell sx={{ minWidth: 96 }}>
                               <TextField
                                 required
+                                fullWidth
                                 type="number"
                                 size="small"
                                 label="SL"
@@ -1545,8 +1546,8 @@ export default function StockInwards() {
                                     size="small"
                                     label={
                                       Number(line.quantity) > 1
-                                        ? `Serial (${line.quantity} máy, mỗi dòng 1 serial) *`
-                                        : 'Số Serial *'
+                                        ? `Số sê-ri (${line.quantity} thiết bị, mỗi dòng 1 mã)`
+                                        : 'Số sê-ri'
                                     }
                                     placeholder={
                                       Number(line.quantity) > 1
@@ -1558,11 +1559,11 @@ export default function StockInwards() {
                                     value={line.serialsText}
                                     onChange={(event) => updateLine(line.key, { serialsText: event.target.value })}
                                   />
-                                  <Box sx={{ display: 'grid', gridTemplateColumns: '72px 1fr', gap: 0.5 }}>
+                                  <Box sx={{ display: 'grid', gridTemplateColumns: '92px 1fr', gap: 0.5 }}>
                                     <TextField
                                       required
                                       size="small"
-                                      label="Version"
+                                      label="Phiên bản"
                                       value={line.version}
                                       onChange={(event) => updateLine(line.key, { version: event.target.value })}
                                     />

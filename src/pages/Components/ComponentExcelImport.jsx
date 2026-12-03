@@ -201,8 +201,8 @@ export default function ComponentExcelImport() {
     if (!SHORT_CODE_PATTERN.test(shortCode)) errors.push('Mã viết tắt chỉ gồm chữ không dấu, số, dấu chấm và gạch ngang')
     if ((row.manufacturer || '').trim().length > 100) errors.push('Hãng sản xuất tối đa 100 ký tự')
     const datasheetUrl = (row.datasheetUrl || '').trim()
-    if (datasheetUrl.length > 500) errors.push('Link datasheet tối đa 500 ký tự')
-    else if (datasheetUrl && !isHttpUrl(datasheetUrl)) errors.push('Link datasheet không hợp lệ (cần bắt đầu bằng http:// hoặc https://)')
+    if (datasheetUrl.length > 500) errors.push('Đường dẫn datasheet tối đa 500 ký tự')
+    else if (datasheetUrl && !isHttpUrl(datasheetUrl)) errors.push('Đường dẫn datasheet không hợp lệ (cần bắt đầu bằng http:// hoặc https://)')
     if (!row.categoryId) errors.push(`Không khớp danh mục "${row.categoryName || 'trống'}"`)
     if (!row.unit?.trim()) errors.push('Thiếu đơn vị tính')
     else if (row.unit.trim().length > 20) errors.push('Đơn vị tính tối đa 20 ký tự')
@@ -244,7 +244,7 @@ export default function ComponentExcelImport() {
     try {
       const parsed = await parseComponentsExcel(file)
       if (parsed.length === 0) {
-        setError('File Excel không có dòng dữ liệu linh kiện nào. Vui lòng dùng đúng file mẫu.')
+        setError('Tệp Excel không có dòng dữ liệu linh kiện nào. Vui lòng dùng đúng tệp mẫu.')
         return
       }
       const enriched = parsed.map((item, idx) => {
@@ -414,8 +414,8 @@ export default function ComponentExcelImport() {
 
   return (
     <PortalLayout
-      headerTitle="Nhập linh kiện từ file mẫu"
-      headerSubtitle="Khai báo hàng loạt linh kiện kho từ file mẫu (.xlsx / .csv), tự sinh mã viết tắt tra cứu nhanh"
+      headerTitle="Nhập linh kiện từ tệp mẫu"
+      headerSubtitle="Khai báo hàng loạt linh kiện kho từ tệp mẫu (.xlsx / .csv), tự sinh mã viết tắt tra cứu nhanh"
     >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
@@ -508,11 +508,11 @@ export default function ComponentExcelImport() {
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
                   <ExcelIcon sx={{ color: '#16a34a' }} />
                   <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>
-                    Bước 1: Tải file mẫu Excel (.xlsx)
+                    Bước 1: Tải tệp mẫu Excel (.xlsx)
                   </Typography>
                 </Stack>
                 <Typography sx={{ fontSize: 13, color: '#475569', mb: 2, lineHeight: 1.5 }}>
-                  File mẫu có sẵn các cột cần điền, sheet hướng dẫn, danh sách danh mục và linh kiện hiện có để đối chiếu khi nhập.
+                  Tệp mẫu có sẵn các cột cần điền, sheet hướng dẫn, danh sách danh mục và linh kiện hiện có để đối chiếu khi nhập.
                 </Typography>
                 <Button
                   variant="outlined"
@@ -521,7 +521,7 @@ export default function ComponentExcelImport() {
                   onClick={() => downloadComponentsTemplate(categories, existingComponents)}
                   sx={{ textTransform: 'none', fontWeight: 700, borderColor: '#16a34a', color: '#15803d', '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' } }}
                 >
-                  Tải file mẫu Linh Kiện (.xlsx)
+                  Tải tệp mẫu Linh Kiện (.xlsx)
                 </Button>
               </Box>
 
@@ -546,7 +546,7 @@ export default function ComponentExcelImport() {
                     onClick={() => excelInputRef.current?.click()}
                     sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
                   >
-                    Chọn file Excel
+                    Chọn tệp Excel
                   </Button>
                   <input
                     ref={excelInputRef}

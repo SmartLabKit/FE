@@ -701,7 +701,7 @@ export default function InventorySetup() {
 
         {/* Modal Thêm / Cập nhật Danh mục, Phòng Lab, Tủ */}
         <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-          <Box component="form" onSubmit={handleSave}>
+          <Box component="form" noValidate onSubmit={handleSave}>
             <DialogTitle sx={{ fontWeight: 800 }}>
               {editing ? `Cập nhật ${fields[kind].singular}` : `Thêm ${fields[kind].singular} mới`}
             </DialogTitle>

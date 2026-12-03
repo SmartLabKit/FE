@@ -60,12 +60,12 @@ export default function BorrowReportsTab({ filters }) {
 
   return (
     <>
-      <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, món tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
+      <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
         {summary.data && (
           <>
             <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
               <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Món giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
+              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
               <Grid size={{ xs: 6, md: 4 }}><StatTile label="Sinh viên đang giữ" value={classTotal((row) => row.holdingQuantity)} hint="lúc này" /></Grid>
               <Grid size={{ xs: 6, md: 4 }}>
                 <StatTile

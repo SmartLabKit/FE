@@ -39,9 +39,9 @@ function validate(form) {
   if (!/^\d+$/.test(minStock)) return 'Tồn tối thiểu phải là số nguyên từ 0.'
   if (!/^[A-Za-z0-9.-]*$/.test(form.shortCode.trim())) return 'Mã viết tắt chỉ gồm chữ không dấu, số, dấu chấm và gạch ngang.'
   if (duplicates.length > 0) return `Thông số bị trùng tên: ${duplicates.join(', ')}.`
-  if (form.datasheetUrl.trim() && !isHttpUrl(form.datasheetUrl.trim())) return 'Link datasheet phải bắt đầu bằng http:// hoặc https://.'
+  if (form.datasheetUrl.trim() && !isHttpUrl(form.datasheetUrl.trim())) return 'Đường dẫn datasheet phải bắt đầu bằng http:// hoặc https://.'
   if (form.youtubeUrl.trim() && !isYoutubeUrl(form.youtubeUrl.trim())) {
-    return 'Link YouTube không đúng định dạng (VD: https://www.youtube.com/watch?v=...).'
+    return 'Đường dẫn YouTube không đúng định dạng (VD: https://www.youtube.com/watch?v=...).'
   }
   if (form.pdfGuideUrl.trim() && !isHttpUrl(form.pdfGuideUrl.trim())) return 'Link PDF hướng dẫn phải bắt đầu bằng http:// hoặc https://.'
   return ''
@@ -246,7 +246,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                 slotProps: { htmlInput: { maxLength: 30 } },
               })}
               {field('manufacturer', 'Hãng sản xuất', { slotProps: { htmlInput: { maxLength: 100 } } })}
-              {field('datasheetUrl', 'Link datasheet', { placeholder: 'https://...' })}
+              {field('datasheetUrl', 'Đường dẫn datasheet', { placeholder: 'https://...' })}
               {field('description', 'Mô tả', { multiline: true, minRows: 2, slotProps: { htmlInput: { maxLength: 2000 } } })}
               {field('specifications', 'Thông số kỹ thuật', {
                 multiline: true,
@@ -254,7 +254,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                 placeholder: 'Điện áp: 3.3V; Giao tiếp: I2C',
                 helperText: 'Ghi "Tên: giá trị", cách nhau bằng dấu ; hoặc xuống dòng.',
               })}
-              {canAddTutorial && field('youtubeUrl', 'Link YouTube hướng dẫn', { placeholder: 'https://www.youtube.com/watch?v=...' })}
+              {canAddTutorial && field('youtubeUrl', 'Đường dẫn YouTube hướng dẫn', { placeholder: 'https://www.youtube.com/watch?v=...' })}
               {canAddTutorial && field('pdfGuideUrl', 'Link PDF hướng dẫn', { placeholder: 'https://.../huong-dan.pdf' })}
               <Box>
                 <Button component="label" variant="outlined" size="small" sx={{ textTransform: 'none', fontWeight: 600 }}>

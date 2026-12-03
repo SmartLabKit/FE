@@ -237,7 +237,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
           emptyText="Không có thiết bị sắp hết bảo hành."
           columns={[
             { key: 'itemCode', label: 'Mã thiết bị', render: (row) => <Box component="span" sx={{ color: '#0058be', fontWeight: 600 }}>{row.itemCode}</Box> },
-            { key: 'serialNumber', label: 'Serial' },
+            { key: 'serialNumber', label: 'Số sê-ri' },
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'location', label: 'Vị trí', render: (row) => locationLabel(row.roomCode, row.cabinetCode) },
             { key: 'status', label: 'Trạng thái', render: (row) => toLabel(row.status) },
