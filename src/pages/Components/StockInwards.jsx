@@ -788,6 +788,8 @@ export default function StockInwards() {
     if (!roomId) return setError('Vui lòng chọn lab nhận hàng.')
     if (lines.length === 0) return setError('Cần ít nhất một dòng hàng.')
     const seenPairs = new Set()
+    // Serial đã gặp trong phiếu (không phân biệt hoa/thường, theo từng linh kiện) -> số dòng chứa nó, giống cách BE kiểm tra
+    const seenSerials = new Map()
     for (const [index, line] of lines.entries()) {
       const comp = selectedComponent(line)
       const compName = comp ? `${getDisplayCode(comp)} - ${comp.componentName}` : `Dòng #${index + 1}`
@@ -811,6 +813,9 @@ export default function StockInwards() {
             `Đơn giá của ${compName} bắt buộc phải > 0 ₫. Nếu đây là hàng cho tặng/tài trợ, hãy tích chọn "Cho tặng (0₫)".`
           )
         }
+        if (!/^\d+(\.\d{1,2})?$/.test(String(line.unitPrice).trim())) {
+          return setError(`Đơn giá của ${compName} chỉ được tối đa 2 chữ số thập phân.`)
+        }
       } else if (Number.isNaN(p) || p !== 0) {
         return setError(`Hàng cho tặng ${compName} phải có đơn giá bằng 0 ₫.`)
       }
@@ -825,9 +830,16 @@ export default function StockInwards() {
             `Linh kiện giá trị cao "${comp.componentName}" yêu cầu đúng ${q} số serial (hiện có ${serials.length}).`
           )
         }
-        const set = new Set(serials)
-        if (set.size !== serials.length) {
-          return setError(`Danh sách serial của "${comp.componentName}" bị trùng lặp. Mỗi máy phải có serial riêng.`)
+        for (const serial of serials) {
+          const serialKey = `${line.componentId}:${serial.toUpperCase()}`
+          if (seenSerials.has(serialKey)) {
+            const firstLine = seenSerials.get(serialKey)
+            const where = firstLine === index + 1 ? `trong dòng #${index + 1}` : `ở dòng #${firstLine} và dòng #${index + 1}`
+            return setError(
+              `Serial "${serial}" của "${comp.componentName}" bị trùng ${where} (không phân biệt chữ hoa/thường). Mỗi máy phải có serial riêng.`
+            )
+          }
+          seenSerials.set(serialKey, index + 1)
         }
         if (!line.warrantyExpiresAt || !isValidYmdDate(line.warrantyExpiresAt)) {
           return setError(`Vui lòng chọn ngày "Bảo hành đến" hợp lệ cho ${compName}.`)
