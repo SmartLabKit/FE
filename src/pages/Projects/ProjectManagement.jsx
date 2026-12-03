@@ -1355,14 +1355,17 @@ export default function ProjectManagement() {
                       required
                     />
                     <TextField
-                      label="Mô tả"
+                      label="Mô tả đề tài"
+                      placeholder={'Ví dụ:\n1. Mục tiêu đề tài và bài toán giải quyết...\n2. Chức năng chính (thu thập dữ liệu, hiển thị, cảnh báo, điều khiển)...\n3. Yêu cầu phần cứng & giao tiếp dự kiến (vi điều khiển, cảm biến, màn hình, nguồn cấp)...'}
                       value={form.description}
                       onChange={(event) => updateForm('description', event.target.value)}
                       disabled={saving}
                       fullWidth
                       required
                       multiline
-                      minRows={4}
+                      minRows={5}
+                      slotProps={{ htmlInput: { maxLength: 5000 } }}
+                      helperText={`${form.description.trim().length}/5000 ký tự · Mô tả càng chi tiết (tối thiểu 20 ký tự), AI gợi ý linh kiện càng chính xác.`}
                     />
                   </>
                 ) : (
