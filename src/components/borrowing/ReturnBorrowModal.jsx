@@ -56,7 +56,7 @@ function getOpenReturnLines(items) {
 }
 
 /** planned (Map borrowItemId → số lượng): món ghi trong phiếu trả, điền sẵn để lab chỉ sửa chỗ khác. */
-export default function ReturnBorrowModal({ request, open, submitting, planned, submitError, onClose, onReturn }) {
+export default function ReturnBorrowModal({ request, open, submitting, planned, returnSlipId, submitError, onClose, onReturn }) {
   const [photo, setPhoto] = useState(null)
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState('')
   const [cabinets, setCabinets] = useState([])
@@ -161,9 +161,14 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
     }
   }
 
-  // Đóng giữa chừng: ảnh nhận trả vừa tải chưa dùng thì gỡ luôn
+  const dropPhoto = (photoId) => {
+    if (photoId) borrowService.deleteHandoverPhoto(request.borrowRequestId, photoId).catch(() => {})
+  }
+
+  // Đóng giữa chừng: ảnh nhận trả và ảnh món hỏng vừa tải chưa dùng thì gỡ luôn
   const closeAndDropPhoto = () => {
-    if (photo?.photoId) borrowService.deleteHandoverPhoto(request.borrowRequestId, photo.photoId).catch(() => {})
+    dropPhoto(photo?.photoId)
+    Object.values(damagePhotos).forEach((damagePhoto) => dropPhoto(damagePhoto?.photoId))
     onClose()
   }
 
@@ -191,7 +196,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
     setPhoto(null)
     setPhotoPreviewUrl('')
     try {
-      const result = await borrowService.uploadHandoverPhoto(request.borrowRequestId, file, 'Return')
+      const result = await borrowService.uploadHandoverPhoto(request.borrowRequestId, file, 'Return', { returnSlipId })
       if (!result?.photoId) throw new Error('Phản hồi ảnh trả linh kiện không có photoId.')
       setPhoto(result)
       setPhotoPreviewUrl(URL.createObjectURL(file))
@@ -223,8 +228,12 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
 
     setUploadingLineId(item.borrowItemId)
     setError('')
+    // Chụp lại: gỡ ảnh hỏng cũ chưa dùng
+    dropPhoto(damagePhotos[item.borrowItemId]?.photoId)
+    setDamagePhotos((current) => ({ ...current, [item.borrowItemId]: null }))
     try {
-      const result = await borrowService.uploadHandoverPhoto(request.borrowRequestId, file, 'Return')
+      // Ảnh món hỏng chỉ để làm bằng chứng, không cần AI đếm linh kiện
+      const result = await borrowService.uploadHandoverPhoto(request.borrowRequestId, file, 'Return', { skipAi: true })
       if (!result?.photoId) throw new Error('Phản hồi ảnh thiết bị hỏng không có photoId.')
       setDamagePhotos((current) => ({ ...current, [item.borrowItemId]: result }))
     } catch (uploadError) {
@@ -275,7 +284,13 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
       cabinetId: hasReturnedConsumables ? cabinetId : null,
       lines: returnLines,
     })
-    if (success) onClose()
+    if (success) {
+      // Ảnh hỏng đã chụp nhưng món được đổi sang tình trạng khác thì không dùng tới: gỡ đi
+      lines
+        .filter((item) => !isConsumable(item) && conditions[item.borrowItemId] !== 'Damaged')
+        .forEach((item) => dropPhoto(damagePhotos[item.borrowItemId]?.photoId))
+      onClose()
+    }
   }
 
   return (

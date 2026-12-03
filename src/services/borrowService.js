@@ -447,11 +447,13 @@ export const borrowService = {
    * Trả về (201): HandoverPhotoResponse { photoUrl, aiResult: 'Match' | 'Mismatch' | 'Unreadable', detectedStudentCode }
    * Lỗi có thể gặp: 400, 403, 404, 409
    */
-  async uploadHandoverPhoto(id, file, photoType = 'Issue') {
+  async uploadHandoverPhoto(id, file, photoType = 'Issue', { returnSlipId, skipAi } = {}) {
     try {
       const formData = new FormData()
       formData.append('file', file)
       formData.append('photoType', photoType)
+      if (returnSlipId) formData.append('returnSlipId', returnSlipId)
+      if (skipAi) formData.append('skipAi', 'true')
 
       const response = await api.post(`/api/borrow-requests/${id}/photos`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },

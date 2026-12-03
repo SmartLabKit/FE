@@ -195,6 +195,7 @@ export default function ReturnSlipStaffActions({ slip, onChanged }) {
           open
           request={receiving.request}
           planned={receiving.planned}
+          returnSlipId={slip.returnSlipId}
           submitting={busy}
           submitError={error}
           onClose={() => setReceiving(null)}
