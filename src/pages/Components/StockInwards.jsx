@@ -788,7 +788,7 @@ export default function StockInwards() {
     if (!roomId) return setError('Vui lòng chọn lab nhận hàng.')
     if (lines.length === 0) return setError('Cần ít nhất một dòng hàng.')
     const seenPairs = new Set()
-    // Serial đã gặp trong phiếu (không phân biệt hoa/thường, theo từng linh kiện) -> số dòng chứa nó, giống cách BE kiểm tra
+    // Số sê-ri đã gặp trong phiếu (không phân biệt hoa/thường, theo từng linh kiện) -> số dòng chứa nó, giống cách BE kiểm tra
     const seenSerials = new Map()
     for (const [index, line] of lines.entries()) {
       const comp = selectedComponent(line)
@@ -806,15 +806,16 @@ export default function StockInwards() {
         return setError(`Số lượng của ${compName} phải là số nguyên từ 1 đến 10.000.`)
       }
 
-      const p = line.isGift ? 0 : Number(line.unitPrice)
+      const priceRaw = String(line.unitPrice ?? '').trim()
+      const p = line.isGift ? 0 : Number(priceRaw)
       if (!line.isGift) {
-        if (line.unitPrice === '' || Number.isNaN(p) || p <= 0) {
+        if (!priceRaw || !Number.isFinite(p) || p <= 0) {
           return setError(
             `Đơn giá của ${compName} bắt buộc phải > 0 ₫. Nếu đây là hàng cho tặng/tài trợ, hãy tích chọn "Cho tặng (0₫)".`
           )
         }
-        if (!/^\d+(\.\d{1,2})?$/.test(String(line.unitPrice).trim())) {
-          return setError(`Đơn giá của ${compName} chỉ được tối đa 2 chữ số thập phân.`)
+        if (!/^\d+(\.\d{1,2})?$/.test(priceRaw) || p >= 1e16) {
+          return setError(`Đơn giá của ${compName} chỉ được tối đa 2 chữ số thập phân và nhỏ hơn 10^16.`)
         }
       } else if (Number.isNaN(p) || p !== 0) {
         return setError(`Hàng cho tặng ${compName} phải có đơn giá bằng 0 ₫.`)
@@ -827,7 +828,7 @@ export default function StockInwards() {
           .filter(Boolean)
         if (serials.length !== q) {
           return setError(
-            `Linh kiện giá trị cao "${comp.componentName}" yêu cầu đúng ${q} số serial (hiện có ${serials.length}).`
+            `Linh kiện giá trị cao "${comp.componentName}" yêu cầu đúng ${q} số sê-ri (hiện có ${serials.length}).`
           )
         }
         for (const serial of serials) {
@@ -836,7 +837,7 @@ export default function StockInwards() {
             const firstLine = seenSerials.get(serialKey)
             const where = firstLine === index + 1 ? `trong dòng #${index + 1}` : `ở dòng #${firstLine} và dòng #${index + 1}`
             return setError(
-              `Serial "${serial}" của "${comp.componentName}" bị trùng ${where} (không phân biệt chữ hoa/thường). Mỗi máy phải có serial riêng.`
+              `Số sê-ri "${serial}" của "${comp.componentName}" bị trùng ${where} (không phân biệt chữ hoa/thường). Mỗi thiết bị phải có số sê-ri riêng.`
             )
           }
           seenSerials.set(serialKey, index + 1)

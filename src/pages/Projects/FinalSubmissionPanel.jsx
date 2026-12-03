@@ -271,6 +271,11 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
                 value={links[key]}
                 onChange={(event) => setLinks((current) => ({ ...current, [key]: event.target.value }))}
                 error={Boolean(links[key].trim()) && !isValidUrl(links[key])}
+                helperText={
+                  Boolean(links[key].trim()) && !isValidUrl(links[key])
+                    ? 'Đường dẫn phải bắt đầu bằng http:// hoặc https:// (tối đa 500 ký tự).'
+                    : undefined
+                }
                 fullWidth
               />
             ) : (
