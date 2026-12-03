@@ -163,7 +163,7 @@ export default function Dashboard() {
       loading={lowStock.loading}
       error={lowStock.error}
       action={
-        <Button size="small" onClick={() => navigate('/reports?tab=inventory')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+        <Button size="small" onClick={() => navigate(lowStockLink)} sx={{ textTransform: 'none', fontWeight: 600 }}>
           Xem tất cả
         </Button>
       }
