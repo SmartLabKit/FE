@@ -708,6 +708,16 @@ export default function StudentGroupsPage() {
   const showsSidePanel = isLeader ? canModifyTeam && !isFull : myInvitations.length > 0
   const maxTeamSize = overview?.maxTeamSize ?? null
   const minTeamSize = overview?.minTeamSize ?? null
+  // Lý do nút Thiết lập dự án bị khóa: thiếu người, hoặc đủ người nhưng còn lời mời chờ phản hồi
+  const setupBlockedReason = (() => {
+    const enoughMembers = minTeamSize == null || acceptedMembers.length >= minTeamSize
+    if (!enoughMembers) return `Nhóm cần đủ tối thiểu ${minTeamSize} thành viên để thiết lập dự án`
+    if (pendingMembers.length > 0) {
+      const names = pendingMembers.map((m) => m.fullName).filter(Boolean).join(', ')
+      return `Còn ${pendingMembers.length} lời mời chờ phản hồi${names ? ` (${names})` : ''}. Hủy lời mời bằng dấu × ở bảng thành viên hoặc chờ các bạn trả lời.`
+    }
+    return 'Nhóm chưa đủ điều kiện thiết lập dự án'
+  })()
 
   // Trưởng nhóm phải chuyển quyền trước khi rời nếu còn thành viên Accepted khác
   const leaderMustTransferBeforeLeave = isLeader && acceptedMembers.length > 1
@@ -1268,7 +1278,7 @@ export default function StudentGroupsPage() {
                                 ? 'Xem đề tài của nhóm'
                                 : isReadyForProject
                                 ? 'Đi tới màn hình thiết lập dự án cho nhóm'
-                                : `Nhóm cần đủ tối thiểu ${minTeamSize ?? 'số'} thành viên để thiết lập dự án`
+                                : setupBlockedReason
                             }
                           >
                             <span>
