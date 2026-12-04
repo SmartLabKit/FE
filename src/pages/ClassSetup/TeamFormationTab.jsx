@@ -146,6 +146,13 @@ function mergeTeamOverviewStudents(overview, classStudents = []) {
 }
 
 /**
+ * Sinh viên chưa kích hoạt tài khoản thì BE không cho xếp nhóm
+ */
+function isNotActivated(student) {
+  return Boolean(student?.activationPending) || student?.isActive === false
+}
+
+/**
  * Bóc tách thông báo lỗi chi tiết khi lưu cấu hình nhóm, ưu tiên errors từ BE
  * và thay thông báo chung chung "Dữ liệu không hợp lệ" bằng hướng dẫn rõ ràng hơn.
  */
@@ -296,7 +303,9 @@ export default function TeamFormationTab({
         setOverview(data)
         setClassStudents(nextStudents)
         setSelectedStudentIds((previous) =>
-          previous.filter((id) => merged.unassignedStudents.some((student) => student.studentProfileId === id))
+          previous.filter((id) =>
+            merged.unassignedStudents.some((student) => student.studentProfileId === id && !isNotActivated(student))
+          )
         )
       })
       .catch(() => {})
@@ -479,7 +488,7 @@ export default function TeamFormationTab({
    * Chọn tất cả hoặc bỏ chọn tất cả sinh viên lẻ
    */
   const handleToggleSelectAllStudents = () => {
-    const allStudents = mergedStudents.unassignedStudents
+    const allStudents = mergedStudents.unassignedStudents.filter((s) => !isNotActivated(s))
     if (selectedStudentIds.length === allStudents.length) {
       setSelectedStudentIds([])
     } else {
@@ -532,6 +541,7 @@ export default function TeamFormationTab({
   }
 
   const { studyingStudentsCount, unassignedStudents, unassignedCount } = mergedStudents
+  const selectableCount = unassignedStudents.filter((s) => !isNotActivated(s)).length
   const isSettingsConfigured =
     overview.minTeamSize !== null &&
     overview.minTeamSize !== undefined &&
@@ -1021,13 +1031,13 @@ export default function TeamFormationTab({
                 Sinh viên chưa có nhóm ({unassignedCount})
               </Typography>
             </Box>
-            {showUnassigned && !choosing && unassignedStudents.length > 0 && (
+            {showUnassigned && !choosing && selectableCount > 0 && (
               <Button
                 size="small"
                 onClick={handleToggleSelectAllStudents}
                 sx={{ fontSize: 11, fontWeight: 700, textTransform: 'none', py: 0 }}
               >
-                {selectedStudentIds.length === unassignedStudents.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                {selectedStudentIds.length === selectableCount ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
               </Button>
             )}
           </Box>
@@ -1071,13 +1081,14 @@ export default function TeamFormationTab({
           >
             {unassignedStudents.map((student) => {
               const isChecked = selectedStudentIds.includes(student.studentProfileId)
+              const locked = isNotActivated(student)
 
               return (
                 <Paper
                   key={student.studentProfileId}
                   variant="outlined"
                   onClick={() => {
-                    if (!choosing) toggleStudentSelection(student.studentProfileId)
+                    if (!choosing && !locked) toggleStudentSelection(student.studentProfileId)
                   }}
                   sx={{
                     p: 1.5,
@@ -1085,19 +1096,23 @@ export default function TeamFormationTab({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1.25,
-                    cursor: choosing ? 'default' : 'pointer',
+                    cursor: choosing ? 'default' : locked ? 'not-allowed' : 'pointer',
+                    opacity: locked ? 0.6 : 1,
                     borderColor: isChecked ? 'primary.main' : '#e2e8f0',
                     bgcolor: isChecked ? '#f0f7ff' : '#ffffff',
                     transition: 'border-color 150ms ease, background-color 150ms ease',
-                    '&:hover': {
-                      borderColor: 'primary.main',
-                      bgcolor: isChecked ? '#f0f7ff' : '#f8fafc',
-                    },
+                    '&:hover': locked
+                      ? {}
+                      : {
+                          borderColor: 'primary.main',
+                          bgcolor: isChecked ? '#f0f7ff' : '#f8fafc',
+                        },
                   }}
                 >
                   {!choosing && (
                     <Checkbox
                       checked={isChecked}
+                      disabled={locked}
                       size="small"
                       sx={{ p: 0.25 }}
                       inputProps={{ 'aria-label': student.fullName }}
@@ -1122,6 +1137,11 @@ export default function TeamFormationTab({
                     >
                       {student.studentCode}
                     </Typography>
+                    {locked && (
+                      <Typography variant="caption" sx={{ color: '#b45309', display: 'block' }}>
+                        Chưa kích hoạt tài khoản nên chưa xếp nhóm được
+                      </Typography>
+                    )}
                   </Box>
                 </Paper>
               )
@@ -1472,7 +1492,12 @@ function ManualAssignModal({
       await assignTeams(classId, payload)
       onSuccess()
     } catch (err) {
-      setError(extractErrorMessage(err, 'Xếp nhóm thất bại'))
+      const data = err?.response?.data || err?.cause?.response?.data
+      if (data?.errors?.studentProfileIds && typeof data.message === 'string' && data.message.trim()) {
+        setError(data.message)
+      } else {
+        setError(extractErrorMessage(err, 'Xếp nhóm thất bại'))
+      }
     } finally {
       setSubmitting(false)
     }
