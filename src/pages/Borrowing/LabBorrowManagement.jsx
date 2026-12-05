@@ -432,7 +432,14 @@ export default function LabBorrowManagement() {
   const totalCount = Number(requestResult?.totalCount ?? requestResult?.total ?? 0)
   const detailItems = requestDetail?.items || []
   // Chỉ một bước GV duyệt: hiện người duyệt, giờ duyệt và nhận xét ngay trong thông tin đơn thay cho khối lịch sử
-  const lecturerDecision = (requestDetail?.approvals || []).filter((approval) => approval.decidedAt).slice(-1)[0] || null
+  const lecturerDecision = requestDetail?.reviewedAt
+    ? {
+        rejected: requestDetail.status === 'Rejected',
+        reviewerName: requestDetail.reviewedByName,
+        reviewedAt: requestDetail.reviewedAt,
+        comment: requestDetail.reviewComment,
+      }
+    : null
   // Cột Thao tác chỉ có khi đơn đang mượn: ghi nhận sự cố, giao hoặc hủy con thay thế
   const showLineActions = detailItems.some(
     (item) => isLentUnit(item, requestDetail?.status) || isPendingReplacement(item, requestDetail?.status),
@@ -845,10 +852,10 @@ export default function LabBorrowManagement() {
                   {lecturerDecision && (
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <Typography variant="caption" color="text.secondary">
-                        {lecturerDecision.status === 'Rejected' ? 'GV từ chối' : 'GV duyệt'}
+                        {lecturerDecision.rejected ? 'GV từ chối' : 'GV duyệt'}
                       </Typography>
                       <Typography fontWeight={600}>
-                        {lecturerDecision.approverName || '—'} · {formatVietnamDateTime(lecturerDecision.decidedAt)}
+                        {lecturerDecision.reviewerName || '—'} · {formatVietnamDateTime(lecturerDecision.reviewedAt)}
                       </Typography>
                     </Grid>
                   )}
