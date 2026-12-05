@@ -14,7 +14,7 @@ export function formatRelativeTime(value) {
 
 /**
  * Trang cần mở khi bấm vào thông báo, dựa vào refType + role của người dùng.
- * refType do BE gửi: BorrowRequest, BorrowApproval, BorrowExtension, ReturnSlip, Project, FinalSubmission, Team, Class, InventoryAudit (refId là id tương ứng).
+ * refType do BE gửi: BorrowRequest, BorrowApproval, ReturnSlip, Project, FinalSubmission, Team, Class, InventoryAudit (refId là id tương ứng).
  * Trả về null khi không có trang phù hợp (chỉ đánh dấu đã đọc).
  */
 export function getNotificationPath(notification, hasRole) {
@@ -31,8 +31,6 @@ export function getNotificationPath(notification, hasRole) {
     case 'ReturnSlip':
       // Phiếu trả: mở thẳng trang phiếu (sinh viên xem ngày hẹn, lab duyệt / nhận trả)
       return notification.refId ? `/borrow/return-slips/${notification.refId}` : null
-    case 'BorrowExtension':
-      return '/borrow/my-requests'
     case 'Project':
       if (is('Student')) return '/class-setup/student/project'
       // Giảng viên duyệt đề tài ở mục "Duyệt đề tài" (/borrow/my-requests), mở luôn hộp thoại của đề tài đó

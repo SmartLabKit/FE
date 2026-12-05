@@ -127,7 +127,7 @@ export default function SupplementaryBorrowList() {
     if (!silent) setLoadingStudentData(true)
     setStudentDataError('')
     try {
-      const overview = await borrowService.getStudentBorrowOverview({ includeExtensions: false })
+      const overview = await borrowService.getStudentBorrowOverview()
       setBorrowRequests(overview.borrowRequests || [])
       setSupplementaryRequests(overview.supplementaryRequests || [])
       if (overview.error) {

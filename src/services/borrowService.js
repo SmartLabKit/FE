@@ -8,7 +8,6 @@ export const MOCK_SUPPLEMENTARY_REQUESTS = []
 export const MOCK_AVAILABLE_COMPONENTS = []
 export const MOCK_ORIGINAL_BORROWS = []
 export const MOCK_RETURN_REQUESTS = []
-export const MOCK_BORROW_EXTENSIONS = []
 
 function extractPagedItems(data) {
   if (!data) return []
@@ -67,14 +66,14 @@ export const borrowService = {
    * và bổ sung đối chiếu với danh sách đơn gắn trên các đề tài của nhóm).
    */
   async getAllMyBorrowRequests() {
-    const overview = await this.getStudentBorrowOverview({ includeExtensions: false })
+    const overview = await this.getStudentBorrowOverview()
     return overview.borrowRequests
   },
 
   /**
-   * Tổng hợp đầy đủ dữ liệu đơn mượn, phiếu mượn bổ sung và yêu cầu gia hạn cho sinh viên.
+   * Tổng hợp đầy đủ dữ liệu đơn mượn và phiếu mượn bổ sung cho sinh viên.
    */
-  async getStudentBorrowOverview({ includeExtensions = true } = {}) {
+  async getStudentBorrowOverview() {
     let myBorrowsError = ''
     let directItems = []
 
@@ -240,44 +239,9 @@ export const borrowService = {
       (a, b) => new Date(b.requestDate || 0).getTime() - new Date(a.requestDate || 0).getTime()
     )
 
-    // 5. Trích xuất yêu cầu gia hạn từ chi tiết các đơn mượn của sinh viên (vì GET /api/borrow-extensions chỉ dành cho GV/Lab)
-    let extensions = []
-    if (includeExtensions && borrowRequests.length > 0) {
-      const candidates = borrowRequests
-        .filter((br) => ['Borrowing', 'Overdue', 'Returned', 'Ready', 'Approved'].includes(br.status))
-        .slice(0, 15)
-      const detailResults = await Promise.all(
-        candidates.map((br) =>
-          this.getBorrowRequestById(br.borrowRequestId)
-            .then((detail) => ({ br, detail }))
-            .catch(() => null)
-        )
-      )
-      const extMap = new Map()
-      detailResults.filter(Boolean).forEach(({ br, detail }) => {
-        const list = Array.isArray(detail?.extensions) ? detail.extensions : []
-        list.forEach((ext) => {
-          const extId = ext.extensionId || `${br.borrowRequestId}-${ext.createdAt}`
-          extMap.set(extId, {
-            ...ext,
-            extensionId: extId,
-            borrowRequestId: ext.borrowRequestId || br.borrowRequestId,
-            requestCode: ext.requestCode || br.requestCode,
-            projectTitle: ext.projectTitle || br.projectTitle,
-            requesterName: ext.requesterName || br.requesterName,
-            classCode: ext.classCode || br.classCode,
-          })
-        })
-      })
-      extensions = Array.from(extMap.values()).sort(
-        (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-      )
-    }
-
     return {
       borrowRequests,
       supplementaryRequests,
-      extensions,
       projects: projectDetails,
       error: borrowRequests.length === 0 ? myBorrowsError : '',
     }
@@ -331,82 +295,6 @@ export const borrowService = {
       return response.data?.data || response.data
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Không thể tải chi tiết đơn mượn'), { cause: error })
-    }
-  },
-
-  // ===================== 2. GIA HẠN ĐƠN MƯỢN (EXTENSIONS) =====================
-
-  /**
-   * Nhóm trưởng xin gia hạn đơn đang mượn, phải xin trước khi quá hạn
-   * POST /api/borrow-requests/{id}/extensions
-   * Quyền: BORROW_CREATE (Admin, Student)
-   * Path: id (guid)
-   * Body (JSON): RequestExtensionRequest { requestedDays: int, reason: string }
-   * Trả về (201): BorrowExtensionResponse
-   * Lỗi có thể gặp: 400, 403, 404, 409
-   */
-  async requestExtension(id, data) {
-    try {
-      const response = await api.post(`/api/borrow-requests/${id}/extensions`, data)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Xin gia hạn đơn thất bại'), { cause: error })
-    }
-  },
-
-  /**
-   * Danh sách yêu cầu gia hạn cho giảng viên (Admin thấy tất cả)
-   * GET /api/borrow-extensions
-   * Quyền: BORROW_APPROVE (Admin, LabStaff, Lecturer)
-   * Query: Search (string), Status (string), Page (int), Size (int)
-   * Trả về (200): PagedResult
-   */
-  async getBorrowExtensions(params = {}) {
-    try {
-      const mergedParams = { page: 1, size: 100, ...params }
-      const response = await api.get('/api/borrow-extensions', { params: mergedParams })
-      return response.data?.data ?? response.data
-    } catch (error) {
-      if (error.response?.status === 403) {
-        return { items: [], total: 0 }
-      }
-      throw new Error(extractErrorMessage(error, 'Không thể tải danh sách yêu cầu gia hạn'), { cause: error })
-    }
-  },
-
-  /**
-   * Giảng viên duyệt gia hạn: hạn trả của đơn đổi sang ngày mới
-   * POST /api/borrow-extensions/{extensionId}/approve
-   * Quyền: BORROW_APPROVE (Admin, LabStaff, Lecturer)
-   * Path: extensionId (guid)
-   * Body (JSON): ApproveExtensionRequest { comment?: string }
-   * Trả về (200): BorrowExtensionResponse
-   * Lỗi có thể gặp: 403, 404, 409
-   */
-  async approveExtension(extensionId, data = {}) {
-    try {
-      const response = await api.post(`/api/borrow-extensions/${extensionId}/approve`, data)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Duyệt gia hạn thất bại'), { cause: error })
-    }
-  },
-
-  /**
-   * Giảng viên từ chối gia hạn, bắt buộc ghi lý do (gửi mail cho sinh viên)
-   * POST /api/borrow-extensions/{extensionId}/reject
-   * Quyền: BORROW_APPROVE (Admin, LabStaff, Lecturer)
-   * Path: extensionId (guid)
-   * Body (JSON): RejectExtensionRequest { reason: string }
-   * Trả về (200): BorrowExtensionResponse
-   * Lỗi có thể gặp: 400, 403, 404, 409
-   */
-  async rejectExtension(extensionId, data) {
-    try {
-      const response = await api.post(`/api/borrow-extensions/${extensionId}/reject`, data)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Từ chối gia hạn thất bại'), { cause: error })
     }
   },
 

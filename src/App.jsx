@@ -104,7 +104,7 @@ function App() {
           <Route path="/class-setup/student/project" element={<RequireRole roles={['Student']}><StudentProjectList /></RequireRole>} />
           <Route path="/class-setup/student/project/:teamId" element={<RequireRole roles={['Student']}><ProjectManagement /></RequireRole>} />
 
-          {/* Mượn bổ sung & gia hạn */}
+          {/* Đơn mượn & mượn bổ sung */}
           <Route path="/borrow/lab-orders" element={<RequireRole roles={['LabStaff']}><LabBorrowManagement /></RequireRole>} />
           <Route path="/borrow/my-requests" element={<RequireRole roles={['Student', 'Lecturer']}><SupplementaryBorrowList /></RequireRole>} />
           <Route path="/borrow/requests/:id" element={<RequireRole><BorrowRequestDetail /></RequireRole>} />
