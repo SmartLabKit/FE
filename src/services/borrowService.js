@@ -3,12 +3,6 @@ import { academicService } from './academicService'
 import { teamService } from './teamService'
 import { projectService } from './projectService'
 
-// Hằng số rỗng tương thích ngược cho các màn hình mượn trả (không chứa mock data)
-export const MOCK_SUPPLEMENTARY_REQUESTS = []
-export const MOCK_AVAILABLE_COMPONENTS = []
-export const MOCK_ORIGINAL_BORROWS = []
-export const MOCK_RETURN_REQUESTS = []
-
 function extractPagedItems(data) {
   if (!data) return []
   if (Array.isArray(data)) return data
@@ -59,15 +53,6 @@ export const borrowService = {
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Không thể tải đơn mượn của lớp'), { cause: error })
     }
-  },
-
-  /**
-   * Lấy toàn bộ đơn mượn của sinh viên (tự động nạp đủ các trang từ /api/borrow-requests/my
-   * và bổ sung đối chiếu với danh sách đơn gắn trên các đề tài của nhóm).
-   */
-  async getAllMyBorrowRequests() {
-    const overview = await this.getStudentBorrowOverview()
-    return overview.borrowRequests
   },
 
   /**
@@ -603,50 +588,6 @@ export const borrowService = {
       return response.data?.data || response.data
     } catch (error) {
       throw new Error(extractErrorMessage(error, 'Từ chối đơn thất bại'), { cause: error })
-    }
-  },
-
-  async getReturnRequests() {
-    try {
-      const response = await api.get('/api/borrow-requests', { params: { status: 'Returned' } })
-      return response.data?.data?.items || response.data?.items || response.data || []
-    } catch (error) {
-      if (error.response?.status === 403) {
-        try {
-          const myResponse = await api.get('/api/borrow-requests/my', { params: { status: 'Returned' } })
-          return myResponse.data?.data?.items || myResponse.data?.items || myResponse.data || []
-        } catch {
-          return []
-        }
-      }
-      return []
-    }
-  },
-
-  async getReturnRequestById(id) {
-    try {
-      const response = await api.get(`/api/borrow-requests/${id}`)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải chi tiết phiếu trả'), { cause: error })
-    }
-  },
-
-  async createReturnRequest(data) {
-    try {
-      const response = await api.post(`/api/borrow-requests/${data.borrowRequestId}/return`, data)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Tạo phiếu trả linh kiện thất bại'), { cause: error })
-    }
-  },
-
-  async confirmReturnRequest(id, data = {}) {
-    try {
-      const response = await api.post(`/api/borrow-requests/${id}/return`, data)
-      return response.data?.data || response.data
-    } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Xác nhận trả linh kiện thất bại'), { cause: error })
     }
   },
 }

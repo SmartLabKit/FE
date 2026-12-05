@@ -242,9 +242,6 @@ export const inventoryService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }))
   },
-  async deleteReceiptInvoice(id) {
-    return api.delete(`/api/stock-receipts/${id}/invoice`)
-  },
   async cancelStockReceipt(id, reason) {
     return unwrap(await api.post(`/api/stock-receipts/${id}/cancel`, { reason: (reason || '').trim() }))
   },

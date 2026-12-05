@@ -22,15 +22,6 @@ export const projectService = {
     }
   },
 
-  async getAllProjects(params = { page: 1, size: 100 }) {
-    try {
-      const data = await getProjectPage(params)
-      return Array.isArray(data) ? data : data?.items || []
-    } catch {
-      return []
-    }
-  },
-
   async getMyProjects() {
     const size = 100
     const projects = []
