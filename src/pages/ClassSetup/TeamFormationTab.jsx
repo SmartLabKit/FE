@@ -324,7 +324,7 @@ export default function TeamFormationTab({
     try {
       const preview = await getAutoAssignPreview(classId)
       const placesSomeone = preview.existingTeams.length > 0 || preview.newTeams.length > 0
-      const needsReview = preview.merges.length > 0 || preview.requiresExceedMax || preview.warnings.length > 0
+      const needsReview = preview.merges.length > 0 || preview.warnings.length > 0
       if (!placesSomeone && !needsReview) {
         setAutoMessage({ severity: 'info', text: 'Không còn ai cần xếp nhóm.' })
         return

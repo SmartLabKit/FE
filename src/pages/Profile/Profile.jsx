@@ -46,7 +46,6 @@ const PERMISSION_LABELS = {
   INVENTORY_AUDIT: 'Thực hiện kiểm kê kho',
   INVENTORY_AUDIT_APPROVE: 'Duyệt kết quả kiểm kê',
   BORROW_CREATE: 'Tạo đơn mượn linh kiện',
-  BORROW_APPROVE: 'Duyệt đề tài & đơn mượn',
   BORROW_ISSUE: 'Giao nhận & hoàn trả thiết bị',
   ISSUE_RESOLVE: 'Ghi nhận & xử lý sự cố',
   REPORT_VIEW: 'Xem báo cáo thống kê',

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Box, Drawer } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { DEMO_ACCOUNTS, useAuth } from '../../../context/AuthContext'
+import { useAuth } from '../../../context/AuthContext'
 import { useLabTodoCount } from '../../../hooks/useLabTodoCount'
 import { useApprovalCounts } from '../../../hooks/useApprovalCounts'
 import ForcePasswordChangeDialog from '../../common/ForcePasswordChangeDialog'
@@ -32,7 +32,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   const [loggingOut, setLoggingOut] = useState(false)
 
   // Hỗ trợ override user từ props để demo đúng vai trò trên UI
-  const currentUser: ShellUser = propUser || user || (DEMO_ACCOUNTS.ADMIN as ShellUser)
+  const currentUser: ShellUser = propUser || user || ({ roles: [], permissions: [] } as ShellUser)
 
   const userRoles = getUserRoles(currentUser)
   const labNewOrders = useLabTodoCount(userRoles.includes('LABSTAFF')) as number

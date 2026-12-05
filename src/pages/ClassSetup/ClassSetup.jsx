@@ -7,7 +7,7 @@ import CourseManager from './CourseManager'
 import ImportRosterFaculty from './ImportRosterFaculty'
 import GroupInviteManager from './GroupInviteManager'
 import LecturerClassManagement from './LecturerClassManagement'
-import { useAuth, DEMO_ACCOUNTS } from '../../context/AuthContext'
+import { useAuth } from '../../context/AuthContext'
 
 /**
  * ClassSetup Component: Giao diện quản lý Học kỳ, Môn học, Lớp & Nhóm (MF2)
@@ -22,7 +22,7 @@ export default function ClassSetup() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const currentUser = user || DEMO_ACCOUNTS.ADMIN
+  const currentUser = user || {}
 
   // Xác định sub-tab cho Admin (0: Kỳ học & Lớp, 1: Môn học, 2: Nhập danh sách lớp & phân công)
   const getAdminTab = (path) => {

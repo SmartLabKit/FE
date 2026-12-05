@@ -59,7 +59,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** Chuẩn hóa danh sách role của user thành chữ hoa để so sánh. */
 export function getUserRoles(user: ShellUser): string[] {
-  return (user.roles || [user.roleLabel || 'Admin']).map((r) => String(r).toUpperCase())
+  return (user.roles || (user.roleLabel ? [user.roleLabel] : [])).map((r) => String(r).toUpperCase())
 }
 
 /** Lọc mục điều hướng theo role/permission của user hiện tại. */

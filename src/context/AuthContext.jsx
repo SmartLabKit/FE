@@ -2,61 +2,12 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { authService } from '../services/authService'
 
-// Các tài khoản demo mặc định cho các Actor
-export const DEMO_ACCOUNTS = {
-  ADMIN: {
-    userId: 'u-admin-01',
-    email: 'admin@smartlabkit.vn',
-    password: 'admin123',
-    name: 'Nguyễn Văn Minh',
-    fullName: 'Nguyễn Văn Minh',
-    username: 'admin',
-    roleLabel: 'ADMIN',
-    roles: ['Admin'],
-    permissions: ['USER_VIEW', 'USER_MANAGE', 'ROLE_MANAGE', 'SEMESTER_MANAGE', 'CLASS_MANAGE', 'COMPONENT_MANAGE', 'STOCK_INWARD'],
-    title: 'Quản trị hệ thống / Nhân viên lab',
-    avatarBg: '#0058be',
-    badgeColor: '#0058be',
-    defaultRoute: '/class-setup/admin/semesters',
-  },
-  LECTURER: {
-    userId: 'u-lecturer-01',
-    email: 'lecturer@smartlabkit.vn',
-    password: 'lecturer123',
-    name: 'TS. Nguyễn Minh Anh',
-    fullName: 'TS. Nguyễn Minh Anh',
-    username: 'dr_stone',
-    roleLabel: 'LECTURER',
-    roles: ['Lecturer'],
-    permissions: ['COMPONENT_VIEW', 'CLASS_MANAGE', 'PROJECT_APPROVE', 'BORROW_APPROVE'],
-    title: 'Giảng viên phụ trách môn',
-    avatarBg: '#0284c7',
-    badgeColor: '#0284c7',
-    defaultRoute: '/class-setup/lecturer/classes',
-  },
-  STUDENT: {
-    userId: 'u-student-01',
-    email: 'student@smartlabkit.vn',
-    password: 'student123',
-    name: 'Lê Hoàng Nam',
-    fullName: 'Lê Hoàng Nam',
-    username: 'sv_namlh',
-    roleLabel: 'STUDENT',
-    roles: ['Student'],
-    permissions: ['COMPONENT_VIEW', 'BORROW_REQUEST'],
-    title: 'Sinh viên / Nhóm trưởng',
-    avatarBg: '#059669',
-    badgeColor: '#059669',
-    defaultRoute: '/class-setup/student/groups',
-  },
-}
-
 // Hàm chuẩn hóa thông tin người dùng từ Backend DTO sang Frontend User Object
 export function normalizeUser(rawUser) {
   if (!rawUser) return null
 
   const roles = Array.isArray(rawUser.roles) ? rawUser.roles : []
-  const primaryRole = roles[0] || 'Admin'
+  const primaryRole = roles[0] || ''
   const roleUpper = primaryRole.toUpperCase()
 
   let defaultRoute = '/class-setup'
@@ -93,7 +44,7 @@ export function normalizeUser(rawUser) {
     email: rawUser.email || '',
     username: rawUser.username || '',
     roleLabel: roleUpper,
-    roles: roles.length > 0 ? roles : [primaryRole],
+    roles,
     permissions: Array.isArray(rawUser.permissions) ? rawUser.permissions : [],
     avatarBg,
     badgeColor,
@@ -114,8 +65,7 @@ export function AuthProvider({ children }) {
         console.error('Failed to parse saved user', e)
       }
     }
-    // Mặc định đăng nhập Admin khi khởi chạy nếu chưa có
-    return DEMO_ACCOUNTS.ADMIN
+    return null
   })
 
   const [loading, setLoading] = useState(false)
@@ -133,7 +83,7 @@ export function AuthProvider({ children }) {
   // Lấy thông tin user hiện tại nếu có token trên máy
   useEffect(() => {
     const token = localStorage.getItem('smartlabkit_token')
-    if (token && (!user || user.email === DEMO_ACCOUNTS.ADMIN.email)) {
+    if (token && !user) {
       authService
         .getMe()
         .then((fetchedUser) => {
@@ -160,27 +110,10 @@ export function AuthProvider({ children }) {
       }
       return { success: false, error: 'Không nhận được dữ liệu người dùng' }
     } catch (err) {
-      // Fallback kiểm tra DEMO_ACCOUNTS nếu gõ tài khoản demo
-      const foundActorKey = Object.keys(DEMO_ACCOUNTS).find(
-        (key) => DEMO_ACCOUNTS[key].email.toLowerCase() === (identifier || '').toLowerCase()
-      )
-      if (foundActorKey && DEMO_ACCOUNTS[foundActorKey].password === password) {
-        const demoUser = DEMO_ACCOUNTS[foundActorKey]
-        setUser(demoUser)
-        return { success: true, user: demoUser }
-      }
-
       return { success: false, error: err.message || 'Đăng nhập không thành công' }
     } finally {
       setLoading(false)
     }
-  }
-
-  // Đăng nhập nhanh theo Role Demo
-  const loginAsRole = (roleKey) => {
-    const actorAccount = DEMO_ACCOUNTS[roleKey] || DEMO_ACCOUNTS.ADMIN
-    setUser(actorAccount)
-    return actorAccount
   }
 
   // Cập nhật thông tin người dùng trong state
@@ -230,7 +163,6 @@ export function AuthProvider({ children }) {
         user,
         loading,
         login,
-        loginAsRole,
         updateUser,
         hasPermission,
         hasRole,

@@ -64,19 +64,6 @@ export function parseTrackingType(value) {
   return ''
 }
 
-/**
- * Trạng thái kiểm kê của thiết bị ghi trong Excel: 'present' | 'pending' | 'lost', không nhận ra thì trả ''.
- * Phải xét "Có mặt" trước chữ "mất" đứng riêng: bỏ dấu thì "mặt" và "mất" đều thành "mat".
- */
-export function parseAuditState(value) {
-  const text = normalizeSearchText(value)
-  if (/that lac|khong thay|khong co|bi mat|lost|missing/.test(text)) return 'lost'
-  if (/xac minh|kiem tra|pending|chua/.test(text) || text === 'cho') return 'pending'
-  if (/co mat|present/.test(text) || ['co', 'du', 'ok', 'x'].includes(text)) return 'present'
-  if (text === 'mat') return 'lost'
-  return ''
-}
-
 // ============================================================================
 // 1. TEMPLATE & PARSER: NHẬP HÀNG LOẠT LINH KIỆN KHO (100% DỮ LIỆU THAM CHIẾU TỪ API)
 // ============================================================================
@@ -396,84 +383,4 @@ export async function parseStockReceiptExcel(file) {
       }
     })
     .filter((r) => r.componentCode || r.componentName || r.quantity !== '')
-}
-
-// ============================================================================
-// 3. TEMPLATE & PARSER: KIỂM KÊ KHO BẰNG EXCEL (100% TỪ API)
-// ============================================================================
-
-/**
- * Xuất file mẫu kiểm kê tủ (.xlsx) dựa trên dữ liệu thực tế từ API phiên kiểm kê & tồn tủ.
- */
-export function downloadInventoryAuditTemplate(audit, liveStockMap = new Map()) {
-  const consumables = (audit?.consumables || []).map((line) => {
-    const liveQty = liveStockMap.has(line.componentId) ? liveStockMap.get(line.componentId) : line.systemQuantity
-    return {
-      'Mã linh kiện': line.componentCode || '',
-      'Tên linh kiện': line.componentName || '',
-      'Tồn hệ thống (lúc mở phiên)': line.systemQuantity,
-      'Tồn tủ hiện tại (Realtime)': liveQty,
-      'Đếm thực tế (*)': liveQty,
-    }
-  })
-
-  const items = (audit?.items || []).map((item) => ({
-    'Mã thiết bị': item.itemCode || '',
-    'Tên linh kiện': item.componentName || '',
-    Serial: item.serialNumber || '',
-    'Trạng thái kiểm kê (Có mặt / Chờ xác minh / Thất lạc)': 'Có mặt',
-  }))
-
-  const wb = XLSX.utils.book_new()
-  const wsCons =
-    consumables.length > 0
-      ? XLSX.utils.json_to_sheet(consumables)
-      : XLSX.utils.aoa_to_sheet([['Mã linh kiện', 'Tên linh kiện', 'Tồn hệ thống (lúc mở phiên)', 'Tồn tủ hiện tại (Realtime)', 'Đếm thực tế (*)']])
-  wsCons['!cols'] = [{ wch: 20 }, { wch: 38 }, { wch: 24 }, { wch: 24 }, { wch: 18 }]
-  XLSX.utils.book_append_sheet(wb, wsCons, 'VatTuTieuHao')
-
-  const wsItems =
-    items.length > 0
-      ? XLSX.utils.json_to_sheet(items)
-      : XLSX.utils.aoa_to_sheet([['Mã thiết bị', 'Tên linh kiện', 'Serial', 'Trạng thái kiểm kê (Có mặt / Chờ xác minh / Thất lạc)']])
-  wsItems['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 22 }, { wch: 44 }]
-  XLSX.utils.book_append_sheet(wb, wsItems, 'ThietBiCaBiet')
-
-  const safeCode = String(audit?.cabinetCode || 'Cabinet').replace(/[^a-zA-Z0-9_-]/g, '_')
-  XLSX.writeFile(wb, `SmartLabKit_KiemKe_${safeCode}.xlsx`)
-}
-
-/**
- * Đọc kết quả kiểm kê từ file Excel (.xlsx/.csv) đã điền.
- */
-export async function parseInventoryAuditExcel(file) {
-  const buffer = await file.arrayBuffer()
-  const wb = XLSX.read(buffer, { type: 'array' })
-
-  const consSheetName =
-    wb.SheetNames.find((n) => normalizeSearchText(n).includes('vattu')) || wb.SheetNames[0]
-  const itemSheetName = wb.SheetNames.find((n) => normalizeSearchText(n).includes('thietbi'))
-
-  const consRows = consSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[consSheetName], { defval: '' }) : []
-  const itemRows = itemSheetName ? XLSX.utils.sheet_to_json(wb.Sheets[itemSheetName], { defval: '' }) : []
-
-  const consumables = consRows
-    .map((row) => ({
-      componentCode: String(pickCell(row, ['Mã linh kiện', 'componentCode', 'ma linh kien'])).trim(),
-      componentName: String(pickCell(row, ['Tên linh kiện', 'componentName', 'ten linh kien'])).trim(),
-      countedQuantity: parseNumberStrict(pickCell(row, ['Đếm thực tế', 'Thực tế', 'countedQuantity', 'dem thuc te']), ''),
-    }))
-    .filter((r) => (r.componentCode || r.componentName) && r.countedQuantity !== '')
-
-  const items = itemRows
-    .map((row) => {
-      const itemCode = String(pickCell(row, ['Mã thiết bị', 'itemCode', 'ma thiet bi'])).trim()
-      const auditState = parseAuditState(
-        pickCell(row, ['Trạng thái kiểm kê', 'Trạng thái', 'status', 'trang thai'])
-      )
-      return { itemCode, auditState }
-    })
-    .filter((r) => r.itemCode)
-
-  return { consumables, items }
 }

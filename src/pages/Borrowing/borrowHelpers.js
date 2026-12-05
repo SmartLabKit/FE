@@ -78,20 +78,6 @@ export function getBorrowRequestStatusMeta(status) {
   }
 }
 
-/** Quyết định của giảng viên trong lịch sử duyệt: Approved nghĩa là đã duyệt, khác trạng thái của cả đơn. */
-export function getApprovalStatusMeta(status) {
-  if (status !== 'Approved') return getBorrowRequestStatusMeta(status)
-  return {
-    label: 'Đã duyệt',
-    color: 'success',
-    sx: { bgcolor: '#dcfce7', color: '#15803d', fontWeight: 700 },
-  }
-}
-
-export function formatBorrowRequestStatus(status) {
-  return getBorrowRequestStatusMeta(status).label
-}
-
 const DAY_MS = 24 * 60 * 60 * 1000
 const BORROWED = ['Borrowing', 'Overdue']
 

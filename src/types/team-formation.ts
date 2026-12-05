@@ -118,7 +118,6 @@ export interface AutoAssignPreviewResponse {
     members: UnassignedStudentDto[]
   }[]
   warnings: string[]
-  requiresExceedMax: boolean
 }
 
 /**
