@@ -120,6 +120,7 @@ export default function BorrowReportsTab({ filters }) {
               columns={[
                 { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
                 { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                { key: 'teamCount', label: 'Số nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
                 { key: 'issuedQuantity', label: 'Đã giao', align: 'right', render: (row) => formatNumber(row.issuedQuantity) },
                 { key: 'returnedQuantity', label: 'Đã trả', align: 'right', render: (row) => formatNumber(row.returnedQuantity) },
                 { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
