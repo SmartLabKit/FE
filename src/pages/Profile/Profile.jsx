@@ -33,6 +33,7 @@ import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
 import { useAuth } from '../../context/AuthContext'
 import { authService } from '../../services/authService'
 import { IMAGE_ACCEPT, IMAGE_LABEL, isAllowedImage } from '../../utils/imageFile'
+import PasswordField from '../../components/common/PasswordField'
 
 // Nhãn tiếng Việt dễ đọc cho các mã quyền từ backend
 const PERMISSION_LABELS = {
@@ -574,11 +575,10 @@ export default function Profile() {
                 }}
               />
 
-              <TextField
+              <PasswordField
                 label="Xác nhận mật khẩu mới *"
                 fullWidth
                 size="small"
-                type="password"
                 value={passwordForm.confirmPassword}
                 onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
                 error={Boolean(passwordErrors.confirmPassword)}

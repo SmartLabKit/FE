@@ -54,6 +54,7 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { userService } from '../../services/userService'
 import { academicService } from '../../services/academicService'
 import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
+import PasswordField from '../../components/common/PasswordField'
 
 // Danh sách vai trò hệ thống
 const SYSTEM_ROLES = [
@@ -1176,10 +1177,9 @@ export default function Users() {
                   />
                 </Box>
 
-                <TextField
+                <PasswordField
                   label="Mật khẩu khởi tạo *"
                   size="small"
-                  type="password"
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
                   error={Boolean(createErrors.password)}

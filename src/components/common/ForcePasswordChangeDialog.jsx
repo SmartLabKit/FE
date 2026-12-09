@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
 import { authService } from '../../services/authService'
 import { PASSWORD_HINT, passwordError } from '../../utils/passwordRules'
+import PasswordField from './PasswordField'
 
 /**
  * Tài khoản đang dùng mật khẩu tạm do Admin đặt (kích hoạt thủ công hoặc reset): phải đổi mật khẩu trước khi dùng tiếp.
@@ -53,8 +54,7 @@ export default function ForcePasswordChangeDialog({ onLogout }) {
           </Typography>
           {apiError && <Alert severity="error" sx={{ mb: 2 }}>{apiError}</Alert>}
           <Stack spacing={2}>
-            <TextField
-              type="password"
+            <PasswordField
               label="Mật khẩu tạm"
               size="small"
               autoFocus
@@ -63,8 +63,7 @@ export default function ForcePasswordChangeDialog({ onLogout }) {
               error={Boolean(errors.currentPassword)}
               helperText={errors.currentPassword}
             />
-            <TextField
-              type="password"
+            <PasswordField
               label="Mật khẩu mới"
               size="small"
               value={form.newPassword}
@@ -72,8 +71,7 @@ export default function ForcePasswordChangeDialog({ onLogout }) {
               error={Boolean(errors.newPassword)}
               helperText={errors.newPassword || PASSWORD_HINT}
             />
-            <TextField
-              type="password"
+            <PasswordField
               label="Nhập lại mật khẩu mới"
               size="small"
               value={form.confirmPassword}

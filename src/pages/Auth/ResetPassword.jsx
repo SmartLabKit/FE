@@ -20,6 +20,7 @@ import {
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { authService } from '../../services/authService'
 import { passwordError } from '../../utils/passwordRules'
+import PasswordField from '../../components/common/PasswordField'
 
 export default function ResetPassword() {
   const navigate = useNavigate()
@@ -208,10 +209,9 @@ export default function ResetPassword() {
               }}
             />
 
-            <TextField
+            <PasswordField
               fullWidth
               size="small"
-              type="password"
               label="Xác nhận mật khẩu mới *"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
