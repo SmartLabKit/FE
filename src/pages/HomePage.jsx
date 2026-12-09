@@ -87,7 +87,7 @@ export default function HomePage() {
             onClick={() => setTrialOpen(true)}
             className="bg-[#0058be] text-white text-xs sm:text-sm font-medium px-3 sm:px-[18px] h-9 sm:h-11 rounded hover:bg-[#0049a3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Yêu cầu dùng thử
+            Thông tin liên hệ
           </button>
         </div>
       </nav>
