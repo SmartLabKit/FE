@@ -100,6 +100,17 @@ export function getDisplayCode(component) {
   return getComponentShortCode(component) || component?.componentCode || ''
 }
 
+/** filterOptions cho ô chọn linh kiện: tìm không dấu theo tên, mã viết tắt, mã hệ thống (LK-0002) và danh mục. */
+export function filterComponentsByText(options, { inputValue }) {
+  const query = normalizeSearchText(inputValue)
+  if (!query) return options
+  return options.filter((item) =>
+    normalizeSearchText(
+      `${item.componentName || ''} ${getComponentShortCode(item)} ${item.componentCode || ''} ${item.categoryName || ''}`
+    ).includes(query)
+  )
+}
+
 /** Đơn giá trên phiếu nhập gần nhất (API latestUnitPrice); 0 nếu linh kiện chưa nhập lần nào. */
 export function getComponentLatestPrice(component) {
   const price = Number(component?.latestUnitPrice ?? component?.LatestUnitPrice)

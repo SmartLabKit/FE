@@ -7,7 +7,7 @@ import { Close as RemoveIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
-import { getDisplayCode } from './componentHelpers'
+import { filterComponentsByText, getDisplayCode } from './componentHelpers'
 import { suggestLabForCategory } from '../../utils/labSuggestion'
 
 const headCellSx = { fontWeight: 700, color: '#334155' }
@@ -120,6 +120,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
               options={addable}
               value={picked}
               onChange={(event, value) => setPicked(value)}
+              filterOptions={filterComponentsByText}
               getOptionLabel={(option) => `${option.componentName} · ${getDisplayCode(option)}`}
               isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
               renderOption={(props, option) => {
@@ -136,7 +137,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
                 )
               }}
               renderInput={(params) => <TextField {...params} label="Thêm linh kiện vào lab" placeholder="Tìm theo tên hoặc mã" />}
-              noOptionsText="Không còn linh kiện nào để thêm"
+              noOptionsText="Không tìm thấy, hoặc linh kiện đã có trong lab này"
               sx={{ flex: 1 }}
               disabled={loading || saving}
             />

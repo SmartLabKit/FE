@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
-import { getDisplayCode } from '../Components/componentHelpers'
+import { filterComponentsByText, getDisplayCode } from '../Components/componentHelpers'
 import { formatNumber, movementLabel } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 
@@ -66,6 +66,7 @@ export default function StockMovementTab({ filters }) {
             options={components}
             value={component}
             onChange={(_, value) => selectComponent(value)}
+            filterOptions={filterComponentsByText}
             getOptionLabel={(option) => `${getDisplayCode(option)} · ${option.componentName}`}
             isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
             renderInput={(params) => <TextField {...params} label="Chọn linh kiện" />}
