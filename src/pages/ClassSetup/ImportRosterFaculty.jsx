@@ -158,6 +158,7 @@ export default function ImportRosterFaculty() {
 
   // State upload file Excel
   const [selectedFile, setSelectedFile] = useState(null)
+  const [isDragging, setIsDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [importResult, setImportResult] = useState(null)
 
@@ -675,8 +676,7 @@ export default function ImportRosterFaculty() {
   }, [students, studentSearch])
 
   // Chọn file Excel
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0]
+  const processSelectedFile = (file) => {
     if (!file) return
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
       setImportError('Chỉ hỗ trợ tệp .xlsx, .xls hoặc .csv')
@@ -696,6 +696,10 @@ export default function ImportRosterFaculty() {
     setSelectedFile(file)
     setImportResult(null)
     setImportError('')
+  }
+
+  const handleFileChange = (e) => {
+    processSelectedFile(e.target.files?.[0])
   }
 
   // Thực hiện import roster qua API POST /api/classes/{id}/roster
@@ -1429,15 +1433,37 @@ export default function ImportRosterFaculty() {
             {/* Drag and Drop Zone */}
             <Box
               component="label"
+              onDragEnter={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setIsDragging(true)
+              }}
+              onDragOver={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setIsDragging(true)
+              }}
+              onDragLeave={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setIsDragging(false)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setIsDragging(false)
+                processSelectedFile(e.dataTransfer.files?.[0])
+              }}
               sx={{
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 p: 2,
-                border: '2px dashed #a0aec0',
+                border: '2px dashed',
+                borderColor: isDragging ? '#0058be' : '#a0aec0',
                 borderRadius: 2,
-                bgcolor: '#fafbff',
+                bgcolor: isDragging ? '#f0f4ff' : '#fafbff',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
                 textAlign: 'center',
@@ -1450,7 +1476,7 @@ export default function ImportRosterFaculty() {
                 {selectedFile ? selectedFile.name : 'Bấm để chọn tệp hoặc kéo thả tệp Excel vào đây'}
               </Typography>
               <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
-                Cột: Mã SV, Họ tên, Email (Ngành, Khóa không bắt buộc) · .xlsx, .xls, .csv · tối đa 5MB
+                Hỗ trợ định dạng .xlsx, .xls, .csv (tối đa 5MB)
               </Typography>
             </Box>
 

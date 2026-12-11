@@ -34,13 +34,24 @@ export default function IssuePhotoStep({ issueType, onTypeChange, previewUrl, on
         </Typography>
         <Box
           component="label"
-          onDragOver={(event) => {
+          onDragEnter={(event) => {
             event.preventDefault()
+            event.stopPropagation()
             setDragging(true)
           }}
-          onDragLeave={() => setDragging(false)}
+          onDragOver={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setDragging(true)
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setDragging(false)
+          }}
           onDrop={(event) => {
             event.preventDefault()
+            event.stopPropagation()
             setDragging(false)
             onPickImage(event.dataTransfer.files?.[0])
           }}
