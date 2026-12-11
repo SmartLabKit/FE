@@ -51,6 +51,7 @@ import { userService } from '../../services/userService'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useAuth } from '../../context/AuthContext'
+import { useBreadcrumbLabel } from '../../context/BreadcrumbContext'
 
 /**
  * ImportRosterFaculty Component (Actor: ADMIN / LAB STAFF)
@@ -149,6 +150,13 @@ export default function ImportRosterFaculty() {
   const [selectedClassId, setSelectedClassId] = useState('')
   const [loadingClasses, setLoadingClasses] = useState(true)
   const [selectedSemester, setSelectedSemester] = useState(requestedSemester || 'ALL')
+
+  // Đồng bộ mã lớp đang chọn lên Dynamic Breadcrumb ở Topbar
+  const selectedClassCode = useMemo(
+    () => classes.find((c) => c.classId === selectedClassId)?.classCode || '',
+    [classes, selectedClassId],
+  )
+  useBreadcrumbLabel(selectedClassCode)
 
   // State danh sách sinh viên thực tế trong lớp
   const [students, setStudents] = useState([])
@@ -1460,14 +1468,14 @@ export default function ImportRosterFaculty() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 p: 2,
-                border: '2px dashed',
-                borderColor: isDragging ? '#0058be' : '#a0aec0',
-                borderRadius: 2,
-                bgcolor: isDragging ? '#f0f4ff' : '#fafbff',
+                border: '1.5px dashed',
+                borderColor: isDragging ? '#0B4F96' : '#CBD5E1',
+                borderRadius: '12px',
+                bgcolor: isDragging ? '#EFF6FF' : '#fafbff',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
                 textAlign: 'center',
-                '&:hover': { borderColor: '#0058be', bgcolor: '#f0f4ff' },
+                '&:hover': { borderColor: '#0B4F96', bgcolor: '#EFF6FF' },
               }}
             >
               <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />

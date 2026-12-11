@@ -41,13 +41,15 @@ import Notifications from './pages/Notifications/Notifications.jsx'
 import IssueReports from './pages/IssueReports/IssueReports.jsx'
 
 import { AuthProvider } from './context/AuthContext'
+import { BreadcrumbProvider } from './context/BreadcrumbContext'
 import RequireRole from './components/common/RequireRole'
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
+        <BreadcrumbProvider>
+          <Routes>
           {/* Trang mặc định & Giới thiệu */}
           <Route path="/" element={<HomePage />} />
           <Route path="/homepage" element={<HomePage />} />
@@ -115,6 +117,7 @@ function App() {
           {/* Đường dẫn không tồn tại */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </BreadcrumbProvider>
       </BrowserRouter>
     </AuthProvider>
   )

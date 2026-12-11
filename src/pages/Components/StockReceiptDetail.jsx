@@ -444,9 +444,10 @@ export default function StockReceiptDetail() {
           fullWidth
           PaperProps={{
             sx: {
-              borderRadius: 3.5,
+              borderRadius: '16px',
+              border: '1px solid #E2E8F0',
               bgcolor: '#f4f5f7',
-              boxShadow: '0 10px 30px rgba(0, 0, 0, 0.15)',
+              boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
               overflow: 'hidden',
             },
           }}

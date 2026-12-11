@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Typography } from '@mui/material'
 import {
   AccountCircle as AccountCircleIcon,
@@ -6,7 +7,10 @@ import {
   Logout as LogoutIcon,
   Menu as MenuIcon,
 } from '@mui/icons-material'
+import { useBreadcrumb } from '../../../context/BreadcrumbContext'
+import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import NotificationMenu from '../NotificationMenu'
+import { resolveBreadcrumb } from './breadcrumbConfig'
 import { getRoleLabel } from './roleLabels'
 import type { ShellUser } from './types'
 import { SHELL_COLORS, TOPBAR_HEIGHT } from './types'
@@ -22,14 +26,24 @@ interface TopbarProps {
 /** Style chung cho các mục trong menu tài khoản. */
 const menuItemSx = { minHeight: 40, px: 1.5, gap: 1.5, borderRadius: '8px', fontSize: 14, fontWeight: 500 } as const
 
-/** Topbar mỏng: không hiển thị tiêu đề trang; chỉ có thông báo và menu tài khoản. */
+/** Topbar: hiển thị Breadcrumb ngữ cảnh động bên trái và thông báo + tài khoản bên phải. */
 export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { subLabel } = useBreadcrumb()
   const closeMenu = () => setAnchor(null)
   const initial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
   const badgeColor = user.badgeColor || SHELL_COLORS.primary
   const roleText = getRoleLabel(user.roleLabel || user.roles?.[0])
   const currentRoleText = getRoleLabel(currentRole)
+  const effectiveRole = currentRole || user.roleLabel || user.roles?.[0]
+  const breadcrumb = resolveBreadcrumb(location.pathname, subLabel, effectiveRole)
+
+  const handleBreadcrumbParentClick = (path: string) => {
+    if (path === location.pathname || shouldBlockLeave(path)) return
+    navigate(path)
+  }
 
   return (
     <Box
@@ -40,6 +54,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: 1.5,
         bgcolor: SHELL_COLORS.white,
         borderBottom: `1px solid ${SHELL_COLORS.border}`,
         position: 'sticky',
@@ -47,12 +62,88 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
         zIndex: 10,
       }}
     >
-      {/* Nút mở menu chỉ hiện ở màn hình nhỏ */}
-      <IconButton edge="start" onClick={onOpenMobileMenu} aria-label="Mở menu" sx={{ display: { md: 'none' }, color: SHELL_COLORS.text }}>
-        <MenuIcon />
-      </IconButton>
+      {/* Cụm bên trái: nút menu mobile + Dynamic Breadcrumb */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
+        <IconButton
+          edge="start"
+          onClick={onOpenMobileMenu}
+          aria-label="Mở menu"
+          sx={{ display: { md: 'none' }, width: 36, height: 36, borderRadius: '50%', color: SHELL_COLORS.text, flexShrink: 0 }}
+        >
+          <MenuIcon />
+        </IconButton>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto' }}>
+        {breadcrumb && (
+          <Box
+            component="nav"
+            aria-label="Breadcrumb"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              minWidth: 0,
+              maxWidth: { xs: 200, sm: 448, md: 'none' },
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {breadcrumb.parent && (
+              <>
+                <Typography
+                  component={breadcrumb.parent.path !== location.pathname ? 'button' : 'span'}
+                  type={breadcrumb.parent.path !== location.pathname ? 'button' : undefined}
+                  onClick={
+                    breadcrumb.parent.path !== location.pathname
+                      ? () => handleBreadcrumbParentClick(breadcrumb.parent!.path)
+                      : undefined
+                  }
+                  sx={{
+                    border: 0,
+                    p: 0,
+                    bgcolor: 'transparent',
+                    font: 'inherit',
+                    fontSize: { xs: 14, sm: 16 },
+                    fontWeight: 500,
+                    color: '#64748B',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    flexShrink: 1,
+                    minWidth: 0,
+                    cursor: breadcrumb.parent.path !== location.pathname ? 'pointer' : 'default',
+                    '&:hover': breadcrumb.parent.path !== location.pathname ? { color: SHELL_COLORS.primary } : undefined,
+                  }}
+                >
+                  {breadcrumb.parent.label}
+                </Typography>
+                <Typography
+                  component="span"
+                  aria-hidden="true"
+                  sx={{ mx: 0.75, color: '#CBD5E1', fontSize: { xs: 14, sm: 16 }, flexShrink: 0, userSelect: 'none' }}
+                >
+                  /
+                </Typography>
+              </>
+            )}
+
+            <Typography
+              component="span"
+              sx={{
+                fontSize: { xs: 15, sm: 17 },
+                fontWeight: 600,
+                color: SHELL_COLORS.primary,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                minWidth: 0,
+              }}
+            >
+              {breadcrumb.current}
+            </Typography>
+          </Box>
+        )}
+      </Box>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
         <NotificationMenu />
 
         {currentRole && (
@@ -65,7 +156,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
               color: SHELL_COLORS.primary,
               fontWeight: 700,
               fontSize: 12,
-              borderRadius: 1.5,
+              borderRadius: '8px',
             }}
           />
         )}
@@ -89,7 +180,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
             bgcolor: 'transparent',
             font: 'inherit',
             textAlign: 'left',
-            borderRadius: 2,
+            borderRadius: '10px',
             px: 0.75,
             py: 0.5,
             '&:hover': { bgcolor: SHELL_COLORS.hoverBg },
@@ -128,7 +219,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
               mt: 1,
               borderRadius: '12px',
               border: `1px solid ${SHELL_COLORS.border}`,
-              boxShadow: '0 10px 30px rgba(15, 23, 42, 0.12)',
+              boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
             },
           },
           list: { sx: { p: 0 } },

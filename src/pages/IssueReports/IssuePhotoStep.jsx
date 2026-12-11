@@ -65,11 +65,11 @@ export default function IssuePhotoStep({ issueType, onTypeChange, previewUrl, on
             p: 2,
             cursor: 'pointer',
             textAlign: 'center',
-            border: '2px dashed',
-            borderColor: dragging ? '#0058be' : '#cbd5e1',
-            borderRadius: 2,
-            bgcolor: dragging ? '#eff6ff' : '#f8fafc',
-            '&:hover': { borderColor: '#0058be' },
+            border: '1.5px dashed',
+            borderColor: dragging ? '#0B4F96' : '#CBD5E1',
+            borderRadius: '12px',
+            bgcolor: dragging ? '#EFF6FF' : '#f8fafc',
+            '&:hover': { borderColor: '#0B4F96', bgcolor: '#EFF6FF' },
           }}
         >
           {previewUrl ? (

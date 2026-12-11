@@ -53,7 +53,7 @@ export default function NotificationMenu() {
 
   return (
     <>
-      <IconButton size="small" sx={{ color: '#556070' }} onClick={handleOpen} aria-label="Thông báo">
+      <IconButton size="small" sx={{ width: 36, height: 36, borderRadius: '50%', color: '#556070' }} onClick={handleOpen} aria-label="Thông báo">
         <Badge
           badgeContent={unreadCount}
           max={99}
@@ -70,7 +70,7 @@ export default function NotificationMenu() {
         onClose={() => setAnchorEl(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { width: 360, maxWidth: 'calc(100vw - 32px)', borderRadius: 2, border: '1px solid #e4e6ef', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)' } } }}
+        slotProps={{ paper: { sx: { width: 360, maxWidth: 'calc(100vw - 32px)', borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)' } } }}
       >
         <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Typography sx={{ fontWeight: 800, color: '#182238' }}>Thông báo</Typography>
