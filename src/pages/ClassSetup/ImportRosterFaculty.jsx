@@ -187,6 +187,14 @@ export default function ImportRosterFaculty() {
   })
   const [newStudentErrors, setNewStudentErrors] = useState({})
   const [addingStudent, setAddingStudent] = useState(false)
+  const [matchedStudentByCode, setMatchedStudentByCode] = useState(null)
+  const [matchedStudentByEmail, setMatchedStudentByEmail] = useState(null)
+  const [checkingStudentCode, setCheckingStudentCode] = useState(false)
+  const [checkingStudentEmail, setCheckingStudentEmail] = useState(false)
+  const modalCodeAbortRef = useRef(null)
+  const modalEmailAbortRef = useRef(null)
+  const studentDraftRef = useRef({ fullName: '', email: '' })
+  const matchedStudentByCodeRef = useRef(null)
 
   // State thanh tìm kiếm thông minh thêm sinh viên (Inline Search Combobox)
   const [studentComboQuery, setStudentComboQuery] = useState('')
@@ -706,6 +714,12 @@ export default function ImportRosterFaculty() {
   const handleOpenAddStudentDialog = (prefillCode = '') => {
     const initialCode = typeof prefillCode === 'string' ? prefillCode.trim().toUpperCase() : ''
     setStudentComboOpen(false)
+    studentDraftRef.current = { fullName: '', email: '' }
+    matchedStudentByCodeRef.current = null
+    setMatchedStudentByCode(null)
+    setMatchedStudentByEmail(null)
+    setCheckingStudentCode(false)
+    setCheckingStudentEmail(false)
     setNewStudentForm({
       studentCode: initialCode,
       fullName: '',
@@ -713,6 +727,207 @@ export default function ImportRosterFaculty() {
     })
     setNewStudentErrors({})
     setOpenAddStudentDialog(true)
+  }
+
+  // Đóng modal và dọn sạch các trạng thái nhận diện tài khoản
+  const handleCloseAddStudentDialog = () => {
+    if (addingStudent) return
+    if (modalCodeAbortRef.current) {
+      modalCodeAbortRef.current.abort()
+      modalCodeAbortRef.current = null
+    }
+    if (modalEmailAbortRef.current) {
+      modalEmailAbortRef.current.abort()
+      modalEmailAbortRef.current = null
+    }
+    matchedStudentByCodeRef.current = null
+    setMatchedStudentByCode(null)
+    setMatchedStudentByEmail(null)
+    setCheckingStudentCode(false)
+    setCheckingStudentEmail(false)
+    setOpenAddStudentDialog(false)
+  }
+
+  // Trường hợp 2: Kiểm tra bất đồng bộ MSSV trong modal (debounce 350ms + AbortController)
+  useEffect(() => {
+    if (!openAddStudentDialog) return
+    const trimmedCode = newStudentForm.studentCode.trim()
+    if (trimmedCode.length < 2) {
+      if (modalCodeAbortRef.current) {
+        modalCodeAbortRef.current.abort()
+        modalCodeAbortRef.current = null
+      }
+      setCheckingStudentCode(false)
+      return
+    }
+
+    // Nếu đã nhận diện đúng MSSV này rồi (ví dụ vừa bấm "Sử dụng tài khoản này"), bỏ qua gọi lại API
+    const currentMatchedCode = String(
+      matchedStudentByCodeRef.current?.studentCode ||
+        matchedStudentByCodeRef.current?.StudentCode ||
+        matchedStudentByCodeRef.current?.studentProfile?.studentCode ||
+        ''
+    )
+      .trim()
+      .toUpperCase()
+    if (matchedStudentByCodeRef.current && currentMatchedCode === trimmedCode.toUpperCase()) {
+      return
+    }
+
+    const timer = window.setTimeout(async () => {
+      if (modalCodeAbortRef.current) {
+        modalCodeAbortRef.current.abort()
+      }
+      const controller = new AbortController()
+      modalCodeAbortRef.current = controller
+      setCheckingStudentCode(true)
+
+      try {
+        const matched = await userService.findStudentByCode(trimmedCode, { signal: controller.signal })
+        if (controller.signal.aborted) return
+
+        if (matched) {
+          const matchedCode = String(
+            matched.studentCode || matched.StudentCode || matched.studentProfile?.studentCode || trimmedCode
+          )
+            .trim()
+            .toUpperCase()
+          const matchedName = String(matched.fullName || matched.FullName || matched.username || '').trim()
+          const matchedEmail = String(matched.email || matched.Email || '').trim().toLowerCase()
+
+          setNewStudentForm((prev) => {
+            if (!matchedStudentByCodeRef.current) {
+              studentDraftRef.current = { fullName: prev.fullName, email: prev.email }
+            }
+            return {
+              studentCode: matchedCode,
+              fullName: matchedName,
+              email: matchedEmail,
+            }
+          })
+          matchedStudentByCodeRef.current = matched
+          setMatchedStudentByCode(matched)
+          setMatchedStudentByEmail(null)
+          setNewStudentErrors((prev) => ({ ...prev, fullName: '', email: '', submit: '' }))
+        } else {
+          matchedStudentByCodeRef.current = null
+          setMatchedStudentByCode(null)
+        }
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.code === 'ERR_CANCELED' ||
+          err?.name === 'CanceledError' ||
+          err?.name === 'AbortError'
+        ) {
+          return
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCheckingStudentCode(false)
+        }
+      }
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      if (modalCodeAbortRef.current) {
+        modalCodeAbortRef.current.abort()
+        modalCodeAbortRef.current = null
+      }
+    }
+  }, [openAddStudentDialog, newStudentForm.studentCode])
+
+  // Trường hợp 3: Kiểm tra bất đồng bộ Email trong modal khi MSSV chưa khớp tài khoản nào
+  useEffect(() => {
+    if (!openAddStudentDialog || matchedStudentByCode) {
+      if (modalEmailAbortRef.current) {
+        modalEmailAbortRef.current.abort()
+        modalEmailAbortRef.current = null
+      }
+      setCheckingStudentEmail(false)
+      setMatchedStudentByEmail(null)
+      return
+    }
+
+    const trimmedEmail = newStudentForm.email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      if (modalEmailAbortRef.current) {
+        modalEmailAbortRef.current.abort()
+        modalEmailAbortRef.current = null
+      }
+      setCheckingStudentEmail(false)
+      setMatchedStudentByEmail(null)
+      return
+    }
+
+    const timer = window.setTimeout(async () => {
+      if (modalEmailAbortRef.current) {
+        modalEmailAbortRef.current.abort()
+      }
+      const controller = new AbortController()
+      modalEmailAbortRef.current = controller
+      setCheckingStudentEmail(true)
+
+      try {
+        const matched = await userService.findStudentByEmail(trimmedEmail, { signal: controller.signal })
+        if (controller.signal.aborted) return
+        setMatchedStudentByEmail(matched || null)
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.code === 'ERR_CANCELED' ||
+          err?.name === 'CanceledError' ||
+          err?.name === 'AbortError'
+        ) {
+          return
+        }
+        setMatchedStudentByEmail(null)
+      } finally {
+        if (!controller.signal.aborted) {
+          setCheckingStudentEmail(false)
+        }
+      }
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      if (modalEmailAbortRef.current) {
+        modalEmailAbortRef.current.abort()
+        modalEmailAbortRef.current = null
+      }
+    }
+  }, [openAddStudentDialog, newStudentForm.email, matchedStudentByCode])
+
+  // Chấp nhận gợi ý tài khoản trùng Email để điền toàn bộ dữ liệu gốc (chuyển sang chế độ chỉ đọc)
+  const handleUseMatchedEmailAccount = () => {
+    if (!matchedStudentByEmail) return
+    const matchedCode = String(
+      matchedStudentByEmail.studentCode ||
+        matchedStudentByEmail.StudentCode ||
+        matchedStudentByEmail.studentProfile?.studentCode ||
+        matchedStudentByEmail.username ||
+        ''
+    )
+      .trim()
+      .toUpperCase()
+    const matchedName = String(
+      matchedStudentByEmail.fullName || matchedStudentByEmail.FullName || matchedStudentByEmail.username || ''
+    ).trim()
+    const matchedEmail = String(matchedStudentByEmail.email || matchedStudentByEmail.Email || '')
+      .trim()
+      .toLowerCase()
+
+    studentDraftRef.current = { fullName: '', email: '' }
+    matchedStudentByCodeRef.current = matchedStudentByEmail
+    setMatchedStudentByCode(matchedStudentByEmail)
+    setMatchedStudentByEmail(null)
+    setNewStudentForm({
+      studentCode: matchedCode,
+      fullName: matchedName,
+      email: matchedEmail,
+    })
+    setNewStudentErrors({})
   }
 
   // Thêm sinh viên đã có tài khoản từ dropdown tìm kiếm vào lớp
@@ -805,9 +1020,10 @@ export default function ImportRosterFaculty() {
     }
   }
 
-  // Tạo mới & thêm 1 sinh viên vào lớp qua POST /api/classes/{classId}/students
+  // Tạo mới hoặc thêm sinh viên có sẵn vào lớp qua POST /api/classes/{classId}/students
   const handleAddSingleStudent = async (e) => {
     if (e && e.preventDefault) e.preventDefault()
+    if (matchedStudentByEmail && !matchedStudentByCode) return
 
     const errors = {}
     if (!selectedClassId) errors.submit = 'Vui lòng chọn một lớp học'
@@ -836,16 +1052,27 @@ export default function ImportRosterFaculty() {
         fullName,
         email,
       })
-      const createdName = created?.fullName || created?.FullName || fullName
-      const createdCode = created?.studentCode || created?.StudentCode || studentCode
+      const actualName =
+        created?.fullName ||
+        created?.FullName ||
+        matchedStudentByCode?.fullName ||
+        matchedStudentByCode?.FullName ||
+        fullName
+      const actualCode =
+        created?.studentCode ||
+        created?.StudentCode ||
+        matchedStudentByCode?.studentCode ||
+        matchedStudentByCode?.StudentCode ||
+        studentCode
+      matchedStudentByCodeRef.current = null
+      setMatchedStudentByCode(null)
+      setMatchedStudentByEmail(null)
       setOpenAddStudentDialog(false)
       handleClearStudentCombo()
       setShowStudents(true)
       setToast({
         open: true,
-        message: created?.activationPending
-          ? `Đã thêm ${createdName} (${createdCode}) vào lớp và gửi email kích hoạt tới ${email}.`
-          : `Đã thêm ${createdName} (${createdCode}) vào lớp thành công!`,
+        message: `Đã thêm ${actualName} (${actualCode}) vào lớp thành công!`,
         severity: 'success',
       })
       await Promise.all([fetchClasses(), fetchClassStudents(selectedClassId)])
@@ -1273,6 +1500,264 @@ export default function ImportRosterFaculty() {
               )
             })()}
 
+            {canManageRoster && (
+              <Box ref={studentComboRef} sx={{ position: 'relative', mt: 2.5 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Thêm sinh viên vào lớp"
+                  placeholder="Nhập MSSV, họ tên hoặc email để tìm hoặc thêm mới..."
+                  disabled={!selectedClassId || addingStudentFromCombo}
+                  value={studentComboQuery}
+                  onChange={(e) => setStudentComboQuery(e.target.value)}
+                  onFocus={() => {
+                    if (studentComboQuery.trim().length >= 2) {
+                      setStudentComboOpen(true)
+                    }
+                  }}
+                  onKeyDown={handleStudentComboKeyDown}
+                  slotProps={{
+                    inputLabel: { shrink: true },
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ fontSize: 18, color: '#9ca3af' }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          {(searchingStudents || addingStudentFromCombo) && (
+                            <CircularProgress size={16} sx={{ color: '#0058be', mr: studentComboQuery ? 0.5 : 0 }} />
+                          )}
+                          {studentComboQuery && !addingStudentFromCombo && (
+                            <IconButton
+                              size="small"
+                              aria-label="Xóa từ khóa"
+                              onClick={handleClearStudentCombo}
+                              edge="end"
+                              sx={{ p: 0.25, color: '#6b7280' }}
+                            >
+                              <CloseIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          )}
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 1.5,
+                      bgcolor: '#fafbff',
+                      fontSize: 13,
+                    },
+                  }}
+                />
+
+                {studentComboOpen && studentComboQuery.trim().length >= 2 && (
+                  <Paper
+                    elevation={4}
+                    sx={{
+                      position: 'absolute',
+                      left: 0,
+                      right: 0,
+                      top: '100%',
+                      mt: 0.5,
+                      zIndex: 1300,
+                      borderRadius: 1.5,
+                      border: '1px solid #e4e6ef',
+                      bgcolor: '#ffffff',
+                      overflow: 'hidden',
+                      boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08)',
+                    }}
+                  >
+                    <Box sx={{ maxHeight: 260, overflowY: 'auto' }}>
+                      {searchingStudents && studentSearchResults.length === 0 ? (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 2, color: '#64748b' }}>
+                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
+                          <Typography sx={{ fontSize: 12.5 }}>Đang tìm kiếm sinh viên...</Typography>
+                        </Box>
+                      ) : studentComboError ? (
+                        <Box sx={{ px: 2, py: 1.5 }}>
+                          <Typography sx={{ fontSize: 12.5, color: '#ef4444' }}>{studentComboError}</Typography>
+                        </Box>
+                      ) : studentSearchResults.length === 0 ? (
+                        <Box sx={{ px: 2, py: 1.75 }}>
+                          <Typography sx={{ fontSize: 12.5, color: '#64748b' }}>
+                            Không tìm thấy sinh viên phù hợp với &quot;{studentComboQuery.trim()}&quot;
+                          </Typography>
+                        </Box>
+                      ) : (
+                        studentSearchResults.map((student, idx) => {
+                          const fullName = student.fullName || student.FullName || student.username || 'Chưa cập nhật tên'
+                          const code =
+                            student.studentCode ||
+                            student.StudentCode ||
+                            student.studentProfile?.studentCode ||
+                            student.username ||
+                            '—'
+                          const email = student.email || student.Email || '—'
+                          const avatarLetter = String(fullName || code).trim().charAt(0).toUpperCase()
+                          const enrolled = isStudentEnrolled(student)
+                          const isHighlighted = idx === highlightedStudentIndex
+
+                          return (
+                            <Box
+                              key={student.userId || `${code}-${idx}`}
+                              onMouseEnter={() => setHighlightedStudentIndex(idx)}
+                              onClick={() => handleSelectStudentFromCombo(student)}
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: 1.5,
+                                px: 1.75,
+                                py: 1.1,
+                                cursor: enrolled ? 'default' : 'pointer',
+                                bgcolor: isHighlighted ? '#f0f4ff' : 'transparent',
+                                borderBottom: '1px solid #f1f5f9',
+                                transition: 'background-color 0.15s',
+                                '&:hover': { bgcolor: enrolled ? '#f8fafc' : '#f0f4ff' },
+                              }}
+                            >
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
+                                <Avatar
+                                  sx={{
+                                    width: 32,
+                                    height: 32,
+                                    bgcolor: '#eaedff',
+                                    color: '#0058be',
+                                    fontSize: 13,
+                                    fontWeight: 700,
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {avatarLetter}
+                                </Avatar>
+                                <Box sx={{ minWidth: 0, flex: 1 }}>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                                    <Typography
+                                      sx={{
+                                        fontWeight: 700,
+                                        fontSize: 13,
+                                        color: '#131b2e',
+                                        lineHeight: 1.3,
+                                      }}
+                                    >
+                                      {fullName}
+                                    </Typography>
+                                    <Chip
+                                      label={code}
+                                      size="small"
+                                      sx={{
+                                        height: 20,
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        bgcolor: '#eff6ff',
+                                        color: '#1d4ed8',
+                                        borderRadius: 1,
+                                      }}
+                                    />
+                                  </Box>
+                                  <Typography
+                                    sx={{
+                                      fontSize: 11.5,
+                                      color: '#64748b',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {email}
+                                  </Typography>
+                                </Box>
+                              </Box>
+
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+                                {student.isActive ? (
+                                  <Chip
+                                    size="small"
+                                    label="✓ Đã kích hoạt"
+                                    sx={{
+                                      height: 22,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      bgcolor: '#ecfdf5',
+                                      color: '#059669',
+                                    }}
+                                  />
+                                ) : student.activationPending ? (
+                                  <Chip
+                                    size="small"
+                                    label="Chờ kích hoạt"
+                                    sx={{
+                                      height: 22,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      bgcolor: '#fffbeb',
+                                      color: '#b45309',
+                                    }}
+                                  />
+                                ) : (
+                                  <Chip
+                                    size="small"
+                                    label="Đã khóa"
+                                    sx={{
+                                      height: 22,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      bgcolor: '#fef2f2',
+                                      color: '#ef4444',
+                                    }}
+                                  />
+                                )}
+                                {enrolled && (
+                                  <Chip
+                                    size="small"
+                                    label="Đã trong lớp"
+                                    sx={{
+                                      height: 22,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      bgcolor: '#f1f5f9',
+                                      color: '#64748b',
+                                    }}
+                                  />
+                                )}
+                              </Box>
+                            </Box>
+                          )
+                        })
+                      )}
+                    </Box>
+
+                    {/* Nút luôn hiển thị ở cuối dropdown để tạo tài khoản mới với chuỗi đang nhập */}
+                    <Box
+                      onMouseEnter={() => setHighlightedStudentIndex(studentSearchResults.length)}
+                      onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        px: 1.75,
+                        py: 1.25,
+                        borderTop: '1px solid #e4e6ef',
+                        bgcolor: highlightedStudentIndex === studentSearchResults.length ? '#eaf1ff' : '#fafbff',
+                        color: '#0058be',
+                        cursor: 'pointer',
+                        transition: 'background-color 0.15s',
+                        '&:hover': { bgcolor: '#eaf1ff' },
+                      }}
+                    >
+                      <PersonAddIcon sx={{ fontSize: 17, color: '#0058be', flexShrink: 0 }} />
+                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0058be' }}>
+                        + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
+                      </Typography>
+                    </Box>
+                  </Paper>
+                )}
+              </Box>
+            )}
+
             {/* Danh sách sinh viên thực tế trong lớp */}
             <Box sx={{ mt: 3, pt: 2.5, borderTop: '1px solid #f0f2f5' }}>
               <Box
@@ -1378,264 +1863,6 @@ export default function ImportRosterFaculty() {
                   </Button>
                 </DialogActions>
               </Dialog>
-
-              {canManageRoster && (
-                <Box ref={studentComboRef} sx={{ position: 'relative', mb: 2 }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    label="Thêm sinh viên vào lớp"
-                    placeholder="Nhập MSSV, họ tên hoặc email để tìm hoặc thêm mới..."
-                    disabled={!selectedClassId || addingStudentFromCombo}
-                    value={studentComboQuery}
-                    onChange={(e) => setStudentComboQuery(e.target.value)}
-                    onFocus={() => {
-                      if (studentComboQuery.trim().length >= 2) {
-                        setStudentComboOpen(true)
-                      }
-                    }}
-                    onKeyDown={handleStudentComboKeyDown}
-                    slotProps={{
-                      inputLabel: { shrink: true },
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchIcon sx={{ fontSize: 18, color: '#9ca3af' }} />
-                          </InputAdornment>
-                        ),
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            {(searchingStudents || addingStudentFromCombo) && (
-                              <CircularProgress size={16} sx={{ color: '#0058be', mr: studentComboQuery ? 0.5 : 0 }} />
-                            )}
-                            {studentComboQuery && !addingStudentFromCombo && (
-                              <IconButton
-                                size="small"
-                                aria-label="Xóa từ khóa"
-                                onClick={handleClearStudentCombo}
-                                edge="end"
-                                sx={{ p: 0.25, color: '#6b7280' }}
-                              >
-                                <CloseIcon sx={{ fontSize: 16 }} />
-                              </IconButton>
-                            )}
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        borderRadius: 1.5,
-                        bgcolor: '#fafbff',
-                        fontSize: 13,
-                      },
-                    }}
-                  />
-
-                  {studentComboOpen && studentComboQuery.trim().length >= 2 && (
-                    <Paper
-                      elevation={4}
-                      sx={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        top: '100%',
-                        mt: 0.5,
-                        zIndex: 1300,
-                        borderRadius: 1.5,
-                        border: '1px solid #e4e6ef',
-                        bgcolor: '#ffffff',
-                        overflow: 'hidden',
-                        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08)',
-                      }}
-                    >
-                      <Box sx={{ maxHeight: 260, overflowY: 'auto' }}>
-                        {searchingStudents && studentSearchResults.length === 0 ? (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 2, color: '#64748b' }}>
-                            <CircularProgress size={16} sx={{ color: '#0058be' }} />
-                            <Typography sx={{ fontSize: 12.5 }}>Đang tìm kiếm sinh viên...</Typography>
-                          </Box>
-                        ) : studentComboError ? (
-                          <Box sx={{ px: 2, py: 1.5 }}>
-                            <Typography sx={{ fontSize: 12.5, color: '#ef4444' }}>{studentComboError}</Typography>
-                          </Box>
-                        ) : studentSearchResults.length === 0 ? (
-                          <Box sx={{ px: 2, py: 1.75 }}>
-                            <Typography sx={{ fontSize: 12.5, color: '#64748b' }}>
-                              Không tìm thấy sinh viên phù hợp với &quot;{studentComboQuery.trim()}&quot;
-                            </Typography>
-                          </Box>
-                        ) : (
-                          studentSearchResults.map((student, idx) => {
-                            const fullName = student.fullName || student.FullName || student.username || 'Chưa cập nhật tên'
-                            const code =
-                              student.studentCode ||
-                              student.StudentCode ||
-                              student.studentProfile?.studentCode ||
-                              student.username ||
-                              '—'
-                            const email = student.email || student.Email || '—'
-                            const avatarLetter = String(fullName || code).trim().charAt(0).toUpperCase()
-                            const enrolled = isStudentEnrolled(student)
-                            const isHighlighted = idx === highlightedStudentIndex
-
-                            return (
-                              <Box
-                                key={student.userId || `${code}-${idx}`}
-                                onMouseEnter={() => setHighlightedStudentIndex(idx)}
-                                onClick={() => handleSelectStudentFromCombo(student)}
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  gap: 1.5,
-                                  px: 1.75,
-                                  py: 1.1,
-                                  cursor: enrolled ? 'default' : 'pointer',
-                                  bgcolor: isHighlighted ? '#f0f4ff' : 'transparent',
-                                  borderBottom: '1px solid #f1f5f9',
-                                  transition: 'background-color 0.15s',
-                                  '&:hover': { bgcolor: enrolled ? '#f8fafc' : '#f0f4ff' },
-                                }}
-                              >
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
-                                  <Avatar
-                                    sx={{
-                                      width: 32,
-                                      height: 32,
-                                      bgcolor: '#eaedff',
-                                      color: '#0058be',
-                                      fontSize: 13,
-                                      fontWeight: 700,
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    {avatarLetter}
-                                  </Avatar>
-                                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                                      <Typography
-                                        sx={{
-                                          fontWeight: 700,
-                                          fontSize: 13,
-                                          color: '#131b2e',
-                                          lineHeight: 1.3,
-                                        }}
-                                      >
-                                        {fullName}
-                                      </Typography>
-                                      <Chip
-                                        label={code}
-                                        size="small"
-                                        sx={{
-                                          height: 20,
-                                          fontSize: 11,
-                                          fontWeight: 700,
-                                          bgcolor: '#eff6ff',
-                                          color: '#1d4ed8',
-                                          borderRadius: 1,
-                                        }}
-                                      />
-                                    </Box>
-                                    <Typography
-                                      sx={{
-                                        fontSize: 11.5,
-                                        color: '#64748b',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                      }}
-                                    >
-                                      {email}
-                                    </Typography>
-                                  </Box>
-                                </Box>
-
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-                                  {student.isActive ? (
-                                    <Chip
-                                      size="small"
-                                      label="✓ Đã kích hoạt"
-                                      sx={{
-                                        height: 22,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        bgcolor: '#ecfdf5',
-                                        color: '#059669',
-                                      }}
-                                    />
-                                  ) : student.activationPending ? (
-                                    <Chip
-                                      size="small"
-                                      label="Chờ kích hoạt"
-                                      sx={{
-                                        height: 22,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        bgcolor: '#fffbeb',
-                                        color: '#b45309',
-                                      }}
-                                    />
-                                  ) : (
-                                    <Chip
-                                      size="small"
-                                      label="Đã khóa"
-                                      sx={{
-                                        height: 22,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        bgcolor: '#fef2f2',
-                                        color: '#ef4444',
-                                      }}
-                                    />
-                                  )}
-                                  {enrolled && (
-                                    <Chip
-                                      size="small"
-                                      label="Đã trong lớp"
-                                      sx={{
-                                        height: 22,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        bgcolor: '#f1f5f9',
-                                        color: '#64748b',
-                                      }}
-                                    />
-                                  )}
-                                </Box>
-                              </Box>
-                            )
-                          })
-                        )}
-                      </Box>
-
-                      {/* Nút luôn hiển thị ở cuối dropdown để tạo tài khoản mới với chuỗi đang nhập */}
-                      <Box
-                        onMouseEnter={() => setHighlightedStudentIndex(studentSearchResults.length)}
-                        onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1,
-                          px: 1.75,
-                          py: 1.25,
-                          borderTop: '1px solid #e4e6ef',
-                          bgcolor: highlightedStudentIndex === studentSearchResults.length ? '#eaf1ff' : '#fafbff',
-                          color: '#0058be',
-                          cursor: 'pointer',
-                          transition: 'background-color 0.15s',
-                          '&:hover': { bgcolor: '#eaf1ff' },
-                        }}
-                      >
-                        <PersonAddIcon sx={{ fontSize: 17, color: '#0058be', flexShrink: 0 }} />
-                        <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0058be' }}>
-                          + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
-                        </Typography>
-                      </Box>
-                    </Paper>
-                  )}
-                </Box>
-              )}
 
               <Collapse in={showStudents} unmountOnExit>
               {loadingStudents ? (
@@ -1964,7 +2191,7 @@ export default function ImportRosterFaculty() {
       {/* Modal Tạo & Thêm Sinh Viên Mới Vào Lớp */}
       <Dialog
         open={openAddStudentDialog}
-        onClose={() => !addingStudent && setOpenAddStudentDialog(false)}
+        onClose={handleCloseAddStudentDialog}
         maxWidth="xs"
         fullWidth
         slotProps={{
@@ -1984,12 +2211,6 @@ export default function ImportRosterFaculty() {
                 </Alert>
               )}
 
-              <Box sx={{ p: 1.5, bgcolor: '#ecfdf5', borderRadius: 1.5, border: '1px solid #a7f3d0' }}>
-                <Typography variant="caption" sx={{ color: '#047857', display: 'block', lineHeight: 1.5 }}>
-                  Nếu sinh viên chưa có tài khoản, hệ thống tự tạo tài khoản mới và gửi email kích hoạt. Nếu đã có tài khoản (khớp Email &amp; MSSV), sinh viên sẽ được thêm thẳng vào lớp này.
-                </Typography>
-              </Box>
-
               <Box>
                 <Typography variant="caption" sx={{ fontWeight: 700, color: '#6b7280', display: 'block', mb: 0.5 }}>
                   MÃ SINH VIÊN (MSSV) *
@@ -1998,11 +2219,59 @@ export default function ImportRosterFaculty() {
                   fullWidth
                   size="small"
                   value={newStudentForm.studentCode}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, studentCode: e.target.value.toUpperCase() })}
+                  onChange={(e) => {
+                    const nextCode = e.target.value.toUpperCase()
+                    const currentMatchedCode = String(
+                      matchedStudentByCode?.studentCode ||
+                        matchedStudentByCode?.StudentCode ||
+                        matchedStudentByCode?.studentProfile?.studentCode ||
+                        ''
+                    )
+                      .trim()
+                      .toUpperCase()
+
+                    if (matchedStudentByCode && nextCode.trim() !== currentMatchedCode) {
+                      matchedStudentByCodeRef.current = null
+                      setMatchedStudentByCode(null)
+                      setNewStudentForm({
+                        studentCode: nextCode,
+                        fullName: studentDraftRef.current.fullName,
+                        email: studentDraftRef.current.email,
+                      })
+                    } else {
+                      setNewStudentForm((prev) => ({ ...prev, studentCode: nextCode }))
+                    }
+                    setNewStudentErrors((prev) => ({ ...prev, studentCode: '', submit: '' }))
+                  }}
                   error={Boolean(newStudentErrors.studentCode)}
                   helperText={newStudentErrors.studentCode}
                   placeholder="Ví dụ: SE180123"
+                  slotProps={{
+                    input: {
+                      endAdornment: checkingStudentCode ? (
+                        <InputAdornment position="end">
+                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
+                        </InputAdornment>
+                      ) : null,
+                    },
+                  }}
                 />
+                {matchedStudentByCode && (
+                  <Box
+                    sx={{
+                      mt: 0.75,
+                      px: 1.25,
+                      py: 0.75,
+                      bgcolor: '#ecfdf5',
+                      borderRadius: 1.5,
+                      border: '1px solid #a7f3d0',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: '#047857', fontWeight: 700, display: 'block' }}>
+                      ✓ Đã tìm thấy tài khoản trên hệ thống
+                    </Typography>
+                  </Box>
+                )}
               </Box>
 
               <Box>
@@ -2015,10 +2284,24 @@ export default function ImportRosterFaculty() {
                   autoFocus
                   inputRef={newStudentNameInputRef}
                   value={newStudentForm.fullName}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, fullName: e.target.value })}
+                  onChange={(e) => {
+                    if (matchedStudentByCode) return
+                    setNewStudentForm((prev) => ({ ...prev, fullName: e.target.value }))
+                    setNewStudentErrors((prev) => ({ ...prev, fullName: '', submit: '' }))
+                  }}
                   error={Boolean(newStudentErrors.fullName)}
                   helperText={newStudentErrors.fullName}
                   placeholder="Ví dụ: Nguyễn Văn An"
+                  slotProps={{
+                    input: {
+                      readOnly: Boolean(matchedStudentByCode),
+                    },
+                  }}
+                  sx={
+                    matchedStudentByCode
+                      ? { '& .MuiOutlinedInput-root': { bgcolor: '#f8fafc', color: '#475569' } }
+                      : undefined
+                  }
                 />
               </Box>
 
@@ -2031,17 +2314,81 @@ export default function ImportRosterFaculty() {
                   size="small"
                   type="email"
                   value={newStudentForm.email}
-                  onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
+                  onChange={(e) => {
+                    if (matchedStudentByCode) return
+                    setMatchedStudentByEmail(null)
+                    setNewStudentForm((prev) => ({ ...prev, email: e.target.value }))
+                    setNewStudentErrors((prev) => ({ ...prev, email: '', submit: '' }))
+                  }}
                   error={Boolean(newStudentErrors.email)}
                   helperText={newStudentErrors.email}
                   placeholder="annv@fpt.edu.vn"
+                  slotProps={{
+                    input: {
+                      readOnly: Boolean(matchedStudentByCode),
+                      endAdornment: checkingStudentEmail ? (
+                        <InputAdornment position="end">
+                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
+                        </InputAdornment>
+                      ) : null,
+                    },
+                  }}
+                  sx={
+                    matchedStudentByCode
+                      ? { '& .MuiOutlinedInput-root': { bgcolor: '#f8fafc', color: '#475569' } }
+                      : undefined
+                  }
                 />
+                {matchedStudentByEmail && !matchedStudentByCode && (
+                  <Box
+                    sx={{
+                      mt: 0.75,
+                      px: 1.25,
+                      py: 1,
+                      bgcolor: '#eff6ff',
+                      borderRadius: 1.5,
+                      border: '1px solid #bfdbfe',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: '#1e40af', display: 'block', lineHeight: 1.5 }}>
+                      Email này thuộc về tài khoản{' '}
+                      <strong>
+                        {matchedStudentByEmail.fullName || matchedStudentByEmail.FullName || matchedStudentByEmail.username} (
+                        {matchedStudentByEmail.studentCode ||
+                          matchedStudentByEmail.StudentCode ||
+                          matchedStudentByEmail.studentProfile?.studentCode ||
+                          '—'}
+                        )
+                      </strong>
+                      .{' '}
+                      <Box
+                        component="button"
+                        type="button"
+                        onClick={handleUseMatchedEmailAccount}
+                        sx={{
+                          border: 'none',
+                          background: 'none',
+                          p: 0,
+                          color: '#0058be',
+                          fontWeight: 700,
+                          fontSize: 'inherit',
+                          fontFamily: 'inherit',
+                          textDecoration: 'underline',
+                          cursor: 'pointer',
+                          '&:hover': { color: '#004494' },
+                        }}
+                      >
+                        Sử dụng tài khoản này
+                      </Box>
+                    </Typography>
+                  </Box>
+                )}
               </Box>
             </Box>
           </DialogContent>
           <DialogActions sx={{ p: 2 }}>
             <Button
-              onClick={() => setOpenAddStudentDialog(false)}
+              onClick={handleCloseAddStudentDialog}
               disabled={addingStudent}
               sx={{ textTransform: 'none', fontWeight: 700, color: '#6b7280' }}
             >
@@ -2050,11 +2397,17 @@ export default function ImportRosterFaculty() {
             <Button
               type="submit"
               variant="contained"
-              disabled={addingStudent}
+              disabled={addingStudent || Boolean(matchedStudentByEmail && !matchedStudentByCode)}
               startIcon={addingStudent ? <CircularProgress size={16} color="inherit" /> : <CheckCircleIcon />}
               sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#0049a3' } }}
             >
-              {addingStudent ? 'Đang tạo & thêm...' : 'Tạo & Thêm vào lớp'}
+              {addingStudent
+                ? matchedStudentByCode
+                  ? 'Đang thêm...'
+                  : 'Đang tạo & thêm...'
+                : matchedStudentByCode
+                  ? 'Thêm vào lớp'
+                  : 'Tạo & Thêm vào lớp'}
             </Button>
           </DialogActions>
         </Box>

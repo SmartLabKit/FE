@@ -27,6 +27,55 @@ export const userService = {
   },
 
   /**
+   * Tìm chính xác một tài khoản sinh viên theo MSSV (không phân biệt hoa thường)
+   */
+  async findStudentByCode(studentCode, { signal } = {}) {
+    const trimmed = String(studentCode || '').trim()
+    if (!trimmed) return null
+    const normalized = trimmed.toLowerCase()
+    const data = await this.getUsers({
+      search: trimmed,
+      role: 'Student',
+      page: 1,
+      size: 20,
+      signal,
+    })
+    const items = Array.isArray(data) ? data : data?.items || []
+    return (
+      items.find((item) => {
+        const code = String(
+          item.studentCode || item.StudentCode || item.studentProfile?.studentCode || ''
+        )
+          .trim()
+          .toLowerCase()
+        return code === normalized
+      }) || null
+    )
+  },
+
+  /**
+   * Tìm chính xác một tài khoản sinh viên theo Email (không phân biệt hoa thường)
+   */
+  async findStudentByEmail(email, { signal } = {}) {
+    const normalized = String(email || '').trim().toLowerCase()
+    if (!normalized) return null
+    const data = await this.getUsers({
+      search: normalized,
+      role: 'Student',
+      page: 1,
+      size: 20,
+      signal,
+    })
+    const items = Array.isArray(data) ? data : data?.items || []
+    return (
+      items.find((item) => {
+        const itemEmail = String(item.email || item.Email || '').trim().toLowerCase()
+        return itemEmail === normalized
+      }) || null
+    )
+  },
+
+  /**
    * Lấy thông tin chi tiết người dùng
    * GET /api/users/{id}
    * Quyền: USER_MANAGE (Admin)
