@@ -456,16 +456,6 @@ export default function SemesterClassManager({ onNext }) {
 
   return (
     <Box>
-      {/* Header section */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 800, color: '#131b2e', mb: 0.5 }}>
-          Quản lý Học kỳ & Lớp học phần
-        </Typography>
-        <Typography variant="body2" sx={{ color: '#424754', fontSize: 13 }}>
-          Khởi tạo niên khóa, học kỳ và phân bổ các lớp học phần cho phòng thực hành
-        </Typography>
-      </Box>
-
       <Grid container spacing={3}>
         {/* CỘT TRÁI: DANH SÁCH & QUẢN LÝ KỲ HỌC */}
         <Grid size={{ xs: 12, md: 4 }}>
