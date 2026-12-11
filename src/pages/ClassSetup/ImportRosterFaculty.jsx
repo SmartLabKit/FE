@@ -532,6 +532,35 @@ export default function ImportRosterFaculty() {
     [enrolledStudentLookup]
   )
 
+  // Sắp xếp sinh viên chưa có trong lớp lên trên, đẩy sinh viên đã trong lớp xuống dưới
+  const sortedStudentSearchResults = useMemo(() => {
+    if (studentSearchResults.length <= 1) return studentSearchResults
+    return [...studentSearchResults].sort((a, b) => {
+      const aEnrolled = isStudentEnrolled(a) ? 1 : 0
+      const bEnrolled = isStudentEnrolled(b) ? 1 : 0
+      return aEnrolled - bEnrolled
+    })
+  }, [studentSearchResults, isStudentEnrolled])
+
+  // Kiểm tra xem kết quả tìm kiếm có bản ghi khớp chính xác MSSV hoặc Email với từ khóa đang nhập không
+  const hasExactStudentMatch = useMemo(() => {
+    const normalizedQuery = studentComboQuery.trim().toLowerCase()
+    if (!normalizedQuery) return false
+    return studentSearchResults.some((student) => {
+      const code = String(
+        student.studentCode ||
+          student.StudentCode ||
+          student.studentProfile?.studentCode ||
+          student.username ||
+          ''
+      )
+        .trim()
+        .toLowerCase()
+      const email = String(student.email || student.Email || '').trim().toLowerCase()
+      return code === normalizedQuery || email === normalizedQuery
+    })
+  }, [studentComboQuery, studentSearchResults])
+
   const handleClearStudentCombo = useCallback(() => {
     if (studentSearchAbortRef.current) {
       studentSearchAbortRef.current.abort()
@@ -1000,8 +1029,11 @@ export default function ImportRosterFaculty() {
       return
     }
 
-    // Tổng số lựa chọn gồm danh sách kết quả + nút tạo mới ở cuối dropdown
-    const totalOptions = studentSearchResults.length + 1
+    // Tổng số lựa chọn gồm danh sách kết quả (đã sắp xếp) + nút tạo mới (nếu chưa khớp chính xác)
+    const showCreateOption = !hasExactStudentMatch
+    const totalOptions = sortedStudentSearchResults.length + (showCreateOption ? 1 : 0)
+    if (totalOptions === 0) return
+
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setHighlightedStudentIndex((prev) => (prev + 1) % totalOptions)
@@ -1010,12 +1042,15 @@ export default function ImportRosterFaculty() {
       setHighlightedStudentIndex((prev) => (prev <= 0 ? totalOptions - 1 : prev - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (highlightedStudentIndex >= 0 && highlightedStudentIndex < studentSearchResults.length) {
-        handleSelectStudentFromCombo(studentSearchResults[highlightedStudentIndex])
-      } else if (highlightedStudentIndex === studentSearchResults.length || studentSearchResults.length === 0) {
+      if (highlightedStudentIndex >= 0 && highlightedStudentIndex < sortedStudentSearchResults.length) {
+        handleSelectStudentFromCombo(sortedStudentSearchResults[highlightedStudentIndex])
+      } else if (
+        showCreateOption &&
+        (highlightedStudentIndex === sortedStudentSearchResults.length || sortedStudentSearchResults.length === 0)
+      ) {
         handleOpenAddStudentDialog(studentComboQuery)
-      } else if (studentSearchResults.length > 0) {
-        handleSelectStudentFromCombo(studentSearchResults[0])
+      } else if (sortedStudentSearchResults.length > 0) {
+        handleSelectStudentFromCombo(sortedStudentSearchResults[0])
       }
     }
   }
@@ -1580,14 +1615,14 @@ export default function ImportRosterFaculty() {
                         <Box sx={{ px: 2, py: 1.5 }}>
                           <Typography sx={{ fontSize: 12.5, color: '#ef4444' }}>{studentComboError}</Typography>
                         </Box>
-                      ) : studentSearchResults.length === 0 ? (
+                      ) : sortedStudentSearchResults.length === 0 ? (
                         <Box sx={{ px: 2, py: 1.75 }}>
                           <Typography sx={{ fontSize: 12.5, color: '#64748b' }}>
                             Không tìm thấy sinh viên phù hợp với &quot;{studentComboQuery.trim()}&quot;
                           </Typography>
                         </Box>
                       ) : (
-                        studentSearchResults.map((student, idx) => {
+                        sortedStudentSearchResults.map((student, idx) => {
                           const fullName = student.fullName || student.FullName || student.username || 'Chưa cập nhật tên'
                           const code =
                             student.studentCode ||
@@ -1613,6 +1648,7 @@ export default function ImportRosterFaculty() {
                                 px: 1.75,
                                 py: 1.1,
                                 cursor: enrolled ? 'default' : 'pointer',
+                                opacity: enrolled ? 0.65 : 1,
                                 bgcolor: isHighlighted ? '#f0f4ff' : 'transparent',
                                 borderBottom: '1px solid #f1f5f9',
                                 transition: 'background-color 0.15s',
@@ -1730,29 +1766,31 @@ export default function ImportRosterFaculty() {
                       )}
                     </Box>
 
-                    {/* Nút luôn hiển thị ở cuối dropdown để tạo tài khoản mới với chuỗi đang nhập */}
-                    <Box
-                      onMouseEnter={() => setHighlightedStudentIndex(studentSearchResults.length)}
-                      onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        px: 1.75,
-                        py: 1.25,
-                        borderTop: '1px solid #e4e6ef',
-                        bgcolor: highlightedStudentIndex === studentSearchResults.length ? '#eaf1ff' : '#fafbff',
-                        color: '#0058be',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.15s',
-                        '&:hover': { bgcolor: '#eaf1ff' },
-                      }}
-                    >
-                      <PersonAddIcon sx={{ fontSize: 17, color: '#0058be', flexShrink: 0 }} />
-                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0058be' }}>
-                        + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
-                      </Typography>
-                    </Box>
+                    {/* Nút tạo tài khoản mới ở cuối dropdown: chỉ hiển thị khi chưa có sinh viên khớp chính xác MSSV/Email */}
+                    {!hasExactStudentMatch && (
+                      <Box
+                        onMouseEnter={() => setHighlightedStudentIndex(sortedStudentSearchResults.length)}
+                        onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          px: 1.75,
+                          py: 1.25,
+                          borderTop: '1px solid #e4e6ef',
+                          bgcolor: highlightedStudentIndex === sortedStudentSearchResults.length ? '#eaf1ff' : '#fafbff',
+                          color: '#0058be',
+                          cursor: 'pointer',
+                          transition: 'background-color 0.15s',
+                          '&:hover': { bgcolor: '#eaf1ff' },
+                        }}
+                      >
+                        <PersonAddIcon sx={{ fontSize: 17, color: '#0058be', flexShrink: 0 }} />
+                        <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0058be' }}>
+                          + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
+                        </Typography>
+                      </Box>
+                    )}
                   </Paper>
                 )}
               </Box>
