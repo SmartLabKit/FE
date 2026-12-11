@@ -150,6 +150,8 @@ export default function Sidebar({
                   onClick={onToggleCollapsed}
                   aria-label="Thu gọn thanh bên"
                   sx={{
+                    width: 34,
+                    height: 34,
                     color: SHELL_COLORS.textMuted,
                     borderRadius: '50%',
                     '&:hover': { bgcolor: SHELL_COLORS.primarySoft, color: SHELL_COLORS.primary },
@@ -160,7 +162,12 @@ export default function Sidebar({
                 </IconButton>
               </Tooltip>
             ) : (
-              <IconButton size="small" onClick={onCloseMobile} aria-label="Đóng menu" sx={{ color: SHELL_COLORS.textMuted }}>
+              <IconButton
+                size="small"
+                onClick={onCloseMobile}
+                aria-label="Đóng menu"
+                sx={{ width: 34, height: 34, borderRadius: '50%', color: SHELL_COLORS.textMuted }}
+              >
                 <CloseIcon fontSize="small" />
               </IconButton>
             )}
@@ -191,10 +198,10 @@ export default function Sidebar({
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               sx={{
-                // Thu gọn: nút tròn 44x44 (hover/active/focus đều tròn), icon ở giữa
+                // Thu gọn: nút tròn 44x44 (hover/active/focus đều tròn), icon ở giữa; mở rộng: bo góc 10px đồng bộ
                 ...(isCollapsed
                   ? { width: 44, height: 44, minHeight: 44, flexGrow: 0, p: 0, mx: 'auto', borderRadius: '50%' }
-                  : { borderRadius: 1.5, py: 1, px: 1.5, minHeight: 44 }),
+                  : { borderRadius: '10px', py: 1, px: 1.5, minHeight: 44 }),
                 justifyContent: isCollapsed ? 'center' : 'flex-start',
                 bgcolor: active ? SHELL_COLORS.primarySoft : 'transparent',
                 color: active ? SHELL_COLORS.primary : SHELL_COLORS.navText,

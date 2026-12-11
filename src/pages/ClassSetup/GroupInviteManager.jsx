@@ -779,8 +779,8 @@ export default function GroupInviteManager() {
           elevation={0}
           sx={{
             p: 4,
-            borderRadius: 2,
-            border: '1px dashed #c2c6d6',
+            borderRadius: '16px',
+            border: '1.5px dashed #CBD5E1',
             bgcolor: '#ffffff',
             textAlign: 'center',
             maxWidth: 600,
