@@ -7,7 +7,7 @@ export const userService = {
    * Query: search, role, isActive, page, size
    * Trả về (200): PagedResult
    */
-  async getUsers({ search = '', role = '', isActive, page = 1, size = 10 } = {}) {
+  async getUsers({ search = '', role = '', isActive, page = 1, size = 10, signal } = {}) {
     try {
       const params = {}
       if (search) params.Search = search
@@ -16,9 +16,12 @@ export const userService = {
       if (page) params.Page = page
       if (size) params.Size = size
 
-      const response = await api.get('/api/users', { params })
+      const response = await api.get('/api/users', { params, signal })
       return response.data?.data || response.data
     } catch (error) {
+      if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError' || error?.name === 'AbortError') {
+        throw error
+      }
       throw new Error(extractErrorMessage(error, 'Không thể tải danh sách người dùng'), { cause: error })
     }
   },
