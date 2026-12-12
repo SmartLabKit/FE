@@ -439,7 +439,7 @@ export default function Components() {
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
                   Thao tác
                 </TableCell>
               </TableRow>
@@ -583,7 +583,7 @@ export default function Components() {
                           )
                         })()}
                       </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', gap: 0.5, whiteSpace: 'nowrap' }}>
                           <Button
                             size="small"
