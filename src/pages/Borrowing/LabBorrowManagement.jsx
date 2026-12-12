@@ -508,9 +508,7 @@ export default function LabBorrowManagement() {
       activeMenuKey="handover"
     >
       <Container maxWidth="xl" sx={{ py: 3 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2} sx={{ mb: 2 }}>
-          <Typography variant="h5" fontWeight={700}>Quản lý đơn mượn</Typography>
-        </Stack>
+        
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {realtimeUnavailable && (
           <Alert severity="info" sx={{ mb: 2 }}>
@@ -556,7 +554,7 @@ export default function LabBorrowManagement() {
                   size="small"
                   label={
                     tab === 2
-                      ? 'Tìm đơn sẵn sàng · MSSV / mã đơn'
+                      ? 'Tìm đơn theo MSSV, mã đơn...'
                       : 'Tìm mã đơn, sinh viên, MSSV, đề tài...'
                   }
                   value={searchInput}

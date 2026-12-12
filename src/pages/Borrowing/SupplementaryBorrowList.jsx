@@ -747,22 +747,6 @@ export default function SupplementaryBorrowList() {
               bgcolor: '#ffffff',
             }}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
-                  Quản lý đơn mượn linh kiện của tôi
-                </Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Theo dõi tiến trình đơn mượn, đơn quá hạn và xem lại lịch sử các đơn trước đây
-                </Typography>
-              </Box>
-              <Chip
-                label={`${studentBorrowCounts.all} đơn`}
-                size="small"
-                sx={{ bgcolor: '#eff6ff', color: '#0058be', fontWeight: 800, fontSize: 11 }}
-              />
-            </Box>
-
             {/* Thanh lọc trạng thái (Tất cả / Đang xử lý / Quá hạn / Lịch sử) & Tìm kiếm */}
             <Box
               sx={{

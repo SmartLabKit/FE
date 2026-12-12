@@ -748,40 +748,7 @@ export default function StudentProjectList() {
             gap: 1.5,
           }}
         >
-          <Box>
-            <Typography variant="caption" sx={{ color: '#0058be', fontWeight: 700, fontSize: 11 }}>
-              Không gian sinh viên &gt; Dự án của tôi
-            </Typography>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.5, mb: 0.25 }}>
-              Dự án của tôi
-            </Typography>
-            <Typography variant="body2" sx={{ color: '#64748b', fontSize: 13 }}>
-              Quản lý đề tài, theo dõi trạng thái phê duyệt và truy cập nhanh dự án theo từng nhóm học phần.
-            </Typography>
-          </Box>
-
-          <Button
-            component={RouterLink}
-            to={STUDENT_GROUPS_PATH}
-            variant="outlined"
-            size="small"
-            startIcon={<GroupsIcon sx={{ fontSize: 17 }} />}
-            sx={{
-              borderColor: '#bfdbfe',
-              color: '#0058be',
-              bgcolor: '#f8fbff',
-              borderRadius: 1.5,
-              px: 2,
-              py: 0.85,
-              fontWeight: 700,
-              fontSize: 13,
-              textTransform: 'none',
-              whiteSpace: 'nowrap',
-              '&:hover': { bgcolor: '#eff6ff', borderColor: '#0058be' },
-            }}
-          >
-            Nhóm &amp; Lời mời
-          </Button>
+          
         </Box>
 
         {loading ? (

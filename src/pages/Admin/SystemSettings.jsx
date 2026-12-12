@@ -490,14 +490,7 @@ export default function SystemSettings() {
           />
         </Grid>
 
-        <Box sx={{ mb: 2.5 }}>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#0f172a' }}>
-            Danh sách tham số cấu hình hệ thống
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            Tất cả thay đổi sẽ có hiệu lực tức thì cho các đơn mượn, thông báo và lớp được tạo mới
-          </Typography>
-        </Box>
+        
 
         {errorMsg && (
           <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
