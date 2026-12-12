@@ -447,11 +447,7 @@ export default function LecturerClassManagement() {
   return (
     <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
-        <Box>
-          <Typography component="h1" variant="h5" sx={{ fontWeight: 900 }}>
-            Lớp giảng dạy & nhóm
-          </Typography>
-        </Box>
+        
       </Box>
 
       {pageError && <Alert severity="error">{pageError}</Alert>}
