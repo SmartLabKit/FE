@@ -370,12 +370,15 @@ export default function StockReceiptDetail() {
             </Typography>
             {(() => {
               const hasUnits = lines.some((line) => getUnits(line).length > 0)
+              const hasSerials = lines.some((line) => getUnits(line).some((unit) => unit.serialNumber))
+              const unitColumns = [...(hasUnits ? ['Mã thiết bị'] : []), ...(hasSerials ? ['Số sê-ri'] : [])]
+              const unitListSx = { display: 'flex', flexDirection: 'column', gap: 0.25, fontSize: 13, whiteSpace: 'nowrap' }
               return (
             <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: 1, mb: 3 }}>
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                    {['Linh kiện', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Tủ lưu trữ', ...(hasUnits ? ['Mã thiết bị / Số sê-ri'] : [])].map((head) => (
+                    {['Linh kiện', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Tủ lưu trữ', ...unitColumns].map((head) => (
                       <TableCell key={head} sx={{ fontWeight: 600 }}>{head}</TableCell>
                     ))}
                   </TableRow>
@@ -401,28 +404,40 @@ export default function StockReceiptDetail() {
                         <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{money(lineTotal)} ₫</TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
                         {hasUnits && (
-                        <TableCell>
-                          {units.length > 0 ? (
-                            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                              {units.map((unit) => (
-                                <Chip
-                                  key={unit.itemId}
-                                  size="small"
-                                  label={[unit.itemCode, unit.serialNumber, unit.hardwareVersion].filter(Boolean).join(' · ')}
-                                />
-                              ))}
-                            </Box>
-                          ) : (
-                            '—'
-                          )}
-                        </TableCell>
+                          <TableCell>
+                            {units.length > 0 ? (
+                              <Box sx={unitListSx}>
+                                {units.map((unit) => (
+                                  <span key={unit.itemId}>{unit.itemCode}</span>
+                                ))}
+                              </Box>
+                            ) : (
+                              '—'
+                            )}
+                          </TableCell>
+                        )}
+                        {hasSerials && (
+                          <TableCell>
+                            {units.some((unit) => unit.serialNumber) ? (
+                              <Box sx={unitListSx}>
+                                {units.map((unit) => (
+                                  <span key={unit.itemId}>
+                                    {unit.serialNumber || '—'}
+                                    {unit.serialNumber && unit.hardwareVersion ? ` (v${unit.hardwareVersion})` : ''}
+                                  </span>
+                                ))}
+                              </Box>
+                            ) : (
+                              '—'
+                            )}
+                          </TableCell>
                         )}
                       </TableRow>
                     )
                   })}
                   {lines.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={hasUnits ? 6 : 5} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                      <TableCell colSpan={5 + unitColumns.length} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                         Không có dòng hàng nào.
                       </TableCell>
                     </TableRow>

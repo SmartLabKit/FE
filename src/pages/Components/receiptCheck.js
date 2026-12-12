@@ -61,7 +61,10 @@ function unitNotes(rows, lines) {
       .map((serial) => ({ serial, version: row.version, warranty: row.warrantyExpiresAt }))
   )
   const units = new Map(
-    lines.flatMap((line) => line.units || []).map((unit) => [normalizeSearchText(unit.serialNumber), unit])
+    lines
+      .flatMap((line) => line.units || [])
+      .filter((unit) => unit.serialNumber)
+      .map((unit) => [normalizeSearchText(unit.serialNumber), unit])
   )
   if (fileUnits.length === 0 || units.size === 0) return []
   const fileSerials = new Set(fileUnits.map((x) => normalizeSearchText(x.serial)))
