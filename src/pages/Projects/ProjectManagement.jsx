@@ -1291,25 +1291,72 @@ export default function ProjectManagement() {
   const availableSelfSuppliedSuggestions = (suggestions?.selfSupplied || []).filter(
     (item) => !selectedSelfItemNames.has(item.itemName.trim().toLocaleLowerCase())
   )
+  const backLabel = state?.fromProjectList ? 'Quay lại danh sách' : 'Quay lại nhóm'
+  const backPath = state?.fromProjectList ? '/class-setup/student/project' : '/class-setup/student/groups'
+
   return (
     <PortalLayout headerTitle="Thiết lập dự án" headerSubtitle={team?.teamName || 'Quản lý đồ án nhóm'}>
       <Container maxWidth="xl" disableGutters sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box', pb: 5 }}>
-        <Button
-          size="small"
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(state?.fromProjectList ? '/class-setup/student/project' : '/class-setup/student/groups')}
-          sx={{ mb: 2, textTransform: 'none', fontWeight: 700 }}
+        {/* Cụm Sub-header: Nút Back gọn + Tên nhóm + Badge Lớp */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 1.5,
+            mb: 2.5,
+          }}
         >
-          {state?.fromProjectList ? 'Quay lại danh sách' : 'Quay lại nhóm'}
-        </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+            <Tooltip title={backLabel}>
+              <IconButton
+                size="small"
+                onClick={() => navigate(backPath)}
+                aria-label={backLabel}
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 2,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: 'background.paper',
+                  color: '#334155',
+                  '&:hover': { bgcolor: '#f1f5f9', borderColor: '#cbd5e1' },
+                }}
+              >
+                <ArrowBackIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
 
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="h4" sx={{ fontSize: { xs: 24, sm: 30 }, fontWeight: 800, color: '#131b2e' }}>
-            Thiết lập dự án
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {team ? `${team.teamName} · Lớp ${team.classCode}` : 'Tạo, cập nhật và gửi duyệt đề tài của nhóm.'}
-          </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                fontSize: { xs: 18, sm: 21 },
+                fontWeight: 700,
+                color: team ? '#0f172a' : 'text.secondary',
+                letterSpacing: '-0.01em',
+              }}
+            >
+              {team ? team.teamName : 'Tạo, cập nhật và gửi duyệt đề tài của nhóm.'}
+            </Typography>
+
+            {team?.classCode && (
+              <Chip
+                label={`Lớp ${team.classCode}`}
+                size="small"
+                sx={{
+                  height: 26,
+                  borderRadius: 1.5,
+                  bgcolor: '#eff6ff',
+                  color: '#1d4ed8',
+                  border: '1px solid #dbeafe',
+                  fontWeight: 600,
+                  fontSize: '0.75rem',
+                }}
+              />
+            )}
+          </Box>
         </Box>
 
         {loading ? (

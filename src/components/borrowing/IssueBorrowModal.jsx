@@ -490,7 +490,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
       fullWidth
       maxWidth="lg"
     >
-      <DialogTitle>{request?.replacementLine ? 'Giao thiết bị thay thế' : 'Giao linh kiện'} · {request?.requestCode}</DialogTitle>
+      <DialogTitle>{request?.replacementLine ? 'Giao thiết bị thay thế' : 'Giao linh kiện'} - {request?.requestCode}</DialogTitle>
       <DialogContent>
         <Stepper
           activeStep={step}
@@ -524,7 +524,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                   <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
                     <Typography fontWeight={700}>Ảnh bàn giao</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Chụp linh kiện đặt cùng thẻ sinh viên để xác thực · Tối đa 5 MB
+                      Chụp linh kiện đặt cùng thẻ sinh viên để xác thực - Tối đa 5 MB
                     </Typography>
                   </Box>
                   <Button
@@ -682,7 +682,7 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                                 noWrap
                               >
                                 {consumable
-                                  ? `${line.quantity} ${line.unit || 'cái'} · tự động trừ kho`
+                                  ? `${line.quantity} ${line.unit || 'cái'} - tự động trừ kho`
                                   : `Đã chọn ${selectedCount}/${line.quantity}`}
                               </Typography>
                             </Box>

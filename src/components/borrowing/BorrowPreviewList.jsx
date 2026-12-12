@@ -31,7 +31,7 @@ export default function BorrowPreviewList({ preview, loading, error }) {
         {labs.map((lab) => (
           <Box key={lab.roomId || lab.roomCode}>
             <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b' }}>
-              {lab.roomCode}{lab.roomName ? ` · ${lab.roomName}` : ''}
+              {lab.roomCode}{lab.roomName ? ` - ${lab.roomName}` : ''}
             </Typography>
             <Typography variant="body2" sx={{ color: '#334155' }}>
               {lab.lines.map((line) => `${line.componentName} ×${line.quantity}${line.unit ? ` ${line.unit}` : ''}`).join(', ')}

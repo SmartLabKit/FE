@@ -108,7 +108,7 @@ export function borrowProgressOf(request) {
     case 'Ready':
       return { key: 'ready', label: 'Chờ nhận linh kiện', sx: chip('#ecfeff', '#0e7490') }
     case 'Borrowing':
-      return { key: 'borrowing', label: `Đang mượn · hạn ${formatShortDate(request.dueDate)}`, sx: chip('#eff6ff', '#0058be') }
+      return { key: 'borrowing', label: `Đang mượn - hạn ${formatShortDate(request.dueDate)}`, sx: chip('#eff6ff', '#0058be') }
     case 'Returned':
       return { key: 'returned', label: 'Đã trả', sx: chip('#ecfdf5', '#047857') }
     case 'Rejected':

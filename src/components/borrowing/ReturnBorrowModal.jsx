@@ -304,7 +304,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
       PaperProps={{ sx: { maxHeight: 'calc(100% - 32px)' } }}
     >
       <DialogTitle sx={{ pb: 1 }}>
-        Nhận trả linh kiện · {request?.requestCode}
+        Nhận trả linh kiện - {request?.requestCode}
         {labLabel(request, '') && (
           <Typography variant="body2" color="text.secondary">
             Mượn và trả tại <b>{labLabel(request)}</b>
@@ -331,7 +331,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                     )}
                   </Stack>
                   <Typography variant="body2" color="text.secondary">
-                    Chụp linh kiện nhận trả để AI đối chiếu và lưu hồ sơ · Tối đa 5 MB
+                    Chụp linh kiện nhận trả để AI đối chiếu và lưu hồ sơ - Tối đa 5 MB
                   </Typography>
                 </Box>
                 <Button
@@ -473,7 +473,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                           >
                             {cabinets.map((cabinet) => (
                               <MenuItem key={cabinet.cabinetId} value={cabinet.cabinetId}>
-                                {cabinet.cabinetCode} · {cabinet.cabinetName}
+                                {cabinet.cabinetCode} - {cabinet.cabinetName}
                               </MenuItem>
                             ))}
                           </TextField>
