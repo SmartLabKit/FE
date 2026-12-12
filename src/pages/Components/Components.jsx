@@ -433,6 +433,7 @@ export default function Components() {
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Trong tủ</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
@@ -446,7 +447,7 @@ export default function Components() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 12 : 11} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 13 : 12} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} sx={{ color: '#0058be', mb: 1 }} />
                     <Typography variant="body2" sx={{ color: '#64748b' }}>
                       Đang tải danh sách linh kiện...
@@ -455,7 +456,7 @@ export default function Components() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 12 : 11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 13 : 12} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {receivedFilter === 'receipt' && !receiptId
                       ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
                       : 'Không có linh kiện phù hợp với bộ lọc.'}
@@ -497,6 +498,11 @@ export default function Components() {
                             <TableCell sx={{ whiteSpace: 'nowrap' }}>
                               {stock.total.toLocaleString('vi-VN')}
                               {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
+                            </TableCell>
+                            <TableCell sx={{ color: '#64748b' }}>
+                              {component.trackingType === 'CONSUMABLE'
+                                ? '—'
+                                : Math.max(0, stock.total - stock.available).toLocaleString('vi-VN')}
                             </TableCell>
                             <TableCell sx={{ color: '#334155', fontWeight: 600 }}>
                               {stock.available.toLocaleString('vi-VN')}
