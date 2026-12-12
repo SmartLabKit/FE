@@ -19,6 +19,10 @@ import {
   CardContent,
   Checkbox,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControlLabel,
   Grid,
   MenuItem,
@@ -104,6 +108,25 @@ const sameImportRow = (a, b) =>
   normalizeSearchText(a.componentCode) === normalizeSearchText(b.componentCode) &&
   normalizeSearchText(a.componentName) === normalizeSearchText(b.componentName)
 
+// Hai dòng "trùng" khi cùng linh kiện và cùng tủ
+const lineKeyOf = (line) => `${line.componentId}|${line.cabinetId}`
+
+const splitSerials = (text) =>
+  String(text || '')
+    .split(/\n+/)
+    .map((serial) => serial.trim())
+    .filter(Boolean)
+
+const samePrice = (a, b) => Boolean(a.isGift) === Boolean(b.isGift) && Number(a.unitPrice || 0) === Number(b.unitPrice || 0)
+
+const sameSerials = (a, b) => {
+  const left = splitSerials(a.serialsText).map((serial) => serial.toLowerCase()).sort().join('|')
+  const right = splitSerials(b.serialsText).map((serial) => serial.toLowerCase()).sort().join('|')
+  return left === right
+}
+
+const sameLineContent = (a, b) => Number(a.quantity) === Number(b.quantity) && samePrice(a, b) && sameSerials(a, b)
+
 const missingMachineInfo = (row) => {
   const warnings = []
   if (!row.warrantyExpiresAt) warnings.push(`Dòng #${row.rowNumber}: thiếu ngày "Bảo hành đến" cho thiết bị giá trị cao`)
@@ -153,6 +176,7 @@ export default function StockInwards() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [excelNotice, setExcelNotice] = useState(null)
+  const [pendingImport, setPendingImport] = useState(null)
   const [declareRow, setDeclareRow] = useState(null)
   // Dòng thuộc lab khác bị bỏ khỏi phiếu này, chờ lập phiếu cho đúng lab: { [roomCode]: carryLine[] }
   const [carryOver, setCarryOver] = useState({})
@@ -437,14 +461,22 @@ export default function StockInwards() {
       updateLine(line.key, { componentId: '' })
       return
     }
+    if (comp.componentId === line.componentId) return
     const refPrice = getComponentLatestPrice(comp)
-    const patch = { componentId: comp.componentId }
+    const fresh = newLine()
+    // Đổi sang linh kiện khác: đặt lại số lượng, giá, serial như dòng mới để không mang số liệu của linh kiện cũ
+    const patch = {
+      componentId: comp.componentId,
+      quantity: fresh.quantity,
+      unitPrice: refPrice > 0 ? String(refPrice) : '',
+      isGift: false,
+      serialsText: '',
+      version: fresh.version,
+      warrantyExpiresAt: fresh.warrantyExpiresAt,
+    }
     if (roomId) {
       const autoCabinet = cabinetFor(roomCabinets, comp)
       if (autoCabinet) patch.cabinetId = autoCabinet
-    }
-    if (!line.isGift && (!line.unitPrice || Number(line.unitPrice) <= 0) && refPrice > 0) {
-      patch.unitPrice = String(refPrice)
     }
     updateLine(line.key, patch)
   }
@@ -480,13 +512,6 @@ export default function StockInwards() {
       const parsedRows = await parseStockReceiptExcel(file)
       if (parsedRows.length === 0) {
         setError('Tệp Excel không có dòng hàng nào. Vui lòng kiểm tra lại theo tệp mẫu.')
-        return
-      }
-      const filledLines = lines.filter((line) => line.componentId).length
-      if (
-        filledLines > 0 &&
-        !window.confirm(`Phiếu đang có ${filledLines} dòng hàng. Thay toàn bộ bằng ${parsedRows.length} dòng từ file "${file.name}"?`)
-      ) {
         return
       }
 
@@ -564,23 +589,152 @@ export default function StockInwards() {
           warrantyExpiresAt: row.warrantyExpiresAt,
           importError,
           importRow: matchedComp ? null : row,
+          fileRow: row.rowNumber,
         }
       })
 
-      const importedLines = readLines.filter(Boolean)
-      setLines(importedLines.length > 0 ? importedLines : [newLine()])
-      setCarryOver(carried)
-      setExcelNotice({
-        intro: `Đã đọc ${importedLines.length} dòng.`,
+      const merged = mergeFileDuplicates(readLines.filter(Boolean))
+      const meta = {
         skipped:
           skippedOutsideLab.length > 0
             ? `Bỏ ${skippedOutsideLab.length} dòng ${receivingLabCode} không nhận: ${skippedOutsideLab.join(', ')}.`
             : '',
-        warnings: unmatchedWarnings,
-      })
+        warnings: [...merged.warnings, ...unmatchedWarnings],
+        notes: merged.notes,
+        carried,
+      }
+
+      const filledCount = filledLines().length
+      if (filledCount === 0) {
+        applyImportedLines(merged.lines, meta, `Đã đọc ${merged.lines.length} dòng.`, [])
+        return
+      }
+      setPendingImport({ step: 'mode', fileName: file.name, fileLines: merged.lines, meta, filledCount })
     } catch (parseErr) {
       setError(`Không thể đọc file Excel: ${parseErr.message || 'Định dạng không hợp lệ.'}`)
     }
+  }
+
+  // Dòng đã có nội dung trên phiếu (bỏ dòng trống chưa chọn linh kiện)
+  const filledLines = () => lines.filter((line) => line.componentId || line.importRow)
+
+  const lineLabel = (line) => {
+    const name = componentMap.get(line.componentId)?.componentName || 'Linh kiện'
+    const cabinet = roomCabinets.find((cab) => cab.cabinetId === line.cabinetId)
+    return `${name} (${cabinet?.cabinetCode || 'chưa chọn tủ'})`
+  }
+
+  const lineSummary = (line) => {
+    const unit = componentMap.get(line.componentId)?.unit || ''
+    let price = 'chưa có giá'
+    if (line.isGift) price = 'cho tặng'
+    else if (Number(line.unitPrice) > 0) price = `${Number(line.unitPrice).toLocaleString('vi-VN')} ₫`
+    const serials = splitSerials(line.serialsText)
+    let text = `${line.quantity || 0} ${unit}`.trim() + ` · ${price}`
+    if (serials.length > 0) text += ` · serial: ${serials.join(', ')}`
+    return text
+  }
+
+  // Trong cùng một file: cùng linh kiện + cùng tủ + cùng giá thì gộp số lượng; khác giá thì giữ cả hai và báo lỗi
+  const mergeFileDuplicates = (fileLines) => {
+    const result = []
+    const firstByKey = new Map()
+    const notes = []
+    const warnings = []
+    fileLines.forEach((line) => {
+      if (!line.componentId || !line.cabinetId) {
+        result.push(line)
+        return
+      }
+      const key = lineKeyOf(line)
+      const first = firstByKey.get(key)
+      if (!first) {
+        firstByKey.set(key, line)
+        result.push(line)
+        return
+      }
+      if (!samePrice(first, line)) {
+        const message = `Dòng #${first.fileRow} và #${line.fileRow} trùng ${lineLabel(line)} nhưng khác đơn giá, hãy sửa lại`
+        first.importError = message
+        line.importError = message
+        warnings.push(message)
+        result.push(line)
+        return
+      }
+      first.quantity = String(Number(first.quantity || 0) + Number(line.quantity || 0))
+      first.serialsText = [first.serialsText, line.serialsText].filter(Boolean).join('\n')
+      notes.push(`Gộp dòng #${line.fileRow} vào #${first.fileRow} (${lineLabel(first)}): ${first.quantity}.`)
+    })
+    return { lines: result, notes, warnings }
+  }
+
+  const applyImportedLines = (nextLines, meta, intro, extraNotes) => {
+    setLines(nextLines.length > 0 ? nextLines : [newLine()])
+    setCarryOver(meta.carried)
+    setExcelNotice({
+      intro: [intro, ...meta.notes, ...extraNotes].join(' '),
+      skipped: meta.skipped,
+      warnings: meta.warnings,
+    })
+    setPendingImport(null)
+  }
+
+  const replaceWithFile = () => {
+    const pending = pendingImport
+    applyImportedLines(pending.fileLines, pending.meta, `Đã thay bằng ${pending.fileLines.length} dòng từ file.`, [])
+  }
+
+  // Thêm vào phiếu: dòng mới thì thêm; trùng mà giống hệt thì bỏ qua; trùng mà khác thì hỏi giữ dòng nào
+  const appendFromFile = () => {
+    const pending = pendingImport
+    const filled = filledLines()
+    const existingByKey = new Map()
+    filled.forEach((line) => {
+      if (line.componentId && line.cabinetId) existingByKey.set(lineKeyOf(line), line)
+    })
+
+    const additions = []
+    const identical = []
+    const conflicts = []
+    pending.fileLines.forEach((line) => {
+      let existing = null
+      if (line.componentId && line.cabinetId) existing = existingByKey.get(lineKeyOf(line))
+      if (!existing) additions.push(line)
+      else if (sameLineContent(existing, line)) identical.push(line)
+      else conflicts.push({ existing, incoming: line })
+    })
+
+    if (conflicts.length === 0) {
+      finishAppend({ ...pending, filled, additions, identical, conflicts }, 'keep')
+      return
+    }
+    setPendingImport({ ...pending, step: 'conflict', filled, additions, identical, conflicts })
+  }
+
+  const finishAppend = (pending, choice) => {
+    let base = pending.filled
+    if (choice === 'file') {
+      const incomingByKey = new Map(pending.conflicts.map((conflict) => [conflict.existing.key, conflict.incoming]))
+      base = pending.filled.map((line) => {
+        const incoming = incomingByKey.get(line.key)
+        if (!incoming) return line
+        return { ...incoming, key: line.key }
+      })
+    }
+
+    const notes = []
+    if (pending.identical.length > 0) {
+      notes.push(`Bỏ qua ${pending.identical.length} dòng đã có trên phiếu: ${pending.identical.map(lineLabel).join(', ')}.`)
+    }
+    if (pending.conflicts.length > 0) {
+      const names = pending.conflicts.map((conflict) => lineLabel(conflict.existing)).join(', ')
+      if (choice === 'file') notes.push(`Lấy theo file cho ${pending.conflicts.length} dòng trùng: ${names}.`)
+      else notes.push(`Giữ dòng trên phiếu cho ${pending.conflicts.length} dòng trùng: ${names}.`)
+    }
+
+    let intro = 'Không thêm dòng mới nào từ file.'
+    if (pending.additions.length > 0) intro = `Đã thêm ${pending.additions.length} dòng từ file.`
+    applyImportedLines([...base, ...pending.additions], pending.meta, intro, notes)
   }
 
   // Dòng mới gửi sang từ phiếu gốc khi tab này đang mở (chỉ tab lập cho đúng lab đó)
@@ -1695,6 +1849,98 @@ export default function StockInwards() {
         />
       )}
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
+
+      <Dialog
+        open={Boolean(pendingImport)}
+        onClose={() => setPendingImport(null)}
+        maxWidth={pendingImport?.step === 'conflict' ? 'md' : 'xs'}
+        fullWidth
+      >
+        {pendingImport?.step === 'mode' && (
+          <>
+            <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Đọc file Excel</DialogTitle>
+            <DialogContent>
+              <Typography sx={{ fontSize: 14, color: '#3d4556', lineHeight: 1.6 }}>
+                Phiếu đang có {pendingImport.filledCount} dòng hàng. Bạn muốn làm gì với {pendingImport.fileLines.length} dòng
+                từ file "{pendingImport.fileName}"?
+              </Typography>
+              <Typography sx={{ fontSize: 13, color: '#64748b', mt: 1.5, lineHeight: 1.6 }}>
+                <strong>Thêm vào phiếu:</strong> giữ các dòng đang có, thêm dòng mới từ file. Linh kiện nào có ở cả hai (cùng tủ) mà khác số lượng, giá hoặc serial thì sẽ hỏi bạn giữ bên nào.
+                <br />
+                <strong>Thay toàn bộ:</strong> xóa các dòng đang có, chỉ giữ dòng trong file.
+              </Typography>
+            </DialogContent>
+            <DialogActions sx={{ px: 3, py: 1.5 }}>
+              <Button onClick={() => setPendingImport(null)} sx={{ textTransform: 'none' }}>
+                Hủy
+              </Button>
+              <Button variant="outlined" color="warning" onClick={replaceWithFile} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                Thay toàn bộ
+              </Button>
+              <Button variant="contained" onClick={appendFromFile} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                Thêm vào phiếu
+              </Button>
+            </DialogActions>
+          </>
+        )}
+
+        {pendingImport?.step === 'conflict' && (
+          <>
+            <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
+              Có {pendingImport.conflicts.length} linh kiện đã có trên phiếu
+            </DialogTitle>
+            <DialogContent>
+              <Typography sx={{ fontSize: 14, color: '#3d4556', mb: 1.5 }}>
+                Các dòng dưới đây trùng linh kiện và tủ nhưng khác nội dung. Chọn giữ dòng đang có trên phiếu hay lấy theo file.
+              </Typography>
+              <TableContainer sx={{ border: '1px solid #e2e8f0', borderRadius: 1 }}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Trên phiếu</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Trong file</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {pendingImport.conflicts.map((conflict) => (
+                      <TableRow key={conflict.existing.key}>
+                        <TableCell>{lineLabel(conflict.existing)}</TableCell>
+                        <TableCell>{lineSummary(conflict.existing)}</TableCell>
+                        <TableCell>{lineSummary(conflict.incoming)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {(pendingImport.additions.length > 0 || pendingImport.identical.length > 0) && (
+                <Typography sx={{ fontSize: 13, color: '#64748b', mt: 1.5 }}>
+                  Ngoài ra: thêm {pendingImport.additions.length} dòng mới, bỏ qua {pendingImport.identical.length} dòng giống hệt.
+                </Typography>
+              )}
+            </DialogContent>
+            <DialogActions sx={{ px: 3, py: 1.5 }}>
+              <Button onClick={() => setPendingImport(null)} sx={{ textTransform: 'none' }}>
+                Hủy
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => finishAppend(pendingImport, 'file')}
+                sx={{ textTransform: 'none', fontWeight: 700 }}
+              >
+                Lấy theo file
+              </Button>
+              <Button
+                variant="contained"
+                onClick={() => finishAppend(pendingImport, 'keep')}
+                sx={{ textTransform: 'none', fontWeight: 700 }}
+              >
+                Giữ dòng trên phiếu
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
     </PortalLayout>
   )
 }
