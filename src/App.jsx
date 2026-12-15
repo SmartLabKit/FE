@@ -29,7 +29,9 @@ import LabRoomManagement from './pages/Components/LabRoomManagement.jsx'
 import CabinetDetail from './pages/Components/CabinetDetail.jsx'
 import StockReceipts from './pages/Components/StockReceipts.jsx'
 import StockReceiptDetail from './pages/Components/StockReceiptDetail.jsx'
+import StockDisposals from './pages/Components/StockDisposals.jsx'
 import InventoryLedger from './pages/Components/InventoryLedger.jsx'
+import InventoryAudits from './pages/Components/InventoryAudits.jsx'
 import InventoryAuditDetail from './pages/Components/InventoryAuditDetail.jsx'
 import ProjectManagement from './pages/Projects/ProjectManagement.jsx'
 import StudentProjectList from './pages/Projects/StudentProjectList.jsx'
@@ -95,8 +97,9 @@ function App() {
           <Route path="/class-setup/admin/stock-inwards" element={<RequireRole roles={['InventoryManager']}><StockInwards /></RequireRole>} />
           <Route path="/class-setup/admin/stock-receipts" element={<RequireRole roles={['InventoryManager']}><StockReceipts /></RequireRole>} />
           <Route path="/class-setup/admin/stock-receipts/:receiptId" element={<RequireRole roles={['InventoryManager']}><StockReceiptDetail /></RequireRole>} />
+          <Route path="/class-setup/admin/stock-disposals" element={<RequireRole roles={['InventoryManager', 'Admin']}><StockDisposals /></RequireRole>} />
           <Route path="/class-setup/admin/inventory-ledger" element={<RequireRole roles={['InventoryManager']}><InventoryLedger /></RequireRole>} />
-          <Route path="/class-setup/admin/inventory-audits" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
+          <Route path="/class-setup/admin/inventory-audits" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventoryAudits /></RequireRole>} />
           <Route path="/class-setup/admin/inventory-audits/:auditId" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventoryAuditDetail /></RequireRole>} />
           <Route path="/class-setup/lecturer/classes" element={<RequireRole roles={['Lecturer']}><ClassSetup /></RequireRole>} />
           <Route path="/class-setup/lecturer/final-submissions" element={<RequireRole roles={['Lecturer', 'Admin']}><FinalSubmissionReview /></RequireRole>} />
@@ -105,7 +108,7 @@ function App() {
           <Route path="/class-setup/student/project/:teamId" element={<RequireRole roles={['Student']}><ProjectManagement /></RequireRole>} />
 
           {/* Đơn mượn & mượn bổ sung */}
-          <Route path="/borrow/lab-orders" element={<RequireRole roles={['LabStaff']}><LabBorrowManagement /></RequireRole>} />
+          <Route path="/borrow/lab-orders" element={<RequireRole roles={['LabStaff', 'Admin']}><LabBorrowManagement /></RequireRole>} />
           <Route path="/borrow/my-requests" element={<RequireRole roles={['Student', 'Lecturer']}><SupplementaryBorrowList /></RequireRole>} />
           <Route path="/borrow/requests/:id" element={<RequireRole><BorrowRequestDetail /></RequireRole>} />
           <Route path="/borrow/return-slips/:id" element={<RequireRole><ReturnSlipDetail /></RequireRole>} />

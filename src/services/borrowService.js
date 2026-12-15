@@ -458,6 +458,19 @@ export const borrowService = {
     }
   },
 
+  /**
+   * Chốt mất toàn bộ linh kiện đang giữ của đơn đang mượn hoặc quá hạn (không cần ảnh nhận trả).
+   * POST /api/borrow-requests/{id}/close-lost
+   */
+  async closeBorrowRequestAsLost(id, reason) {
+    try {
+      const response = await api.post(`/api/borrow-requests/${id}/close-lost`, { reason })
+      return response.data?.data || response.data
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Chốt mất đơn mượn thất bại'), { cause: error })
+    }
+  },
+
   // ===================== 5. MƯỢN BỔ SUNG (MF5.1) & TRẢ LINH KIỆN (MF5.2) =====================
 
   async getAvailableComponents(search = '', classId) {

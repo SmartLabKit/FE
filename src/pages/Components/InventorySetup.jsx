@@ -3,7 +3,7 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
-  TableRow, TextField, Typography,
+  TablePagination, TableRow, TextField, Typography,
 } from '@mui/material'
 import { Add as AddIcon, Delete as DeleteIcon, Inventory2 as ComponentsIcon, PersonAdd as StaffAddIcon } from '@mui/icons-material'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -30,7 +30,7 @@ const fields = {
     singular: 'danh mục',
     name: 'categoryName',
     id: 'categoryId',
-    columns: ['Tên danh mục', 'Số linh kiện'],
+    columns: ['Tên danh mục', 'Số loại linh kiện'],
   },
   rooms: {
     title: 'Phòng lab',
@@ -44,7 +44,7 @@ const fields = {
     singular: 'tủ',
     name: 'cabinetName',
     id: 'cabinetId',
-    columns: ['Mã tủ', 'Tên tủ', 'Loại tủ', 'Phòng lab', 'Trạng thái'],
+    columns: ['Mã tủ', 'Tên tủ', 'Nhóm hàng gợi ý', 'Phòng lab', 'Trạng thái'],
   },
 }
 
@@ -146,21 +146,7 @@ export default function InventorySetup() {
   let auditTabLabel = 'Kiểm kê'
   if (pendingAudits > 0) auditTabLabel = `Kiểm kê (${pendingAudits} chờ duyệt)`
 
-  // Xác định các Tabs hiển thị phù hợp với quyền người dùng
-  const tabs = useMemo(() => {
-    if (isLabStaff || !canManageStorage) {
-      return [
-        ['/class-setup/admin/cabinets', 'Tủ lưu trữ'],
-        ['/class-setup/admin/inventory-audits', auditTabLabel],
-      ]
-    }
-    return [
-      ['/class-setup/admin/categories', 'Danh mục'],
-      ['/class-setup/admin/lab-rooms', 'Phòng lab'],
-      ['/class-setup/admin/cabinets', 'Tủ lưu trữ'],
-      ['/class-setup/admin/inventory-audits', auditTabLabel],
-    ]
-  }, [auditTabLabel, canManageStorage, isLabStaff])
+  const tabs = useMemo(() => [], [])
 
   // Người không có quyền quản lý rời khỏi mục danh mục.
   useEffect(() => {
@@ -177,6 +163,8 @@ export default function InventorySetup() {
   const [rows, setRows] = useState([])
   const [rooms, setRooms] = useState([])
   const [roomFilter, setRoomFilter] = useState('')
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [name, setName] = useState('')
@@ -309,7 +297,7 @@ export default function InventorySetup() {
     }
 
     if (kind === 'cabinets' && !editing && !trackingType) {
-      setError('Vui lòng chọn loại tủ.')
+      setError('Vui lòng chọn nhóm hàng gợi ý sắp xếp trong tủ.')
       return
     }
 
@@ -493,6 +481,15 @@ export default function InventorySetup() {
     )
   }
 
+  useEffect(() => {
+    setPage(0)
+  }, [kind, roomFilter])
+
+  const pagedRows = useMemo(
+    () => rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+    [rows, page, rowsPerPage],
+  )
+
   return (
     <PortalLayout
       headerTitle="Tủ & kiểm kê"
@@ -573,7 +570,7 @@ export default function InventorySetup() {
                 </TableRow>
               )}
 
-              {!loading && rows.map((row) => {
+              {!loading && pagedRows.map((row) => {
                 const id = getId(row, kind)
                 const isActive = getActive(row)
                 return (
@@ -698,6 +695,23 @@ export default function InventorySetup() {
             </TableBody>
           </Table>
         </TableContainer>
+        {rows.length > 0 && (
+          <TablePagination
+            component="div"
+            count={rows.length}
+            page={page}
+            onPageChange={(_, nextPage) => setPage(nextPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(event) => {
+              setRowsPerPage(parseInt(event.target.value, 10))
+              setPage(0)
+            }}
+            rowsPerPageOptions={[10, 20, 50]}
+            labelRowsPerPage="Số dòng/trang"
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+            sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderTop: 0 }}
+          />
+        )}
 
         {/* Modal Thêm / Cập nhật Danh mục, Phòng Lab, Tủ */}
         <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
@@ -740,7 +754,8 @@ export default function InventorySetup() {
                 <TextField
                   required={!editing}
                   select
-                  label="Loại tủ"
+                  label="Nhóm hàng gợi ý sắp xếp"
+                  helperText="Chỉ dùng để gợi ý vị trí cất hàng; hàng hóa trong kho vẫn quản lý theo từng mặt hàng."
                   value={trackingType}
                   onChange={(event) => setTrackingType(event.target.value)}
                   helperText="Phiếu nhập tự chọn tủ cùng loại với linh kiện"

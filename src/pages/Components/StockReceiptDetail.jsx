@@ -14,6 +14,7 @@ import {
   Divider,
   Grid,
   IconButton,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -28,8 +29,8 @@ import {
   CancelOutlined as CancelIcon,
   ChevronRight as ChevronRightIcon,
   Close as CloseIcon,
+  DownloadOutlined as DownloadIcon,
   Edit as EditIcon,
-  FactCheckOutlined as CheckIcon,
   Inventory2Outlined as ComponentsIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -44,7 +45,6 @@ import {
   toReceiptReceivedAtIso,
   toSafeInvoiceDateIso,
 } from '../../utils/dateFormatting'
-import ReceiptExcelCheckDialog from './ReceiptExcelCheckDialog'
 import { INVOICE_ACCEPT, invoiceFileError } from './invoiceFile'
 import { receiptStatusOf } from './inventoryLabels'
 
@@ -220,34 +220,77 @@ export default function StockReceiptDetail() {
   const currentInvoiceDate = receipt?.invoiceDate || ''
   const showsCreatedAt = Boolean(receipt?.createdAt) && formatDate(receipt.createdAt) !== formatDate(receipt.receivedAt)
 
+  const printReceipt = () => {
+    const sheet = document.getElementById('receipt-print-sheet')
+    if (!sheet) return
+    const win = window.open('', '_blank', 'width=1100,height=800')
+    if (!win) {
+      window.print()
+      return
+    }
+    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
+      .map((node) => node.outerHTML)
+      .join('\n')
+    win.document.write(`<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Phiếu nhập kho ${receipt?.receiptCode || ''}</title>
+    ${styles}
+    <style>
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: #fff !important; margin: 0; padding: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #receipt-print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+    </style>
+  </head>
+  <body>
+    ${sheet.outerHTML}
+  </body>
+</html>`)
+    win.document.close()
+    win.focus()
+    window.setTimeout(() => {
+      win.print()
+    }, 300)
+  }
+
   return (
     <PortalLayout headerTitle="Chi tiết phiếu nhập" headerSubtitle="Thông tin chứng từ, hàng hóa và hóa đơn">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          <Button startIcon={<BackIcon />} onClick={() => navigate('/class-setup/admin/stock-receipts')} sx={{ textTransform: 'none' }}>
-            Nhập kho
-          </Button>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Button startIcon={<BackIcon />} onClick={() => navigate('/class-setup/admin/stock-receipts')} sx={{ textTransform: 'none' }}>
+              Nhập kho
+            </Button>
+            {receipt && (
+              <Chip
+                size="small"
+                label={receiptStatusOf(receipt.status).label}
+                color={isCancelled ? 'default' : 'success'}
+                sx={{ fontWeight: 700 }}
+              />
+            )}
+          </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {receipt && !isCancelled && (
-              <>
-                <Button
-                  variant="outlined"
-                  startIcon={<ComponentsIcon />}
-                  onClick={() => navigate(`/class-setup/admin/components?received=receipt&receipt=${receiptId}`)}
-                  sx={{ textTransform: 'none', fontWeight: 600 }}
-                >
-                  Xem linh kiện của phiếu
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="success"
-                  startIcon={<CheckIcon />}
-                  onClick={() => setCheckOpen(true)}
-                  sx={{ textTransform: 'none', fontWeight: 600 }}
-                >
-                  Đối chiếu với Excel
-                </Button>
-              </>
+              <Button
+                variant="outlined"
+                startIcon={<ComponentsIcon />}
+                onClick={() => navigate(`/class-setup/admin/components?received=receipt&receipt=${receiptId}`)}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                Xem linh kiện của phiếu
+              </Button>
+            )}
+            {receipt && (
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={printReceipt}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                Xuất phiếu (PDF)
+              </Button>
             )}
             {receipt?.invoiceUrl && (
               <Button
@@ -311,145 +354,167 @@ export default function StockReceiptDetail() {
         )}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
-        {receipt && (
-          <>
-            <Card variant="outlined" sx={{ mb: 2, borderColor: '#d8dced', boxShadow: 'none' }}>
-              <CardContent>
-                <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="h6" fontWeight={800}>{receipt.receiptCode || receipt.receiptId}</Typography>
-                  <Chip label={receiptStatusOf(receipt.status).label} color={isCancelled ? 'default' : 'success'} />
+        {receipt && (() => {
+          const receivedDate = receipt.receivedAt ? new Date(receipt.receivedAt) : null
+          const vnParts = receivedDate && !Number.isNaN(receivedDate.getTime())
+            ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' })
+                .formatToParts(receivedDate)
+                .reduce((acc, p) => ({ ...acc, [p.type]: p.value }), {})
+            : null
+          const dateText = vnParts ? `Ngày ${vnParts.day} tháng ${vnParts.month} năm ${vnParts.year}` : 'Ngày ..... tháng ..... năm ........'
+          const labsSummary =
+            [...new Set(lines.map((l) => l.roomCode || (l.cabinetCode ? l.cabinetCode.replace(/-T\d+$/i, '') : '')).filter(Boolean))].join(', ') || '—'
+          const cellBorder = '1px solid #475569'
+          const formCellSx = { border: cellBorder, px: 1.25, py: 0.75, fontSize: 13.5, verticalAlign: 'middle' }
+          const formHeadSx = { ...formCellSx, fontWeight: 700, textAlign: 'center', bgcolor: '#f8fafc', color: '#0f172a' }
+
+          return (
+            <>
+              {isCancelled && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  Đã hủy{receipt.cancelledAt ? ` lúc ${formatDateTime(receipt.cancelledAt)}` : ''}
+                  {receipt.cancelledByName ? ` bởi ${receipt.cancelledByName}` : ''}
+                  {receipt.cancelReason ? `. Lý do: ${receipt.cancelReason}` : ''}
+                </Alert>
+              )}
+              <Paper
+                id="receipt-print-sheet"
+                variant="outlined"
+                sx={{
+                  p: { xs: 2, md: 4 },
+                  borderColor: '#cbd5e1',
+                  bgcolor: '#fff',
+                  borderRadius: 2,
+                  mb: 3,
+                }}
+              >
+                {/* Phần đầu phiếu */}
+                <Box sx={{ mb: 2 }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>
+                    Đơn vị: SmartLabKit
+                  </Typography>
                 </Box>
-                {isCancelled && (
-                  <Alert severity="warning" sx={{ mb: 2 }}>
-                    Đã hủy{receipt.cancelledAt ? ` lúc ${formatDateTime(receipt.cancelledAt)}` : ''}
-                    {receipt.cancelledByName ? ` bởi ${receipt.cancelledByName}` : ''}
-                    {receipt.cancelReason ? `. Lý do: ${receipt.cancelReason}` : ''}
-                  </Alert>
-                )}
-                <Grid container spacing={2}>
-                  <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                    <Typography color="text.secondary" fontSize={13}>Nhà cung cấp</Typography>
-                    <Typography fontWeight={600}>{receipt.supplierName || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                    <Typography color="text.secondary" fontSize={13}>Số hóa đơn</Typography>
-                    <Typography fontWeight={600}>{receipt.invoiceNumber || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                    <Typography color="text.secondary" fontSize={13}>Ngày nhập kho</Typography>
-                    <Typography fontWeight={600}>{formatDateTime(receipt.receivedAt)}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                    <Typography color="text.secondary" fontSize={13}>Ngày xuất hóa đơn</Typography>
-                    <Typography fontWeight={600}>{currentInvoiceDate ? formatDate(currentInvoiceDate) : '—'}</Typography>
-                  </Grid>
+
+                {/* Tiêu đề giữa */}
+                <Box sx={{ textAlign: 'center', mb: 2.5 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 22, letterSpacing: 0.5, color: '#0f172a' }}>
+                    PHIẾU NHẬP KHO
+                  </Typography>
+                  <Typography sx={{ fontStyle: 'italic', fontWeight: 600, fontSize: 14, mt: 0.25 }}>
+                    {dateText}
+                  </Typography>
+                  <Typography sx={{ fontSize: 14, mt: 0.25 }}>
+                    Số: <strong>{receipt.receiptCode || receipt.receiptId}</strong>
+                  </Typography>
+                </Box>
+
+              {/* Thông tin chứng từ theo field của hệ thống */}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6, mb: 2.5, fontSize: 14 }}>
+                <Typography fontSize={14}>
+                  - Nhà cung cấp / Người giao: <strong>{receipt.supplierName || '—'}</strong>
+                </Typography>
+                <Typography fontSize={14}>
+                  - Số hóa đơn: <strong>{receipt.invoiceNumber || '—'}</strong>
+                  {'   ·   '}
+                  Ngày xuất hóa đơn: <strong>{currentInvoiceDate ? formatDate(currentInvoiceDate) : '—'}</strong>
+                </Typography>
+                <Typography fontSize={14}>
+                  - Nhập tại lab: <strong>{labsSummary}</strong>
                   {showsCreatedAt && (
-                    <Grid size={{ xs: 12, sm: 6, md: 1.5 }}>
-                      <Typography color="text.secondary" fontSize={13}>Ngày tạo phiếu</Typography>
-                      <Typography fontWeight={600} fontSize={13.5}>{formatDateTime(receipt.createdAt)}</Typography>
-                    </Grid>
+                    <>
+                      {'   ·   '}
+                      Ngày tạo phiếu: <strong>{formatDateTime(receipt.createdAt)}</strong>
+                    </>
                   )}
-                  <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                    <Typography color="text.secondary" fontSize={13}>Tổng tiền</Typography>
-                    <Typography fontWeight={700} color="primary" sx={{ whiteSpace: 'nowrap' }}>{money(receipt.totalAmount)} ₫</Typography>
-                  </Grid>
+                </Typography>
+                {currentNote && (
+                  <Typography fontSize={14} sx={{ whiteSpace: 'pre-wrap' }}>
+                    - Ghi chú: {currentNote}
+                  </Typography>
+                )}
+              </Box>
 
-                  {currentNote && (
-                    <Grid size={{ xs: 12 }}>
-                      <Typography color="text.secondary" fontSize={13}>Ghi chú</Typography>
-                      <Typography fontWeight={600} sx={{ whiteSpace: 'pre-wrap' }}>{currentNote}</Typography>
-                    </Grid>
-                  )}
-                </Grid>
-              </CardContent>
-            </Card>
-
-            {/* Bảng dòng hàng (Chỉ xem) */}
-            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-              Danh sách mặt hàng ({lines.length} dòng hàng)
-            </Typography>
-            {(() => {
-              const hasUnits = lines.some((line) => getUnits(line).length > 0)
-              const hasSerials = lines.some((line) => getUnits(line).some((unit) => unit.serialNumber))
-              const unitColumns = [...(hasUnits ? ['Mã thiết bị'] : []), ...(hasSerials ? ['Số sê-ri'] : [])]
-              const unitListSx = { display: 'flex', flexDirection: 'column', gap: 0.25, fontSize: 13, whiteSpace: 'nowrap' }
-              return (
-            <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: 1, mb: 3 }}>
-              <Table size="small">
-                <TableHead>
-                  <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                    {['Linh kiện', 'Số lượng', 'Đơn giá', 'Thành tiền', 'Tủ lưu trữ', ...unitColumns].map((head) => (
-                      <TableCell key={head} sx={{ fontWeight: 600 }}>{head}</TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {lines.map((line, idx) => {
-                    const units = getUnits(line)
-                    const lineTotal = Number(line.quantity || 0) * Number(line.unitPrice || 0)
-                    return (
-                      <TableRow key={line.receiptItemId || line.id || idx} hover>
-                        <TableCell sx={{ fontWeight: 600 }}>
-                          {line.componentName || '—'}
-                          <Typography sx={{ color: '#0058be', fontWeight: 700, fontSize: 12 }}>{line.componentCode}</Typography>
-                        </TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{Number(line.quantity || 0).toLocaleString('vi-VN')}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          {Number(line.unitPrice || 0) === 0 ? (
-                            <Chip size="small" label="0 ₫ (Cho tặng)" color="info" variant="outlined" sx={{ fontSize: 11 }} />
-                          ) : (
-                            `${money(line.unitPrice)} ₫`
-                          )}
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{money(lineTotal)} ₫</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
-                        {hasUnits && (
-                          <TableCell>
-                            {units.length > 0 ? (
-                              <Box sx={unitListSx}>
-                                {units.map((unit) => (
-                                  <span key={unit.itemId}>{unit.itemCode}</span>
-                                ))}
-                              </Box>
-                            ) : (
-                              '—'
-                            )}
-                          </TableCell>
-                        )}
-                        {hasSerials && (
-                          <TableCell>
-                            {units.some((unit) => unit.serialNumber) ? (
-                              <Box sx={unitListSx}>
-                                {units.map((unit) => (
-                                  <span key={unit.itemId}>
-                                    {unit.serialNumber || '—'}
-                                    {unit.serialNumber && unit.hardwareVersion ? ` (v${unit.hardwareVersion})` : ''}
-                                  </span>
-                                ))}
-                              </Box>
-                            ) : (
-                              '—'
-                            )}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    )
-                  })}
-                  {lines.length === 0 && (
+              {/* Bảng hàng hóa kẻ khung theo Mẫu 01-VT */}
+              <TableContainer sx={{ mb: 2.5 }}>
+                <Table size="small" sx={{ borderCollapse: 'collapse', border: cellBorder }}>
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={5 + unitColumns.length} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                        Không có dòng hàng nào.
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 48 }}>STT</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, minWidth: 210 }}>Tên, nhãn hiệu, quy cách linh kiện</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 95 }}>Mã số</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 85 }}>Đơn vị tính</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 115 }}>Tủ lưu trữ</TableCell>
+                      <TableCell colSpan={2} sx={formHeadSx}>Số lượng</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 120 }}>Đơn giá</TableCell>
+                      <TableCell rowSpan={2} sx={{ ...formHeadSx, width: 130 }}>Thành tiền</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell sx={{ ...formHeadSx, width: 95 }}>Theo chứng từ</TableCell>
+                      <TableCell sx={{ ...formHeadSx, width: 90 }}>Thực nhập</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      {['A', 'B', 'C', 'D', 'E', '1', '2', '3', '4'].map((code) => (
+                        <TableCell key={code} sx={{ ...formHeadSx, py: 0.4, fontSize: 12.5 }}>{code}</TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {lines.map((line, idx) => {
+                      const docQty = Number(line.documentQuantity ?? line.quantity ?? 0)
+                      const actualQty = Number(line.quantity || 0)
+                      const lineTotal = actualQty * Number(line.unitPrice || 0)
+                      return (
+                        <TableRow key={line.receiptItemId || line.id || idx} hover>
+                          <TableCell align="center" sx={formCellSx}>{line.lineNo || idx + 1}</TableCell>
+                          <TableCell sx={{ ...formCellSx, fontWeight: 600 }}>{line.componentName || '—'}</TableCell>
+                          <TableCell align="center" sx={{ ...formCellSx, color: '#0058be', fontWeight: 600 }}>{line.componentCode || '—'}</TableCell>
+                          <TableCell align="center" sx={formCellSx}>{line.unit || 'Cái'}</TableCell>
+                          <TableCell align="center" sx={formCellSx}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
+                          <TableCell align="right" sx={formCellSx}>{docQty.toLocaleString('vi-VN')}</TableCell>
+                          <TableCell align="right" sx={{ ...formCellSx, fontWeight: 600 }}>{actualQty.toLocaleString('vi-VN')}</TableCell>
+                          <TableCell align="right" sx={{ ...formCellSx, whiteSpace: 'nowrap' }}>
+                            {Number(line.unitPrice || 0) === 0 ? '0 ₫ (Tặng)' : `${money(line.unitPrice)} ₫`}
+                          </TableCell>
+                          <TableCell align="right" sx={{ ...formCellSx, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                            {money(lineTotal)} ₫
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                    {lines.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={9} align="center" sx={{ ...formCellSx, py: 3, color: 'text.secondary' }}>
+                          Không có dòng hàng nào.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableCell sx={formCellSx} />
+                      <TableCell align="center" sx={{ ...formCellSx, fontWeight: 700 }}>Cộng</TableCell>
+                      <TableCell sx={formCellSx} />
+                      <TableCell sx={formCellSx} />
+                      <TableCell sx={formCellSx} />
+                      <TableCell sx={formCellSx} />
+                      <TableCell sx={formCellSx} />
+                      <TableCell sx={formCellSx} />
+                      <TableCell align="right" sx={{ ...formCellSx, fontWeight: 800, color: '#0058be', whiteSpace: 'nowrap' }}>
+                        {money(receipt.totalAmount)} ₫
                       </TableCell>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-              )
-            })()}
+                  </TableBody>
+                </Table>
+              </TableContainer>
 
-          </>
-        )}
+              {/* Tổng tiền bằng chữ */}
+              <Box sx={{ mt: 0.5 }}>
+                <Typography fontSize={14}>
+                  - Tổng số tiền (Viết bằng chữ): <strong>{receipt.totalAmountInWords || '—'}</strong>
+                </Typography>
+              </Box>
+            </Paper>
+            </>
+          )
+        })()}
 
         {/* MODAL SỬA PHIẾU NHẬP (Thiết kế đúng theo hình thứ 2) */}
         <Dialog
@@ -701,9 +766,6 @@ export default function StockReceiptDetail() {
           </DialogContent>
         </Dialog>
       </Box>
-      {checkOpen && (
-        <ReceiptExcelCheckDialog receiptCode={receipt.receiptCode} lines={lines} onClose={() => setCheckOpen(false)} />
-      )}
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

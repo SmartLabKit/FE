@@ -22,7 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Tổng quan', icon: <DashboardIcon fontSize="small" />, path: '/dashboard', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Báo cáo', icon: <ReportIcon fontSize="small" />, path: '/reports', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
-  { label: 'Sự cố thiết bị', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
+  { label: 'Sự cố linh kiện', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
 
   // Sinh viên
   { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
@@ -41,14 +41,17 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Kho & linh kiện
   { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
+  { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
   { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['InventoryManager', 'LabStaff', 'Lecturer', 'Student'] },
-  { label: 'Tủ & kiểm kê', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
+  { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
+  { label: 'Kiểm kê kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/inventory-audits', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
   { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'] },
   { label: 'Nhập kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/stock-receipts', roles: ['InventoryManager'] },
+  { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['InventoryManager', 'Admin'] },
   { label: 'Sổ kho', icon: <AuditLogIcon fontSize="small" />, path: '/class-setup/admin/inventory-ledger', roles: ['InventoryManager'] },
 
   // Bàn giao & trả đồ
-  { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff'], countKey: 'labNewOrders' },
+  { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
 
   // Quản trị hệ thống
   { label: 'Người dùng', icon: <PeopleIcon fontSize="small" />, path: '/admin/users', roles: ['Admin'] },
@@ -97,13 +100,17 @@ export function isNavActive(item: NavItem, pathname: string, activeMenuKey?: str
       return starts('/components') || pathname === '/class-setup/admin/components/catalog'
     case '/class-setup/admin/components':
       return starts('/class-setup/admin/components') && !pathname.includes('/catalog')
+    case '/class-setup/admin/categories':
+      return starts('/class-setup/admin/categories')
     case '/class-setup/admin/cabinets':
       return (
-        starts('/class-setup/admin/categories') ||
         starts('/class-setup/admin/lab-rooms') ||
-        starts('/class-setup/admin/cabinets') ||
-        starts('/class-setup/admin/inventory-audits')
+        starts('/class-setup/admin/cabinets')
       )
+    case '/class-setup/admin/inventory-audits':
+      return starts('/class-setup/admin/inventory-audits')
+    case '/class-setup/admin/stock-disposals':
+      return starts('/class-setup/admin/stock-disposals')
     case '/class-setup/admin/stock-receipts':
       return starts('/class-setup/admin/stock-receipts') || starts('/class-setup/admin/stock-inwards')
     case '/class-setup/student/project':

@@ -3,6 +3,7 @@ import {
   ArrowBack as BackIcon,
   DeleteOutlined as DeleteIcon,
   Done as DoneIcon,
+  Download as DownloadIcon,
   Search as SearchIcon,
 } from '@mui/icons-material'
 import {
@@ -29,6 +30,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography,
@@ -37,6 +39,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { inventoryService } from '../../services/inventoryService'
+import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
 import { TRANSACTION_TYPES, auditStatusOf, formatDateTime, rowsOf } from './inventoryLabels'
 import { normalizeSearchText } from './componentHelpers'
@@ -89,6 +92,9 @@ export default function InventoryAuditDetail() {
   const [checkedOrder, setCheckedOrder] = useState([])
   const [searchKey, setSearchKey] = useState(0)
   const [scanMessage, setScanMessage] = useState('')
+  const [openPickers, setOpenPickers] = useState({})
+  const [submittedPage, setSubmittedPage] = useState(0)
+  const [submittedRowsPerPage, setSubmittedRowsPerPage] = useState(10)
   const searchRef = useRef(null)
   const rowInputs = useRef({})
   const [note, setNote] = useState('')
@@ -126,7 +132,7 @@ export default function InventoryAuditDetail() {
   const [receiptNotice] = useState(() => {
     const done = location.state?.receiptDone
     if (!done) return ''
-    return `Đã nhập kho phiếu ${done.receiptCode || ''}. Xử lý xong thiết bị thừa thì duyệt phiếu kiểm kê.`
+    return `Đã nhập kho phiếu ${done.receiptCode || ''}.`
   })
 
   const applyAudit = useCallback(async (data) => {
@@ -223,6 +229,7 @@ export default function InventoryAuditDetail() {
       kind: 'consumable',
       componentId: line.componentId,
       name: line.componentName,
+      cabinetCode: line.cabinetCode || '',
       system: Number(line.systemQuantity),
       units: [],
       searchText: normalizeSearchText(`${line.componentName} ${line.componentCode || ''}`),
@@ -243,7 +250,11 @@ export default function InventoryAuditDetail() {
       group.units.push(item)
       group.searchText += ` ${normalizeSearchText(`${item.itemCode || ''} ${item.serialNumber || ''}`)}`
     })
-    const deviceOptions = [...groups.values()].map((group) => ({ ...group, system: group.units.length }))
+    const deviceOptions = [...groups.values()].map((group) => ({
+      ...group,
+      system: group.units.length,
+      cabinetCode: [...new Set(group.units.map((u) => u.cabinetCode).filter(Boolean))].join(', '),
+    }))
     return [...consumableOptions, ...deviceOptions]
   }, [consumables, items])
 
@@ -283,6 +294,7 @@ export default function InventoryAuditDetail() {
   const uncheckedOptions = searchOptions.filter((option) => !isChecked(option))
   const diffOptions = addedOptions.filter((option) => isChecked(option) && differenceOf(option) !== 0)
   const pickingOptions = addedOptions.filter(needsPicking)
+  const surplusOptions = addedOptions.filter((option) => option.kind === 'device' && isChecked(option) && differenceOf(option) > 0)
   const checkedCount = searchOptions.length - uncheckedOptions.length
   const totalCount = searchOptions.length
 
@@ -348,7 +360,6 @@ export default function InventoryAuditDetail() {
   const changeCount = (option, value) => {
     if (value !== '' && !/^\d+$/.test(value)) return
     if (value !== '' && Number(value) > 1000000) return
-    if (option.kind === 'device' && value !== '' && Number(value) > option.system) return
     setDirty(true)
     setCounts((current) => ({ ...current, [option.componentId]: value }))
     if (option.kind === 'device') {
@@ -358,6 +369,19 @@ export default function InventoryAuditDetail() {
       setUnitFlags(setMissingPicks, option.units, () => short)
     }
     if (!checkedOrder.includes(option.key)) markChecked(option.key)
+  }
+
+  const recordDeviceSurplus = (option) => {
+    const surplus = differenceOf(option)
+    if (surplus <= 0) return
+    changeCount(option, String(option.system))
+    const newExtras = Array.from({ length: surplus }, (_, idx) => ({
+      key: `x-${Date.now()}-${idx}`,
+      itemCode: null,
+      componentId: option.componentId,
+      note: 'Đếm dư khi kiểm kê',
+    }))
+    changeExtras([...extras, ...newExtras])
   }
 
   const scanUnit = (unit) => {
@@ -558,13 +582,26 @@ export default function InventoryAuditDetail() {
   return (
     <PortalLayout headerTitle="Phiên kiểm kê" headerSubtitle="Đếm thực tế trong tủ và đối chiếu với số trên hệ thống">
       <Box sx={{ maxWidth: 1100, mx: 'auto' }}>
-        <Button
-          startIcon={<BackIcon />}
-          onClick={() => leaveTo('/class-setup/admin/inventory-audits')}
-          sx={{ mb: 2, textTransform: 'none', fontWeight: 600 }}
-        >
-          Danh sách kiểm kê
-        </Button>
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+          <Button
+            startIcon={<BackIcon />}
+            onClick={() => leaveTo('/class-setup/admin/inventory-audits')}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
+            Danh sách kiểm kê
+          </Button>
+          {audit && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadIcon />}
+              onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
+              sx={{ textTransform: 'none', fontWeight: 600 }}
+            >
+              Xuất Excel
+            </Button>
+          )}
+        </Stack>
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
@@ -591,12 +628,22 @@ export default function InventoryAuditDetail() {
             <Card variant="outlined" sx={{ mb: 2, borderColor: '#d8dced', boxShadow: 'none' }}>
               <CardContent sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Box>
-                  <Typography variant="h6" fontWeight={800}>{audit.cabinetName || audit.cabinetCode}</Typography>
+                  <Typography variant="h6" fontWeight={800}>
+                    {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}${audit.trackingType ? ` · ${audit.trackingType}` : ' · Tất cả nhóm hàng'}`}
+                  </Typography>
                   <Typography color="text.secondary" fontSize={13.5}>
                     Người kiểm: {audit.auditorName} · Mở lúc {formatDateTime(audit.auditDate)}
                   </Typography>
                 </Box>
-                <Chip label={status.label} color={status.color} sx={{ fontWeight: 700 }} />
+                <Chip
+                  label={
+                    audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0
+                      ? `Chờ xử lý thừa (${audit.unresolvedExtrasCount})`
+                      : status.label
+                  }
+                  color={audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0 ? 'warning' : status.color}
+                  sx={{ fontWeight: 700 }}
+                />
               </CardContent>
             </Card>
             )}
@@ -613,7 +660,7 @@ export default function InventoryAuditDetail() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: 2, pt: 2, pb: 1 }}>
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 800, fontSize: 20, color: '#182238' }}>
-                        Kiểm kho · {audit.cabinetName || audit.cabinetCode}
+                        Kiểm kho · {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}`}
                       </Typography>
                       <Typography sx={{ fontSize: 13, color: '#64748b' }}>
                         {audit.auditorName} · {formatDateTime(audit.auditDate)}
@@ -656,15 +703,17 @@ export default function InventoryAuditDetail() {
                         const checked = matched.filter((option) => isChecked(option))
                         return [...unchecked, ...checked]
                       }}
-                      noOptionsText="Không có món này trong tủ"
+                      noOptionsText="Không có linh kiện này trong phạm vi kiểm kê"
                       renderOption={(props, option) => {
                         const { key, ...rest } = props
                         return (
                           <Box component="li" key={key} {...rest} sx={{ display: 'flex !important', justifyContent: 'space-between', gap: 2 }}>
                             <Typography sx={{ fontSize: 14 }}>{option.name}</Typography>
-                            <Typography sx={{ fontSize: 12, color: isChecked(option) ? '#2e7d32' : '#64748b', whiteSpace: 'nowrap' }}>
-                              {isChecked(option) ? 'đã kiểm' : `Tồn ${option.system}`}
-                            </Typography>
+                            {isChecked(option) && (
+                              <Typography sx={{ fontSize: 12, color: '#2e7d32', whiteSpace: 'nowrap' }}>
+                                đã kiểm
+                              </Typography>
+                            )}
                           </Box>
                         )
                       }}
@@ -673,7 +722,7 @@ export default function InventoryAuditDetail() {
                           {...params}
                           inputRef={searchRef}
                           autoFocus
-                          placeholder="Tìm linh kiện hoặc quét mã thiết bị"
+                          placeholder="Tìm linh kiện hoặc quét mã linh kiện"
                           slotProps={{
                             ...params.slotProps,
                             input: {
@@ -714,7 +763,7 @@ export default function InventoryAuditDetail() {
                           }}
                           sx={{ textTransform: 'none', fontWeight: 700 }}
                         >
-                          Thêm vào thiết bị thừa
+                          Thêm vào linh kiện thừa
                         </Button>
                       }
                     >
@@ -772,48 +821,103 @@ export default function InventoryAuditDetail() {
                                   {formatDiff(difference)}
                                 </TableCell>
                               </TableRow>
-                              {option.kind === 'device' && added && needed > 0 && (
+                              {option.kind === 'device' && added && needed > 0 && (() => {
+                                const pickedDone = missingPicked(option) === needed
+                                const showPicker = !pickedDone || Boolean(openPickers[option.key])
+                                const missingCodes = option.units
+                                  .filter((unit) => missingPicks[unit.itemId])
+                                  .map((unit) => unit.itemCode)
+                                return (
+                                  <TableRow>
+                                    <TableCell />
+                                    <TableCell colSpan={5} sx={{ bgcolor: '#f8fafc', py: 1 }}>
+                                      {!showPicker ? (
+                                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                                          <Typography sx={{ fontSize: 13, color: '#166534' }}>
+                                            Đã chọn đủ {countedOf(option)}/{option.system} cái có trong tủ · Báo mất {needed} cái:{' '}
+                                            <strong>{missingCodes.join(', ')}</strong>
+                                          </Typography>
+                                          <Button
+                                            size="small"
+                                            onClick={() => setOpenPickers((current) => ({ ...current, [option.key]: true }))}
+                                            sx={{ textTransform: 'none', py: 0, fontWeight: 700 }}
+                                          >
+                                            Chọn lại
+                                          </Button>
+                                        </Box>
+                                      ) : (
+                                        <>
+                                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
+                                            <Typography sx={{ fontSize: 13, color: '#334155' }}>
+                                              Thiếu {needed} cái. Chọn {countedOf(option)} cái có trong tủ (mẹo: bấm Chọn tất cả rồi bỏ tích {needed} cái mất):
+                                            </Typography>
+                                            <Button size="small" onClick={() => setFound(option.units, true)} sx={{ textTransform: 'none', py: 0 }}>
+                                              Chọn tất cả
+                                            </Button>
+                                            <Button size="small" color="inherit" onClick={() => setFound(option.units, false)} sx={{ textTransform: 'none', py: 0 }}>
+                                              Bỏ chọn hết
+                                            </Button>
+                                            {pickedDone && (
+                                              <Button
+                                                size="small"
+                                                onClick={() => setOpenPickers((current) => ({ ...current, [option.key]: false }))}
+                                                sx={{ textTransform: 'none', py: 0, ml: 'auto', fontWeight: 700 }}
+                                              >
+                                                Thu gọn
+                                              </Button>
+                                            )}
+                                          </Box>
+                                          <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
+                                            {option.units.map((unit) => {
+                                              const found = !missingPicks[unit.itemId]
+                                              return (
+                                                <FormControlLabel
+                                                  key={unit.itemId}
+                                                  control={
+                                                    <Checkbox
+                                                      size="small"
+                                                      color="success"
+                                                      checked={found}
+                                                      onChange={(event) => setFound([unit], event.target.checked)}
+                                                    />
+                                                  }
+                                                  label={
+                                                    <Typography sx={{ fontSize: 13 }}>
+                                                      {unit.itemCode}
+                                                      {unit.serialNumber ? ` · S/N ${unit.serialNumber}` : ''}
+                                                    </Typography>
+                                                  }
+                                                />
+                                              )
+                                            })}
+                                          </Box>
+                                          <Typography sx={{ fontSize: 12, color: '#b45309', mt: 0.5 }}>
+                                            {pickingHint(option)}
+                                          </Typography>
+                                        </>
+                                      )}
+                                    </TableCell>
+                                  </TableRow>
+                                )
+                              })()}
+                              {option.kind === 'device' && added && difference > 0 && (
                                 <TableRow>
                                   <TableCell />
-                                  <TableCell colSpan={5} sx={{ bgcolor: '#f8fafc', py: 1 }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-                                      <Typography sx={{ fontSize: 13, color: '#334155' }}>
-                                        Thiếu {needed} cái. Chọn những cái có trong tủ:
+                                  <TableCell colSpan={5} sx={{ bgcolor: '#fffbeb', py: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                                      <Typography sx={{ fontSize: 13, color: '#92400e', flex: 1, minWidth: 240 }}>
+                                        Đếm dư {difference} cái so với tồn kho ({option.system}). Linh kiện có mã chỉ ghi nhận tối đa {option.system} ở ô Thực tế; {difference} cái dư cần chuyển xuống mục &quot;Linh kiện thừa&quot; bên dưới để quản lý kho xử lý.
                                       </Typography>
-                                      <Button size="small" onClick={() => setFound(option.units, true)} sx={{ textTransform: 'none', py: 0 }}>
-                                        Chọn tất cả
-                                      </Button>
-                                      <Button size="small" color="inherit" onClick={() => setFound(option.units, false)} sx={{ textTransform: 'none', py: 0 }}>
-                                        Bỏ chọn hết
+                                      <Button
+                                        size="small"
+                                        variant="outlined"
+                                        color="warning"
+                                        onClick={() => recordDeviceSurplus(option)}
+                                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                                      >
+                                        Chốt Thực tế = {option.system} &amp; ghi {difference} cái thừa
                                       </Button>
                                     </Box>
-                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2 }}>
-                                      {option.units.map((unit) => {
-                                        const found = !missingPicks[unit.itemId]
-                                        return (
-                                        <FormControlLabel
-                                          key={unit.itemId}
-                                          control={
-                                            <Checkbox
-                                              size="small"
-                                              color="success"
-                                              checked={found}
-                                              onChange={(event) => setFound([unit], event.target.checked)}
-                                            />
-                                          }
-                                          label={
-                                            <Typography sx={{ fontSize: 13 }}>
-                                              {unit.itemCode}
-                                              {unit.serialNumber ? ` · S/N ${unit.serialNumber}` : ''}
-                                            </Typography>
-                                          }
-                                        />
-                                        )
-                                      })}
-                                    </Box>
-                                    <Typography sx={{ fontSize: 12, color: '#b45309', mt: 0.5 }}>
-                                      {pickingHint(option)}
-                                    </Typography>
                                   </TableCell>
                                 </TableRow>
                               )}
@@ -845,6 +949,8 @@ export default function InventoryAuditDetail() {
                       sx={{ flex: 1, minWidth: 200 }}
                     />
                     <Typography variant="body2" color="text.secondary">
+                      {surplusOptions.length > 0 && `Có ${surplusOptions.length} linh kiện có mã nhập vượt tồn kho — hãy chốt bằng tồn kho và ghi phần dư vào mục Linh kiện thừa. `}
+                      {uncheckedOptions.length > 0 && `Còn ${uncheckedOptions.length} loại chưa kiểm (hãy Lưu tạm nếu chưa xong). `}
                       {dirty && 'Có thay đổi chưa lưu'}
                       {!dirty && draftSavedAt && `Đã lưu lúc ${formatDateTime(draftSavedAt)}`}
                     </Typography>
@@ -863,7 +969,7 @@ export default function InventoryAuditDetail() {
                       variant="contained"
                       startIcon={<DoneIcon />}
                       onClick={() => setConfirm('complete')}
-                      disabled={saving || checkedCount === 0 || pickingOptions.length > 0}
+                      disabled={saving || checkedCount === 0 || uncheckedOptions.length > 0 || pickingOptions.length > 0 || surplusOptions.length > 0}
                       sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
                     >
                       Gửi kết quả
@@ -875,7 +981,7 @@ export default function InventoryAuditDetail() {
 
             {countingByStaff && (
               <Alert severity="info" sx={{ mb: 2 }}>
-                Nhân viên lab đang kiểm tủ này. Khi họ gửi kết quả, bạn sẽ duyệt ở đây.
+                Nhân viên lab đang kiểm kê. Khi họ gửi kết quả, bạn sẽ duyệt ở đây.
               </Alert>
             )}
 
@@ -885,51 +991,57 @@ export default function InventoryAuditDetail() {
                 subtitle={`Gửi bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}. Tồn kho chưa thay đổi cho tới khi được duyệt.`}
               >
                 <Box sx={{ p: 2 }}>
-                  <TableContainer>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                          <TableCell sx={headCellSx}>Vật tư</TableCell>
-                          <TableCell align="right" sx={headCellSx}>Hệ thống</TableCell>
-                          <TableCell align="right" sx={headCellSx}>Đếm được</TableCell>
-                          <TableCell align="right" sx={headCellSx}>Lệch</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {(audit.submittedCounts || []).length === 0 && (
-                          <TableRow>
-                            <TableCell colSpan={4} sx={{ color: 'text.secondary' }}>Tủ không có vật tư tiêu hao.</TableCell>
-                          </TableRow>
-                        )}
-                        {(audit.submittedCounts || []).map((line) => (
-                          <TableRow key={line.componentId}>
-                            <TableCell sx={{ fontWeight: 600 }}>{line.componentName}</TableCell>
-                            <TableCell align="right">{line.systemQuantity}</TableCell>
-                            <TableCell align="right">{line.countedQuantity}</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: diffColor(line.difference) }}>
-                              {formatDiff(line.difference)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-
-                  <Typography sx={{ fontWeight: 700, fontSize: 14, mt: 2, mb: 1 }}>
-                    Thiết bị báo thiếu ({(audit.missingItems || []).length})
-                  </Typography>
-                  {(audit.missingItems || []).length === 0 ? (
-                    <Typography variant="body2" color="text.secondary">Không có thiết bị nào bị báo thiếu.</Typography>
-                  ) : (
-                    <Stack spacing={0.5}>
-                      {audit.missingItems.map((item) => (
-                        <Typography key={item.itemId} variant="body2">
-                          <strong>{item.componentName}</strong> · {item.itemCode}
-                          {item.serialNumber ? ` · S/N ${item.serialNumber}` : ''}
-                        </Typography>
-                      ))}
-                    </Stack>
-                  )}
+                  {(audit.submittedCounts || []).length > 0 && (() => {
+                    const submittedCounts = [...(audit.submittedCounts || [])].sort(
+                      (a, b) => (b.difference !== 0 ? 1 : 0) - (a.difference !== 0 ? 1 : 0),
+                    )
+                    const pagedSubmittedCounts = submittedCounts.slice(
+                      submittedPage * submittedRowsPerPage,
+                      submittedPage * submittedRowsPerPage + submittedRowsPerPage,
+                    )
+                    return (
+                      <Box sx={{ mb: 2 }}>
+                        <TableContainer>
+                          <Table size="small">
+                            <TableHead>
+                              <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                                <TableCell sx={headCellSx}>Linh kiện</TableCell>
+                                <TableCell align="right" sx={headCellSx}>Hệ thống</TableCell>
+                                <TableCell align="right" sx={headCellSx}>Đếm được</TableCell>
+                                <TableCell align="right" sx={headCellSx}>Lệch</TableCell>
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {pagedSubmittedCounts.map((line) => (
+                                <TableRow key={line.componentId}>
+                                  <TableCell sx={{ fontWeight: 600 }}>{line.componentName}</TableCell>
+                                  <TableCell align="right">{line.systemQuantity}</TableCell>
+                                  <TableCell align="right">{line.countedQuantity}</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 700, color: diffColor(line.difference) }}>
+                                    {formatDiff(line.difference)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+                        <TablePagination
+                          component="div"
+                          count={submittedCounts.length}
+                          page={submittedPage}
+                          onPageChange={(_, nextPage) => setSubmittedPage(nextPage)}
+                          rowsPerPage={submittedRowsPerPage}
+                          onRowsPerPageChange={(event) => {
+                            setSubmittedRowsPerPage(parseInt(event.target.value, 10))
+                            setSubmittedPage(0)
+                          }}
+                          rowsPerPageOptions={[10, 20, 50]}
+                          labelRowsPerPage="Số dòng:"
+                          labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                        />
+                      </Box>
+                    )
+                  })()}
 
                   {audit.note && (
                     <Alert severity="info" sx={{ mt: 2, whiteSpace: 'pre-wrap' }}>Ghi chú: {audit.note}</Alert>
@@ -965,8 +1077,50 @@ export default function InventoryAuditDetail() {
               </SectionCard>
             )}
 
+            {submitted && (
+              <SectionCard
+                title={`Linh kiện báo thiếu (${(audit.missingItems || []).length})`}
+                subtitle="Các mã bên dưới sẽ chuyển sang trạng thái Thất lạc sau khi quản lý kho duyệt kết quả."
+              >
+                <Box sx={{ p: 2 }}>
+                  {(audit.missingItems || []).length === 0 ? (
+                    <Typography variant="body2" color="text.secondary">Không có linh kiện nào bị báo thiếu.</Typography>
+                  ) : (() => {
+                    const hasSerial = audit.missingItems.some((item) => Boolean(item.serialNumber))
+                    return (
+                      <TableContainer>
+                        <Table size="small">
+                          <TableHead>
+                            <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                              <TableCell sx={headCellSx}>Linh kiện</TableCell>
+                              <TableCell sx={headCellSx}>Mã linh kiện</TableCell>
+                              {hasSerial && <TableCell sx={headCellSx}>Serial</TableCell>}
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {audit.missingItems.map((item) => (
+                              <TableRow key={item.itemId}>
+                                <TableCell sx={{ fontWeight: 600 }}>{item.componentName}</TableCell>
+                                <TableCell>{item.itemCode}</TableCell>
+                                {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </TableContainer>
+                    )
+                  })()}
+                </Box>
+              </SectionCard>
+            )}
+
             {audit.status !== 'InProgress' && !submitted && (
               <>
+                {(audit.unresolvedExtrasCount || 0) > 0 && (
+                  <Alert severity="warning" sx={{ mb: 2 }}>
+                    Đã duyệt kết quả đếm. Còn {audit.unresolvedExtrasCount} linh kiện thừa chưa xử lý — hãy lập phiếu nhập kho hoặc khôi phục ở mục &quot;Linh kiện thừa&quot; bên dưới để hoàn tất phiên kiểm kê.
+                  </Alert>
+                )}
                 {audit.reviewNote && (
                   <Alert severity="info" sx={{ mb: 2, whiteSpace: 'pre-wrap' }}>
                     Ghi chú duyệt{audit.reviewedByName ? ` của ${audit.reviewedByName}` : ''}: {audit.reviewNote}
@@ -988,7 +1142,7 @@ export default function InventoryAuditDetail() {
                     <Table size="small">
                       <TableHead>
                         <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                          {['Loại', 'Linh kiện', 'Mã thiết bị', 'Thay đổi', 'Lý do'].map((head) => (
+                          {['Loại', 'Linh kiện', 'Mã linh kiện', 'Thay đổi', 'Lý do'].map((head) => (
                             <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                           ))}
                         </TableRow>
@@ -1023,10 +1177,17 @@ export default function InventoryAuditDetail() {
             )}
 
             {audit.status !== 'InProgress' && (audit.extras || []).length > 0 && (
-              <SectionCard title="Thiết bị thừa" subtitle="Có trong tủ mà danh sách không có. Xử lý từng thiết bị trước khi duyệt.">
+              <SectionCard
+                title="Linh kiện thừa"
+                subtitle={
+                  audit.status === 'Completed'
+                    ? 'Có trong kho mà danh sách không có. Xử lý từng linh kiện thừa bên dưới.'
+                    : 'Có trong kho mà danh sách không có. Duyệt kết quả kiểm kê xong mới lập phiếu nhập kho hoặc khôi phục để tránh lệch kho nếu trả về đếm lại.'
+                }
+              >
                 <AuditExtrasReview
                   audit={audit}
-                  canResolve={canRestore}
+                  canResolve={canRestore && audit.status === 'Completed'}
                   receipts={extraReceipts}
                   onError={setError}
                   onResolved={async (message) => {
@@ -1063,30 +1224,9 @@ export default function InventoryAuditDetail() {
           {confirm === 'cancel' ? (
             <Typography variant="body2">Phiên kiểm kê sẽ bị hủy, tồn kho không thay đổi.</Typography>
           ) : (
-            <Stack spacing={1}>
-              <Typography variant="body2">
-                • <strong>{diffOptions.length}</strong> loại linh kiện lệch so với hệ thống.
-              </Typography>
-              {uncountedConsumables.length > 0 && (
-                <Typography variant="body2" sx={{ color: '#b45309' }}>
-                  • <strong>{uncountedConsumables.length}</strong> loại vật tư chưa đếm sẽ tính là <strong>0</strong>.
-                </Typography>
-              )}
-              <Typography variant="body2" sx={{ color: missingIds.length > 0 ? '#b45309' : undefined }}>
-                • <strong>{missingIds.length}</strong> thiết bị báo <strong>thiếu</strong> (kể cả loại chưa đếm), chuyển sang Thất lạc khi được duyệt.
-              </Typography>
-              <Typography variant="body2" sx={{ color: extras.length > 0 ? '#1d4ed8' : undefined }}>
-                • <strong>{extras.length}</strong> thiết bị <strong>thừa</strong>, quản lý kho xử lý từng thiết bị (không tự cộng vào tồn kho).
-              </Typography>
-              {extras.length > 0 && (
-                <Typography variant="body2" sx={{ color: '#64748b', pl: 1.5 }}>
-                  {extras.map((extra) => extra.itemCode || 'Không có nhãn').join(', ')}
-                </Typography>
-              )}
-              <Typography variant="body2" color="text.secondary">
-                Tồn kho chỉ thay đổi sau khi quản lý kho duyệt.
-              </Typography>
-            </Stack>
+            <Typography variant="body2">
+              Tồn kho chỉ thay đổi sau khi quản lý kho duyệt.
+            </Typography>
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -1109,7 +1249,7 @@ export default function InventoryAuditDetail() {
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2 }}>
             {review === 'approve'
-              ? 'Vật tư lệch được điều chỉnh theo số đếm, thiết bị báo thiếu chuyển sang Thất lạc, mọi thay đổi ghi vào sổ kho.'
+              ? 'Vật tư lệch được điều chỉnh theo số đếm, linh kiện báo thiếu chuyển sang Thất lạc, mọi thay đổi ghi vào sổ kho.'
               : 'Nhân viên lab sẽ đếm lại từ đầu. Tồn kho không thay đổi.'}
           </Typography>
           <TextField

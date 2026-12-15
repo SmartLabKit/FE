@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Search as SearchIcon } from '@mui/icons-material'
 import {
   Box,
   Button,
   Chip,
   InputAdornment,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -29,12 +30,20 @@ const FILTERS = [
 
 const headCellSx = { fontWeight: 800, fontSize: 11, color: '#6b7280' }
 
+function getDaysOverdue(dueDate) {
+  if (!dueDate) return 0
+  const due = new Date(dueDate)
+  if (Number.isNaN(due.getTime())) return 0
+  return Math.max(0, Math.floor((Date.now() - (due.getTime() + 86400000)) / 86400000) + 1)
+}
+
 /**
  * Giảng viên theo dõi đơn mượn của các lớp mình dạy (chỉ xem): đơn đang ở bước nào, nhóm nào quá hạn.
  * Bấm một dòng để mở chi tiết đơn (món nào đã trả, hỏng hay mất).
  */
 export default function LecturerBorrowTracking({ requests, status, search, onStatusChange, onSearchChange }) {
   const navigate = useNavigate()
+  const [selectedClass, setSelectedClass] = useState('ALL')
   const filter = FILTERS.some((item) => item.key === status) ? status : 'all'
 
   const rows = useMemo(
@@ -45,17 +54,40 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
     [requests]
   )
 
+  // Thống kê nhanh theo từng lớp để giảng viên thấy ngay lớp nào đang giữ đồ / quá hạn
+  const classSummaries = useMemo(() => {
+    const map = new Map()
+    rows.forEach(({ request, progress }) => {
+      const code = request.classCode || 'Khác'
+      if (!map.has(code)) {
+        map.set(code, { classCode: code, total: 0, borrowing: 0, overdue: 0 })
+      }
+      const entry = map.get(code)
+      entry.total += 1
+      if (progress.key === 'borrowing') entry.borrowing += 1
+      if (progress.key === 'overdue') entry.overdue += 1
+    })
+    return Array.from(map.values()).sort((a, b) => b.overdue - a.overdue || a.classCode.localeCompare(b.classCode))
+  }, [rows])
+
+  const activeClass = classSummaries.some((c) => c.classCode === selectedClass) ? selectedClass : 'ALL'
+
+  const classScopedRows = useMemo(
+    () => (activeClass === 'ALL' ? rows : rows.filter((row) => (row.request.classCode || 'Khác') === activeClass)),
+    [rows, activeClass]
+  )
+
   const counts = useMemo(() => {
-    const result = { all: rows.length }
-    rows.forEach((row) => {
+    const result = { all: classScopedRows.length }
+    classScopedRows.forEach((row) => {
       result[row.progress.key] = (result[row.progress.key] || 0) + 1
     })
     return result
-  }, [rows])
+  }, [classScopedRows])
 
   const shown = useMemo(() => {
     const keyword = search.trim().toLowerCase()
-    return rows
+    return classScopedRows
       .filter((row) => filter === 'all' || row.progress.key === filter)
       .filter((row) => {
         if (!keyword) return true
@@ -68,10 +100,79 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
         if (b.progress.key === 'overdue' && a.progress.key !== 'overdue') return 1
         return new Date(a.request.dueDate) - new Date(b.request.dueDate)
       })
-  }, [rows, filter, search])
+  }, [classScopedRows, filter, search])
 
   return (
     <Box>
+      {classSummaries.length > 0 && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: 1.5,
+            mb: 2,
+            borderRadius: 2,
+            bgcolor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+              Theo lớp học phần
+            </Typography>
+            <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+              Đang mượn: <strong style={{ color: '#0f172a' }}>{counts.borrowing || 0}</strong> · Quá hạn:{' '}
+              <strong style={{ color: (counts.overdue || 0) > 0 ? '#dc2626' : '#0f172a' }}>{counts.overdue || 0}</strong>
+            </Typography>
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button
+              size="small"
+              variant={activeClass === 'ALL' ? 'contained' : 'outlined'}
+              onClick={() => setSelectedClass('ALL')}
+              sx={{
+                borderRadius: 2,
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: 12,
+                px: 1.5,
+                py: 0.4,
+                boxShadow: 'none',
+                bgcolor: activeClass === 'ALL' ? '#0f172a' : '#fff',
+                color: activeClass === 'ALL' ? '#fff' : '#334155',
+                borderColor: activeClass === 'ALL' ? '#0f172a' : '#cbd5e1',
+              }}
+            >
+              Tất cả lớp ({rows.length})
+            </Button>
+            {classSummaries.map((item) => {
+              const selected = activeClass === item.classCode
+              const hasOverdue = item.overdue > 0
+              return (
+                <Button
+                  key={item.classCode}
+                  size="small"
+                  variant={selected ? 'contained' : 'outlined'}
+                  onClick={() => setSelectedClass(item.classCode)}
+                  sx={{
+                    borderRadius: 2,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: 12,
+                    px: 1.5,
+                    py: 0.4,
+                    boxShadow: 'none',
+                    bgcolor: selected ? (hasOverdue ? '#dc2626' : '#0058be') : '#fff',
+                    color: selected ? '#fff' : (hasOverdue ? '#b91c1c' : '#334155'),
+                    borderColor: selected ? (hasOverdue ? '#dc2626' : '#0058be') : (hasOverdue ? '#fecaca' : '#cbd5e1'),
+                  }}
+                >
+                  {item.classCode} · {item.borrowing} mượn{hasOverdue ? ` · ${item.overdue} quá hạn` : ''}
+                </Button>
+              )
+            })}
+          </Box>
+        </Paper>
+      )}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 2.5 }}>
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {FILTERS.map((item) => {
@@ -165,7 +266,14 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
                     </Typography>
                   </TableCell>
                   <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>{request.classCode || '—'}</TableCell>
-                  <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>{formatVietnamDate(request.dueDate)}</TableCell>
+                  <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>
+                    {formatVietnamDate(request.dueDate)}
+                    {progress.key === 'overdue' && getDaysOverdue(request.dueDate) > 0 && (
+                      <Typography component="span" sx={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#dc2626' }}>
+                        Trễ {getDaysOverdue(request.dueDate)} ngày
+                      </Typography>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Chip size="small" label={progress.label} sx={progress.sx} />
                   </TableCell>

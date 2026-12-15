@@ -16,6 +16,7 @@ import {
   Grid,
   IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
   Stack,
   Snackbar,
@@ -42,6 +43,7 @@ import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
 import { useLabBorrowRequests } from '../../hooks/useLabBorrowRequests'
 import { useLabTodo } from '../../hooks/useLabTodoCount'
 import { borrowService } from '../../services/borrowService'
+import { academicService } from '../../services/academicService'
 import { extractErrorMessage } from '../../services/api'
 import { formatVietnamDate, formatVietnamDateTime } from '../../utils/dateFormatting'
 import { getBorrowRequestStatusMeta, getShownPurpose } from './borrowHelpers'
@@ -254,8 +256,18 @@ export default function LabBorrowManagement() {
   const [overdueFilter, setOverdueFilter] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const [semesterId, setSemesterId] = useState('')
+  const [semesters, setSemesters] = useState([])
   const [page, setPage] = useState(1)
   const [tab, setTab] = useState(initialTab)
+
+  useEffect(() => {
+    academicService
+      .getSemesters()
+      .then((list) => setSemesters(Array.isArray(list) ? list : list?.items || []))
+      .catch(() => setSemesters([]))
+  }, [])
+
   const {
     requests,
     requestResult,
@@ -263,7 +275,7 @@ export default function LabBorrowManagement() {
     error,
     realtimeUnavailable,
     refresh,
-  } = useLabBorrowRequests({ status, overdue: overdueFilter, search, page, size: PAGE_SIZE })
+  } = useLabBorrowRequests({ status, overdue: overdueFilter, semesterId: semesterId || undefined, search, page, size: PAGE_SIZE })
 
   // Đơn mới tới lab = GV đã duyệt, lab chưa xác nhận: hiện số trên nút lọc và chữ "Mới" trên từng dòng
   const todo = useLabTodo(true)
@@ -303,6 +315,8 @@ export default function LabBorrowManagement() {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelLine, setCancelLine] = useState(null)
+  const [closeLostOpen, setCloseLostOpen] = useState(false)
+  const [closeLostReason, setCloseLostReason] = useState('')
   const [brokenItemCode, setBrokenItemCode] = useState('')
 
   const loadDetail = useCallback(async (id) => {
@@ -470,6 +484,23 @@ export default function LabBorrowManagement() {
     }
   }
 
+  const closeLostDialog = () => {
+    setCloseLostOpen(false)
+    setCloseLostReason('')
+  }
+
+  // Chốt mất toàn bộ linh kiện đang giữ của đơn quá hạn/đang mượn khi SV báo mất hoặc không liên lạc được
+  const submitCloseLost = async () => {
+    const reason = closeLostReason.trim()
+    if (!reason) return
+    const success = await runAction(
+      'close-lost',
+      () => borrowService.closeBorrowRequestAsLost(selectedRequestId, reason),
+      'Chốt mất đơn mượn thất bại.',
+    )
+    if (success) closeLostDialog()
+  }
+
   // Xác nhận sẵn sàng (chọn ngày hẹn) hoặc đổi ngày hẹn; trả về lỗi để hộp thoại hiện
   const savePickupDate = async (date) => {
     try {
@@ -594,6 +625,27 @@ export default function LabBorrowManagement() {
                     onChange={handleStudentCardPhoto}
                   />
                 )}
+              </Grid>
+              <Grid size={{ xs: 'auto' }}>
+                <TextField
+                  select
+                  size="small"
+                  label="Học kỳ"
+                  value={semesterId}
+                  onChange={(event) => {
+                    setSemesterId(event.target.value)
+                    setPage(1)
+                  }}
+                  slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                  sx={{ minWidth: 185 }}
+                >
+                  <MenuItem value="">Tất cả học kỳ</MenuItem>
+                  {semesters.map((s) => (
+                    <MenuItem key={s.semesterId} value={s.semesterId}>
+                      {s.term} {s.year} ({s.semesterCode})
+                    </MenuItem>
+                  ))}
+                </TextField>
               </Grid>
               <Grid size={{ xs: 'auto' }}>
                 <Button type="submit" variant="contained" startIcon={<SearchIcon />} sx={{ textTransform: 'none', height: 40 }}>
@@ -1015,17 +1067,29 @@ export default function LabBorrowManagement() {
                     // Chỉ nhận trả theo phiếu trả của SV: phiếu đã duyệt thì nhận đồ, phiếu chờ thì duyệt trước
                     const slips = requestDetail.returnSlips || []
                     const slip = slips.find((s) => s.status === 'Approved') || slips.find((s) => s.status === 'Pending')
-                    if (!slip) {
-                      return (
-                        <Button variant="contained" disabled>
-                          Chờ SV gửi phiếu trả
-                        </Button>
-                      )
-                    }
+                    const hasIssuedItems = detailItems.some((item) => item.status === 'Issued')
                     return (
-                      <Button variant="contained" onClick={() => navigate(`/borrow/return-slips/${slip.returnSlipId}`)}>
-                        {slip.status === 'Approved' ? `Nhận trả theo phiếu ${slip.slipCode}` : `Duyệt phiếu trả ${slip.slipCode}`}
-                      </Button>
+                      <>
+                        {slip ? (
+                          <Button variant="contained" onClick={() => navigate(`/borrow/return-slips/${slip.returnSlipId}`)}>
+                            {slip.status === 'Approved' ? `Nhận trả theo phiếu ${slip.slipCode}` : `Duyệt phiếu trả ${slip.slipCode}`}
+                          </Button>
+                        ) : (
+                          <Button variant="contained" disabled>
+                            Chờ SV gửi phiếu trả
+                          </Button>
+                        )}
+                        {hasIssuedItems && (
+                          <Button
+                            color="error"
+                            variant="outlined"
+                            onClick={() => setCloseLostOpen(true)}
+                            disabled={Boolean(actionLoading)}
+                          >
+                            Chốt mất
+                          </Button>
+                        )}
+                      </>
                     )
                   })()}
                   {canCancel && (
@@ -1086,6 +1150,38 @@ export default function LabBorrowManagement() {
             onClick={submitCancel}
           >
             Xác nhận hủy
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={closeLostOpen} onClose={closeLostDialog} fullWidth maxWidth="sm">
+        <DialogTitle>Chốt mất đơn mượn {requestDetail?.requestCode || ''}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            Toàn bộ linh kiện đang giữ của đơn sẽ chuyển sang trạng thái <strong>Mất</strong>, trừ khỏi tồn khả dụng và đóng đơn (dùng khi sinh viên báo mất hoặc không liên lạc được).
+          </Typography>
+          <TextField
+            autoFocus
+            fullWidth
+            multiline
+            minRows={3}
+            label="Lý do chốt mất (bắt buộc)"
+            placeholder="Ví dụ: Đã liên hệ sinh viên xác nhận làm mất, hoặc quá hạn không liên lạc được..."
+            value={closeLostReason}
+            onChange={(event) => setCloseLostReason(event.target.value)}
+            slotProps={{ htmlInput: { maxLength: 500 } }}
+            helperText={`${closeLostReason.length}/500 ký tự`}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeLostDialog} disabled={Boolean(actionLoading)}>Đóng</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={!closeLostReason.trim() || Boolean(actionLoading)}
+            onClick={submitCloseLost}
+          >
+            {actionLoading === 'close-lost' ? 'Đang xử lý...' : 'Xác nhận chốt mất'}
           </Button>
         </DialogActions>
       </Dialog>

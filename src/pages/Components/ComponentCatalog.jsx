@@ -10,6 +10,7 @@ import {
   IconButton,
   InputBase,
   Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -279,6 +280,7 @@ export default function ComponentCatalog() {
                   <TableCell>Linh kiện</TableCell>
                   <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Danh mục</TableCell>
                   <TableCell>Loại</TableCell>
+                  <TableCell>Phòng lab</TableCell>
                   {!hideStock && <TableCell align="right">Còn</TableCell>}
                 </TableRow>
               </TableHead>
@@ -330,6 +332,15 @@ export default function ComponentCatalog() {
                       </TableCell>
                       <TableCell sx={{ fontSize: 13, color: '#475569', display: { xs: 'none', sm: 'table-cell' } }}>{component.categoryName || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}><TrackingTypeBadge type={component.trackingType} /></TableCell>
+                      <TableCell>
+                        {component.roomCodes?.length > 0 ? (
+                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                            {component.roomCodes.map((code) => (
+                              <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
+                            ))}
+                          </Stack>
+                        ) : '—'}
+                      </TableCell>
                       {!hideStock && (
                         <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: borrowableQty > 0 ? '#0f172a' : '#94a3b8' }}>
                           {borrowableQty > 0 ? `${borrowableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}

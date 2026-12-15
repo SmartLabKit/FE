@@ -36,6 +36,7 @@ import { useAuth } from '../../context/AuthContext'
 import { formatVietnamDate } from '../../utils/dateFormatting'
 import { borrowProgressOf, currentRequestOfProject, getBorrowRequestStatusMeta } from './borrowHelpers'
 import LecturerBorrowTracking from './LecturerBorrowTracking'
+import StudentBorrowSummary from './StudentBorrowSummary'
 import { labCode, labLabel, labName } from '../../utils/labLabel'
 
 const ACTIVE_BORROW_STATUSES = ['Pending', 'PendingApproval', 'PendingLecturer', 'Submitted', 'Approved', 'Ready', 'Borrowing']
@@ -762,6 +763,14 @@ export default function SupplementaryBorrowList() {
                 sx={{ bgcolor: '#eff6ff', color: '#0058be', fontWeight: 800, fontSize: 11 }}
               />
             </Box>
+
+            {!loadingStudentData && (
+              <StudentBorrowSummary
+                borrowRequests={borrowRequests}
+                isOverdueFn={isRequestOverdue}
+                onSelectFilter={setBorrowStatusFilter}
+              />
+            )}
 
             {/* Thanh lọc trạng thái (Tất cả / Đang xử lý / Quá hạn / Lịch sử) & Tìm kiếm */}
             <Box

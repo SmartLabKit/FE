@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Grid, MenuItem, TextField } from '@mui/material'
+import { Box, Button, Grid, MenuItem, TextField } from '@mui/material'
+import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
@@ -97,7 +98,22 @@ export default function ReceiptLossReportsTab({ filters }) {
         )}
       </ReportSection>
 
-      <ReportSection title="Hao hụt trong kỳ" subtitle={`Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · top ${TOP_LOSSES} linh kiện theo giá trị`} loading={losses.loading} error={losses.error}>
+      <ReportSection
+        title="Hao hụt trong kỳ"
+        subtitle={`Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · top ${TOP_LOSSES} linh kiện theo giá trị`}
+        loading={losses.loading}
+        error={losses.error}
+        action={
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<DownloadIcon />}
+            onClick={() => reportService.exportLosses({ fromDate, toDate, roomId })}
+          >
+            Xuất Excel
+          </Button>
+        }
+      >
         {losses.data && (
           <>
             <Grid container spacing={2} sx={{ p: 2 }}>

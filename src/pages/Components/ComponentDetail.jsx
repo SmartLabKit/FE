@@ -12,6 +12,12 @@ import {
   DialogTitle,
   Divider,
   IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Typography,
 } from '@mui/material'
 import {
@@ -507,27 +513,28 @@ export default function ComponentDetail() {
                 Chưa có phân bổ tồn kho cụ thể cho phòng lab nào.
               </Box>
             ) : (
-              labStocks.map((item, index) => (
-                <Box key={item.labRoomId || item.roomName || index}>
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      px: 2.25,
-                      py: 1.75,
-                    }}
-                  >
-                    <Typography sx={{ fontSize: 14, fontWeight: 500, color: '#1e293b' }}>
-                      {item.roomName}
-                    </Typography>
-                    <Typography sx={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
-                      {item.quantity.toLocaleString('vi-VN')}
-                    </Typography>
-                  </Box>
-                  {index < labStocks.length - 1 && <Divider sx={{ borderColor: '#f1f5f9' }} />}
-                </Box>
-              ))
+              <TableContainer>
+                <Table size="small" sx={{ '& th, & td': { borderColor: '#e2e8f0' } }}>
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableCell sx={{ fontWeight: 700, color: '#334155', width: 64, borderRight: '1px solid #e2e8f0' }}>STT</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#334155', borderRight: '1px solid #e2e8f0' }}>Phòng Lab</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: '#334155', width: 140 }}>Số lượng tồn</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {labStocks.map((item, index) => (
+                      <TableRow key={item.labRoomId || item.roomName || index} hover>
+                        <TableCell sx={{ color: '#64748b', borderRight: '1px solid #e2e8f0' }}>{index + 1}</TableCell>
+                        <TableCell sx={{ fontWeight: 500, color: '#1e293b', borderRight: '1px solid #e2e8f0' }}>{item.roomName}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700, color: '#1e293b' }}>
+                          {item.quantity.toLocaleString('vi-VN')}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
             )}
           </Box>
         </Box>
