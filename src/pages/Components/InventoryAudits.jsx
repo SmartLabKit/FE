@@ -34,52 +34,49 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700, color: '#334155' }
 
+const TRACKING_TYPE_OPTIONS = [
+  { value: '', label: 'Tất cả nhóm hàng trong phòng' },
+  { value: 'CONSUMABLE', label: 'Tiêu hao (vật tư đếm số lượng)' },
+  { value: 'REUSABLE', label: 'Tái sử dụng (linh kiện có mã)' },
+  { value: 'HIGH_VALUE', label: 'Giá trị cao (có serial)' },
+]
+
+function scopeLabel(audit) {
+  if (audit.cabinetCode) return `Tủ ${audit.cabinetCode}${audit.cabinetName ? ` · ${audit.cabinetName}` : ''}`
+  const found = TRACKING_TYPE_OPTIONS.find((o) => o.value === (audit.trackingType || ''))
+  return found ? found.label : audit.trackingType || 'Tất cả nhóm hàng'
+}
+
 function StartAuditDialog({ onClose, onStarted }) {
   const [rooms, setRooms] = useState([])
-  const [cabinets, setCabinets] = useState([])
-  const [busyCabinets, setBusyCabinets] = useState({})
   const [roomId, setRoomId] = useState('')
-  const [cabinetId, setCabinetId] = useState('')
+  const [trackingType, setTrackingType] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let active = true
-    Promise.all([inventoryService.getCabinets(), inventoryService.getLabRooms()])
-      .then(([items, labRooms]) => {
+    inventoryService.getLabRooms()
+      .then((labRooms) => {
         if (!active) return
         const shownRooms = labRooms.filter((room) => room.isMine)
-        const shownRoomIds = new Set(shownRooms.map((room) => room.roomId))
         setRooms(shownRooms)
-        setCabinets(items.filter((item) => shownRoomIds.has(item.roomId)))
         if (shownRooms.length === 1) setRoomId(shownRooms[0].roomId)
       })
-      .catch((loadError) => { if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách lab và tủ.')) })
-    Promise.all(
-      ['InProgress', 'Submitted'].map((value) =>
-        inventoryService.getInventoryAudits({ status: value, page: 1, size: 100 }).catch(() => null)
-      )
-    ).then((results) => {
-      if (!active) return
-      const busy = {}
-      results.forEach((res, index) => {
-        rowsOf(res).forEach((audit) => {
-          busy[audit.cabinetId] = index === 0 ? 'đang có phiên kiểm' : 'đang chờ duyệt kết quả'
-        })
-      })
-      setBusyCabinets(busy)
-    })
+      .catch((loadError) => { if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách phòng lab.')) })
     return () => { active = false }
   }, [])
-
-  const roomCabinets = cabinets.filter((item) => item.roomId === roomId)
 
   const start = async () => {
     setSaving(true)
     setError('')
     try {
-      const audit = await inventoryService.startInventoryAudit({ cabinetId, note: note.trim() || null })
+      const audit = await inventoryService.startInventoryAudit({
+        roomId,
+        trackingType: trackingType || null,
+        note: note.trim() || null,
+      })
       onStarted(audit)
     } catch (startError) {
       setError(extractErrorMessage(startError, 'Không thể bắt đầu kiểm kê.'))
@@ -89,18 +86,15 @@ function StartAuditDialog({ onClose, onStarted }) {
 
   return (
     <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>Bắt đầu kiểm kê</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 800 }}>Bắt đầu kiểm kê theo phòng lab</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField
             select
-            label="Lab"
+            label="Phòng lab"
             value={roomId}
-            onChange={(event) => {
-              setRoomId(event.target.value)
-              setCabinetId('')
-            }}
+            onChange={(event) => setRoomId(event.target.value)}
             required
             fullWidth
           >
@@ -110,35 +104,21 @@ function StartAuditDialog({ onClose, onStarted }) {
           </TextField>
           <TextField
             select
-            label="Tủ"
-            value={cabinetId}
-            onChange={(event) => setCabinetId(event.target.value)}
-            disabled={!roomId}
-            helperText={roomId ? '' : 'Chọn lab trước'}
-            required
+            label="Nhóm hàng kiểm kê"
+            value={trackingType}
+            onChange={(event) => setTrackingType(event.target.value)}
             fullWidth
           >
-            {roomCabinets.map((item) => {
-              // Tủ trống (không còn vật tư, không có thiết bị trong tủ) thì không có gì để kiểm
-              const empty = Number(item.unitCount ?? 1) === 0 && Number(item.consumableQuantity ?? 1) === 0
-              let note = ''
-              if (busyCabinets[item.cabinetId]) note = ` — ${busyCabinets[item.cabinetId]}`
-              else if (empty) note = ' — tủ trống'
-              return (
-                <MenuItem key={item.cabinetId} value={item.cabinetId} disabled={Boolean(busyCabinets[item.cabinetId]) || empty}>
-                  {item.cabinetName || item.cabinetCode}
-                  {note}
-                </MenuItem>
-              )
-            })}
-            {roomId && roomCabinets.length === 0 && <MenuItem disabled value="">Lab này chưa có tủ</MenuItem>}
+            {TRACKING_TYPE_OPTIONS.map((option) => (
+              <MenuItem key={option.value || 'all'} value={option.value}>{option.label}</MenuItem>
+            ))}
           </TextField>
           <TextField label="Ghi chú (không bắt buộc)" value={note} onChange={(event) => setNote(event.target.value)} fullWidth />
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={start} disabled={saving || !cabinetId} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={start} disabled={saving || !roomId} sx={{ bgcolor: '#0058be' }}>
           {saving ? 'Đang tạo...' : 'Bắt đầu'}
         </Button>
       </DialogActions>
@@ -234,7 +214,7 @@ export default function InventoryAudits({ embedded = false }) {
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                  {['Ngày kiểm', 'Lab', 'Tủ', 'Người kiểm', 'Số dòng chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
+                  {['Ngày kiểm', 'Lab', 'Phạm vi / Nhóm hàng', 'Người kiểm', 'Số dòng chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
                     <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                   ))}
                 </TableRow>
@@ -253,11 +233,22 @@ export default function InventoryAudits({ embedded = false }) {
                     >
                       <TableCell>{formatDateTime(audit.auditDate)}</TableCell>
                       <TableCell>{audit.roomCode}</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{audit.cabinetCode} · {audit.cabinetName}</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>{scopeLabel(audit)}</TableCell>
                       <TableCell>{audit.auditorName}</TableCell>
                       <TableCell>{audit.status === 'InProgress' ? '—' : audit.differenceCount}</TableCell>
                       <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
-                      <TableCell><Chip size="small" color={auditStatus.color} label={auditStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} /></TableCell>
+                      <TableCell>
+                        <Chip
+                          size="small"
+                          color={audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0 ? 'warning' : auditStatus.color}
+                          label={
+                            audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0
+                              ? `Chờ xử lý thừa (${audit.unresolvedExtrasCount})`
+                              : auditStatus.label
+                          }
+                          sx={{ fontWeight: 600, fontSize: 11 }}
+                        />
+                      </TableCell>
                     </TableRow>
                   )
                 })}
@@ -291,7 +282,7 @@ export default function InventoryAudits({ embedded = false }) {
   if (embedded) return content
 
   return (
-    <PortalLayout headerTitle="Kiểm kê kho" headerSubtitle="Đếm thực tế từng tủ và ghi nhận chênh lệch vào sổ kho">
+    <PortalLayout headerTitle="Kiểm kê kho" headerSubtitle="Kiểm đếm linh kiện theo phòng lab và ghi nhận chênh lệch vào sổ kho">
       {content}
     </PortalLayout>
   )

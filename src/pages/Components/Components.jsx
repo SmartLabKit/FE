@@ -15,6 +15,7 @@ import {
   CircularProgress,
   Grid,
   MenuItem,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -432,6 +433,7 @@ export default function Components() {
                 {showsCreatedAt && <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Ngày khai báo</TableCell>}
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Trong tủ</TableCell>
@@ -447,7 +449,7 @@ export default function Components() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 13 : 12} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 14 : 13} align="center" sx={{ py: 6 }}>
                     <CircularProgress size={28} sx={{ color: '#0058be', mb: 1 }} />
                     <Typography variant="body2" sx={{ color: '#64748b' }}>
                       Đang tải danh sách linh kiện...
@@ -456,7 +458,7 @@ export default function Components() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 13 : 12} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 14 : 13} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {receivedFilter === 'receipt' && !receiptId
                       ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
                       : 'Không có linh kiện phù hợp với bộ lọc.'}
@@ -490,6 +492,15 @@ export default function Components() {
                       <TableCell>{component.categoryName || '—'}</TableCell>
                       <TableCell>
                         <TrackingTypeBadge type={component.trackingType} />
+                      </TableCell>
+                      <TableCell>
+                        {component.roomCodes?.length > 0 ? (
+                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                            {component.roomCodes.map((code) => (
+                              <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
+                            ))}
+                          </Stack>
+                        ) : '—'}
                       </TableCell>
                       {(() => {
                         const stock = getComponentStockSummary(component)

@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
+import { borrowService } from '../../services/borrowService'
 import { reportService } from '../../services/reportService'
 import { projectService } from '../../services/projectService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
@@ -60,6 +61,8 @@ export default function Dashboard() {
   const lowStock = useReport(() => reportService.getLowStock({ page: 1, size: 5 }), [], canViewLowStockReport)
   const overdue = useReport(() => reportService.getOverdueBorrows({ page: 1, size: 5 }), [])
   const pendingProjects = useReport(() => projectService.getPendingApprovalProjects({ page: 1, size: 5 }), [], isLecturer)
+  const classUsage = useReport(() => reportService.getClassUsage({}), [], isLecturer)
+  const readyOrders = useReport(() => borrowService.getLabBorrowRequests({ status: 'Ready', page: 1, size: 5 }), [], isLabStaff)
 
   const data = dashboard.data || {}
   const has = (key) => data[key] != null
@@ -200,28 +203,94 @@ export default function Dashboard() {
         <TileGroup title="Kho" tiles={stockTiles} />
 
         {isLecturer && (
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <ReportSection
+                title="Tình hình mượn theo lớp phụ trách"
+                subtitle="Bấm một lớp để vào theo dõi chi tiết"
+                loading={classUsage.loading}
+                error={classUsage.error}
+                action={
+                  <Button size="small" onClick={() => navigate('/borrow/my-requests')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                    Theo dõi mượn
+                  </Button>
+                }
+              >
+                <ReportTable
+                  rows={getRows(classUsage.data)}
+                  rowKey={(row) => row.classId}
+                  emptyText="Chưa có dữ liệu mượn của các lớp phụ trách."
+                  onRowClick={() => navigate('/borrow/my-requests')}
+                  columns={[
+                    { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
+                    { key: 'teamCount', label: 'Nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
+                    { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                    { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
+                    {
+                      key: 'broken',
+                      label: 'Hỏng / Mất',
+                      align: 'right',
+                      render: (row) => {
+                        const count = Number(row.damagedUnits || 0) + Number(row.lostUnits || 0)
+                        return count > 0 ? <Chip size="small" color="error" label={formatNumber(count)} /> : '0'
+                      },
+                    },
+                  ]}
+                />
+              </ReportSection>
+            </Grid>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <ReportSection
+                title="Đề tài chờ bạn duyệt"
+                subtitle="Gửi sớm nhất trước"
+                loading={pendingProjects.loading}
+                error={pendingProjects.error}
+                action={
+                  <Button size="small" onClick={() => navigate('/borrow/my-requests')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                    Xem tất cả
+                  </Button>
+                }
+              >
+                <ReportTable
+                  rows={getRows(pendingProjects.data)}
+                  rowKey={(row) => `${row.projectId}-${row.borrowRequestId || ''}`}
+                  emptyText="Không có đề tài nào chờ bạn duyệt."
+                  onRowClick={() => navigate('/borrow/my-requests')}
+                  columns={[
+                    { key: 'title', label: 'Đề tài', render: (row) => <><b>{row.title}</b>{row.isSupplementary && <Chip size="small" label="Mượn bổ sung" sx={{ ml: 1 }} />}</> },
+                    { key: 'teamName', label: 'Nhóm / Lớp', render: (row) => [row.teamName, row.classCode].filter(Boolean).join(' · ') || '—' },
+                    { key: 'submittedAt', label: 'Ngày gửi', render: (row) => formatDate(row.submittedAt) },
+                    { key: 'componentCount', label: 'Số linh kiện', align: 'right', render: (row) => formatNumber(row.componentCount) },
+                  ]}
+                />
+              </ReportSection>
+            </Grid>
+          </Grid>
+        )}
+
+        {isLabStaff && (
           <Box sx={{ mb: 2 }}>
             <ReportSection
-              title="Đề tài chờ bạn duyệt"
-              subtitle="Gửi sớm nhất trước"
-              loading={pendingProjects.loading}
-              error={pendingProjects.error}
+              title="Đơn sẵn sàng chờ sinh viên lên nhận"
+              subtitle="Bấm để mở màn hình xử lý đơn mượn"
+              loading={readyOrders.loading}
+              error={readyOrders.error}
               action={
-                <Button size="small" onClick={() => navigate('/borrow/my-requests')} sx={{ textTransform: 'none', fontWeight: 600 }}>
-                  Xem tất cả
+                <Button size="small" onClick={() => navigate('/borrow/lab-orders')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                  Xử lý đơn mượn
                 </Button>
               }
             >
               <ReportTable
-                rows={getRows(pendingProjects.data)}
-                rowKey={(row) => `${row.projectId}-${row.borrowRequestId || ''}`}
-                emptyText="Không có đề tài nào chờ bạn duyệt."
-                onRowClick={() => navigate('/borrow/my-requests')}
+                rows={getRows(readyOrders.data)}
+                rowKey={(row) => row.borrowRequestId}
+                emptyText="Không có đơn nào đang chờ giao."
+                onRowClick={() => navigate('/borrow/lab-orders')}
                 columns={[
-                  { key: 'title', label: 'Đề tài', render: (row) => <><b>{row.title}</b>{row.isSupplementary && <Chip size="small" label="Mượn bổ sung" sx={{ ml: 1 }} />}</> },
-                  { key: 'teamName', label: 'Nhóm / Lớp', render: (row) => [row.teamName, row.classCode].filter(Boolean).join(' · ') || '—' },
-                  { key: 'submittedAt', label: 'Ngày gửi', render: (row) => formatDate(row.submittedAt) },
-                  { key: 'componentCount', label: 'Số linh kiện', align: 'right', render: (row) => formatNumber(row.componentCount) },
+                  { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#0058be', fontWeight: 600 }}>{row.requestCode}</Box> },
+                  { key: 'requesterName', label: 'Người mượn / Nhóm', render: (row) => row.teamName ? `${row.requesterName} (${row.teamName})` : row.requesterName },
+                  { key: 'borrowDate', label: 'Ngày hẹn nhận', render: (row) => formatDate(row.borrowDate) },
+                  { key: 'itemCount', label: 'Số món', align: 'right', render: (row) => formatNumber(row.itemCount) },
                 ]}
               />
             </ReportSection>

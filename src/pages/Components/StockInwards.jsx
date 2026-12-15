@@ -1014,6 +1014,7 @@ export default function StockInwards() {
       receivedAt: isoReceivedAt,
       invoiceDate: isoInvoiceDate,
       note: noteVal,
+      ...(fromAudit?.extraId ? { auditExtraId: fromAudit.extraId } : {}),
       items: lines.map((line) => {
         const comp = selectedComponent(line)
         const isHighValue = comp?.trackingType === 'HIGH_VALUE'
@@ -1226,6 +1227,7 @@ export default function StockInwards() {
                     select
                     label="Lab nhận hàng"
                     value={roomId}
+                    disabled={Boolean(fromAudit)}
                     onChange={(event) => handleRoomChange(event.target.value)}
                     helperText={
                       roomId
@@ -1405,96 +1407,102 @@ export default function StockInwards() {
             ) : (
               <Box sx={{ mt: 3 }}>
                 {/* Thanh công cụ Template Excel & Bộ lọc phân loại danh mục linh kiện */}
-                <Box
-                  sx={{
-                    mb: 2,
-                    p: 2,
-                    bgcolor: '#f8fafc',
-                    borderRadius: 2,
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 1.5,
-                  }}
-                >
-                  <Box>
-                    <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 14 }}>
-                      Nhập nhanh danh sách hàng từ tệp mẫu Excel
-                    </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#64748b' }}>
-                      Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
-                    </Typography>
+                {!fromAudit && (
+                  <Box
+                    sx={{
+                      mb: 2,
+                      p: 2,
+                      bgcolor: '#f8fafc',
+                      borderRadius: 2,
+                      border: '1px solid #e2e8f0',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 1.5,
+                    }}
+                  >
+                    <Box>
+                      <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 14 }}>
+                        Nhập nhanh danh sách hàng từ tệp mẫu Excel
+                      </Typography>
+                      <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+                        Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
+                      </Typography>
+                    </Box>
+                    <Stack direction="row" spacing={1} flexWrap="wrap">
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        startIcon={<DownloadIcon />}
+                        disabled={initialLoading}
+                        onClick={() => downloadStockReceiptTemplate(labComponents, roomId ? roomCabinets : activeCabinets)}
+                        sx={{
+                          textTransform: 'none',
+                          fontWeight: 700,
+                          borderColor: '#16a34a',
+                          color: '#15803d',
+                          '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
+                        }}
+                      >
+                        Tải tệp mẫu Phiếu Nhập (.xlsx)
+                      </Button>
+                      <Button
+                        type="button"
+                        size="small"
+                        variant="contained"
+                        startIcon={<UploadIcon />}
+                        disabled={initialLoading}
+                        onClick={() => excelInputRef.current?.click()}
+                        sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                      >
+                        Đọc từ Excel
+                      </Button>
+                      <input ref={excelInputRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} />
+                    </Stack>
                   </Box>
-                  <Stack direction="row" spacing={1} flexWrap="wrap">
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      startIcon={<DownloadIcon />}
-                      disabled={initialLoading}
-                      onClick={() => downloadStockReceiptTemplate(labComponents, roomId ? roomCabinets : activeCabinets)}
-                      sx={{
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        borderColor: '#16a34a',
-                        color: '#15803d',
-                        '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
-                      }}
-                    >
-                      Tải tệp mẫu Phiếu Nhập (.xlsx)
-                    </Button>
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="contained"
-                      startIcon={<UploadIcon />}
-                      disabled={initialLoading}
-                      onClick={() => excelInputRef.current?.click()}
-                      sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
-                    >
-                      Đọc từ Excel
-                    </Button>
-                    <input ref={excelInputRef} hidden type="file" accept=".xlsx,.xls,.csv" onChange={handleExcelUpload} />
-                  </Stack>
-                </Box>
+                )}
 
                 {/* Header bảng dòng hàng + Filter phân loại danh mục linh kiện */}
                 <Box sx={{ mb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
                   <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
                     <Typography sx={{ fontWeight: 800 }}>Dòng hàng ({lines.length})</Typography>
-                    <TextField
-                      select
-                      size="small"
-                      label="Lọc linh kiện theo danh mục"
-                      value={categoryFilter}
-                      onChange={(e) => setCategoryFilter(e.target.value)}
-                      sx={{ minWidth: 230, bgcolor: '#fff' }}
-                      slotProps={{
-                        input: {
-                          startAdornment: <FilterIcon sx={{ fontSize: 16, color: '#64748b', mr: 0.5 }} />,
-                        },
-                      }}
-                    >
-                      <MenuItem value="">
-                        Tất cả danh mục ({components.length} linh kiện)
-                      </MenuItem>
-                      {categoryOptions.map((cat) => (
-                        <MenuItem key={cat.id} value={cat.id}>
-                          {cat.name}
+                    {!fromAudit?.componentId && (
+                      <TextField
+                        select
+                        size="small"
+                        label="Lọc linh kiện theo danh mục"
+                        value={categoryFilter}
+                        onChange={(e) => setCategoryFilter(e.target.value)}
+                        sx={{ minWidth: 230, bgcolor: '#fff' }}
+                        slotProps={{
+                          input: {
+                            startAdornment: <FilterIcon sx={{ fontSize: 16, color: '#64748b', mr: 0.5 }} />,
+                          },
+                        }}
+                      >
+                        <MenuItem value="">
+                          Tất cả danh mục ({components.length} linh kiện)
                         </MenuItem>
-                      ))}
-                    </TextField>
+                        {categoryOptions.map((cat) => (
+                          <MenuItem key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    )}
                   </Stack>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    startIcon={<AddIcon />}
-                    onClick={() => setLines((current) => [...current, { ...newLine(), cabinetId: defaultCabinetId(current) }])}
-                    sx={{ textTransform: 'none', fontWeight: 700 }}
-                  >
-                    Thêm dòng
-                  </Button>
+                  {!fromAudit && (
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      startIcon={<AddIcon />}
+                      onClick={() => setLines((current) => [...current, { ...newLine(), cabinetId: defaultCabinetId(current) }])}
+                      sx={{ textTransform: 'none', fontWeight: 700 }}
+                    >
+                      Thêm dòng
+                    </Button>
+                  )}
                 </Box>
 
                 <TableContainer sx={{ border: '1px solid #d8dced', borderRadius: 1 }}>
@@ -1551,7 +1559,7 @@ export default function StockInwards() {
                                 isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
                                 getOptionKey={(option) => option.componentId}
                                 getOptionLabel={(option) => option?.componentName || ''}
-                                disabled={!roomId}
+                                disabled={!roomId || Boolean(fromAudit?.componentId)}
                                 noOptionsText={`Không tìm thấy linh kiện phù hợp trong danh sách của ${receivingLabCode || 'lab'} — thử đổi danh mục hoặc từ khóa`}
                                 renderOption={(props, option) => {
                                   const { key, ...rest } = props
@@ -1608,6 +1616,7 @@ export default function StockInwards() {
                                 type="number"
                                 size="small"
                                 label="SL"
+                                disabled={Boolean(fromAudit)}
                                 value={line.quantity}
                                 error={qtyInvalid}
                                 helperText={qtyInvalid ? 'Số nguyên ≥ 1' : ''}
@@ -1647,6 +1656,7 @@ export default function StockInwards() {
                                 control={
                                   <Checkbox
                                     size="small"
+                                    disabled={Boolean(fromAudit)}
                                     checked={Boolean(line.isGift)}
                                     onChange={(e) => handleToggleGift(line, e.target.checked)}
                                   />
@@ -1748,7 +1758,7 @@ export default function StockInwards() {
                               <Button
                                 aria-label="Xóa dòng"
                                 color="error"
-                                disabled={lines.length <= 1}
+                                disabled={Boolean(fromAudit) || lines.length <= 1}
                                 onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}
                                 sx={{ minWidth: 36 }}
                               >

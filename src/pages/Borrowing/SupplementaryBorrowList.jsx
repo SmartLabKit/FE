@@ -36,6 +36,7 @@ import { useAuth } from '../../context/AuthContext'
 import { formatVietnamDate } from '../../utils/dateFormatting'
 import { borrowProgressOf, currentRequestOfProject, getBorrowRequestStatusMeta } from './borrowHelpers'
 import LecturerBorrowTracking from './LecturerBorrowTracking'
+import StudentBorrowSummary from './StudentBorrowSummary'
 import { labCode, labLabel, labName } from '../../utils/labLabel'
 
 const ACTIVE_BORROW_STATUSES = ['Pending', 'PendingApproval', 'PendingLecturer', 'Submitted', 'Approved', 'Ready', 'Borrowing']
@@ -747,6 +748,30 @@ export default function SupplementaryBorrowList() {
               bgcolor: '#ffffff',
             }}
           >
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
+              <Box>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                  Quản lý đơn mượn linh kiện của tôi
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  Theo dõi tiến trình đơn mượn, đơn quá hạn và xem lại lịch sử các đơn trước đây
+                </Typography>
+              </Box>
+              <Chip
+                label={`${studentBorrowCounts.all} đơn`}
+                size="small"
+                sx={{ bgcolor: '#eff6ff', color: '#0058be', fontWeight: 800, fontSize: 11 }}
+              />
+            </Box>
+
+            {!loadingStudentData && (
+              <StudentBorrowSummary
+                borrowRequests={borrowRequests}
+                isOverdueFn={isRequestOverdue}
+                onSelectFilter={setBorrowStatusFilter}
+              />
+            )}
+
             {/* Thanh lọc trạng thái (Tất cả / Đang xử lý / Quá hạn / Lịch sử) & Tìm kiếm */}
             <Box
               sx={{

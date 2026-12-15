@@ -93,16 +93,16 @@ export default function IssueReports() {
   }
 
   return (
-    <PortalLayout headerTitle={canCreate ? 'Xử lý sự cố' : 'Sự cố thiết bị'} headerSubtitle={canCreate
-        ? 'Ghi nhận và theo dõi thiết bị hư hỏng, cháy hoặc mất'
+    <PortalLayout headerTitle={canCreate ? 'Xử lý sự cố' : 'Sự cố linh kiện'} headerSubtitle={canCreate
+        ? 'Ghi nhận và theo dõi linh kiện hư hỏng, cháy hoặc mất'
         : showFilters
-          ? 'Thiết bị hư hỏng, cháy hoặc mất do nhân viên lab ghi nhận'
-          : 'Thiết bị hỏng hoặc mất trong đơn mượn của bạn'}>
+          ? 'Linh kiện hư hỏng, cháy hoặc mất do nhân viên lab ghi nhận'
+          : 'Linh kiện hỏng hoặc mất trong đơn mượn của bạn'}>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {hasRole?.('Student') && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            Thiết bị hỏng hoặc mất: hãy mang tới lab đã mượn (hoặc báo nhân viên nếu mất) để nhân viên kiểm tra, ghi nhận và đổi thiết bị khác nếu còn.
+            Linh kiện hỏng hoặc mất: hãy mang tới lab đã mượn (hoặc báo nhân viên nếu mất) để nhân viên kiểm tra, ghi nhận và đổi linh kiện khác nếu còn.
           </Alert>
         )}
 
@@ -150,7 +150,7 @@ export default function IssueReports() {
                 >
                   <TextField
                     size="small"
-                    placeholder="Mã thiết bị (Enter để tìm)"
+                    placeholder="Mã linh kiện (Enter để tìm)"
                     value={itemCodeInput}
                     onChange={(event) => setItemCodeInput(event.target.value)}
                     sx={{ minWidth: 230 }}
@@ -219,7 +219,7 @@ export default function IssueReports() {
             <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                  {['Thời gian', 'Thiết bị', 'Đơn mượn', 'Lab', 'Loại', 'Mô tả', 'Người ghi nhận', 'Trạng thái'].map((head) => (
+                  {['Thời gian', 'Linh kiện', 'Đơn mượn', 'Lab', 'Loại', 'Mô tả', 'Người ghi nhận', 'Trạng thái'].map((head) => (
                     <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>
                   ))}
                 </TableRow>

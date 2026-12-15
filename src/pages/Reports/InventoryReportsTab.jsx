@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Chip, Grid, MenuItem, TextField } from '@mui/material'
+import { Box, Button, Chip, Grid, MenuItem, TextField } from '@mui/material'
+import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
@@ -153,6 +154,14 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               }}
               sx={{ minWidth: 220 }}
             />
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadIcon />}
+              onClick={() => reportService.exportStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status })}
+            >
+              Xuất Excel
+            </Button>
           </Box>
         }
       >

@@ -15,6 +15,25 @@ async function getReport(url, params, defaultMsg) {
   }
 }
 
+export async function downloadExcelFile(url, params, fallbackFilename) {
+  try {
+    const response = await api.get(url, { params, responseType: 'blob' })
+    const disposition = response.headers?.['content-disposition'] || ''
+    const match = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
+    const filename = match ? match[1].replace(/['"]/g, '') : fallbackFilename
+    const blobUrl = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.setAttribute('download', filename)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(blobUrl)
+  } catch (error) {
+    throw new Error(extractErrorMessage(error, 'Không thể xuất file Excel'), { cause: error })
+  }
+}
+
 export const reportService = {
   /**
    * Các ô số liệu trang tổng quan theo role (ô nào role không được xem thì null)
@@ -160,5 +179,17 @@ export const reportService = {
    */
   async getIssueSummary(params) {
     return getReport('/api/reports/issues', params, 'Không thể tải thống kê sự cố')
+  },
+
+  async exportStockSummary(params) {
+    return downloadExcelFile('/api/reports/inventory/stock-summary/export', params, 'BaoCao_TonKho.xlsx')
+  },
+
+  async exportLosses(params) {
+    return downloadExcelFile('/api/reports/inventory/losses/export', params, 'BaoCao_HaoHut.xlsx')
+  },
+
+  async exportOverdueBorrows(params) {
+    return downloadExcelFile('/api/reports/borrowing/overdue/export', params, 'BaoCao_QuaHan.xlsx')
   },
 }

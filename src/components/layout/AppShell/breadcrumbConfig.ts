@@ -47,14 +47,15 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/class-setup/admin/components/new': { label: 'Thêm linh kiện', parentPath: '/class-setup/admin/components' },
   '/class-setup/admin/components/import': { label: 'Nhập từ Excel', parentPath: '/class-setup/admin/components' },
   '/components/catalog': { label: 'Tra cứu linh kiện' },
-  '/class-setup/admin/categories': { label: 'Danh mục', parentPath: '/class-setup/admin/cabinets' },
-  '/class-setup/admin/lab-rooms': { label: 'Phòng lab', parentPath: '/class-setup/admin/cabinets' },
+  '/class-setup/admin/categories': { label: 'Danh mục linh kiện' },
+  '/class-setup/admin/lab-rooms': { label: 'Phòng lab' },
   '/class-setup/admin/lab-room-management': { label: 'Quản lý phòng lab' },
-  '/class-setup/admin/cabinets': { label: 'Tủ & kiểm kê' },
+  '/class-setup/admin/cabinets': { label: 'Tủ lưu trữ' },
   '/class-setup/admin/stock-inwards': { label: 'Tạo phiếu nhập kho', parentPath: '/class-setup/admin/stock-receipts' },
   '/class-setup/admin/stock-receipts': { label: 'Nhập kho' },
+  '/class-setup/admin/stock-disposals': { label: 'Phiếu xuất hủy' },
   '/class-setup/admin/inventory-ledger': { label: 'Sổ kho' },
-  '/class-setup/admin/inventory-audits': { label: 'Kiểm kê tủ', parentPath: '/class-setup/admin/cabinets' },
+  '/class-setup/admin/inventory-audits': { label: 'Kiểm kê kho' },
 
   // Mượn / Trả linh kiện
   '/borrow/lab-orders': { label: 'Xử lý đơn mượn' },
@@ -116,7 +117,7 @@ const DYNAMIC_ROUTES: Array<{ pattern: string; config: RouteConfig }> = [
 /** Điều chỉnh nhãn theo vai trò đối với các route dùng chung giữa nhiều actor. */
 function getRoleAwareLabel(path: string, defaultLabel: string, currentRole?: string): string {
   const role = String(currentRole || '').toUpperCase()
-  if (path === '/issue-reports' && role === 'INVENTORYMANAGER') return 'Sự cố thiết bị'
+  if (path === '/issue-reports' && role === 'INVENTORYMANAGER') return 'Sự cố linh kiện'
   if (path === '/borrow/my-requests' && role === 'LECTURER') return 'Duyệt đề tài'
   return defaultLabel
 }

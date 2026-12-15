@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Chip, Grid } from '@mui/material'
+import { Box, Button, Chip, Grid } from '@mui/material'
+import { Download as DownloadIcon } from '@mui/icons-material'
+import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
@@ -25,13 +27,15 @@ const componentCell = (row) => (
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
 export default function BorrowReportsTab({ filters }) {
   const { fromDate, toDate, roomId } = filters
+  const { hasRole } = useAuth()
+  const isLecturerOnly = hasRole?.('Lecturer') && !hasRole?.('Admin') && !hasRole?.('InventoryManager') && !hasRole?.('LabStaff')
   const navigate = useNavigate()
   const openBorrowRequest = (row) => navigate(`/borrow/requests/${row.borrowRequestId}`)
   const period = { fromDate, toDate, roomId }
 
-  const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId])
+  const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId], !isLecturerOnly)
   const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId])
-  const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId])
+  const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId], !isLecturerOnly)
 
   const [overduePage, setOverduePage] = useState(1)
   const overdue = useReport(
@@ -60,43 +64,50 @@ export default function BorrowReportsTab({ filters }) {
 
   return (
     <>
-      <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
-        {summary.data && (
-          <>
-            <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Linh kiện đang mượn" value={classTotal((row) => row.holdingQuantity)} hint="số món, tính tại lúc này" /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}>
-                <StatTile
-                  label="Trả hỏng hoặc mất"
-                  hint="trong kỳ"
-                  value={classTotal(brokenOf)}
-                  valueColor={!byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32'}
-                />
+      {!isLecturerOnly && (
+        <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
+          {summary.data && (
+            <>
+              <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
+                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
+                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
+                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Linh kiện đang mượn" value={classTotal((row) => row.holdingQuantity)} hint="số món, tính tại lúc này" /></Grid>
+                <Grid size={{ xs: 6, md: 4 }}>
+                  <StatTile
+                    label="Trả hỏng hoặc mất"
+                    hint="trong kỳ"
+                    value={classTotal(brokenOf)}
+                    valueColor={!byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32'}
+                  />
+                </Grid>
+                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Tỉ lệ từ chối" value={formatPercent(summary.data.rejectionRate)} /></Grid>
+                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thời gian duyệt trung bình" value={formatDuration(summary.data.averageApprovalHours)} /></Grid>
               </Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Tỉ lệ từ chối" value={formatPercent(summary.data.rejectionRate)} /></Grid>
-              <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thời gian duyệt trung bình" value={formatDuration(summary.data.averageApprovalHours)} /></Grid>
-            </Grid>
-            <Grid container>
-              <Grid size={{ xs: 12, md: 4 }}>
-                <ShareDonut
-                  title="Đơn theo trạng thái"
-                  parts={(summary.data.byStatus || []).map((group) => ({ name: toLabel(group.key), value: group.count }))}
-                  format={(value) => `${formatNumber(value)} đơn`}
-                  emptyText="Không có đơn mượn trong kỳ."
-                />
+              <Grid container>
+                <Grid size={{ xs: 12, md: 4 }}>
+                  <ShareDonut
+                    title="Đơn theo trạng thái"
+                    parts={(summary.data.byStatus || []).map((group) => ({ name: toLabel(group.key), value: group.count }))}
+                    format={(value) => `${formatNumber(value)} đơn`}
+                    emptyText="Không có đơn mượn trong kỳ."
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo phòng Lab" groups={summary.data.byRoom} labelOf={(key) => key} /></Grid>
+                <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo lớp" groups={summary.data.byClass} labelOf={(key) => key} /></Grid>
               </Grid>
-              <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo phòng Lab" groups={summary.data.byRoom} labelOf={(key) => key} /></Grid>
-              <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo lớp" groups={summary.data.byClass} labelOf={(key) => key} /></Grid>
-            </Grid>
-          </>
-        )}
-      </ReportSection>
+            </>
+          )}
+        </ReportSection>
+      )}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <ReportSection title="Mức mượn theo lớp" subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này" loading={byClass.loading} error={byClass.error}>
+        <Grid size={{ xs: 12, lg: isLecturerOnly ? 12 : 7 }}>
+          <ReportSection
+            title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
+            subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
+            loading={byClass.loading}
+            error={byClass.error}
+          >
             {chartClasses.length > 0 && (
               <BarChart
                 categories={chartClasses.map((row) => row.classCode)}
@@ -130,24 +141,41 @@ export default function BorrowReportsTab({ filters }) {
             />
           </ReportSection>
         </Grid>
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
-            <ReportBar
-              ranked
-              emptyText="Không có gì được mượn trong kỳ."
-              items={getRows(topComponents.data).slice(0, TOP_COMPONENTS).map((row) => ({
-                key: row.componentId,
-                label: row.componentName,
-                value: row.totalQuantity,
-                display: String(formatQuantityUnit(row.totalQuantity, row.unit)).trim(),
-                caption: `trong ${formatNumber(row.timesBorrowed)} đơn`,
-              }))}
-            />
-          </ReportSection>
-        </Grid>
+        {!isLecturerOnly && (
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
+              <ReportBar
+                ranked
+                emptyText="Không có gì được mượn trong kỳ."
+                items={getRows(topComponents.data).slice(0, TOP_COMPONENTS).map((row) => ({
+                  key: row.componentId,
+                  label: row.componentName,
+                  value: row.totalQuantity,
+                  display: String(formatQuantityUnit(row.totalQuantity, row.unit)).trim(),
+                  caption: `trong ${formatNumber(row.timesBorrowed)} đơn`,
+                }))}
+              />
+            </ReportSection>
+          </Grid>
+        )}
       </Grid>
 
-      <ReportSection title="Đơn mượn quá hạn" subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước" loading={overdue.loading} error={overdue.error}>
+      <ReportSection
+        title="Đơn mượn quá hạn"
+        subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước"
+        loading={overdue.loading}
+        error={overdue.error}
+        action={
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<DownloadIcon />}
+            onClick={() => reportService.exportOverdueBorrows({ roomId })}
+          >
+            Xuất Excel
+          </Button>
+        }
+      >
         <ReportTable
           rows={getRows(overdue.data)}
           rowKey={(row) => row.borrowRequestId}

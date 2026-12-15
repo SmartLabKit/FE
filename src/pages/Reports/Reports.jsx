@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
+import { academicService } from '../../services/academicService'
 import { PERIOD_PRESETS, defaultPeriod, formatDayString } from './reportFormat'
 import InventoryReportsTab from './InventoryReportsTab'
 import ReceiptLossReportsTab from './ReceiptLossReportsTab'
@@ -32,8 +33,17 @@ export default function Reports() {
   const usesPeriod = tab !== 'inventory'
 
   const [period, setPeriod] = useState(defaultPeriod)
+  const [semesterId, setSemesterId] = useState('')
+  const [semesters, setSemesters] = useState([])
   const [roomId, setRoomId] = useState('')
   const [labRooms, setLabRooms] = useState([])
+
+  useEffect(() => {
+    academicService
+      .getSemesters()
+      .then((items) => setSemesters(Array.isArray(items) ? items : items?.items || []))
+      .catch(() => setSemesters([]))
+  }, [])
 
   useEffect(() => {
     if (!seesInventory) return undefined
@@ -70,7 +80,12 @@ export default function Reports() {
               size="small"
               exclusive
               value={period.days ?? null}
-              onChange={(_, days) => { if (days) setPeriod(defaultPeriod(days)) }}
+              onChange={(_, days) => {
+                if (days) {
+                  setSemesterId('')
+                  setPeriod(defaultPeriod(days))
+                }
+              }}
               aria-label="Kỳ báo cáo"
             >
               {PERIOD_PRESETS.map((preset) => (
@@ -79,12 +94,42 @@ export default function Reports() {
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>}
+            {usesPeriod && semesters.length > 0 && (
+              <TextField
+                select
+                size="small"
+                label="Học kỳ"
+                value={semesterId}
+                onChange={(event) => {
+                  const id = event.target.value
+                  setSemesterId(id)
+                  const sem = semesters.find((s) => s.semesterId === id)
+                  if (sem) {
+                    setPeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
+                  } else {
+                    setPeriod(defaultPeriod())
+                  }
+                }}
+                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                sx={{ minWidth: 185 }}
+              >
+                <MenuItem value="">Tùy chọn ngày</MenuItem>
+                {semesters.map((s) => (
+                  <MenuItem key={s.semesterId} value={s.semesterId}>
+                    {s.term} {s.year} ({s.semesterCode})
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             {usesPeriod && <TextField
               type="date"
               size="small"
               label="Từ ngày"
               value={period.fromDate}
-              onChange={(event) => setPeriod((prev) => ({ ...prev, fromDate: event.target.value, days: null }))}
+              onChange={(event) => {
+                setSemesterId('')
+                setPeriod((prev) => ({ ...prev, fromDate: event.target.value, days: null }))
+              }}
               slotProps={{ inputLabel: { shrink: true } }}
             />}
             {usesPeriod && <TextField
@@ -92,7 +137,10 @@ export default function Reports() {
               size="small"
               label="Đến ngày"
               value={period.toDate}
-              onChange={(event) => setPeriod((prev) => ({ ...prev, toDate: event.target.value, days: null }))}
+              onChange={(event) => {
+                setSemesterId('')
+                setPeriod((prev) => ({ ...prev, toDate: event.target.value, days: null }))
+              }}
               slotProps={{ inputLabel: { shrink: true } }}
             />}
             {labRooms.length > 1 && (

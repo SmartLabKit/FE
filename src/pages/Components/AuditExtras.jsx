@@ -58,7 +58,7 @@ export function AuditExtrasEditor({ extras, components, onChange }) {
 
   return (
     <Box sx={{ px: 2, py: 1.5, borderTop: '1px solid #eef0f6' }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Thiết bị thừa ({extras.length})</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Linh kiện thừa ({extras.length})</Typography>
       <Typography sx={{ fontSize: 13, color: '#64748b', mb: 1 }}>
         Có trong tủ mà danh sách không có. Ghi lại để quản lý kho xử lý, tồn kho không tự cộng thêm.
       </Typography>
@@ -203,7 +203,25 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
       </Button>
     )
     if (extra.resolution === 'InThisCabinet') return <Typography sx={{ fontSize: 13, color: '#16a34a' }}>Đã xong</Typography>
-    if (!canResolve) return null
+    const done = extra.receiptId
+      ? { receiptId: extra.receiptId, receiptCode: extra.receiptCode }
+      : receipts?.[extra.extraId]
+    if (done) {
+      return (
+        <Button size="small" color="success" onClick={() => navigate(`/class-setup/admin/stock-receipts/${done.receiptId}`)} sx={{ textTransform: 'none', fontWeight: 700 }}>
+          Đã lập phiếu {done.receiptCode}
+        </Button>
+      )
+    }
+    if (!canResolve) {
+      if (audit?.status === 'Submitted') {
+        return <Typography sx={{ fontSize: 13, color: '#64748b' }}>Chờ duyệt kết quả để xử lý</Typography>
+      }
+      if (audit?.status === 'Completed') {
+        return <Typography sx={{ fontSize: 13, color: '#64748b' }}>Chờ quản lý kho xử lý</Typography>
+      }
+      return null
+    }
     const canMoveHere = extra.sameLab && extra.fitsThisCabinet
     if (extra.resolution === 'OtherCabinet') {
       return <Typography sx={{ fontSize: 13 }}>Mang trả về tủ {extra.itemCabinetCode} ({extra.itemRoomCode})</Typography>
@@ -214,14 +232,6 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
       return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
     }
     if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel') {
-      const done = receipts?.[extra.extraId]
-      if (done) {
-        return (
-          <Button size="small" color="success" onClick={() => navigate(`/class-setup/admin/stock-receipts/${done.receiptId}`)} sx={{ textTransform: 'none', fontWeight: 700 }}>
-            Đã lập phiếu {done.receiptCode}
-          </Button>
-        )
-      }
       return button('Lập phiếu nhập kho', () => openReceipt(extra))
     }
     return null
