@@ -236,16 +236,26 @@ export default function ComponentDetail() {
             Linh kiện
           </Button>
 
-          {/* Nút sửa thông tin nếu có quyền quản trị */}
+          {/* Nút sửa thông tin và xem thẻ kho nếu có quyền quản trị */}
           {canManage && (
-            <Button
-              size="small"
-              startIcon={<EditIcon sx={{ fontSize: 16 }} />}
-              onClick={() => navigate(`/class-setup/admin/components/${componentId}/edit`)}
-              sx={{ textTransform: 'none', fontWeight: 600, color: '#475569' }}
-            >
-              Chỉnh sửa
-            </Button>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button
+                size="small"
+                startIcon={<DocIcon sx={{ fontSize: 16 }} />}
+                onClick={() => navigate(`/reports?tab=movements&componentId=${componentId}`)}
+                sx={{ textTransform: 'none', fontWeight: 600, color: '#0058be' }}
+              >
+                Thẻ kho
+              </Button>
+              <Button
+                size="small"
+                startIcon={<EditIcon sx={{ fontSize: 16 }} />}
+                onClick={() => navigate(`/class-setup/admin/components/${componentId}/edit`)}
+                sx={{ textTransform: 'none', fontWeight: 600, color: '#475569' }}
+              >
+                Chỉnh sửa
+              </Button>
+            </Box>
           )}
         </Box>
 
@@ -477,6 +487,54 @@ export default function ComponentDetail() {
 
             <ChevronRightIcon sx={{ color: '#94a3b8' }} />
           </Box>
+
+          {canManage && (
+            <Box
+              onClick={() => navigate(`/reports?tab=movements&componentId=${componentId}`)}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                p: 1.75,
+                mt: 1.25,
+                bgcolor: '#ffffff',
+                borderRadius: 3,
+                border: '1px solid #e2e8f0',
+                cursor: 'pointer',
+                transition: 'background-color 0.15s ease',
+                '&:hover': {
+                  bgcolor: '#f8fafc',
+                },
+              }}
+            >
+              <Box
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 2,
+                  bgcolor: '#dbeafe',
+                  color: '#0058be',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  mr: 1.75,
+                  flexShrink: 0,
+                }}
+              >
+                <DocIcon sx={{ fontSize: 22 }} />
+              </Box>
+
+              <Box sx={{ flex: 1 }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 14, color: '#1e293b' }}>
+                  Thẻ kho
+                </Typography>
+                <Typography sx={{ fontSize: 13, color: '#64748b' }}>
+                  Xem lịch sử nhập, xuất, mượn, trả và tồn sau từng giao dịch
+                </Typography>
+              </Box>
+
+              <ChevronRightIcon sx={{ color: '#94a3b8' }} />
+            </Box>
+          )}
         </Box>
 
         {/* KHỐI TỒN THEO LAB (Đúng theo hình 3) */}

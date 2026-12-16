@@ -6,6 +6,7 @@ import {
 import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
@@ -297,6 +298,28 @@ export default function LabRoomManagement() {
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
+
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng phòng lab', value: rooms.length.toLocaleString('vi-VN') },
+            {
+              label: 'Đang hoạt động',
+              value: rooms.filter((r) => isRoomActive(r)).length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+            {
+              label: 'Tổng số tủ',
+              value: rooms
+                .reduce((sum, r) => sum + Number(r.cabinetCount ?? r.activeCabinetCount ?? r.cabinetsCount ?? 0), 0)
+                .toLocaleString('vi-VN'),
+              color: '#245B8E',
+            },
+            {
+              label: 'Tổng linh kiện',
+              value: rooms.reduce((sum, r) => sum + Number(r.componentCount ?? 0), 0).toLocaleString('vi-VN'),
+            },
+          ]}
+        />
 
         <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>

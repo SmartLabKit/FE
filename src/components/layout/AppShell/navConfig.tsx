@@ -14,6 +14,7 @@ import {
   ReportProblem as IssueIcon,
   MeetingRoom as RoomIcon,
   History as AuditLogIcon,
+  Inventory2Outlined as WarehouseIcon,
 } from '@mui/icons-material'
 import type { NavItem, ShellUser } from './types'
 
@@ -22,7 +23,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Tổng quan', icon: <DashboardIcon fontSize="small" />, path: '/dashboard', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Báo cáo', icon: <ReportIcon fontSize="small" />, path: '/reports', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
-  { label: 'Sự cố linh kiện', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
 
   // Sinh viên
   { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
@@ -39,16 +39,31 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Danh mục Môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
   { label: 'Quản lý lớp học', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
 
-  // Kho & linh kiện
-  { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
-  { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
-  { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['InventoryManager', 'LabStaff', 'Lecturer', 'Student'] },
-  { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
-  { label: 'Kiểm kê kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/inventory-audits', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
-  { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'] },
-  { label: 'Nhập kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/stock-receipts', roles: ['InventoryManager'] },
-  { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['InventoryManager', 'Admin'] },
-  { label: 'Sổ kho', icon: <AuditLogIcon fontSize="small" />, path: '/class-setup/admin/inventory-ledger', roles: ['InventoryManager'] },
+  // Kho & linh kiện (gom nhóm gọn gàng)
+  {
+    label: 'Nghiệp vụ kho',
+    icon: <WarehouseIcon fontSize="small" />,
+    path: '#group-warehouse',
+    children: [
+      { label: 'Nhập kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/stock-receipts', roles: ['InventoryManager'] },
+      { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['InventoryManager', 'Admin'] },
+      { label: 'Kiểm kê kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/inventory-audits', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
+      { label: 'Sổ kho', icon: <AuditLogIcon fontSize="small" />, path: '/class-setup/admin/inventory-ledger', roles: ['InventoryManager'] },
+    ],
+  },
+  {
+    label: 'Linh kiện & Lab',
+    icon: <CategoryIcon fontSize="small" />,
+    path: '#group-catalog',
+    children: [
+      { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['InventoryManager', 'LabStaff', 'Lecturer', 'Student'] },
+      { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
+      { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
+      { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
+      { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'] },
+      { label: 'Sự cố linh kiện', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
+    ],
+  },
 
   // Bàn giao & trả đồ
   { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
@@ -65,7 +80,7 @@ export function getUserRoles(user: ShellUser): string[] {
   return (user.roles || (user.roleLabel ? [user.roleLabel] : [])).map((r) => String(r).toUpperCase())
 }
 
-/** Lọc mục điều hướng theo role/permission của user hiện tại. */
+/** Lọc mục điều hướng theo role/permission của user hiện tại (hỗ trợ nhóm con). */
 export function filterNavItems(
   items: NavItem[],
   user: ShellUser,
@@ -74,11 +89,20 @@ export function filterNavItems(
   const userRoles = getUserRoles(user)
   const hasRole = (...targets: string[]) => targets.some((r) => userRoles.includes(r.toUpperCase()))
 
-  return items.filter((item) => {
+  const canSee = (item: NavItem) => {
     if (item.excludeRoles?.some((r) => hasRole(r))) return false
     if (item.permissionCodes) return item.permissionCodes.some((p) => hasPermission(p))
     if (!item.roles || item.roles.length === 0) return true
     return item.roles.some((r) => hasRole(r))
+  }
+
+  return items.flatMap((item) => {
+    if (!canSee(item)) return []
+    if (!item.children) return [item]
+    const visibleChildren = filterNavItems(item.children, user, hasPermission)
+    if (visibleChildren.length === 0) return []
+    if (visibleChildren.length === 1) return visibleChildren
+    return [{ ...item, children: visibleChildren }]
   })
 }
 
@@ -87,6 +111,9 @@ export function filterNavItems(
  * các mục còn lại so khớp chính xác pathname.
  */
 export function isNavActive(item: NavItem, pathname: string, activeMenuKey?: string): boolean {
+  if (item.children?.length) {
+    return item.children.some((child) => isNavActive(child, pathname, activeMenuKey))
+  }
   const starts = (prefix: string) => pathname.startsWith(prefix)
 
   switch (item.path) {

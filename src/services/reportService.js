@@ -77,6 +77,14 @@ export const reportService = {
   },
 
   /**
+   * Báo cáo Xuất - Nhập - Tồn kho theo kỳ
+   * GET /api/reports/inventory/in-out-balance
+   */
+  async getInOutBalance(params) {
+    return getReport('/api/reports/inventory/in-out-balance', params, 'Không thể tải báo cáo xuất nhập tồn')
+  },
+
+  /**
    * Giá trị kho hiện tại, gom theo danh mục và theo lab
    * GET /api/reports/inventory/stock-value
    * Quyền: Admin, InventoryManager
@@ -183,6 +191,10 @@ export const reportService = {
 
   async exportStockSummary(params) {
     return downloadExcelFile('/api/reports/inventory/stock-summary/export', params, 'BaoCao_TonKho.xlsx')
+  },
+
+  async exportInOutBalance(params) {
+    return downloadExcelFile('/api/reports/inventory/in-out-balance/export', params, 'BaoCao_XuatNhapTon.xlsx')
   },
 
   async exportLosses(params) {

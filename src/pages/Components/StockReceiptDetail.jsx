@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { exportElementToPdf } from '../../utils/exportPdf'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -66,6 +67,7 @@ export default function StockReceiptDetail() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [checkOpen, setCheckOpen] = useState(false)
 
   // Edit dialog state (Thiết kế đúng theo hình 2: Nhà cung cấp, Số hóa đơn, Ngày nhận, Ngày xuất hóa đơn, Ghi chú)
@@ -220,38 +222,21 @@ export default function StockReceiptDetail() {
   const currentInvoiceDate = receipt?.invoiceDate || ''
   const showsCreatedAt = Boolean(receipt?.createdAt) && formatDate(receipt.createdAt) !== formatDate(receipt.receivedAt)
 
-  const printReceipt = () => {
+  const printReceipt = async () => {
     const sheet = document.getElementById('receipt-print-sheet')
-    if (!sheet) return
-    const win = window.open('', '_blank', 'width=1100,height=800')
-    if (!win) {
-      window.print()
-      return
+    if (!sheet || pdfBusy) return
+    setPdfBusy(true)
+    setError('')
+    try {
+      const code = receipt?.receiptCode || receiptId || 'phieu-nhap'
+      await exportElementToPdf(sheet, `PhieuNhapKho_${code}.pdf`, {
+        orientation: 'landscape',
+      })
+    } catch (e) {
+      setError(e?.message || 'Không thể xuất file PDF.')
+    } finally {
+      setPdfBusy(false)
     }
-    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-      .map((node) => node.outerHTML)
-      .join('\n')
-    win.document.write(`<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Phiếu nhập kho ${receipt?.receiptCode || ''}</title>
-    ${styles}
-    <style>
-      @page { size: A4 landscape; margin: 10mm; }
-      body { background: #fff !important; margin: 0; padding: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      #receipt-print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
-    </style>
-  </head>
-  <body>
-    ${sheet.outerHTML}
-  </body>
-</html>`)
-    win.document.close()
-    win.focus()
-    window.setTimeout(() => {
-      win.print()
-    }, 300)
   }
 
   return (
@@ -287,9 +272,10 @@ export default function StockReceiptDetail() {
                 variant="outlined"
                 startIcon={<DownloadIcon />}
                 onClick={printReceipt}
+                disabled={pdfBusy}
                 sx={{ textTransform: 'none', fontWeight: 600 }}
               >
-                Xuất phiếu (PDF)
+                {pdfBusy ? 'Đang xuất PDF...' : 'Xuất phiếu (PDF)'}
               </Button>
             )}
             {receipt?.invoiceUrl && (

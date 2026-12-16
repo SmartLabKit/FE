@@ -37,6 +37,7 @@ import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
 import SearchIcon from '@mui/icons-material/Search'
 import CloseIcon from '@mui/icons-material/Close'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import IssueBorrowModal from '../../components/borrowing/IssueBorrowModal'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
@@ -549,6 +550,15 @@ export default function LabBorrowManagement() {
           </Alert>
         )}
         {actionError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError('')}>{actionError}</Alert>}
+
+        <SummaryStatCards
+          items={[
+            { label: 'Chờ lab xác nhận', value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'), color: '#245B8E' },
+            { label: 'Chờ giao linh kiện', value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'), color: '#8F5212' },
+            { label: 'Phiếu trả chờ xử lý', value: Number(todo?.slips || 0).toLocaleString('vi-VN'), color: '#1F5E40' },
+            { label: 'Tổng đơn theo bộ lọc', value: Number(totalCount || requests.length || 0).toLocaleString('vi-VN') },
+          ]}
+        />
 
         <Paper variant="outlined" sx={{ mb: 2 }}>
           <Tabs

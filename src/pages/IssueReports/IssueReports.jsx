@@ -22,6 +22,7 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { issueReportService } from '../../services/issueReportService'
 import CreateIssueReportDialog from './CreateIssueReportDialog'
@@ -105,6 +106,27 @@ export default function IssueReports() {
             Linh kiện hỏng hoặc mất: hãy mang tới lab đã mượn (hoặc báo nhân viên nếu mất) để nhân viên kiểm tra, ghi nhận và đổi linh kiện khác nếu còn.
           </Alert>
         )}
+
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng báo cáo sự cố', value: Number(result?.totalCount ?? items.length).toLocaleString('vi-VN') },
+            {
+              label: 'Chờ xử lý',
+              value: items.filter((r) => r.status === 'Open').length.toLocaleString('vi-VN'),
+              color: '#8F5212',
+            },
+            {
+              label: 'Đã xác nhận',
+              value: items.filter((r) => r.status === 'Confirmed').length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+            {
+              label: 'Mất linh kiện (trang này)',
+              value: items.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
+              color: '#9C3434',
+            },
+          ]}
+        />
 
         <Box
           sx={{

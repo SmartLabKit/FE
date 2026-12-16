@@ -17,6 +17,8 @@ export interface NavItem {
   label: string
   icon: ReactNode
   path: string
+  /** Danh sách mục con (nếu là nhóm menu có thể thu gọn / hover). */
+  children?: NavItem[]
   /** Hiện nếu user có ít nhất một role trong danh sách (rỗng/không có = mọi role). */
   roles?: string[]
   /** Ẩn nếu user có bất kỳ role nào trong danh sách. */
@@ -45,18 +47,19 @@ export interface AppShellProps {
   activeMenuKey?: string
 }
 
-/** Bảng màu dùng chung, đồng bộ với màn hình đăng nhập. */
+/** Bảng màu dùng chung dịu mắt, giảm độ chói, đồng bộ với theme chính. */
 export const SHELL_COLORS = {
-  primary: '#0B4F96',
-  primaryDark: '#093F78',
-  primarySoft: '#EFF6FF',
-  hoverBg: '#F1F5F9',
-  focusRing: 'rgba(11, 79, 150, 0.35)',
-  text: '#263247',
-  textMuted: '#6b7280',
-  border: '#E2E8F0',
-  pageBg: '#F8FAFC',
-  white: '#FFFFFF',
+  primary: '#245B8E',
+  primaryDark: '#1B466E',
+  primarySoft: '#E4ECF5',
+  hoverBg: '#E6ECF2',
+  focusRing: 'rgba(36, 91, 142, 0.25)',
+  text: '#1E293B',
+  textMuted: '#64748B',
+  border: '#DCE2EA',
+  pageBg: '#E8ECEF',
+  sidebarBg: '#F2F5F8',
+  white: '#FAFBFD',
   navText: '#475569',
 } as const
 

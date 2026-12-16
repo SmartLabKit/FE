@@ -7,6 +7,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
 import { PERIOD_PRESETS, defaultPeriod, formatDayString } from './reportFormat'
 import InventoryReportsTab from './InventoryReportsTab'
+import InOutBalanceTab from './InOutBalanceTab'
 import ReceiptLossReportsTab from './ReceiptLossReportsTab'
 import StockMovementTab from './StockMovementTab'
 import BorrowReportsTab from './BorrowReportsTab'
@@ -20,6 +21,7 @@ export default function Reports() {
 
   const tabs = [
     isAdminOrManager && { value: 'inventory', label: 'Tồn kho' },
+    isAdminOrManager && { value: 'in-out-balance', label: 'Xuất – Nhập – Tồn' },
     isAdminOrManager && { value: 'receipts', label: 'Nhập kho & hao hụt' },
     isAdminOrManager && { value: 'movements', label: 'Thẻ kho' },
     { value: 'borrowing', label: 'Mượn trả' },
@@ -171,6 +173,7 @@ export default function Reports() {
         </Paper>
 
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
+        {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
         {tab === 'borrowing' && <BorrowReportsTab filters={filters} />}

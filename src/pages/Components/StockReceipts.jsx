@@ -26,6 +26,7 @@ import {
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
@@ -231,7 +232,32 @@ export default function StockReceipts() {
           </Button>
         </Box>
 
-        {/* Khung tìm kiếm và bộ lọc (Thiết kế đồng bộ theo "Thông tin phiếu" bên Nhập hàng mới) */}
+        {/* Thẻ tổng quan nhập kho */}
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng phiếu nhập', value: receipts.length.toLocaleString('vi-VN') },
+            {
+              label: 'Đã nhập kho',
+              value: receipts.filter((r) => r.status === 'Completed').length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+            {
+              label: 'Đã hủy',
+              value: receipts.filter((r) => r.status === 'Cancelled').length.toLocaleString('vi-VN'),
+              color: '#64748B',
+            },
+            {
+              label: 'Tổng giá trị đã nhập',
+              value: `${receipts
+                .filter((r) => r.status === 'Completed')
+                .reduce((sum, r) => sum + Number(r.totalAmount || 0), 0)
+                .toLocaleString('vi-VN')} ₫`,
+              color: '#245B8E',
+            },
+          ]}
+        />
+
+        {/* Thanh bộ lọc gọn gàng trên 1 hàng */}
         <Card
           component="form"
           onSubmit={(e) => {
@@ -239,23 +265,29 @@ export default function StockReceipts() {
             setPage(0)
           }}
           variant="outlined"
-          sx={{ borderColor: '#d8dced', boxShadow: 'none', mb: 2.5, bgcolor: '#ffffff' }}
+          sx={{ borderColor: '#d8dced', boxShadow: 'none', mb: 2, bgcolor: '#ffffff' }}
         >
-          <CardContent sx={{ p: 2.5 }}>
-            <Typography sx={{ mb: 0.5, fontWeight: 800, color: '#182238' }}>Thông tin phiếu</Typography>
-            <Typography sx={{ mb: 2, color: '#697386', fontSize: 12 }}>
-              Tìm kiếm phiếu nhập theo nhà cung cấp, số hóa đơn / mã phiếu, ngày nhận và trạng thái.
-            </Typography>
-
-            <Grid container spacing={2}>
-              {/* Hàng 1: Nhà cung cấp & Số hóa đơn / Mã phiếu */}
-              <Grid size={{ xs: 12, md: 6 }}>
+          <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
+            <Grid container spacing={1.5} alignItems="center">
+              <Grid size={{ xs: 12, sm: 6, lg: 2.75 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Mã phiếu / Số hóa đơn"
+                  placeholder="Tìm mã phiếu, số hóa đơn..."
+                  value={keyword}
+                  onChange={handleKeywordChange}
+                />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6, lg: 2.25 }}>
                 <TextField
                   select
                   fullWidth
+                  size="small"
                   label="Nhà cung cấp"
                   value={supplierFilter}
                   onChange={handleSupplierChange}
+                  slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                 >
                   <MenuItem value="">Tất cả nhà cung cấp</MenuItem>
                   {suppliers.map((sup) => (
@@ -265,20 +297,10 @@ export default function StockReceipts() {
                   ))}
                 </TextField>
               </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
+              <Grid size={{ xs: 6, sm: 4, lg: 1.75 }}>
                 <TextField
                   fullWidth
-                  label="Số hóa đơn"
-                  placeholder="Nhập số hóa đơn, số chứng từ hoặc mã phiếu..."
-                  value={keyword}
-                  onChange={handleKeywordChange}
-                />
-              </Grid>
-
-              {/* Hàng 2: Ngày nhận (Từ ngày nhận & Đến ngày nhận) */}
-              <Grid size={{ xs: 12, md: 6 }}>
-                <TextField
-                  fullWidth
+                  size="small"
                   type="date"
                   label="Từ ngày nhận"
                   value={fromDate}
@@ -289,9 +311,10 @@ export default function StockReceipts() {
                   }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
+              <Grid size={{ xs: 6, sm: 4, lg: 1.75 }}>
                 <TextField
                   fullWidth
+                  size="small"
                   type="date"
                   label="Đến ngày nhận"
                   value={toDate}
@@ -305,15 +328,15 @@ export default function StockReceipts() {
                   }}
                 />
               </Grid>
-
-              {/* Hàng 3: Trạng thái & Các nút thao tác */}
-              <Grid size={{ xs: 12, md: 6 }}>
+              <Grid size={{ xs: 12, sm: 4, lg: 1.75 }}>
                 <TextField
                   select
                   fullWidth
+                  size="small"
                   label="Trạng thái"
                   value={statusFilter}
                   onChange={handleStatusChange}
+                  slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                 >
                   <MenuItem value="">Tất cả trạng thái</MenuItem>
                   {statuses.map((st) => (
@@ -323,31 +346,26 @@ export default function StockReceipts() {
                   ))}
                 </TextField>
               </Grid>
-              <Grid size={{ xs: 12, md: 6 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    gap: 1.5,
-                    alignItems: 'center',
-                    height: '100%',
-                    justifyContent: { xs: 'flex-start', md: 'flex-end' },
-                  }}
-                >
-                  <Button
-                    variant="outlined"
-                    onClick={handleResetFilters}
-                    disabled={!keyword && !statusFilter && !supplierFilter && !fromDate && !toDate}
-                    sx={{ textTransform: 'none', height: 44, px: 2.5 }}
-                  >
-                    Xóa bộ lọc
-                  </Button>
+              <Grid size={{ xs: 12, lg: 1.75 }}>
+                <Box sx={{ display: 'flex', gap: 1, justifyContent: { xs: 'flex-end', lg: 'flex-end' } }}>
+                  {(keyword || statusFilter || supplierFilter || fromDate || toDate) && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={handleResetFilters}
+                      sx={{ textTransform: 'none', height: 40, whiteSpace: 'nowrap' }}
+                    >
+                      Xóa lọc
+                    </Button>
+                  )}
                   <Button
                     type="submit"
+                    size="small"
                     variant="contained"
                     startIcon={<SearchIcon />}
-                    sx={{ textTransform: 'none', height: 44, px: 3 }}
+                    sx={{ textTransform: 'none', height: 40, px: 2, whiteSpace: 'nowrap', fontWeight: 600 }}
                   >
-                    Tìm kiếm
+                    Tìm
                   </Button>
                 </Box>
               </Grid>

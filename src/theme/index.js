@@ -1,25 +1,25 @@
 import { createTheme } from '@mui/material/styles'
 
 /**
- * Thang chuẩn hóa giao diện dùng chung (Radius Scale, Border, Shadow) cho toàn bộ SmartLabKit.
+ * Thang chuẩn hóa giao diện dùng chung (Bảng màu dịu mắt, Radius Scale, Border, Shadow) cho toàn bộ SmartLabKit.
  */
 export const UI_TOKENS = {
-  primary: '#0B4F96',
-  primaryDark: '#093F78',
-  primarySoft: '#EFF6FF',
+  primary: '#245B8E',
+  primaryDark: '#1B466E',
+  primarySoft: '#E8F0F8',
   borderColor: '#E2E8F0',
   borderDashedColor: '#CBD5E1',
   radius: {
-    card: 16,
-    subPanel: 12,
-    control: 10,
+    card: 14,
+    subPanel: 10,
+    control: 9,
     chip: 8,
     pill: 9999,
   },
   shadow: {
     none: 'none',
-    subtle: '0 1px 2px rgba(15, 23, 42, 0.04)',
-    popover: '0 4px 20px rgba(15, 23, 42, 0.08)',
+    subtle: '0 1px 2px rgba(15, 23, 42, 0.03)',
+    popover: '0 6px 20px rgba(15, 23, 42, 0.07)',
   },
 }
 
@@ -29,6 +29,18 @@ const theme = createTheme({
       main: UI_TOKENS.primary,
       dark: UI_TOKENS.primaryDark,
       light: UI_TOKENS.primarySoft,
+    },
+    success: { main: '#2B6E50' },
+    warning: { main: '#B46917' },
+    error: { main: '#B84444' },
+    info: { main: '#2B649B' },
+    background: {
+      default: '#E8ECEF',
+      paper: '#FAFBFD',
+    },
+    text: {
+      primary: '#1E293B',
+      secondary: '#64748B',
     },
     divider: UI_TOKENS.borderColor,
   },
@@ -146,6 +158,32 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: UI_TOKENS.radius.chip,
+          fontWeight: 600,
+        },
+        filledSuccess: {
+          backgroundColor: '#E7F3EC',
+          color: '#1F5E40',
+          border: '1px solid #C3E0CE',
+        },
+        filledWarning: {
+          backgroundColor: '#FDF3E2',
+          color: '#8F5212',
+          border: '1px solid #F2D7AD',
+        },
+        filledError: {
+          backgroundColor: '#FBEAEA',
+          color: '#9C3434',
+          border: '1px solid #EFC5C5',
+        },
+        filledInfo: {
+          backgroundColor: '#E8F0F8',
+          color: '#1E4F7D',
+          border: '1px solid #C6D9ED',
+        },
+        filledPrimary: {
+          backgroundColor: '#E8F0F8',
+          color: '#1E4F7D',
+          border: '1px solid #C6D9ED',
         },
       },
     },
@@ -154,6 +192,26 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: UI_TOKENS.radius.subPanel,
+        },
+        standardSuccess: {
+          backgroundColor: '#EDF6F0',
+          color: '#1F5E40',
+          border: '1px solid #CBE4D4',
+        },
+        standardInfo: {
+          backgroundColor: '#EDF3F9',
+          color: '#1E4F7D',
+          border: '1px solid #CADCEF',
+        },
+        standardWarning: {
+          backgroundColor: '#FEF6E7',
+          color: '#8F5212',
+          border: '1px solid #F4DCB5',
+        },
+        standardError: {
+          backgroundColor: '#FDF0F0',
+          color: '#9C3434',
+          border: '1px solid #F0CACA',
         },
       },
     },
@@ -164,6 +222,19 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderColor: UI_TOKENS.borderColor,
+        },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        head: {
+          backgroundColor: '#F8FAFC',
+          color: '#475569',
+          fontWeight: 700,
+          borderBottom: `1px solid ${UI_TOKENS.borderColor}`,
+        },
+        body: {
+          borderBottom: `1px solid #EEF2F6`,
         },
       },
     },

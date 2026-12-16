@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -36,6 +37,7 @@ function InfoRow({ label, children }) {
  */
 export default function IssueReportDetailDialog({ issueReportId, onClose, onChanged }) {
   const { user, hasRole, hasPermission } = useAuth()
+  const navigate = useNavigate()
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -68,6 +70,13 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
   const isOpen = detail?.status === 'Open'
   const canResolve = isOpen && (isAdmin || (hasRole?.('LabStaff') && hasPermission('ISSUE_RESOLVE')))
   const canCancel = isOpen && (isAdmin || String(detail?.reportedById) === String(user?.userId))
+  const canOpenDisposal =
+    Boolean(detail)
+    && (hasRole?.('InventoryManager') || isAdmin)
+    && (detail?.issueType === 'Damaged' || detail?.issueType === 'Burnt')
+    && (isOpen || detail?.status === 'Confirmed')
+    && detail?.item?.status !== 'Borrowed'
+    && detail?.item?.status !== 'Lost'
   const status = issueStatusOf(detail?.status)
   const item = detail?.item
   const borrow = detail?.borrowContext
@@ -166,6 +175,33 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
           </Button>
         )}
         <Button onClick={onClose} disabled={Boolean(acting)}>Đóng</Button>
+        {canOpenDisposal && (
+          <Button
+            variant="outlined"
+            color="warning"
+            onClick={() => {
+              onClose()
+              navigate('/class-setup/admin/stock-disposals', {
+                state: {
+                  fromIssue: {
+                    issueReportId: detail.issueReportId,
+                    roomId: item?.roomId || '',
+                    componentId: item?.componentId || detail.componentId || '',
+                    itemId: detail.componentItemId || item?.itemId || '',
+                    itemCode: detail.itemCode || item?.itemCode || '',
+                    serialNumber: item?.serialNumber || '',
+                    cabinetId: item?.cabinetId || '',
+                    issueType: detail.issueType,
+                    description: detail.description || '',
+                  },
+                },
+              })
+            }}
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
+            Lập phiếu xuất hủy
+          </Button>
+        )}
         {canResolve && (
           <Stack direction="row" spacing={1}>
             <Button

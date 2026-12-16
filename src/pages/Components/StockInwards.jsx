@@ -175,6 +175,7 @@ export default function StockInwards() {
   const [lines, setLines] = useState([newLine()])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [lineErrors, setLineErrors] = useState({})
   const [excelNotice, setExcelNotice] = useState(null)
   const [pendingImport, setPendingImport] = useState(null)
   const [declareRow, setDeclareRow] = useState(null)
@@ -440,7 +441,13 @@ export default function StockInwards() {
     if (!invalid) setInvoiceFile(file)
   }
 
-  const updateLine = (key, patch) =>
+  const updateLine = (key, patch) => {
+    setLineErrors((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
     setLines((current) =>
       current.map((line) => {
         if (line.key !== key) return line
@@ -448,6 +455,7 @@ export default function StockInwards() {
         return { ...line, ...patch }
       })
     )
+  }
 
   const selectedComponent = (line) => componentMap.get(line.componentId)
   // Cột Thông tin máy / Serial chỉ hiện khi phiếu có dòng thiết bị giá trị cao
@@ -886,6 +894,7 @@ export default function StockInwards() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
+    setLineErrors({})
     setSubmitAttempted(true)
     const currentTodayVn = getVietnamDateInputValue()
 
@@ -981,29 +990,30 @@ export default function StockInwards() {
           .map((s) => s.trim())
           .filter(Boolean)
         if (serials.length !== q) {
-          return setError(
-            `Linh kiện giá trị cao "${comp.componentName}" yêu cầu đúng ${q} số sê-ri (hiện có ${serials.length}).`
-          )
+          setLineErrors({ [line.key]: { serials: `Yêu cầu đúng ${q} số sê-ri (hiện có ${serials.length}).` } })
+          return
         }
         for (const serial of serials) {
           const serialKey = `${line.componentId}:${serial.toUpperCase()}`
           if (seenSerials.has(serialKey)) {
             const firstLine = seenSerials.get(serialKey)
             const where = firstLine === index + 1 ? `trong dòng #${index + 1}` : `ở dòng #${firstLine} và dòng #${index + 1}`
-            return setError(
-              `Số sê-ri "${serial}" của "${comp.componentName}" bị trùng ${where} (không phân biệt chữ hoa/thường). Mỗi thiết bị phải có số sê-ri riêng.`
-            )
+            setLineErrors({ [line.key]: { serials: `Số sê-ri "${serial}" bị trùng ${where}.` } })
+            return
           }
           seenSerials.set(serialKey, index + 1)
         }
         if (!line.warrantyExpiresAt || !isValidYmdDate(line.warrantyExpiresAt)) {
-          return setError(`Vui lòng chọn ngày "Bảo hành đến" hợp lệ cho ${compName}.`)
+          setLineErrors({ [line.key]: { warranty: 'Chọn ngày hợp lệ' } })
+          return
         }
         if (line.warrantyExpiresAt < receivedAt) {
-          return setError(`Ngày hết hạn bảo hành của ${compName} không được trước ngày nhập kho (${formatVietnamDate(receivedAt)}).`)
+          setLineErrors({ [line.key]: { warranty: 'Phải ≥ ngày nhập' } })
+          return
         }
         if (!String(line.version || '').trim()) {
-          return setError(`Vui lòng nhập Version cho ${compName}.`)
+          setLineErrors({ [line.key]: { version: 'Nhập phiên bản' } })
+          return
         }
       }
     }
@@ -1721,6 +1731,8 @@ export default function StockInwards() {
                                     multiline={Number(line.quantity) > 1}
                                     minRows={Number(line.quantity) > 1 ? 2 : 1}
                                     value={line.serialsText}
+                                    error={Boolean(lineErrors[line.key]?.serials)}
+                                    helperText={lineErrors[line.key]?.serials || ''}
                                     onChange={(event) => updateLine(line.key, { serialsText: event.target.value })}
                                   />
                                   <Box sx={{ display: 'grid', gridTemplateColumns: '92px 1fr', gap: 0.5 }}>
@@ -1729,6 +1741,8 @@ export default function StockInwards() {
                                       size="small"
                                       label="Phiên bản"
                                       value={line.version}
+                                      error={Boolean(lineErrors[line.key]?.version)}
+                                      helperText={lineErrors[line.key]?.version || ''}
                                       onChange={(event) => updateLine(line.key, { version: event.target.value })}
                                     />
                                     <TextField
@@ -1737,8 +1751,8 @@ export default function StockInwards() {
                                       size="small"
                                       label="Bảo hành đến"
                                       value={line.warrantyExpiresAt}
-                                      error={warrantyInvalid}
-                                      helperText={warrantyInvalid ? 'Phải ≥ ngày nhập' : ''}
+                                      error={warrantyInvalid || Boolean(lineErrors[line.key]?.warranty)}
+                                      helperText={warrantyInvalid ? 'Phải ≥ ngày nhập' : (lineErrors[line.key]?.warranty || '')}
                                       onChange={(event) =>
                                         updateLine(line.key, { warrantyExpiresAt: event.target.value })
                                       }
