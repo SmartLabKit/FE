@@ -743,6 +743,7 @@ export default function LabBorrowManagement() {
                     <TableCell align="right" sx={{ fontWeight: 700 }}>Số món</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Lab nhận</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Hạn trả</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Số ngày trễ</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
                   </TableRow>
                 </TableHead>
@@ -784,29 +785,26 @@ export default function LabBorrowManagement() {
                       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: isOverdue(request) ? '#dc2626' : 'inherit' }}>
                         {formatVietnamDate(request.dueDate)}
                       </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 700, color: isOverdue(request) && getDaysOverdue(request.dueDate) > 0 ? '#dc2626' : 'text.secondary' }}>
+                        {isOverdue(request) && getDaysOverdue(request.dueDate) > 0
+                          ? `${getDaysOverdue(request.dueDate)} ngày`
+                          : '—'}
+                      </TableCell>
                       <TableCell>
-                        <Stack spacing={0.5} alignItems="flex-start">
-                          {(() => {
+                        {isOverdue(request) ? (
+                          <Chip size="small" color="error" label="Quá hạn" />
+                        ) : (
+                          (() => {
                             const meta = getBorrowRequestStatusMeta(request.status)
                             return <Chip size="small" label={meta.label} sx={meta.sx} />
-                          })()}
-                          {isOverdue(request) && (
-                            <Stack direction="row" spacing={0.75} alignItems="center">
-                              <Chip size="small" color="error" label="Quá hạn" />
-                              {getDaysOverdue(request.dueDate) > 0 && (
-                                <Typography variant="caption" color="error.main" fontWeight={600}>
-                                  Trễ {getDaysOverdue(request.dueDate)} ngày
-                                </Typography>
-                              )}
-                            </Stack>
-                          )}
-                        </Stack>
+                          })()
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
                   {!requests.length && (
                     <TableRow>
-                      <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         {tab === 2
                           ? 'Không tìm thấy đơn sẵn sàng giao.'
                           : tab === 3
@@ -928,6 +926,19 @@ export default function LabBorrowManagement() {
                 {requestDetail.rejectReason && (
                   <Alert severity="error" sx={{ py: 0.5 }}>
                     <strong>Lý do {requestDetail.status === 'Cancelled' ? 'hủy' : 'từ chối'}:</strong> {requestDetail.rejectReason}
+                  </Alert>
+                )}
+                {isOverdue(requestDetail) && (
+                  <Alert severity="warning" sx={{ py: 1 }}>
+                    <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.5 }}>
+                      Đơn đang quá hạn {getDaysOverdue(requestDetail.dueDate) > 0 ? `${getDaysOverdue(requestDetail.dueDate)} ngày` : ''} — Hướng dẫn xử lý
+                    </Typography>
+                    <Typography variant="body2" sx={{ mb: 0.5 }}>
+                      • <strong>Thu hồi được đồ:</strong> Nhắc sinh viên gửi phiếu trả trên hệ thống rồi bấm <em>Duyệt / Nhận trả theo phiếu</em>. Nếu linh kiện bị hỏng, báo sự cố ở từng dòng bên dưới.
+                    </Typography>
+                    <Typography variant="body2">
+                      • <strong>Không liên lạc được / SV báo mất:</strong> Bấm <strong>Chốt mất đơn quá hạn</strong> ở thanh thao tác bên dưới để đánh dấu mất (<code>Lost</code>), trừ tổng tồn kho và làm hồ sơ gửi CTSV. Nếu SV mua đồ mới đền, lập <strong>Phiếu nhập kho</strong> để nhập lại kho.
+                    </Typography>
                   </Alert>
                 )}
                 <Divider />
@@ -1090,11 +1101,11 @@ export default function LabBorrowManagement() {
                         {hasIssuedItems && (
                           <Button
                             color="error"
-                            variant="outlined"
+                            variant={isOverdue(requestDetail) ? 'contained' : 'outlined'}
                             onClick={() => setCloseLostOpen(true)}
                             disabled={Boolean(actionLoading)}
                           >
-                            Chốt mất
+                            {isOverdue(requestDetail) ? 'Chốt mất đơn quá hạn' : 'Chốt mất'}
                           </Button>
                         )}
                       </>

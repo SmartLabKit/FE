@@ -92,6 +92,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
   const [done, setDone] = useState(null)
   const [replacementRequest, setReplacementRequest] = useState(null)
   const [handingOver, setHandingOver] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const taskId = useRef(0)
 
   const updateForm = (key, value) => setForm((current) => ({ ...current, [key]: value }))
@@ -509,7 +510,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
           <Button
             variant="contained"
             color="error"
-            onClick={submit}
+            onClick={() => setConfirmOpen(true)}
             disabled={submitting || !canSubmit}
             startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
           >
@@ -517,6 +518,31 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
           </Button>
         )}
       </DialogActions>
+
+      <Dialog open={confirmOpen} onClose={() => !submitting && setConfirmOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800 }}>
+          {isLost ? 'Xác nhận ghi nhận mất thiết bị?' : 'Xác nhận ghi nhận sự cố?'}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            {consequences}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setConfirmOpen(false)} disabled={submitting}>Hủy</Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={submitting}
+            onClick={() => {
+              setConfirmOpen(false)
+              submit()
+            }}
+          >
+            {isLost ? 'Xác nhận mất' : 'Xác nhận ghi nhận'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {replacementRequest && (
         <IssueBorrowModal

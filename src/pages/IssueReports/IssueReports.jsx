@@ -121,7 +121,7 @@ export default function IssueReports() {
               color: '#1F5E40',
             },
             {
-              label: 'Mất linh kiện (trang này)',
+              label: 'Mất linh kiện',
               value: items.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
               color: '#9C3434',
             },
