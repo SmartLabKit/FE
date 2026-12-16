@@ -5,6 +5,7 @@ import {
   TextField, Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useReport } from '../../hooks/useReport'
 import { auditLogService } from '../../services/auditLogService'
 import { userService } from '../../services/userService'
@@ -409,7 +410,19 @@ export default function AuditLogs() {
           )}
         </Paper>
 
-        <Paper variant="outlined" sx={{ flex: 1, minWidth: 0, width: { xs: '100%', xl: 'auto' }, borderColor: '#d8dced', overflow: 'hidden' }}>
+        <Box sx={{ flex: 1, minWidth: 0, width: { xs: '100%', xl: 'auto' } }}>
+          <SummaryStatCards
+            items={[
+              { label: 'Tổng nhật ký', value: Number(logs.data?.totalCount ?? logs.data?.items?.length ?? 0).toLocaleString('vi-VN') },
+              { label: 'Đang hiển thị', value: Number(logs.data?.items?.length ?? 0).toLocaleString('vi-VN') },
+              {
+                label: 'Thành công (trang này)',
+                value: (logs.data?.items || []).filter((l) => l.status === 'Success' || l.isSuccess !== false).length.toLocaleString('vi-VN'),
+                color: '#1F5E40',
+              },
+            ]}
+          />
+          <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
           {logs.error ? (
             <Alert severity="error" sx={{ m: 2 }}>{logs.error}</Alert>
           ) : (
@@ -469,6 +482,7 @@ export default function AuditLogs() {
             </>
           )}
         </Paper>
+        </Box>
       </Box>
 
       <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} fullWidth maxWidth="sm">

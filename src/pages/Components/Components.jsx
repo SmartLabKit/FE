@@ -33,6 +33,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import {
+  getComponentLatestPrice,
   getComponentShortCode,
   getComponentStockSummary,
   getDisplayCode,
@@ -439,6 +440,7 @@ export default function Components() {
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Trong tủ</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }} align="right">Giá nhập</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
@@ -449,8 +451,8 @@ export default function Components() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 14 : 13} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={28} sx={{ color: '#0058be', mb: 1 }} />
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 15 : 14} align="center" sx={{ py: 6 }}>
+                    <CircularProgress size={28} sx={{ color: '#245B8E', mb: 1 }} />
                     <Typography variant="body2" sx={{ color: '#64748b' }}>
                       Đang tải danh sách linh kiện...
                     </Typography>
@@ -458,7 +460,7 @@ export default function Components() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 14 : 13} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={showsReceipt || showsCreatedAt ? 15 : 14} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {receivedFilter === 'receipt' && !receiptId
                       ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
                       : 'Không có linh kiện phù hợp với bộ lọc.'}
@@ -527,6 +529,12 @@ export default function Components() {
                           </>
                         )
                       })()}
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', color: '#334155', fontWeight: 600 }}>
+                        {(() => {
+                          const price = getComponentLatestPrice(component)
+                          return price > 0 ? `${price.toLocaleString('vi-VN')} ₫` : '—'
+                        })()}
+                      </TableCell>
                       <TableCell sx={{ color: '#64748b' }}>
                         {component.minStock == null ? '—' : Number(component.minStock).toLocaleString('vi-VN')}
                       </TableCell>

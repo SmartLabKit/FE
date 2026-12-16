@@ -19,6 +19,7 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -118,6 +119,29 @@ export default function InventoryLedger() {
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {!everyLab && <Alert severity="info" sx={{ mb: 2 }}>Bạn xem được sổ kho của lab mình phụ trách.</Alert>}
+
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng giao dịch', value: (result?.totalCount ?? rows.length).toLocaleString('vi-VN') },
+            { label: 'Đang hiển thị', value: rows.length.toLocaleString('vi-VN') },
+            {
+              label: 'Tăng trong trang',
+              value: `+${rows
+                .filter((r) => Number(r.quantityChange || 0) > 0)
+                .reduce((s, r) => s + Number(r.quantityChange || 0), 0)
+                .toLocaleString('vi-VN')}`,
+              color: '#1F5E40',
+            },
+            {
+              label: 'Giảm trong trang',
+              value: `−${rows
+                .filter((r) => Number(r.quantityChange || 0) < 0)
+                .reduce((s, r) => s + Math.abs(Number(r.quantityChange || 0)), 0)
+                .toLocaleString('vi-VN')}`,
+              color: '#9C3434',
+            },
+          ]}
+        />
         <Box
           sx={{
             p: 2,

@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import InventoryAudits from './InventoryAudits'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { inventoryService } from '../../services/inventoryService'
 import { userService } from '../../services/userService'
@@ -501,6 +502,36 @@ export default function InventorySetup() {
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
+        {kind === 'cabinets' && (
+          <SummaryStatCards
+            items={[
+              { label: 'Tổng số tủ', value: rows.length.toLocaleString('vi-VN') },
+              {
+                label: 'Đang hoạt động',
+                value: rows.filter((r) => getActive(r)).length.toLocaleString('vi-VN'),
+                color: '#1F5E40',
+              },
+              {
+                label: 'Số phòng có tủ',
+                value: new Set(rows.map((r) => String(r.roomId || r.labRoomId || '')).filter(Boolean)).size.toLocaleString('vi-VN'),
+                color: '#245B8E',
+              },
+            ]}
+          />
+        )}
+        {kind === 'categories' && (
+          <SummaryStatCards
+            items={[
+              { label: 'Tổng danh mục', value: rows.length.toLocaleString('vi-VN') },
+              {
+                label: 'Có mô tả',
+                value: rows.filter((r) => Boolean(r.description?.trim())).length.toLocaleString('vi-VN'),
+                color: '#1F5E40',
+              },
+            ]}
+          />
+        )}
+
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '6px 6px 0 0' }}>
           <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>{fields[kind].title}</Typography>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -519,6 +550,7 @@ export default function InventorySetup() {
                 label="Lọc phòng lab"
                 value={roomFilter}
                 onChange={(event) => setRoomFilter(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                 sx={{ minWidth: 200 }}
               >
                 <MenuItem value="">{isLabStaff ? 'Tất cả phòng được phân công' : 'Tất cả phòng lab'}</MenuItem>

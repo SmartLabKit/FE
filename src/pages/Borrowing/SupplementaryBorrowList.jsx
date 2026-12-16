@@ -27,6 +27,7 @@ import {
 } from '@mui/icons-material'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { borrowService } from '../../services/borrowService'
@@ -323,6 +324,53 @@ export default function SupplementaryBorrowList() {
             </Box>
           )}
         </Box>
+
+        {isLecturer ? (
+          <SummaryStatCards
+            items={[
+              { label: 'Tổng đề tài', value: lecturerProjects.length.toLocaleString('vi-VN') },
+              {
+                label: 'Đề tài chờ duyệt',
+                value: lecturerProjects.filter((p) => String(p.status || '').toLowerCase() === 'submitted').length.toLocaleString('vi-VN'),
+                color: '#8F5212',
+              },
+              {
+                label: 'Đề tài đã duyệt',
+                value: lecturerProjects.filter((p) => String(p.status || '').toLowerCase() === 'approved').length.toLocaleString('vi-VN'),
+                color: '#1F5E40',
+              },
+              {
+                label: 'Đơn lớp đang theo dõi',
+                value: classRequests.length.toLocaleString('vi-VN'),
+                color: '#245B8E',
+              },
+            ]}
+          />
+        ) : (
+          <SummaryStatCards
+            items={[
+              { label: 'Tổng đơn mượn', value: borrowRequests.length.toLocaleString('vi-VN') },
+              {
+                label: 'Đang mượn / Chờ nhận',
+                value: borrowRequests
+                  .filter((r) => ['pending', 'approved', 'ready', 'borrowing'].includes(String(r.status || '').toLowerCase()))
+                  .length.toLocaleString('vi-VN'),
+                color: '#245B8E',
+              },
+              {
+                label: 'Quá hạn',
+                value: borrowRequests
+                  .filter((r) => Boolean(r.isOverdue) || String(r.status || '').toLowerCase() === 'overdue')
+                  .length.toLocaleString('vi-VN'),
+                color: '#9C3434',
+              },
+              {
+                label: 'Phiếu mượn bổ sung',
+                value: supplementaryRequests.length.toLocaleString('vi-VN'),
+              },
+            ]}
+          />
+        )}
 
         {isLecturer && (
           <Paper

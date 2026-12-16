@@ -596,7 +596,7 @@ export default function InventoryAuditDetail() {
               size="small"
               startIcon={<DownloadIcon />}
               onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
+              sx={{ textTransform: 'none', fontWeight: 600, ml: 'auto' }}
             >
               Xuất Excel
             </Button>

@@ -2,14 +2,15 @@ import { Chip } from '@mui/material'
 import { TRACKING_TYPE_LABELS } from '../../utils/trackingTypeLabel'
 
 const TYPE_STYLES = {
-  CONSUMABLE: { borderColor: '#fdba74', color: '#ea580c' },
-  REUSABLE: { borderColor: '#93c5fd', color: '#2563eb' },
-  HIGH_VALUE: { borderColor: '#d8b4fe', color: '#9333ea' },
+  CONSUMABLE: { bgcolor: '#F1F5F9', borderColor: '#CBD5E1', color: '#475569' },
+  REUSABLE: { bgcolor: '#EDF3F8', borderColor: '#C5D6E8', color: '#2B5B84' },
+  HIGH_VALUE: { bgcolor: '#F3F1F8', borderColor: '#D6CFE8', color: '#5B4B7A' },
 }
 
 export default function TrackingTypeBadge({ type }) {
   const normalizedType = String(type || '').trim().toUpperCase()
   const label = TRACKING_TYPE_LABELS[normalizedType] || normalizedType || '—'
+  const style = TYPE_STYLES[normalizedType] || { bgcolor: '#F1F5F9', borderColor: '#CBD5E1', color: '#475569' }
 
   return (
     <Chip
@@ -20,9 +21,9 @@ export default function TrackingTypeBadge({ type }) {
         height: 22,
         px: 1.25,
         borderRadius: '9999px',
-        bgcolor: '#fff',
-        borderColor: TYPE_STYLES[normalizedType]?.borderColor || '#cbd5e1',
-        color: TYPE_STYLES[normalizedType]?.color || '#64748b',
+        bgcolor: style.bgcolor,
+        borderColor: style.borderColor,
+        color: style.color,
         fontSize: 12,
         fontWeight: 500,
         '& .MuiChip-label': { px: 0 },

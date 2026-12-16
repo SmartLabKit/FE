@@ -38,7 +38,7 @@ const componentCell = (row) => (
   <>
     <b>{row.componentName}</b>
     <br />
-    <Box component="span" sx={{ color: '#0058be', fontSize: 12 }}>{row.componentCode}</Box>
+    <Box component="span" sx={{ color: '#64748b', fontSize: 12 }}>{row.componentCode}</Box>
   </>
 )
 

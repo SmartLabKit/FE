@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { exportElementToPdf } from '../../utils/exportPdf'
 import {
   Add as AddIcon,
   DeleteOutlined as DeleteIcon,
   Download as DownloadIcon,
-  PrintOutlined as PrintIcon,
   Visibility as ViewIcon,
 } from '@mui/icons-material'
 import {
@@ -33,9 +34,11 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
+import { issueReportService } from '../../services/issueReportService'
 import { stockDisposalService } from '../../services/stockDisposalService'
 import { formatDateTime, rowsOf } from './inventoryLabels'
 
@@ -59,7 +62,11 @@ function statusChip(status) {
  */
 export default function StockDisposals() {
   const { hasPermission } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
+  const consumedIssueRef = useRef(false)
+  const [openDamagedIssues, setOpenDamagedIssues] = useState([])
 
   const [disposals, setDisposals] = useState([])
   const [totalPages, setTotalPages] = useState(1)
@@ -67,6 +74,7 @@ export default function StockDisposals() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   const [rooms, setRooms] = useState([])
   const [roomFilter, setRoomFilter] = useState('')
@@ -89,6 +97,7 @@ export default function StockDisposals() {
 
   const [detail, setDetail] = useState(null)
   const [reviewNote, setReviewNote] = useState('')
+  const [detailError, setDetailError] = useState('')
   const [reviewing, setReviewing] = useState(false)
 
   const loadDisposals = useCallback(async () => {
@@ -117,6 +126,14 @@ export default function StockDisposals() {
 
   useEffect(() => {
     inventoryService.getLabRooms().then((data) => setRooms(rowsOf(data))).catch(() => {})
+    issueReportService.getIssueReports({ page: 1, size: 50 })
+      .then((data) => {
+        const damaged = rowsOf(data).filter(
+          (r) => (r.status === 'Open' || r.status === 'Confirmed') && (r.issueType === 'Damaged' || r.issueType === 'Burnt'),
+        )
+        setOpenDamagedIssues(damaged)
+      })
+      .catch(() => setOpenDamagedIssues([]))
     const loadAllComponents = async () => {
       try {
         const first = await inventoryService.getComponents({ page: 1, size: 100 })
@@ -178,6 +195,42 @@ export default function StockDisposals() {
     }
   }, [])
 
+  useEffect(() => {
+    const fromIssue = location.state?.fromIssue
+    if (!fromIssue || consumedIssueRef.current || rooms.length === 0) return
+    consumedIssueRef.current = true
+    const typeLabel = fromIssue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'
+    const targetRoomId = fromIssue.roomId || rooms[0]?.roomId || ''
+    setCreateRoomId(targetRoomId)
+    setCreateReason(`Xuất hủy theo sự cố (${typeLabel}): ${fromIssue.description || ''}`.trim())
+    setCreateNote('')
+    setLines([{
+      componentId: fromIssue.componentId || '',
+      cabinetId: fromIssue.cabinetId || '',
+      itemId: fromIssue.itemId || '',
+      quantity: 1,
+      note: '',
+    }])
+    if (fromIssue.itemId && fromIssue.itemCode) {
+      setRoomItems((prev) => [
+        ...prev,
+        {
+          itemId: fromIssue.itemId,
+          itemCode: fromIssue.itemCode,
+          serialNumber: fromIssue.serialNumber || '',
+          componentId: fromIssue.componentId,
+          cabinetId: fromIssue.cabinetId,
+          status: 'Retired',
+        },
+      ])
+    }
+    if (targetRoomId && fromIssue.componentId) {
+      loadComponentItemsForLine(targetRoomId, fromIssue.componentId, fromIssue.cabinetId)
+    }
+    setCreateOpen(true)
+    navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate, rooms, loadComponentItemsForLine])
+
   const openCreateDialog = () => {
     setCreateRoomId(rooms[0]?.roomId || '')
     setCreateReason('')
@@ -223,6 +276,7 @@ export default function StockDisposals() {
       const data = await stockDisposalService.getDisposal(id)
       setDetail(data)
       setReviewNote('')
+      setDetailError('')
     } catch (err) {
       setError(err.message)
     }
@@ -263,18 +317,18 @@ export default function StockDisposals() {
   const handleCancelDisposal = async () => {
     if (!detail) return
     if (!reviewNote.trim()) {
-      setError('Vui lòng nhập lý do hủy phiếu xuất hủy')
+      setDetailError('Vui lòng nhập lý do hủy phiếu xuất hủy')
       return
     }
     setReviewing(true)
-    setError('')
+    setDetailError('')
     try {
       const updated = await stockDisposalService.cancelDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã hủy phiếu xuất hủy ${updated.disposalCode} và hoàn lại tồn kho`)
       loadDisposals()
     } catch (err) {
-      setError(err.message)
+      setDetailError(err.message || 'Không thể hủy phiếu xuất hủy')
     } finally {
       setReviewing(false)
     }
@@ -319,55 +373,96 @@ export default function StockDisposals() {
     })
   }, [disposals, fromDate, toDate, sortBy, sortDir])
 
-  const printDisposal = () => {
+  const printDisposal = async () => {
     const sheet = document.getElementById('disposal-print-sheet')
-    if (!sheet || !detail) return
-    const win = window.open('', '_blank', 'width=1000,height=800')
-    if (!win) {
-      window.print()
-      return
-    }
-    const styles = Array.from(document.querySelectorAll('style, link[rel="stylesheet"]'))
-      .map((node) => node.outerHTML)
-      .join('\n')
-    win.document.write(`<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Biên bản xuất hủy ${detail.disposalCode}</title>
-    ${styles}
-    <style>
-      @page { size: A4; margin: 12mm; }
-      body { background: #fff !important; margin: 0; padding: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    </style>
-  </head>
-  <body>
-    <div style="text-align:center;margin-bottom:16px;">
+    if (!sheet || !detail || pdfBusy) return
+    setPdfBusy(true)
+    setError('')
+
+    const wrapper = document.createElement('div')
+    wrapper.style.position = 'fixed'
+    wrapper.style.left = '-99999px'
+    wrapper.style.top = '0'
+    wrapper.style.width = `${Math.max(sheet.scrollWidth, 760)}px`
+    wrapper.style.background = '#ffffff'
+    wrapper.style.padding = '16px'
+    wrapper.style.boxSizing = 'border-box'
+
+    const header = document.createElement('div')
+    header.style.textAlign = 'center'
+    header.style.marginBottom = '16px'
+    header.innerHTML = `
       <div style="font-weight:800;font-size:20px;">BIÊN BẢN XUẤT HỦY / THANH LÝ</div>
-      <div style="font-size:14px;margin-top:4px;">Số: <strong>${detail.disposalCode}</strong></div>
-    </div>
-    ${sheet.outerHTML}
-  </body>
-</html>`)
-    win.document.close()
-    win.focus()
-    window.setTimeout(() => win.print(), 300)
+      <div style="font-size:14px;margin-top:4px;">Số: <strong>${detail.disposalCode || ''}</strong></div>
+    `
+    wrapper.appendChild(header)
+    wrapper.appendChild(sheet.cloneNode(true))
+    document.body.appendChild(wrapper)
+
+    try {
+      await exportElementToPdf(wrapper, `BienBan_XuatHuy_${detail.disposalCode || 'phieu'}.pdf`, {
+        orientation: 'portrait',
+      })
+    } catch (e) {
+      setError(e?.message || 'Không thể xuất file PDF.')
+    } finally {
+      wrapper.remove()
+      setPdfBusy(false)
+    }
   }
 
   return (
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
-      <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
+        {openDamagedIssues.length > 0 && (
+          <Alert
+            severity="warning"
+            sx={{ mb: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => navigate('/issue-reports')} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                Xem sự cố
+              </Button>
+            }
+          >
+            Đang có <strong>{openDamagedIssues.length}</strong> sự cố hư hỏng / cháy đã ghi nhận — bấm Xem sự cố để mở và lập phiếu xuất hủy.
+          </Alert>
+        )}
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 2 }}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap>
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng phiếu xuất hủy', value: displayedDisposals.length.toLocaleString('vi-VN') },
+            {
+              label: 'Hoàn tất',
+              value: displayedDisposals.filter((d) => d.status === 'Completed').length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+            {
+              label: 'Đã hủy',
+              value: displayedDisposals.filter((d) => d.status === 'Cancelled').length.toLocaleString('vi-VN'),
+              color: '#64748B',
+            },
+            {
+              label: 'Tổng dòng hàng hủy',
+              value: displayedDisposals
+                .filter((d) => d.status === 'Completed')
+                .reduce((sum, d) => sum + Number(d.itemCount || 0), 0)
+                .toLocaleString('vi-VN'),
+              color: '#245B8E',
+            },
+          ]}
+        />
+
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 2, width: '100%' }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap sx={{ flex: 1 }}>
             <TextField
               select
               size="small"
               label="Phòng lab"
               value={roomFilter}
               onChange={(e) => { setRoomFilter(e.target.value); setPage(1) }}
+              slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
               sx={{ minWidth: 170 }}
             >
               <MenuItem value="">Tất cả phòng</MenuItem>
@@ -379,13 +474,12 @@ export default function StockDisposals() {
               label="Trạng thái"
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+              slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
               sx={{ minWidth: 145 }}
             >
               <MenuItem value="">Tất cả</MenuItem>
               <MenuItem value="Completed">Hoàn tất</MenuItem>
               <MenuItem value="Cancelled">Đã hủy</MenuItem>
-              <MenuItem value="Pending">Chờ duyệt</MenuItem>
-              <MenuItem value="Rejected">Từ chối</MenuItem>
             </TextField>
             <TextField
               type="date"
@@ -413,7 +507,7 @@ export default function StockDisposals() {
               sx={{ minWidth: 200 }}
             />
           </Stack>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' } }}>
             Lập phiếu xuất hủy
           </Button>
         </Stack>
@@ -654,9 +748,21 @@ export default function StockDisposals() {
                   label={detail.status === 'Completed' ? 'Lý do hủy phiếu *' : 'Ghi chú duyệt / lý do từ chối'}
                   size="small"
                   value={reviewNote}
-                  onChange={(e) => setReviewNote(e.target.value)}
+                  onChange={(e) => {
+                    setReviewNote(e.target.value)
+                    if (detailError) setDetailError('')
+                  }}
+                  error={Boolean(detailError && detail.status === 'Completed' && !reviewNote.trim())}
+                  helperText={
+                    detailError && detail.status === 'Completed' && !reviewNote.trim()
+                      ? detailError
+                      : ''
+                  }
                   fullWidth
                 />
+              )}
+              {detailError && (reviewNote.trim() || detail.status !== 'Completed') && (
+                <Alert severity="error" onClose={() => setDetailError('')}>{detailError}</Alert>
               )}
             </Stack>
           )}
@@ -664,8 +770,8 @@ export default function StockDisposals() {
         <DialogActions>
           {detail && (
             <>
-              <Button startIcon={<PrintIcon />} onClick={printDisposal} sx={{ textTransform: 'none', fontWeight: 600 }}>
-                In / Xuất PDF
+              <Button startIcon={<DownloadIcon />} onClick={printDisposal} disabled={pdfBusy} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                {pdfBusy ? 'Đang xuất PDF...' : 'Xuất PDF'}
               </Button>
               <Button startIcon={<DownloadIcon />} onClick={() => stockDisposalService.exportDisposal(detail.disposalId, detail.disposalCode)} sx={{ textTransform: 'none', fontWeight: 600 }}>
                 Xuất Excel

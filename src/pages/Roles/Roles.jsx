@@ -23,6 +23,7 @@ import {
   Key as KeyIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { rolePermissionService } from '../../services/rolePermissionService'
 
 // Màu nhận diện cho các vai trò
@@ -208,6 +209,18 @@ export default function Roles() {
       headerSubtitle="Cấu hình danh mục quyền hạn chi tiết cho từng nhóm vai trò trong SmartLabKit"
     >
       <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng vai trò', value: roles.length.toLocaleString('vi-VN') },
+            { label: 'Tổng quyền hệ thống', value: permissions.length.toLocaleString('vi-VN'), color: '#245B8E' },
+            {
+              label: 'Quyền của vai trò đang chọn',
+              value: Number(roleDetail?.permissions?.length ?? 0).toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+          ]}
+        />
+
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '340px 1fr' }, gap: 3 }}>
           {/* CỘT BÊN TRÁI: DANH SÁCH CÁC VAI TRÒ */}
           <Box>

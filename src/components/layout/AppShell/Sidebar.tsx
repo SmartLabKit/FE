@@ -1,7 +1,22 @@
-import type { MouseEvent } from 'react'
-import { Badge, Box, IconButton, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Tooltip } from '@mui/material'
+import { useState, type MouseEvent } from 'react'
+import {
+  Badge,
+  Box,
+  Collapse,
+  IconButton,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Popover,
+  Tooltip,
+  Typography,
+} from '@mui/material'
 import {
   Close as CloseIcon,
+  ExpandLess as ExpandLessIcon,
+  ExpandMore as ExpandMoreIcon,
   KeyboardDoubleArrowLeft as CollapseIcon,
   ViewSidebarOutlined as OpenSidebarIcon,
 } from '@mui/icons-material'
@@ -67,6 +82,29 @@ export default function Sidebar({
   const isCollapsed = variant === 'desktop' && collapsed
   const width = isCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
 
+  // Trạng thái mở/đóng từng nhóm menu (nhóm có mục đang active mặc định mở)
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {}
+    items.forEach((item) => {
+      if (item.children?.some((child) => isActive(child))) {
+        initial[item.path] = true
+      }
+    })
+    return initial
+  })
+
+  // Popover cho nhóm menu khi thanh bên đang thu gọn (chỉ icon)
+  const [flyout, setFlyout] = useState<{ anchorEl: HTMLElement; item: NavItem } | null>(null)
+
+  const toggleGroup = (path: string) => {
+    setOpenGroups((prev) => ({ ...prev, [path]: !prev[path] }))
+  }
+
+  const getGroupCount = (item: NavItem): number => {
+    if (!item.children) return item.countKey ? counts[item.countKey] || 0 : 0
+    return item.children.reduce((sum, child) => sum + (child.countKey ? counts[child.countKey] || 0 : 0), 0)
+  }
+
   return (
     <Box
       sx={{
@@ -75,8 +113,8 @@ export default function Sidebar({
         height: '100%',
         width,
         boxSizing: 'border-box',
-        // Luôn trắng (cả thu gọn/mở rộng), ngăn cách vùng nội dung bằng viền mảnh
-        bgcolor: SHELL_COLORS.white,
+        // Nền xám xanh dịu mắt, tách nhẹ khỏi card trắng bên nội dung
+        bgcolor: SHELL_COLORS.sidebarBg,
         borderRight: `1px solid ${SHELL_COLORS.border}`,
         transition: 'width 0.2s ease',
         overflow: 'hidden',
@@ -190,18 +228,36 @@ export default function Sidebar({
       >
         {items.map((item) => {
           const active = isActive(item)
-          const count = item.countKey ? counts[item.countKey] : 0
+          const hasChildren = Boolean(item.children?.length)
+          const count = hasChildren ? getGroupCount(item) : (item.countKey ? counts[item.countKey] : 0)
+          const groupOpen = hasChildren && (openGroups[item.path] ?? active)
 
           const button = (
             <ListItemButton
-              onClick={() => onNavigate(item)}
+              onClick={(e) => {
+                if (hasChildren) {
+                  if (isCollapsed) {
+                    setFlyout({ anchorEl: e.currentTarget, item })
+                  } else {
+                    toggleGroup(item.path)
+                  }
+                  return
+                }
+                onNavigate(item)
+              }}
+              onMouseEnter={(e) => {
+                if (hasChildren && isCollapsed) {
+                  setFlyout({ anchorEl: e.currentTarget, item })
+                }
+              }}
               aria-label={item.label}
-              aria-current={active ? 'page' : undefined}
+              aria-current={!hasChildren && active ? 'page' : undefined}
+              aria-expanded={hasChildren && !isCollapsed ? groupOpen : undefined}
               sx={{
-                // Thu gọn: nút tròn 44x44 (hover/active/focus đều tròn), icon ở giữa; mở rộng: bo góc 10px đồng bộ
+                // Thu gọn: nút tròn 44x44; mở rộng: bo góc 10px gọn mắt
                 ...(isCollapsed
                   ? { width: 44, height: 44, minHeight: 44, flexGrow: 0, p: 0, mx: 'auto', borderRadius: '50%' }
-                  : { borderRadius: '10px', py: 1, px: 1.5, minHeight: 44 }),
+                  : { borderRadius: '10px', py: 0.75, px: 1.5, minHeight: 40 }),
                 justifyContent: isCollapsed ? 'center' : 'flex-start',
                 bgcolor: active ? SHELL_COLORS.primarySoft : 'transparent',
                 color: active ? SHELL_COLORS.primary : SHELL_COLORS.navText,
@@ -212,14 +268,14 @@ export default function Sidebar({
             >
               <ListItemIcon
                 sx={{
-                  minWidth: isCollapsed ? 0 : 36,
+                  minWidth: isCollapsed ? 0 : 34,
                   justifyContent: 'center',
                   color: 'inherit',
                 }}
               >
                 <Badge
                   color="error"
-                  badgeContent={count}
+                  badgeContent={hasChildren && !isCollapsed && groupOpen ? 0 : count}
                   max={99}
                   sx={{ '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16 } }}
                 >
@@ -227,27 +283,152 @@ export default function Sidebar({
                 </Badge>
               </ListItemIcon>
               {!isCollapsed && (
-                <ListItemText
-                  primary={item.label}
-                  slotProps={{ primary: { fontSize: 13, fontWeight: active ? 700 : 500, noWrap: true } }}
-                />
+                <>
+                  <ListItemText
+                    primary={item.label}
+                    slotProps={{ primary: { fontSize: 13, fontWeight: active ? 700 : 500, noWrap: true } }}
+                  />
+                  {hasChildren && (
+                    groupOpen
+                      ? <ExpandLessIcon sx={{ fontSize: 18, color: 'inherit', opacity: 0.75 }} />
+                      : <ExpandMoreIcon sx={{ fontSize: 18, color: 'inherit', opacity: 0.75 }} />
+                  )}
+                </>
               )}
             </ListItemButton>
           )
 
           return (
-            <ListItem key={`${item.path}-${item.label}`} disablePadding sx={{ mb: 0.5 }}>
-              {isCollapsed ? (
-                <Tooltip title={item.label} placement="right" arrow slotProps={navTooltipSlotProps}>
-                  {button}
-                </Tooltip>
-              ) : (
-                button
+            <Box key={`${item.path}-${item.label}`} sx={{ mb: 0.35 }}>
+              <ListItem disablePadding>
+                {isCollapsed && !hasChildren ? (
+                  <Tooltip title={item.label} placement="right" arrow slotProps={navTooltipSlotProps}>
+                    {button}
+                  </Tooltip>
+                ) : (
+                  button
+                )}
+              </ListItem>
+
+              {hasChildren && !isCollapsed && (
+                <Collapse in={groupOpen} timeout="auto" unmountOnExit>
+                  <List
+                    disablePadding
+                    sx={{
+                      mt: 0.25,
+                      ml: 2.25,
+                      pl: 1.25,
+                      borderLeft: `1px solid ${SHELL_COLORS.border}`,
+                    }}
+                  >
+                    {item.children!.map((child) => {
+                      const childActive = isActive(child)
+                      const childCount = child.countKey ? counts[child.countKey] : 0
+                      return (
+                        <ListItem key={`${child.path}-${child.label}`} disablePadding sx={{ mb: 0.2 }}>
+                          <ListItemButton
+                            onClick={() => onNavigate(child)}
+                            aria-current={childActive ? 'page' : undefined}
+                            sx={{
+                              borderRadius: '8px',
+                              py: 0.6,
+                              px: 1.25,
+                              minHeight: 36,
+                              bgcolor: childActive ? SHELL_COLORS.primarySoft : 'transparent',
+                              color: childActive ? SHELL_COLORS.primary : SHELL_COLORS.navText,
+                              '&:hover': { bgcolor: childActive ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
+                            }}
+                          >
+                            <ListItemText
+                              primary={child.label}
+                              slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 700 : 500, noWrap: true } }}
+                            />
+                            {childCount > 0 && (
+                              <Badge
+                                color="error"
+                                badgeContent={childCount}
+                                max={99}
+                                sx={{ mr: 0.75, '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16 } }}
+                              />
+                            )}
+                          </ListItemButton>
+                        </ListItem>
+                      )
+                    })}
+                  </List>
+                </Collapse>
               )}
-            </ListItem>
+            </Box>
           )
         })}
       </List>
+
+      {/* Menu nổi bên phải khi sidebar thu gọn và di chuột / bấm vào nhóm */}
+      <Popover
+        open={Boolean(flyout)}
+        anchorEl={flyout?.anchorEl}
+        onClose={() => setFlyout(null)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            onMouseLeave: () => setFlyout(null),
+            sx: {
+              ml: 1,
+              minWidth: 210,
+              py: 0.75,
+              px: 0.75,
+              border: `1px solid ${SHELL_COLORS.border}`,
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)',
+            },
+          },
+        }}
+      >
+        {flyout && (
+          <Box>
+            <Typography sx={{ px: 1.25, py: 0.5, fontSize: 11, fontWeight: 700, color: SHELL_COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              {flyout.item.label}
+            </Typography>
+            <List disablePadding>
+              {flyout.item.children?.map((child) => {
+                const childActive = isActive(child)
+                const childCount = child.countKey ? counts[child.countKey] : 0
+                return (
+                  <ListItemButton
+                    key={`${child.path}-${child.label}`}
+                    onClick={() => {
+                      setFlyout(null)
+                      onNavigate(child)
+                    }}
+                    sx={{
+                      borderRadius: '8px',
+                      py: 0.65,
+                      px: 1.25,
+                      mb: 0.2,
+                      bgcolor: childActive ? SHELL_COLORS.primarySoft : 'transparent',
+                      color: childActive ? SHELL_COLORS.primary : SHELL_COLORS.navText,
+                      '&:hover': { bgcolor: childActive ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
+                    }}
+                  >
+                    <ListItemText
+                      primary={child.label}
+                      slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 700 : 500 } }}
+                    />
+                    {childCount > 0 && (
+                      <Badge
+                        color="error"
+                        badgeContent={childCount}
+                        max={99}
+                        sx={{ mr: 0.5, '& .MuiBadge-badge': { fontSize: 10, height: 16, minWidth: 16 } }}
+                      />
+                    )}
+                  </ListItemButton>
+                )
+              })}
+            </List>
+          </Box>
+        )}
+      </Popover>
     </Box>
   )
 }

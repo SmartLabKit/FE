@@ -24,6 +24,7 @@ import {
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -135,7 +136,7 @@ export default function InventoryAudits({ embedded = false }) {
   const { hasRole, hasPermission } = useAuth()
   const canCount = hasRole('LabStaff')
   const canApprove = hasPermission('INVENTORY_AUDIT_APPROVE')
-  const [status, setStatus] = useState(canApprove ? 'Submitted' : '')
+  const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -177,6 +178,26 @@ export default function InventoryAudits({ embedded = false }) {
     <>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <SummaryStatCards
+          items={[
+            { label: 'Phiên kiểm kê', value: (result?.totalCount ?? audits.length).toLocaleString('vi-VN') },
+            {
+              label: 'Chờ duyệt',
+              value: audits.filter((a) => a.status === 'Submitted').length.toLocaleString('vi-VN'),
+              color: '#245B8E',
+            },
+            {
+              label: 'Chờ xử lý thừa',
+              value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0).length.toLocaleString('vi-VN'),
+              color: '#8F5212',
+            },
+            {
+              label: 'Hoàn tất',
+              value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) === 0).length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+          ]}
+        />
         <Box
           sx={{
             p: 2,
@@ -198,13 +219,14 @@ export default function InventoryAudits({ embedded = false }) {
               setStatus(event.target.value)
               setPage(1)
             }}
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{ minWidth: 180 }}
           >
             <MenuItem value="">Tất cả</MenuItem>
             {Object.entries(AUDIT_STATUSES).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
           </TextField>
           {canCount && (
-            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}>
+            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700 }}>
               Bắt đầu kiểm kê
             </Button>
           )}

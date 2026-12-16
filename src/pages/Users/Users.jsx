@@ -49,6 +49,7 @@ import {
   HowToReg as ActivateIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { userService } from '../../services/userService'
@@ -530,6 +531,23 @@ export default function Users() {
       headerSubtitle="Quản lý danh sách tài khoản, trạng thái hoạt động và phân bổ vai trò hệ thống"
     >
       <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng tài khoản', value: Number(totalItems || users.length).toLocaleString('vi-VN') },
+            { label: 'Hiển thị (trang này)', value: users.length.toLocaleString('vi-VN') },
+            {
+              label: 'Đang hoạt động',
+              value: users.filter((u) => u.isActive !== false).length.toLocaleString('vi-VN'),
+              color: '#1F5E40',
+            },
+            {
+              label: 'Đã khóa',
+              value: users.filter((u) => u.isActive === false).length.toLocaleString('vi-VN'),
+              color: '#9C3434',
+            },
+          ]}
+        />
+
         {/* Thanh công cụ tìm kiếm và bộ lọc */}
         <Paper
           elevation={0}

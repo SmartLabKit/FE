@@ -7,6 +7,8 @@ import {
   SwapHoriz as BorrowIcon,
   WarningAmber as WarningIcon,
   AlarmOn as OverdueIcon,
+  FactCheck as AuditIcon,
+  ReportProblemOutlined as ProblemIcon,
 } from '@mui/icons-material'
 import { Alert, Box, Button, Chip, Grid, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
@@ -14,10 +16,12 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { borrowService } from '../../services/borrowService'
+import { inventoryService } from '../../services/inventoryService'
+import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
 import { projectService } from '../../services/projectService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
-import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows } from './reportFormat'
+import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, stockCardPath } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 
 /** Tháng hiện tại theo giờ Việt Nam, dạng 11/2026. */
@@ -54,15 +58,27 @@ export default function Dashboard() {
   const isLabStaff = hasRole?.('LabStaff')
   const isLecturer = hasRole?.('Lecturer')
   const managesInventory = hasRole?.('InventoryManager')
-  const onlyWatchesInventory = hasRole?.('Admin') && !managesInventory
+  const isAdmin = hasRole?.('Admin')
+  const onlyWatchesInventory = isAdmin && !managesInventory
   const canViewLowStockReport = managesInventory || onlyWatchesInventory
+  // Quản lý kho thuần túy chỉ xem nghiệp vụ kho, không xem các thẻ vận hành mượn/giao của LabStaff/GV
+  const showBorrowSection = !managesInventory || isAdmin
 
   const dashboard = useReport(() => reportService.getDashboard(), [])
   const lowStock = useReport(() => reportService.getLowStock({ page: 1, size: 5 }), [], canViewLowStockReport)
-  const overdue = useReport(() => reportService.getOverdueBorrows({ page: 1, size: 5 }), [])
+  const overdue = useReport(() => reportService.getOverdueBorrows({ page: 1, size: 5 }), [], showBorrowSection)
   const pendingProjects = useReport(() => projectService.getPendingApprovalProjects({ page: 1, size: 5 }), [], isLecturer)
   const classUsage = useReport(() => reportService.getClassUsage({}), [], isLecturer)
   const readyOrders = useReport(() => borrowService.getLabBorrowRequests({ status: 'Ready', page: 1, size: 5 }), [], isLabStaff)
+  const audits = useReport(() => inventoryService.getInventoryAudits({ page: 1, size: 50 }), [], managesInventory)
+  const issues = useReport(() => issueReportService.getIssueReports({ page: 1, size: 20 }), [], managesInventory)
+  const topBorrowed = useReport(() => reportService.getTopComponents({ limit: 6 }), [], canViewLowStockReport)
+  const warrantyExpiring = useReport(() => reportService.getWarrantyExpiring({ days: 30, page: 1, size: 5 }), [], canViewLowStockReport)
+
+  const pendingAuditCount = getRows(audits.data).filter(
+    (a) => a.status === 'Submitted' || (a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0),
+  ).length
+  const openIssueCount = getRows(issues.data).filter((i) => i.status === 'Open').length
 
   const data = dashboard.data || {}
   const has = (key) => data[key] != null
@@ -74,35 +90,55 @@ export default function Dashboard() {
   const receiptLink = managesInventory ? '/class-setup/admin/stock-receipts' : '/reports?tab=receipts'
 
   const actionTiles = [
-    has('pendingApprovals') && {
+    showBorrowSection && has('pendingApprovals') && {
       key: 'pendingApprovals',
       label: 'Đơn chờ GV duyệt',
       value: formatNumber(data.pendingApprovals),
       icon: <ApprovalIcon />,
       onClick: () => navigate(pendingLink),
     },
-    has('readyToIssue') && {
+    showBorrowSection && has('readyToIssue') && {
       key: 'readyToIssue',
       label: 'Sẵn sàng giao',
       value: formatNumber(data.readyToIssue),
       icon: <IssueIcon />,
       onClick: () => navigate(borrowLink),
     },
-    has('borrowingCount') && {
+    showBorrowSection && has('borrowingCount') && {
       key: 'borrowingCount',
       label: 'Đang mượn',
       value: formatNumber(data.borrowingCount),
       icon: <BorrowIcon />,
       onClick: () => navigate(borrowLink),
     },
-    has('overdueCount') && {
+    showBorrowSection && has('overdueCount') && {
       key: 'overdueCount',
       label: 'Quá hạn',
       value: formatNumber(data.overdueCount),
       icon: <OverdueIcon />,
-      color: '#c62828',
-      valueColor: data.overdueCount > 0 ? '#c62828' : undefined,
+      color: '#9C3434',
+      valueColor: data.overdueCount > 0 ? '#9C3434' : undefined,
       onClick: () => navigate(borrowLink),
+    },
+    managesInventory && {
+      key: 'pendingAudits',
+      label: 'Kiểm kê chờ xử lý',
+      value: formatNumber(pendingAuditCount),
+      hint: 'chờ duyệt / xử lý thừa',
+      icon: <AuditIcon />,
+      color: '#245B8E',
+      valueColor: pendingAuditCount > 0 ? '#245B8E' : undefined,
+      onClick: () => navigate('/class-setup/admin/inventory-audits'),
+    },
+    managesInventory && {
+      key: 'openIssues',
+      label: 'Sự cố đang mở',
+      value: formatNumber(openIssueCount),
+      hint: 'hỏng / mất cần theo dõi',
+      icon: <ProblemIcon />,
+      color: '#8F5212',
+      valueColor: openIssueCount > 0 ? '#8F5212' : undefined,
+      onClick: () => navigate('/issue-reports'),
     },
   ].filter(Boolean)
 
@@ -117,8 +153,8 @@ export default function Dashboard() {
       value: formatNumber(data.outOfStockCount),
       hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} linh kiện đang hoạt động` : undefined,
       icon: <OutOfStockIcon />,
-      color: '#c62828',
-      valueColor: data.outOfStockCount > 0 ? '#c62828' : undefined,
+      color: '#9C3434',
+      valueColor: data.outOfStockCount > 0 ? '#9C3434' : undefined,
       onClick: () => navigate(outOfStockLink),
     },
     has('belowMinStockCount') && {
@@ -127,8 +163,8 @@ export default function Dashboard() {
       value: formatNumber(data.belowMinStockCount),
       hint: 'vẫn còn hàng',
       icon: <WarningIcon />,
-      color: '#ef6c00',
-      valueColor: data.belowMinStockCount > 0 ? '#ef6c00' : undefined,
+      color: '#8F5212',
+      valueColor: data.belowMinStockCount > 0 ? '#8F5212' : undefined,
       onClick: () => navigate(lowStockLink),
     },
     !has('outOfStockCount') && has('lowStockCount') && {
@@ -136,7 +172,7 @@ export default function Dashboard() {
       label: 'Linh kiện sắp hết',
       value: formatNumber(data.lowStockCount),
       icon: <WarningIcon />,
-      color: '#ef6c00',
+      color: '#8F5212',
       onClick: () => navigate(inventoryLink),
     },
     has('stockValue') && {
@@ -157,7 +193,8 @@ export default function Dashboard() {
   ].filter(Boolean)
 
   const overdueRows = getRows(overdue.data)
-  const noOverdue = !overdue.loading && !overdue.error && overdueRows.length === 0
+  const noOverdue = showBorrowSection && !overdue.loading && !overdue.error && overdueRows.length === 0
+  const showOverdueTable = showBorrowSection && !noOverdue
 
   const lowStockSection = canViewLowStockReport && (
     <ReportSection
@@ -303,11 +340,11 @@ export default function Dashboard() {
 
         <Grid container spacing={2}>
           {lowStockSection && (
-            <Grid size={{ xs: 12, lg: noOverdue ? 12 : 6 }}>
+            <Grid size={{ xs: 12, lg: showOverdueTable ? 6 : 12 }}>
               {lowStockSection}
             </Grid>
           )}
-          {!noOverdue && (
+          {showOverdueTable && (
             <Grid size={{ xs: 12, lg: canViewLowStockReport ? 6 : 12 }}>
               <ReportSection
                 title="Đơn mượn quá hạn"
@@ -335,6 +372,92 @@ export default function Dashboard() {
             </Grid>
           )}
         </Grid>
+
+        {canViewLowStockReport && (
+          <Grid container spacing={2} sx={{ mt: 0.5 }}>
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <ReportSection
+                title="Linh kiện mượn nhiều (30 ngày)"
+                subtitle="Hỗ trợ lên kế hoạch nhập bổ sung (bấm để xem Thẻ kho)"
+                loading={topBorrowed.loading}
+                error={topBorrowed.error}
+                action={
+                  <Button size="small" onClick={() => navigate('/reports?tab=borrowing')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                    Xem báo cáo
+                  </Button>
+                }
+              >
+                <ReportTable
+                  rows={getRows(topBorrowed.data)}
+                  rowKey={(row) => row.componentId}
+                  emptyText="Chưa có lượt mượn trong 30 ngày gần nhất."
+                  onRowClick={(row) => navigate(stockCardPath(row.componentId))}
+                  columns={[
+                    {
+                      key: 'componentName',
+                      label: 'Linh kiện',
+                      render: (row) => (
+                        <>
+                          <b>{row.componentName}</b>
+                          <br />
+                          <Box component="span" sx={{ color: '#64748b', fontSize: 12 }}>{row.componentCode}</Box>
+                        </>
+                      ),
+                    },
+                    { key: 'requestCount', label: 'Số lượt đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                    { key: 'totalQuantity', label: 'Tổng SL mượn', align: 'right', render: (row) => <b>{formatNumber(row.totalQuantity)}</b> },
+                  ]}
+                />
+              </ReportSection>
+            </Grid>
+
+            <Grid size={{ xs: 12, lg: 6 }}>
+              <ReportSection
+                title="Thiết bị sắp hết bảo hành (30 ngày)"
+                subtitle="Theo dõi hạn bảo hành của thiết bị giá trị cao"
+                loading={warrantyExpiring.loading}
+                error={warrantyExpiring.error}
+                action={
+                  <Button size="small" onClick={() => navigate(inventoryLink)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                    Xem tồn kho
+                  </Button>
+                }
+              >
+                <ReportTable
+                  rows={getRows(warrantyExpiring.data)}
+                  rowKey={(row) => row.itemId}
+                  emptyText="Không có thiết bị nào sắp hết bảo hành trong 30 ngày tới."
+                  columns={[
+                    {
+                      key: 'componentName',
+                      label: 'Thiết bị',
+                      render: (row) => (
+                        <>
+                          <b>{row.componentName}</b>
+                          <br />
+                          <Box component="span" sx={{ color: '#64748b', fontSize: 12 }}>{row.itemCode}{row.serialNumber ? ` · S/N ${row.serialNumber}` : ''}</Box>
+                        </>
+                      ),
+                    },
+                    { key: 'warrantyExpiresAt', label: 'Hết hạn', render: (row) => formatDate(row.warrantyExpiresAt) },
+                    {
+                      key: 'daysLeft',
+                      label: 'Còn lại',
+                      align: 'right',
+                      render: (row) => (
+                        <Chip
+                          size="small"
+                          color={row.daysLeft <= 7 ? 'error' : 'warning'}
+                          label={row.daysLeft <= 0 ? 'Hôm nay' : `${row.daysLeft} ngày`}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </ReportSection>
+            </Grid>
+          </Grid>
+        )}
       </Box>
     </PortalLayout>
   )
