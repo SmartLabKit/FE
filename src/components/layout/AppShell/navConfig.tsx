@@ -22,8 +22,6 @@ import type { NavItem, ShellUser } from './types'
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Tổng quan', icon: <DashboardIcon fontSize="small" />, path: '/dashboard', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Báo cáo', icon: <ReportIcon fontSize="small" />, path: '/reports', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
-  { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
-
   // Sinh viên
   { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
   { label: 'Dự án của tôi', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/student/project', roles: ['Student'] },
@@ -65,8 +63,16 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
 
-  // Bàn giao & trả đồ
-  { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
+  // Bàn giao, trả đồ & sự cố tại Lab
+  {
+    label: 'Xử lý nghiệp vụ',
+    icon: <BorrowReturnIcon fontSize="small" />,
+    path: '#group-lab-ops',
+    children: [
+      { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
+      { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
+    ],
+  },
 
   // Quản trị hệ thống
   { label: 'Người dùng', icon: <PeopleIcon fontSize="small" />, path: '/admin/users', roles: ['Admin'] },
