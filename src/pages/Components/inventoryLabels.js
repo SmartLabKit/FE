@@ -8,6 +8,7 @@ import { locationLabel } from '../../utils/locationLabel'
 export const ITEM_STATUSES = {
   Available: { label: 'Sẵn sàng', color: 'success' },
   Borrowed: { label: 'Đang mượn', color: 'info' },
+  Damaged: { label: 'Hư hỏng (chờ xuất hủy)', color: 'error' },
   Lost: { label: 'Thất lạc (chờ tìm lại)', color: 'warning' },
   Retired: { label: 'Đã thanh lý', color: 'default' },
 }

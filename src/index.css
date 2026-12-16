@@ -2,11 +2,79 @@
 
 body {
   margin: 0;
-  background-color: #E8ECEF;
-  color: #1E293B;
 }
 
 #root {
   width: 100%;
   min-height: 100svh;
+}
+
+/* Giao diện Tối dịu mắt kiểu Profolio (chữ xám bạc #B0BDD6 - #C5D0E6 trên nền navy #19202E / #1E2738) */
+html[data-theme="dark"] body {
+  background-color: #19202E;
+  color: #C5D0E6;
+}
+
+html[data-theme="dark"] .MuiPaper-root,
+html[data-theme="dark"] .MuiCard-root,
+html[data-theme="dark"] .MuiDrawer-paper,
+html[data-theme="dark"] .MuiTableContainer-root,
+html[data-theme="dark"] .MuiTablePagination-root,
+html[data-theme="dark"] .MuiAccordion-root {
+  background-color: #1E2738 !important;
+  border-color: #2F3C56 !important;
+  color: #C5D0E6;
+}
+
+html[data-theme="dark"] .MuiTableHead-root .MuiTableRow-root,
+html[data-theme="dark"] .MuiTableHead-root .MuiTableCell-root {
+  background-color: #242F44 !important;
+  color: #B9C5DC !important;
+  border-color: #2F3C56 !important;
+}
+
+html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root {
+  background-color: #1E2738 !important;
+}
+
+html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root:hover {
+  background-color: #253045 !important;
+}
+
+html[data-theme="dark"] .MuiTableBody-root .MuiTableCell-root {
+  border-color: #2A364E !important;
+  color: #A4B3CD;
+}
+
+html[data-theme="dark"] .MuiChip-outlined {
+  border-color: #3B4A68 !important;
+  color: #A4B3CD !important;
+}
+
+html[data-theme="dark"] .MuiOutlinedInput-notchedOutline {
+  border-color: #364563 !important;
+}
+
+html[data-theme="dark"] .MuiAlert-standardWarning {
+  background-color: #2D2310 !important;
+  color: #FDE68A !important;
+  border-color: #6B4F1D !important;
+}
+
+html[data-theme="dark"] .MuiAlert-standardError {
+  background-color: #2E1618 !important;
+  color: #FECACA !important;
+  border-color: #6E282E !important;
+}
+
+html[data-theme="dark"] .MuiAlert-standardSuccess {
+  background-color: #142B1D !important;
+  color: #BBF7D0 !important;
+  border-color: #235A36 !important;
+}
+
+html[data-theme="dark"] .MuiAlert-standardInfo {
+  background-color: #162638 !important;
+  color: #BFDBFE !important;
+  border-color: #23476D !important;
 }

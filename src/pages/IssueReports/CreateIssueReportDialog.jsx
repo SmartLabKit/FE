@@ -364,7 +364,7 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
   }
 
   const consequences = unit && [
-    `${unit.item.itemCode} sẽ chuyển sang ${isLost ? 'Thất lạc' : 'Thanh lý'}, không cho mượn được nữa.`,
+    `${unit.item.itemCode} sẽ chuyển sang ${isLost ? 'Thất lạc' : 'Hư hỏng (chờ xuất hủy)'}, không cho mượn được nữa.`,
     unit.borrowContext && `Dòng mượn trong đơn ${unit.borrowContext.borrowRequestCode} được đóng, sinh viên nhận email.`,
     replace && 'Đơn có thêm một thiết bị thay thế chờ giao.',
     'Không hoàn tác được.',

@@ -83,7 +83,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   const sidebarWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: SHELL_COLORS.pageBg }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
       {/* Mobile: drawer luôn mở rộng */}
       <Drawer
         variant="temporary"
@@ -142,7 +142,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
           onGoProfile={() => navigate('/profile')}
           onLogout={handleRequestLogout}
         />
-        <Box sx={{ bgcolor: SHELL_COLORS.pageBg, px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 3, md: 4 }, flexGrow: 1, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <Box sx={{ bgcolor: 'background.default', px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 3, md: 4 }, flexGrow: 1, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
           {children}
         </Box>
       </Box>

@@ -265,7 +265,7 @@ export default function StockReceipts() {
             setPage(0)
           }}
           variant="outlined"
-          sx={{ borderColor: '#d8dced', boxShadow: 'none', mb: 2, bgcolor: '#ffffff' }}
+          sx={{ borderColor: 'divider', boxShadow: 'none', mb: 2, bgcolor: 'background.paper' }}
         >
           <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
             <Grid container spacing={1.5} alignItems="center">
@@ -376,7 +376,7 @@ export default function StockReceipts() {
         {/* Danh sách phiếu nhập kho: dạng thẻ ở mobile, dạng bảng ở desktop */}
         <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
           {paginatedReceipts.length === 0 ? (
-            <Box sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0', py: 3, px: 2, textAlign: 'center', color: 'text.secondary' }}>
+            <Box sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '8px 8px 0 0', py: 3, px: 2, textAlign: 'center', color: 'text.secondary' }}>
               {loading
                 ? 'Đang tải danh sách phiếu nhập...'
                 : receipts.length === 0
@@ -419,10 +419,10 @@ export default function StockReceipts() {
           })}
         </Box>
 
-        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '8px 8px 0 0' }}>
+        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '8px 8px 0 0' }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: '#faf9ff' }}>
+              <TableRow sx={{ bgcolor: 'action.hover' }}>
                 {['Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Ngày xuất hóa đơn', 'Tổng tiền', 'Trạng thái', 'Số dòng', ''].map((head) => (
                   <TableCell key={head} sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
                     {head}
@@ -487,7 +487,7 @@ export default function StockReceipts() {
           labelRowsPerPage="Số phiếu mỗi trang:"
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} trên ${count}`}
           sx={{
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             border: '1px solid #d8dced',
             borderTop: 0,
             borderRadius: '0 0 8px 8px',

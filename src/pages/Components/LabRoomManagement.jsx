@@ -341,7 +341,7 @@ export default function LabRoomManagement() {
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   {['Mã phòng', 'Tên phòng', 'Số tủ', 'Linh kiện', 'Nhân viên phụ trách', 'Trạng thái', 'Thao tác'].map((column) => (
                     <TableCell key={column} sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{column}</TableCell>
                   ))}
@@ -492,7 +492,7 @@ export default function LabRoomManagement() {
           </DialogTitle>
           <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
             {assignmentError && <Alert severity="error" onClose={() => setAssignmentError('')}>{assignmentError}</Alert>}
-            <Box sx={{ p: 1.5, border: '1px solid #e2e8f0', borderRadius: 1.5, bgcolor: '#f8fafc' }}>
+            <Box sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 1.5, bgcolor: 'action.hover' }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
                 Nhân viên phụ trách:
               </Typography>

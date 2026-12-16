@@ -205,7 +205,7 @@ export default function InventoryAudits({ embedded = false }) {
             justifyContent: 'space-between',
             gap: 1.5,
             flexWrap: 'wrap',
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             border: '1px solid #d8dced',
             borderRadius: '6px 6px 0 0',
           }}
@@ -235,7 +235,7 @@ export default function InventoryAudits({ embedded = false }) {
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   {['Ngày kiểm', 'Lab', 'Phạm vi / Nhóm hàng', 'Người kiểm', 'Số dòng chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
                     <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                   ))}

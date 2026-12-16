@@ -114,8 +114,9 @@ export default function Sidebar({
         width,
         boxSizing: 'border-box',
         // Nền xám xanh dịu mắt, tách nhẹ khỏi card trắng bên nội dung
-        bgcolor: SHELL_COLORS.sidebarBg,
-        borderRight: `1px solid ${SHELL_COLORS.border}`,
+        bgcolor: 'background.paper',
+        borderRight: '1px solid',
+        borderColor: 'divider',
         transition: 'width 0.2s ease',
         overflow: 'hidden',
       }}
@@ -259,11 +260,11 @@ export default function Sidebar({
                   ? { width: 44, height: 44, minHeight: 44, flexGrow: 0, p: 0, mx: 'auto', borderRadius: '50%' }
                   : { borderRadius: '10px', py: 0.75, px: 1.5, minHeight: 40 }),
                 justifyContent: isCollapsed ? 'center' : 'flex-start',
-                bgcolor: active ? SHELL_COLORS.primarySoft : 'transparent',
-                color: active ? SHELL_COLORS.primary : SHELL_COLORS.navText,
+                bgcolor: active ? 'primary.light' : 'transparent',
+                color: active ? 'primary.main' : 'text.primary',
                 transition: 'background-color 0.15s ease, color 0.15s ease',
-                '&:hover': { bgcolor: active ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
-                '&.Mui-focusVisible': { bgcolor: SHELL_COLORS.hoverBg, ...focusRing },
+                '&:hover': { bgcolor: active ? 'primary.light' : 'action.hover', color: 'primary.main' },
+                '&.Mui-focusVisible': { bgcolor: 'action.hover', ...focusRing },
               }}
             >
               <ListItemIcon
@@ -334,9 +335,9 @@ export default function Sidebar({
                               py: 0.6,
                               px: 1.25,
                               minHeight: 36,
-                              bgcolor: childActive ? SHELL_COLORS.primarySoft : 'transparent',
-                              color: childActive ? SHELL_COLORS.primary : SHELL_COLORS.navText,
-                              '&:hover': { bgcolor: childActive ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
+                              bgcolor: childActive ? 'primary.light' : 'transparent',
+                              color: childActive ? 'primary.main' : 'text.primary',
+                              '&:hover': { bgcolor: childActive ? 'primary.light' : 'action.hover', color: 'primary.main' },
                             }}
                           >
                             <ListItemText

@@ -381,11 +381,13 @@ export async function getLabStocksForComponent(component, inventoryService) {
 export function getComponentStockSummary(component) {
   const total = Number(component?.totalQuantity ?? 0)
   const available = Number(component?.availableQuantity ?? component?.stock ?? 0)
+  const damaged = Number(component?.damagedQuantity ?? 0)
+  const borrowed = Number(component?.borrowedQuantity ?? Math.max(0, total - available - damaged))
   const rawBorrowable = component?.borrowableQuantity
   const borrowable =
     typeof rawBorrowable === 'number' && !Number.isNaN(rawBorrowable)
       ? Math.max(0, rawBorrowable)
       : available
   const reserved = Math.max(0, available - borrowable)
-  return { total, available, borrowable, reserved }
+  return { total, available, borrowed, damaged, borrowable, reserved }
 }

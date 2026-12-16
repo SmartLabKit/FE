@@ -737,7 +737,7 @@ export default function LabBorrowManagement() {
             <TableContainer>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                  <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell sx={{ fontWeight: 700 }}>Mã đơn</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Sinh viên</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Lớp</TableCell>
@@ -762,7 +762,7 @@ export default function LabBorrowManagement() {
                       }}
                       sx={{ cursor: 'pointer' }}
                     >
-                      <TableCell sx={{ fontWeight: 700, color: '#0058be', whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ fontWeight: 700, color: 'primary.main', whiteSpace: 'nowrap' }}>
                         {request.requestCode || '—'}
                         {request.status === 'Approved' && (
                           <Chip

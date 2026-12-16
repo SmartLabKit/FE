@@ -50,6 +50,7 @@ const STATUS_MAP = {
 }
 
 const PAGE_SIZE = 10
+const ISSUE_PAGE_SIZE = 5
 
 function statusChip(status) {
   const info = STATUS_MAP[status] || { label: status, color: 'default' }
@@ -67,6 +68,10 @@ export default function StockDisposals() {
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
   const [openDamagedIssues, setOpenDamagedIssues] = useState([])
+  const [issueRoomFilter, setIssueRoomFilter] = useState('')
+  const [issueTypeFilter, setIssueTypeFilter] = useState('')
+  const [issueCategoryFilter, setIssueCategoryFilter] = useState('')
+  const [issuePage, setIssuePage] = useState(1)
 
   const [disposals, setDisposals] = useState([])
   const [totalPages, setTotalPages] = useState(1)
@@ -124,32 +129,40 @@ export default function StockDisposals() {
     loadDisposals()
   }, [loadDisposals])
 
+  const loadPendingDamagedIssues = useCallback(async () => {
+    try {
+      const [issueData, damagedItemsData] = await Promise.all([
+        issueReportService.getIssueReports({ page: 1, size: 100 }),
+        inventoryService.getComponentItems({ status: 'Damaged', page: 1, size: 500 }).catch(() => null),
+      ])
+      const damagedIds = damagedItemsData
+        ? new Set(rowsOf(damagedItemsData).map((it) => it.itemId))
+        : null
+      const damaged = rowsOf(issueData).filter((r) => {
+        const isDamageType = (r.status === 'Open' || r.status === 'Confirmed') && (r.issueType === 'Damaged' || r.issueType === 'Burnt')
+        if (!isDamageType) return false
+        if (damagedIds && r.componentItemId) return damagedIds.has(r.componentItemId)
+        return true
+      })
+      setOpenDamagedIssues(damaged)
+    } catch {
+      setOpenDamagedIssues([])
+    }
+  }, [])
+
   useEffect(() => {
     inventoryService.getLabRooms().then((data) => setRooms(rowsOf(data))).catch(() => {})
-    issueReportService.getIssueReports({ page: 1, size: 50 })
-      .then((data) => {
-        const damaged = rowsOf(data).filter(
-          (r) => (r.status === 'Open' || r.status === 'Confirmed') && (r.issueType === 'Damaged' || r.issueType === 'Burnt'),
-        )
-        setOpenDamagedIssues(damaged)
-      })
-      .catch(() => setOpenDamagedIssues([]))
+    loadPendingDamagedIssues()
     const loadAllComponents = async () => {
       try {
-        const first = await inventoryService.getComponents({ page: 1, size: 100 })
-        const all = [...rowsOf(first)]
-        const pages = first?.totalPages || 1
-        for (let p = 2; p <= pages; p += 1) {
-          const next = await inventoryService.getComponents({ page: p, size: 100 })
-          all.push(...rowsOf(next))
-        }
-        setComponents(all)
+        const all = await inventoryService.getComponents()
+        setComponents(rowsOf(all))
       } catch {
         setComponents([])
       }
     }
     loadAllComponents()
-  }, [])
+  }, [loadPendingDamagedIssues])
 
   // Khi chọn phòng trong dialog lập phiếu, tải danh sách tủ của phòng đó
   useEffect(() => {
@@ -159,7 +172,6 @@ export default function StockDisposals() {
       return
     }
     inventoryService.getCabinets({ roomId: createRoomId, size: 100 }).then((data) => setCabinets(rowsOf(data))).catch(() => {})
-    setRoomItems([])
   }, [createOpen, createRoomId])
 
   const loadComponentItemsForLine = useCallback(async (roomId, componentId, cabinetId) => {
@@ -173,7 +185,7 @@ export default function StockDisposals() {
         size: 100,
       })
       const collected = [...rowsOf(first)]
-      const pages = first?.totalPages || 1
+      const pages = first?.totalPages || Math.max(1, Math.ceil((first?.totalCount ?? collected.length) / 100))
       for (let p = 2; p <= pages; p += 1) {
         const next = await inventoryService.getComponentItems({
           roomId,
@@ -184,7 +196,9 @@ export default function StockDisposals() {
         })
         collected.push(...rowsOf(next))
       }
-      const usable = collected.filter((i) => i.status === 'Available' || i.status === 'Damaged')
+      const usable = collected
+        .filter((i) => i.status === 'Available' || i.status === 'Damaged')
+        .sort((a, b) => Number(b.status === 'Damaged') - Number(a.status === 'Damaged'))
       setRoomItems((prev) => {
         const byId = new Map(prev.map((item) => [item.itemId, item]))
         usable.forEach((item) => byId.set(item.itemId, item))
@@ -195,41 +209,68 @@ export default function StockDisposals() {
     }
   }, [])
 
+  const openCreateFromIssue = useCallback(async (rawIssue) => {
+    if (!rawIssue) return
+    let issue = rawIssue
+    if ((!issue.cabinetId || !issue.componentId) && issue.issueReportId) {
+      try {
+        const detailData = await issueReportService.getIssueReport(issue.issueReportId)
+        issue = {
+          ...issue,
+          roomId: issue.roomId || detailData?.item?.roomId || '',
+          componentId: issue.componentId || detailData?.item?.componentId || detailData?.componentId || '',
+          cabinetId: issue.cabinetId || detailData?.item?.cabinetId || '',
+          itemId: issue.itemId || issue.componentItemId || detailData?.componentItemId || detailData?.item?.itemId || '',
+          itemCode: issue.itemCode || detailData?.itemCode || detailData?.item?.itemCode || '',
+          serialNumber: issue.serialNumber || detailData?.item?.serialNumber || '',
+          status: detailData?.item?.status || 'Damaged',
+        }
+      } catch {
+        // fallback to rawIssue
+      }
+    }
+
+    const typeLabel = issue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'
+    const targetRoomId = issue.roomId || rooms[0]?.roomId || ''
+    const targetCompId = issue.componentId || ''
+    const targetCabId = issue.cabinetId || ''
+    const itemId = issue.itemId || issue.componentItemId || ''
+
+    setCreateRoomId(targetRoomId)
+    setCreateReason(`Xuất hủy theo sự cố (${typeLabel}): ${issue.description || ''}`.trim())
+    setCreateNote('')
+    setLines([{
+      componentId: targetCompId,
+      cabinetId: targetCabId,
+      itemId,
+      quantity: 1,
+      note: '',
+    }])
+    if (itemId && issue.itemCode) {
+      setRoomItems([{
+        itemId,
+        itemCode: issue.itemCode,
+        serialNumber: issue.serialNumber || '',
+        componentId: targetCompId,
+        cabinetId: targetCabId,
+        status: issue.status || 'Damaged',
+      }])
+    } else {
+      setRoomItems([])
+    }
+    setCreateOpen(true)
+    if (targetRoomId && targetCompId) {
+      loadComponentItemsForLine(targetRoomId, targetCompId, targetCabId)
+    }
+  }, [rooms, loadComponentItemsForLine])
+
   useEffect(() => {
     const fromIssue = location.state?.fromIssue
     if (!fromIssue || consumedIssueRef.current || rooms.length === 0) return
     consumedIssueRef.current = true
-    const typeLabel = fromIssue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'
-    const targetRoomId = fromIssue.roomId || rooms[0]?.roomId || ''
-    setCreateRoomId(targetRoomId)
-    setCreateReason(`Xuất hủy theo sự cố (${typeLabel}): ${fromIssue.description || ''}`.trim())
-    setCreateNote('')
-    setLines([{
-      componentId: fromIssue.componentId || '',
-      cabinetId: fromIssue.cabinetId || '',
-      itemId: fromIssue.itemId || '',
-      quantity: 1,
-      note: '',
-    }])
-    if (fromIssue.itemId && fromIssue.itemCode) {
-      setRoomItems((prev) => [
-        ...prev,
-        {
-          itemId: fromIssue.itemId,
-          itemCode: fromIssue.itemCode,
-          serialNumber: fromIssue.serialNumber || '',
-          componentId: fromIssue.componentId,
-          cabinetId: fromIssue.cabinetId,
-          status: 'Retired',
-        },
-      ])
-    }
-    if (targetRoomId && fromIssue.componentId) {
-      loadComponentItemsForLine(targetRoomId, fromIssue.componentId, fromIssue.cabinetId)
-    }
-    setCreateOpen(true)
+    openCreateFromIssue(fromIssue)
     navigate(location.pathname, { replace: true, state: null })
-  }, [location.state, location.pathname, navigate, rooms, loadComponentItemsForLine])
+  }, [location.state, location.pathname, navigate, rooms, openCreateFromIssue])
 
   const openCreateDialog = () => {
     setCreateRoomId(rooms[0]?.roomId || '')
@@ -263,6 +304,7 @@ export default function StockDisposals() {
       setCreateOpen(false)
       setNotice('Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.')
       loadDisposals()
+      loadPendingDamagedIssues()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -327,6 +369,7 @@ export default function StockDisposals() {
       setDetail(updated)
       setNotice(`Đã hủy phiếu xuất hủy ${updated.disposalCode} và hoàn lại tồn kho`)
       loadDisposals()
+      loadPendingDamagedIssues()
     } catch (err) {
       setDetailError(err.message || 'Không thể hủy phiếu xuất hủy')
     } finally {
@@ -416,19 +459,6 @@ export default function StockDisposals() {
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
-        {openDamagedIssues.length > 0 && (
-          <Alert
-            severity="warning"
-            sx={{ mb: 2 }}
-            action={
-              <Button color="inherit" size="small" onClick={() => navigate('/issue-reports')} sx={{ textTransform: 'none', fontWeight: 700 }}>
-                Xem sự cố
-              </Button>
-            }
-          >
-            Đang có <strong>{openDamagedIssues.length}</strong> sự cố hư hỏng / cháy đã ghi nhận — bấm Xem sự cố để mở và lập phiếu xuất hủy.
-          </Alert>
-        )}
 
         <SummaryStatCards
           items={[
@@ -558,7 +588,7 @@ export default function StockDisposals() {
                   <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: '#64748b' }}>Chưa có phiếu xuất hủy nào.</TableCell></TableRow>
                 ) : displayedDisposals.map((row) => (
                   <TableRow key={row.disposalId} hover>
-                    <TableCell sx={{ fontWeight: 600, color: '#0058be' }}>{row.disposalCode}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: 'primary.main' }}>{row.disposalCode}</TableCell>
                     <TableCell>{row.roomCode}</TableCell>
                     <TableCell>{row.reason}</TableCell>
                     <TableCell align="right">{row.itemCount}</TableCell>
@@ -584,6 +614,135 @@ export default function StockDisposals() {
             </Box>
           )}
         </Card>
+
+        {openDamagedIssues.length > 0 && (() => {
+          const categoryByCompId = new Map(components.map((c) => [c.componentId, c.categoryName || '']))
+          const issueCategoryOptions = Array.from(new Set(
+            openDamagedIssues.map((i) => categoryByCompId.get(i.componentId)).filter(Boolean),
+          )).sort((a, b) => a.localeCompare(b, 'vi'))
+          const issueLabOptions = Array.from(new Set(
+            openDamagedIssues.map((i) => i.roomCode).filter(Boolean),
+          )).sort((a, b) => a.localeCompare(b, 'vi'))
+
+          const filteredIssues = openDamagedIssues.filter((issue) => {
+            if (issueRoomFilter && issue.roomCode !== issueRoomFilter) return false
+            if (issueTypeFilter && issue.issueType !== issueTypeFilter) return false
+            if (issueCategoryFilter && categoryByCompId.get(issue.componentId) !== issueCategoryFilter) return false
+            return true
+          })
+          const issueTotalPages = Math.max(1, Math.ceil(filteredIssues.length / ISSUE_PAGE_SIZE))
+          const safeIssuePage = Math.min(issuePage, issueTotalPages)
+          const pagedIssues = filteredIssues.slice((safeIssuePage - 1) * ISSUE_PAGE_SIZE, safeIssuePage * ISSUE_PAGE_SIZE)
+
+          return (
+            <Card variant="outlined" sx={{ mt: 2.5, borderColor: '#f59e0b', bgcolor: 'action.hover' }}>
+              <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', borderBottom: '1px solid', borderColor: 'divider' }}>
+                <Typography variant="subtitle2" fontWeight={700} color="warning.main">
+                  Sự cố hư hỏng / cháy chờ lập phiếu xuất hủy ({filteredIssues.length}/{openDamagedIssues.length})
+                </Typography>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+                  <TextField
+                    select
+                    size="small"
+                    label="Phòng lab"
+                    value={issueRoomFilter}
+                    onChange={(e) => { setIssueRoomFilter(e.target.value); setIssuePage(1) }}
+                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                    sx={{ minWidth: 130 }}
+                  >
+                    <MenuItem value="">Tất cả lab</MenuItem>
+                    {issueLabOptions.map((rc) => <MenuItem key={rc} value={rc}>{rc}</MenuItem>)}
+                  </TextField>
+                  <TextField
+                    select
+                    size="small"
+                    label="Loại"
+                    value={issueTypeFilter}
+                    onChange={(e) => { setIssueTypeFilter(e.target.value); setIssuePage(1) }}
+                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                    sx={{ minWidth: 130 }}
+                  >
+                    <MenuItem value="">Tất cả loại</MenuItem>
+                    <MenuItem value="Damaged">Hư hỏng</MenuItem>
+                    <MenuItem value="Burnt">Cháy</MenuItem>
+                  </TextField>
+                  <TextField
+                    select
+                    size="small"
+                    label="Danh mục"
+                    value={issueCategoryFilter}
+                    onChange={(e) => { setIssueCategoryFilter(e.target.value); setIssuePage(1) }}
+                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                    sx={{ minWidth: 170 }}
+                  >
+                    <MenuItem value="">Tất cả danh mục</MenuItem>
+                    {issueCategoryOptions.map((cat) => <MenuItem key={cat} value={cat}>{cat}</MenuItem>)}
+                  </TextField>
+                  <Button size="small" onClick={() => navigate('/issue-reports')} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    Xem tất cả sự cố
+                  </Button>
+                </Stack>
+              </Box>
+              <TableContainer>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 700 }}>Mã con</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Lab</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Mô tả</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }} align="right">Thao tác</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {pagedIssues.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                          Không có sự cố phù hợp với bộ lọc.
+                        </TableCell>
+                      </TableRow>
+                    ) : pagedIssues.map((issue) => (
+                      <TableRow key={issue.issueReportId} hover>
+                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{issue.itemCode || '—'}</TableCell>
+                        <TableCell>{issue.componentName || '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{categoryByCompId.get(issue.componentId) || '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{issue.roomCode || '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Chip
+                            size="small"
+                            color={issue.issueType === 'Burnt' ? 'error' : 'warning'}
+                            label={issue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {issue.description || '—'}
+                        </TableCell>
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color="warning"
+                            onClick={() => openCreateFromIssue(issue)}
+                            sx={{ textTransform: 'none', fontWeight: 700 }}
+                          >
+                            Lập phiếu xuất hủy
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              {issueTotalPages > 1 && (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+                  <Pagination count={issueTotalPages} page={safeIssuePage} onChange={(_, v) => setIssuePage(v)} color="primary" size="small" />
+                </Box>
+              )}
+            </Card>
+          )
+        })()}
       </Box>
 
       {/* Dialog lập phiếu xuất hủy */}
@@ -591,7 +750,7 @@ export default function StockDisposals() {
         <DialogTitle sx={{ fontWeight: 800 }}>Lập phiếu xuất hủy / thanh lý</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
-            <TextField select label="Phòng lab" size="small" value={createRoomId} onChange={(e) => setCreateRoomId(e.target.value)} fullWidth>
+            <TextField select label="Phòng lab" size="small" value={createRoomId} onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }} fullWidth>
               {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
             </TextField>
 

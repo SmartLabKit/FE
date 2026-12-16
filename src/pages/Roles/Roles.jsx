@@ -228,7 +228,7 @@ export default function Roles() {
               elevation={0}
               sx={{
                 p: 2.5,
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 border: '1px solid #e4e6ef',
                 borderRadius: 2,
               }}
@@ -344,7 +344,7 @@ export default function Roles() {
               elevation={0}
               sx={{
                 p: 3,
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 border: '1px solid #e4e6ef',
                 borderRadius: 2,
                 minHeight: 520,

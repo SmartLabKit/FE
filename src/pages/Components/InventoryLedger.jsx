@@ -149,7 +149,7 @@ export default function InventoryLedger() {
             gap: 1.5,
             flexWrap: 'wrap',
             alignItems: 'flex-start',
-            bgcolor: '#fff',
+            bgcolor: 'background.paper',
             border: '1px solid #d8dced',
             borderRadius: '6px 6px 0 0',
           }}
@@ -217,7 +217,7 @@ export default function InventoryLedger() {
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table size="small" sx={{ '& th, & td': { px: 1.1, py: 1 } }}>
               <TableHead>
-                <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   {COLUMNS.map((head) => <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>)}
                 </TableRow>
               </TableHead>

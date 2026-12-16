@@ -300,13 +300,14 @@ export default function Components() {
             justifyContent: 'space-between',
             gap: 2,
             flexWrap: 'wrap',
-            bgcolor: '#fff',
-            border: '1px solid #d8dced',
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
             borderRadius: '6px 6px 0 0',
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-            <Typography sx={{ fontWeight: 800, color: '#182238' }}>Danh sách linh kiện</Typography>
+            <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Danh sách linh kiện</Typography>
           </Box>
 
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -402,7 +403,7 @@ export default function Components() {
                   startIcon={<AddIcon />}
                   variant="contained"
                   onClick={() => navigate('/class-setup/admin/components/new')}
-                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
                 >
                   Tạo linh kiện
                 </Button>
@@ -420,12 +421,12 @@ export default function Components() {
           </Alert>
         )}
 
-        <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderTop: 0 }}>
+        <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1 } }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: '#faf9ff' }}>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tên linh kiện</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Mã</TableCell>
+              <TableRow sx={{ bgcolor: 'action.hover' }}>
+                <TableCell sx={{ fontWeight: 700 }}>Tên linh kiện</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Mã</TableCell>
                 {showsReceipt && (
                   <TableCell sx={{ fontWeight: 700, color: '#334155' }}>
                     {receivedFilter === 'receipt' ? 'Nhập theo phiếu' : 'Nhập gần nhất'}
@@ -435,11 +436,11 @@ export default function Components() {
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Trong tủ</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hư hỏng</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }} align="right">Giá nhập</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
@@ -481,7 +482,7 @@ export default function Components() {
                         {component.componentName}
                       </TableCell>
                       <TableCell>
-                        <Typography sx={{ color: '#0058be', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
+                        <Typography sx={{ color: 'primary.main', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
                           {getDisplayCode(component)}
                         </Typography>
                       </TableCell>
@@ -512,24 +513,26 @@ export default function Components() {
                               {stock.total.toLocaleString('vi-VN')}
                               {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
                             </TableCell>
-                            <TableCell sx={{ color: '#64748b' }}>
+                            <TableCell sx={{ color: 'text.secondary' }}>
                               {component.trackingType === 'CONSUMABLE'
                                 ? '—'
-                                : Math.max(0, stock.total - stock.available).toLocaleString('vi-VN')}
+                                : stock.borrowed.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ color: '#334155', fontWeight: 600 }}>
-                              {stock.available.toLocaleString('vi-VN')}
+                            <TableCell sx={{ fontWeight: 700, color: stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
+                              {component.trackingType === 'CONSUMABLE'
+                                ? '—'
+                                : stock.damaged.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 700, color: stock.reserved > 0 ? '#b45309' : '#94a3b8' }}>
+                            <TableCell sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
                               {stock.reserved.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 700, color: stock.borrowable > 0 ? '#059669' : '#94a3b8' }}>
+                            <TableCell sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
                               {stock.borrowable.toLocaleString('vi-VN')}
                             </TableCell>
                           </>
                         )
                       })()}
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', color: '#334155', fontWeight: 600 }}>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', color: 'text.primary', fontWeight: 600 }}>
                         {(() => {
                           const price = getComponentLatestPrice(component)
                           return price > 0 ? `${price.toLocaleString('vi-VN')} ₫` : '—'
@@ -640,8 +643,9 @@ export default function Components() {
           labelRowsPerPage="Số dòng mỗi trang:"
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} trên ${count}`}
           sx={{
-            bgcolor: '#fff',
-            border: '1px solid #d8dced',
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
             borderTop: 0,
             borderRadius: '0 0 6px 6px',
           }}

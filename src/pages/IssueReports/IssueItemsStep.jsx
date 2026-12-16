@@ -24,7 +24,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
 
   return (
     <>
-      <Paper variant="outlined" sx={{ p: 1.75, bgcolor: '#f8fafc', borderColor: '#d8dced' }}>
+      <Paper variant="outlined" sx={{ p: 1.75, bgcolor: 'action.hover', borderColor: 'divider' }}>
         <Typography sx={{ fontWeight: 800 }}>Đơn {order.requestCode}</Typography>
         <Typography variant="body2">
           {[order.requesterName, order.studentCode, order.classCode].filter(Boolean).join(' · ')}
@@ -34,9 +34,16 @@ export default function IssueItemsStep({ order, busy, onPick }) {
         </Typography>
       </Paper>
 
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {hasSelectable ? 'Chọn thiết bị bị hư' : 'Đơn không còn thiết bị nào đang mượn'}
-      </Typography>
+      <Box>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+          {hasSelectable ? 'Chọn thiết bị gặp sự cố' : 'Đơn không còn thiết bị nào đang mượn'}
+        </Typography>
+        {hasSelectable && (
+          <Typography variant="caption" color="text.secondary">
+            Ghi nhận từng thiết bị một (mỗi thiết bị có ảnh/lý do riêng); nếu hư nhiều món, sau khi lưu có thể bấm &ldquo;Ghi tiếp thiết bị khác&rdquo;.
+          </Typography>
+        )}
+      </Box>
       <Stack spacing={1}>
         {items.map((item) => {
           const selectable = isSelectable(item)
@@ -51,7 +58,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
                 alignItems: 'center',
                 gap: 1.5,
                 opacity: selectable ? 1 : 0.6,
-                borderColor: '#d8dced',
+                borderColor: 'divider',
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -74,7 +81,7 @@ export default function IssueItemsStep({ order, busy, onPick }) {
                   onClick={() => onPick(item)}
                   sx={{ textTransform: 'none', fontWeight: 700, flexShrink: 0 }}
                 >
-                  Thiết bị này hư
+                  Báo sự cố
                 </Button>
               )}
             </Paper>
