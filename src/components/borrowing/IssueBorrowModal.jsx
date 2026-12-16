@@ -659,9 +659,9 @@ export default function IssueBorrowModal({ request, open, submitting, onClose, o
                             border: '1px solid',
                             borderColor: isActive ? 'primary.main' : 'divider',
                             borderRadius: 1,
-                            bgcolor: isActive ? '#eff6ff' : '#fff',
+                            bgcolor: isActive ? 'action.selected' : 'background.paper',
                             textAlign: 'left',
-                            '&:hover': { bgcolor: consumable ? '#fff' : '#f8fafc' },
+                            '&:hover': { bgcolor: consumable ? 'background.paper' : 'action.hover' },
                             '&.Mui-disabled': { color: 'inherit', opacity: 1, cursor: 'default' },
                           }}
                         >

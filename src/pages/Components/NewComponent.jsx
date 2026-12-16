@@ -466,7 +466,7 @@ export default function NewComponent() {
           noValidate
           onSubmit={handleSubmit}
           variant="outlined"
-          sx={{ borderColor: '#d8dced', borderRadius: 1.5, boxShadow: 'none', bgcolor: '#fff' }}
+          sx={{ borderColor: 'divider', borderRadius: 1.5, boxShadow: 'none', bgcolor: 'background.paper' }}
         >
           <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
             <Box
@@ -740,7 +740,7 @@ export default function NewComponent() {
                 <Grid container spacing={3}>
                   {/* Cột 1: Ảnh linh kiện */}
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Box sx={{ p: 2.5, bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 2, height: '100%' }}>
+                    <Box sx={{ p: 2.5, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', borderRadius: 2, height: '100%' }}>
                       <Typography sx={{ mb: 1, fontWeight: 700, color: '#182238', fontSize: 16 }}>Ảnh linh kiện</Typography>
                       <Typography sx={{ mb: 2, color: '#64748b', fontSize: 12 }}>
                         Ảnh minh họa thực tế của linh kiện hiển thị trên Catalog cho sinh viên và thủ kho nhận diện.
@@ -820,7 +820,7 @@ export default function NewComponent() {
 
                   {/* Cột 2: Datasheet */}
                   <Grid size={{ xs: 12, md: 6 }}>
-                    <Box sx={{ p: 2.5, bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 2, height: '100%' }}>
+                    <Box sx={{ p: 2.5, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', borderRadius: 2, height: '100%' }}>
                       <Typography sx={{ mb: 1, fontWeight: 700, color: '#182238', fontSize: 16 }}>
                         Tài liệu Datasheet (Thông số NSX)
                       </Typography>
@@ -937,7 +937,7 @@ export default function NewComponent() {
                   {!componentId && ' Các hướng dẫn bạn thêm tại đây sẽ tự động được lưu ngay khi bấm "Lưu linh kiện".'}
                 </Alert>
 
-                <Box sx={{ mb: 3, p: 2, bgcolor: '#f8fafc', borderRadius: 2, border: '1px solid #e2e8f0' }}>
+                <Box sx={{ mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                   <Grid container spacing={2}>
                     <Grid size={{ xs: 12, md: 3 }}>
                       <TextField

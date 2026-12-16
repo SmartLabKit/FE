@@ -1,13 +1,29 @@
 /**
  * Định nghĩa chuẩn nhãn và style hiển thị cho các trạng thái đơn mượn (Borrow Requests)
  */
-export function getBorrowRequestStatusMeta(status) {
-  const norm = String(status || '').trim()
+export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
+  const req = typeof statusOrRequest === 'object' && statusOrRequest !== null ? statusOrRequest : extra
+  const rawStatus = typeof statusOrRequest === 'object' && statusOrRequest !== null ? statusOrRequest.status : statusOrRequest
+  const norm = String(rawStatus || '').trim()
   switch (norm) {
     case 'Returned':
     case 'Return':
     case 'đã trả':
     case 'Đã trả':
+      if (req?.allItemsLost) {
+        return {
+          label: 'Đã đóng (Mất)',
+          color: 'error',
+          sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
+        }
+      }
+      if (req?.hasLostItems) {
+        return {
+          label: 'Đã trả (Có mất)',
+          color: 'warning',
+          sx: { bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 },
+        }
+      }
       return {
         label: 'Đã trả',
         color: 'success',

@@ -30,7 +30,7 @@ import IssueReportDetailDialog from './IssueReportDetailDialog'
 import { ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
 
 const PAGE_SIZE = 20
-const headCellSx = { fontWeight: 700, color: '#334155' }
+const headCellSx = { fontWeight: 700 }
 
 /**
  * Danh sách báo cáo sự cố thiết bị theo phạm vi role (BE tự giới hạn):
@@ -208,7 +208,7 @@ export default function IssueReports() {
             ) : items.length === 0 ? (
               <Typography align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có báo cáo sự cố nào.</Typography>
             ) : items.map((report) => {
-              const reportStatus = issueStatusOf(report.status)
+              const reportStatus = issueStatusOf(report.status, report)
               return (
                 <Paper
                   key={report.issueReportId}
@@ -253,7 +253,7 @@ export default function IssueReports() {
                     <TableCell colSpan={8} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
                   </TableRow>
                 ) : items.map((report) => {
-                  const reportStatus = issueStatusOf(report.status)
+                  const reportStatus = issueStatusOf(report.status, report)
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(report.createdAt)}</TableCell>

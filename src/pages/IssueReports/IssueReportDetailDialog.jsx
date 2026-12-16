@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Alert,
@@ -18,7 +18,7 @@ import {
 } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
 import { issueReportService } from '../../services/issueReportService'
-import { exportElementToPdf } from '../../utils/exportPdf'
+import { exportLostIncidentDocumentPdf } from '../../utils/officialDocumentPdf'
 import { formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
 
 function InfoRow({ label, children }) {
@@ -78,18 +78,16 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
     && (isOpen || detail?.status === 'Confirmed')
     && detail?.item?.status !== 'Borrowed'
     && detail?.item?.status !== 'Lost'
-  const status = issueStatusOf(detail?.status)
+  const status = issueStatusOf(detail?.status, detail)
   const item = detail?.item
   const borrow = detail?.borrowContext
-  const printRef = useRef(null)
   const [pdfBusy, setPdfBusy] = useState(false)
 
   const handleExportLostPdf = async () => {
-    if (!printRef.current || !detail) return
+    if (!detail || pdfBusy) return
     setPdfBusy(true)
     try {
-      const safeCode = (detail.itemCode || detail.issueReportId || 'su-co').replace(/[^a-zA-Z0-9_-]/g, '_')
-      await exportElementToPdf(printRef.current, `bien-ban-mat-${safeCode}.pdf`, { orientation: 'portrait' })
+      await exportLostIncidentDocumentPdf(detail)
     } catch (err) {
       setError(err?.message || 'Xuất biên bản PDF thất bại.')
     } finally {
@@ -125,7 +123,7 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
         {loading ? (
           <Box sx={{ py: 6, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Box>
         ) : detail && (
-          <Box ref={printRef} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: detail.imageUrl ? '1fr 280px' : '1fr' }, gap: 3, bgcolor: '#fff', p: 0.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: detail.imageUrl ? '1fr 280px' : '1fr' }, gap: 3 }}>
             <Box>
               <InfoRow label="Loại sự cố">{issueTypeLabel(detail.issueType)}</InfoRow>
               <InfoRow label="Mô tả">{detail.description}</InfoRow>

@@ -42,7 +42,7 @@ function dueText(dueDate) {
 /** Ô tóm tắt nhỏ trong thẻ đầu: nhãn xám, giá trị đậm, dòng chú thích màu. */
 function SummaryBox({ label, value, note, noteColor }) {
   return (
-    <Box sx={{ bgcolor: '#f8fafc', border: '1px solid #eef0f5', borderRadius: 2, px: 1.75, py: 1.25 }}>
+    <Box sx={{ bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', borderRadius: 2, px: 1.75, py: 1.25 }}>
       <Typography sx={{ fontSize: 12, color: COLORS.grey, fontWeight: 600 }}>{label}</Typography>
       <Typography sx={{ fontSize: 16, fontWeight: 800, color: '#0f172a' }}>{value}</Typography>
       {note && <Typography sx={{ fontSize: 12, fontWeight: 600, color: noteColor || COLORS.grey }}>{note}</Typography>}
@@ -150,8 +150,8 @@ export default function BorrowRequestDetail() {
                     </Typography>
                     <StatusPill
                       status={{
-                        text: getBorrowRequestStatusMeta(request.status).label,
-                        color: getBorrowRequestStatusMeta(request.status).sx?.color || COLORS.grey,
+                        text: getBorrowRequestStatusMeta(request.status, request).label,
+                        color: getBorrowRequestStatusMeta(request.status, request).sx?.color || COLORS.grey,
                       }}
                     />
                   </Box>

@@ -45,7 +45,7 @@ function rowsOf(result) {
 function UnitCard({ unit }) {
   const { item, borrowContext: borrow } = unit
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, bgcolor: '#f8fafc', borderColor: '#d8dced' }}>
+    <Paper variant="outlined" sx={{ p: 1.5, bgcolor: 'action.hover', borderColor: 'divider' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
         <Box>
           <Typography sx={{ fontWeight: 800 }}>{item.componentName}</Typography>

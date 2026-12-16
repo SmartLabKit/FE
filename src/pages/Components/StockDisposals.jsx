@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { exportElementToPdf } from '../../utils/exportPdf'
+import { exportDisposalDocumentPdf } from '../../utils/officialDocumentPdf'
 import {
   Add as AddIcon,
   DeleteOutlined as DeleteIcon,
@@ -417,39 +417,14 @@ export default function StockDisposals() {
   }, [disposals, fromDate, toDate, sortBy, sortDir])
 
   const printDisposal = async () => {
-    const sheet = document.getElementById('disposal-print-sheet')
-    if (!sheet || !detail || pdfBusy) return
+    if (!detail || pdfBusy) return
     setPdfBusy(true)
     setError('')
-
-    const wrapper = document.createElement('div')
-    wrapper.style.position = 'fixed'
-    wrapper.style.left = '-99999px'
-    wrapper.style.top = '0'
-    wrapper.style.width = `${Math.max(sheet.scrollWidth, 760)}px`
-    wrapper.style.background = '#ffffff'
-    wrapper.style.padding = '16px'
-    wrapper.style.boxSizing = 'border-box'
-
-    const header = document.createElement('div')
-    header.style.textAlign = 'center'
-    header.style.marginBottom = '16px'
-    header.innerHTML = `
-      <div style="font-weight:800;font-size:20px;">BIÊN BẢN XUẤT HỦY / THANH LÝ</div>
-      <div style="font-size:14px;margin-top:4px;">Số: <strong>${detail.disposalCode || ''}</strong></div>
-    `
-    wrapper.appendChild(header)
-    wrapper.appendChild(sheet.cloneNode(true))
-    document.body.appendChild(wrapper)
-
     try {
-      await exportElementToPdf(wrapper, `BienBan_XuatHuy_${detail.disposalCode || 'phieu'}.pdf`, {
-        orientation: 'portrait',
-      })
+      await exportDisposalDocumentPdf(detail)
     } catch (e) {
       setError(e?.message || 'Không thể xuất file PDF.')
     } finally {
-      wrapper.remove()
       setPdfBusy(false)
     }
   }
@@ -546,7 +521,7 @@ export default function StockDisposals() {
           <TableContainer>
             <Table size="small">
               <TableHead>
-                <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 700 }}>
                     <TableSortLabel
                       active={sortBy === 'disposalCode'}
@@ -689,7 +664,7 @@ export default function StockDisposals() {
                     <TableRow>
                       <TableCell sx={{ fontWeight: 700 }}>Mã con</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Lab</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Mô tả</TableCell>
@@ -707,7 +682,7 @@ export default function StockDisposals() {
                       <TableRow key={issue.issueReportId} hover>
                         <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{issue.itemCode || '—'}</TableCell>
                         <TableCell>{issue.componentName || '—'}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{categoryByCompId.get(issue.componentId) || '—'}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{issue.reportedBy?.fullName || '—'}</TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{issue.roomCode || '—'}</TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Chip
@@ -880,7 +855,7 @@ export default function StockDisposals() {
                 <TableContainer>
                   <Table size="small" sx={{ border: '1px solid #cbd5e1', borderCollapse: 'collapse' }}>
                     <TableHead>
-                      <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                      <TableRow sx={{ bgcolor: 'action.hover' }}>
                         <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Linh kiện</TableCell>
                         <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Loại</TableCell>
                         <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Tủ</TableCell>

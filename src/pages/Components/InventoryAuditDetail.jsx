@@ -830,7 +830,7 @@ export default function InventoryAuditDetail() {
                                 return (
                                   <TableRow>
                                     <TableCell />
-                                    <TableCell colSpan={5} sx={{ bgcolor: '#f8fafc', py: 1 }}>
+                                    <TableCell colSpan={5} sx={{ bgcolor: 'action.hover', py: 1 }}>
                                       {!showPicker ? (
                                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
                                           <Typography sx={{ fontSize: 13, color: '#166534' }}>
@@ -1004,7 +1004,7 @@ export default function InventoryAuditDetail() {
                         <TableContainer>
                           <Table size="small">
                             <TableHead>
-                              <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                              <TableRow sx={{ bgcolor: 'action.hover' }}>
                                 <TableCell sx={headCellSx}>Linh kiện</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Hệ thống</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Đếm được</TableCell>
@@ -1091,7 +1091,7 @@ export default function InventoryAuditDetail() {
                       <TableContainer>
                         <Table size="small">
                           <TableHead>
-                            <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                            <TableRow sx={{ bgcolor: 'action.hover' }}>
                               <TableCell sx={headCellSx}>Linh kiện</TableCell>
                               <TableCell sx={headCellSx}>Mã linh kiện</TableCell>
                               {hasSerial && <TableCell sx={headCellSx}>Serial</TableCell>}
@@ -1141,7 +1141,7 @@ export default function InventoryAuditDetail() {
                   <TableContainer>
                     <Table size="small">
                       <TableHead>
-                        <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                        <TableRow sx={{ bgcolor: 'action.hover' }}>
                           {['Loại', 'Linh kiện', 'Mã linh kiện', 'Thay đổi', 'Lý do'].map((head) => (
                             <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                           ))}

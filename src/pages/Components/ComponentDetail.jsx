@@ -264,9 +264,10 @@ export default function ComponentDetail() {
           sx={{
             width: '100%',
             height: { xs: 240, sm: 300 },
-            bgcolor: '#ffffff',
+            bgcolor: 'background.paper',
             borderRadius: 3,
-            border: '1px solid #e2e8f0',
+            border: '1px solid',
+            borderColor: 'divider',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -296,7 +297,7 @@ export default function ComponentDetail() {
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
-                bgcolor: '#f8fafc',
+                bgcolor: 'action.hover',
                 borderRadius: 2,
                 color: '#cbd5e1',
               }}
@@ -322,7 +323,7 @@ export default function ComponentDetail() {
                   overflow: 'hidden',
                   cursor: 'pointer',
                   p: 0.5,
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   flexShrink: 0,
                 }}
               >
@@ -448,13 +449,13 @@ export default function ComponentDetail() {
               display: 'flex',
               alignItems: 'center',
               p: 1.75,
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               borderRadius: 3,
               border: '1px solid #e2e8f0',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease',
               '&:hover': {
-                bgcolor: '#f8fafc',
+                bgcolor: 'action.hover',
               },
             }}
           >
@@ -496,13 +497,13 @@ export default function ComponentDetail() {
                 alignItems: 'center',
                 p: 1.75,
                 mt: 1.25,
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 borderRadius: 3,
                 border: '1px solid #e2e8f0',
                 cursor: 'pointer',
                 transition: 'background-color 0.15s ease',
                 '&:hover': {
-                  bgcolor: '#f8fafc',
+                  bgcolor: 'action.hover',
                 },
               }}
             >
@@ -555,7 +556,7 @@ export default function ComponentDetail() {
 
           <Box
             sx={{
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               borderRadius: 3,
               border: '1px solid #e2e8f0',
               overflow: 'hidden',
@@ -574,7 +575,7 @@ export default function ComponentDetail() {
               <TableContainer>
                 <Table size="small" sx={{ '& th, & td': { borderColor: '#e2e8f0' } }}>
                   <TableHead>
-                    <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                    <TableRow sx={{ bgcolor: 'action.hover' }}>
                       <TableCell sx={{ fontWeight: 700, color: '#334155', width: 64, borderRight: '1px solid #e2e8f0' }}>STT</TableCell>
                       <TableCell sx={{ fontWeight: 700, color: '#334155', borderRight: '1px solid #e2e8f0' }}>Phòng Lab</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700, color: '#334155', width: 140 }}>Số lượng tồn</TableCell>
@@ -615,7 +616,7 @@ export default function ComponentDetail() {
 
           <Box
             sx={{
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               borderRadius: 3,
               border: '1px solid #e2e8f0',
               overflow: 'hidden',
@@ -696,7 +697,7 @@ export default function ComponentDetail() {
 
           <Box
             sx={{
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               borderRadius: 3,
               border: '1px solid #e2e8f0',
               overflow: 'hidden',
@@ -834,7 +835,7 @@ export default function ComponentDetail() {
                     border: '1px solid #e2e8f0',
                     overflow: 'hidden',
                     aspectRatio: '1',
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                     p: 0.5,
                   }}
                 >

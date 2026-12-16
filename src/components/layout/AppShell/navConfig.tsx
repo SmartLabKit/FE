@@ -69,7 +69,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <BorrowReturnIcon fontSize="small" />,
     path: '#group-lab-ops',
     children: [
-      { label: 'Xử lý đơn mượn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
+      { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
       { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
     ],
   },

@@ -511,8 +511,9 @@ export default function StockReceiptDetail() {
           PaperProps={{
             sx: {
               borderRadius: '16px',
-              border: '1px solid #E2E8F0',
-              bgcolor: '#f4f5f7',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.default',
               boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
               overflow: 'hidden',
             },
@@ -526,20 +527,21 @@ export default function StockReceiptDetail() {
               justifyContent: 'space-between',
               px: 2,
               py: 1.5,
-              bgcolor: '#ffffff',
-              borderBottom: '1px solid #eef0f4',
+              bgcolor: 'background.paper',
+              borderBottom: '1px solid',
+              borderColor: 'divider',
             }}
           >
             <IconButton
               size="small"
               onClick={() => setEditOpen(false)}
               disabled={editBusy}
-              sx={{ color: '#0058be', p: 0.5 }}
+              sx={{ color: 'primary.main', p: 0.5 }}
             >
               <CloseIcon sx={{ fontSize: 20 }} />
             </IconButton>
 
-            <Typography sx={{ fontWeight: 700, fontSize: 16, color: '#1e293b' }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 16, color: 'text.primary' }}>
               Sửa phiếu nhập
             </Typography>
 
@@ -576,11 +578,11 @@ export default function StockReceiptDetail() {
                 onChange={(e) => setEditSupplier(e.target.value)}
                 disabled={editBusy}
                 sx={{
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   borderRadius: 2.5,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2.5,
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   },
                 }}
               />
@@ -599,11 +601,11 @@ export default function StockReceiptDetail() {
                 onChange={(e) => setEditInvoiceNumber(e.target.value)}
                 disabled={editBusy}
                 sx={{
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   borderRadius: 2.5,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2.5,
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   },
                 }}
               />
@@ -616,7 +618,7 @@ export default function StockReceiptDetail() {
               </Typography>
               <Box
                 sx={{
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   borderRadius: 2.5,
                   border: '1px solid #e2e8f0',
                   overflow: 'hidden',
@@ -735,11 +737,11 @@ export default function StockReceiptDetail() {
                 onChange={(e) => setEditNote(e.target.value)}
                 disabled={editBusy}
                 sx={{
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   borderRadius: 2.5,
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2.5,
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   },
                 }}
               />
