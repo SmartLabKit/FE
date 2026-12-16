@@ -252,7 +252,7 @@ function ValueDiff({ log }) {
   return (
     <Table size="small" sx={{ border: '1px solid #e4e6ef' }}>
       <TableHead>
-        <TableRow sx={{ bgcolor: '#faf9ff' }}>
+        <TableRow sx={{ bgcolor: 'action.hover' }}>
           <TableCell sx={{ fontWeight: 700 }}>Trường</TableCell>
           {before && <TableCell sx={{ fontWeight: 700 }}>Giá trị cũ</TableCell>}
           {after && <TableCell sx={{ fontWeight: 700 }}>Giá trị mới</TableCell>}

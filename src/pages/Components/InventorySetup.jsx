@@ -532,7 +532,7 @@ export default function InventorySetup() {
           />
         )}
 
-        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: '#fff', border: '1px solid #d8dced', borderRadius: '6px 6px 0 0' }}>
+        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '6px 6px 0 0' }}>
           <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>{fields[kind].title}</Typography>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             {kind === 'cabinets' && isLabStaff && rooms.length === 1 && (
@@ -574,10 +574,10 @@ export default function InventorySetup() {
           </Box>
         </Box>
 
-        <TableContainer sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderTop: 0 }}>
+        <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
           <Table size="small">
             <TableHead>
-              <TableRow sx={{ bgcolor: '#faf9ff' }}>
+              <TableRow sx={{ bgcolor: 'action.hover' }}>
                 {fields[kind].columns.map((column) => (
                   <TableCell key={column} sx={{ fontWeight: 700, color: '#334155' }}>
                     {column}
@@ -714,7 +714,7 @@ export default function InventorySetup() {
                   <TableCell colSpan={fields[kind].columns.length + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                     {isLabStaff && kind === 'cabinets' && rooms.length === 0
                       ? !error && (
-                        <Box sx={{ maxWidth: 620, mx: 'auto', p: 3, borderRadius: 2, bgcolor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <Box sx={{ maxWidth: 620, mx: 'auto', p: 3, borderRadius: 2, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
                           <Typography sx={{ fontWeight: 700, color: '#334155' }}>
                             Tài khoản của bạn chưa được phân công phụ trách phòng lab nào. Vui lòng liên hệ Quản trị viên để được bổ sung.
                           </Typography>
@@ -741,7 +741,7 @@ export default function InventorySetup() {
             rowsPerPageOptions={[10, 20, 50]}
             labelRowsPerPage="Số dòng/trang"
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-            sx={{ bgcolor: '#fff', border: '1px solid #d8dced', borderTop: 0 }}
+            sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}
           />
         )}
 
@@ -845,7 +845,7 @@ export default function InventorySetup() {
               </Typography>
 
               {/* Danh sách cán bộ hiện đang phụ trách (GET /api/lab-rooms/{id}/staff) */}
-              <Box sx={{ p: 1.5, bgcolor: '#f8fafc', borderRadius: 1.5, border: '1px solid #e2e8f0' }}>
+              <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1.5, border: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569', display: 'block', mb: 1 }}>
                   Cán bộ hiện đang phụ trách ({assignedStaff.length}):
                 </Typography>
@@ -863,7 +863,7 @@ export default function InventorySetup() {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           p: 1,
-                          bgcolor: '#fff',
+                          bgcolor: 'background.paper',
                           borderRadius: 1,
                           border: '1px solid #e2e8f0',
                         }}

@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Typography } from '@mui/material'
+import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import {
   AccountCircle as AccountCircleIcon,
+  DarkModeOutlined as DarkModeIcon,
   KeyboardArrowDown as ArrowDownIcon,
+  LightModeOutlined as LightModeIcon,
   Logout as LogoutIcon,
   Menu as MenuIcon,
 } from '@mui/icons-material'
 import { useBreadcrumb } from '../../../context/BreadcrumbContext'
+import { useColorMode } from '../../../context/ColorModeContext.jsx'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import NotificationMenu from '../NotificationMenu'
 import { resolveBreadcrumb } from './breadcrumbConfig'
@@ -32,6 +35,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
   const location = useLocation()
   const navigate = useNavigate()
   const { subLabel } = useBreadcrumb()
+  const { mode, toggleColorMode } = useColorMode()
   const closeMenu = () => setAnchor(null)
   const initial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
   const badgeColor = user.badgeColor || SHELL_COLORS.primary
@@ -55,8 +59,9 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 1.5,
-        bgcolor: SHELL_COLORS.white,
-        borderBottom: `1px solid ${SHELL_COLORS.border}`,
+        bgcolor: 'background.paper',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
         position: 'sticky',
         top: 0,
         zIndex: 10,
@@ -144,6 +149,17 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
+        <Tooltip title={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+          <IconButton
+            onClick={toggleColorMode}
+            aria-label={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            size="small"
+            sx={{ color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
+          >
+            {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
+          </IconButton>
+        </Tooltip>
+
         <NotificationMenu />
 
         {currentRole && (
@@ -152,8 +168,8 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
             size="small"
             sx={{
               display: { xs: 'none', sm: 'inline-flex' },
-              bgcolor: SHELL_COLORS.primarySoft,
-              color: SHELL_COLORS.primary,
+              bgcolor: 'primary.light',
+              color: 'primary.main',
               fontWeight: 700,
               fontSize: 12,
               borderRadius: '8px',
@@ -183,7 +199,7 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
             borderRadius: '10px',
             px: 0.75,
             py: 0.5,
-            '&:hover': { bgcolor: SHELL_COLORS.hoverBg },
+            '&:hover': { bgcolor: 'action.hover' },
             '&:focus-visible': { outline: `2px solid ${SHELL_COLORS.focusRing}` },
           }}
         >
@@ -194,14 +210,14 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
             {initial}
           </Avatar>
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12, lineHeight: 1.2, color: SHELL_COLORS.text }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12, lineHeight: 1.2, color: 'text.primary' }}>
               {user.name}
             </Typography>
-            <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11, fontWeight: 600 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
               {roleText}
             </Typography>
           </Box>
-          <ArrowDownIcon fontSize="small" sx={{ color: SHELL_COLORS.textMuted }} />
+          <ArrowDownIcon fontSize="small" sx={{ color: 'text.secondary' }} />
         </Box>
       </Box>
 

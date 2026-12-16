@@ -158,18 +158,19 @@ export default function ComponentCatalog() {
               flex: 1,
               display: 'flex',
               alignItems: 'center',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               borderRadius: '9999px',
-              border: '1px solid #e2e8f0',
+              border: '1px solid',
+              borderColor: 'divider',
               px: 2,
               py: 0.6,
               boxShadow: '0 1px 2px rgba(0, 0, 0, 0.03)',
               '&:focus-within': {
-                borderColor: '#94a3b8',
+                borderColor: 'primary.main',
               },
             }}
           >
-            <SearchIcon sx={{ color: '#94a3b8', fontSize: 20, mr: 1, flexShrink: 0 }} />
+            <SearchIcon sx={{ color: 'text.secondary', fontSize: 20, mr: 1, flexShrink: 0 }} />
             <InputBase
               fullWidth
               placeholder="Tìm theo tên hoặc mã"
@@ -177,15 +178,15 @@ export default function ComponentCatalog() {
               onChange={(e) => setSearch(e.target.value)}
               sx={{
                 fontSize: 14,
-                color: '#1e293b',
+                color: 'text.primary',
                 '& ::placeholder': {
-                  color: '#9ca3af',
-                  opacity: 1,
+                  color: 'text.secondary',
+                  opacity: 0.85,
                 },
               }}
             />
             {search && (
-              <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.25, color: '#94a3b8' }}>
+              <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.25, color: 'text.secondary' }}>
                 <ClearIcon sx={{ fontSize: 18 }} />
               </IconButton>
             )}
@@ -197,9 +198,9 @@ export default function ComponentCatalog() {
             onClick={() => setViewMode((current) => (current === 'grid' ? 'table' : 'grid'))}
             sx={{
               borderRadius: '9999px',
-              borderColor: '#e2e8f0',
-              bgcolor: '#ffffff',
-              color: '#475569',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              color: 'text.secondary',
               textTransform: 'none',
               fontWeight: 600,
               fontSize: 13,
@@ -207,8 +208,8 @@ export default function ComponentCatalog() {
               py: 0.8,
               whiteSpace: 'nowrap',
               '&:hover': {
-                bgcolor: '#f8fafc',
-                borderColor: '#cbd5e1',
+                bgcolor: 'action.hover',
+                borderColor: 'primary.main',
               },
             }}
           >
@@ -240,12 +241,13 @@ export default function ComponentCatalog() {
                   fontSize: 13,
                   px: 1.25,
                   py: 2,
-                  bgcolor: isSelected ? '#0058be' : '#ffffff',
-                  color: isSelected ? '#ffffff' : '#475569',
-                  border: isSelected ? 'none' : '1px solid #e2e8f0',
+                  bgcolor: isSelected ? 'primary.main' : 'background.paper',
+                  color: isSelected ? '#ffffff' : 'text.secondary',
+                  border: isSelected ? 'none' : '1px solid',
+                  borderColor: 'divider',
                   boxShadow: isSelected ? '0 2px 4px rgba(0, 88, 190, 0.25)' : 'none',
                   '&:hover': {
-                    bgcolor: isSelected ? '#004aa3' : '#f8fafc',
+                    bgcolor: isSelected ? 'primary.dark' : 'action.hover',
                   },
                 }}
               />
@@ -384,16 +386,16 @@ export default function ComponentCatalog() {
                   variant="outlined"
                   sx={{
                     borderRadius: 3,
-                    borderColor: '#e2e8f0',
-                    bgcolor: '#ffffff',
+                    borderColor: 'divider',
+                    bgcolor: 'background.paper',
                     transition: 'all 0.18s ease-in-out',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
                     '&:hover': {
                       transform: 'translateY(-3px)',
-                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.06)',
-                      borderColor: '#cbd5e1',
+                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
+                      borderColor: 'primary.main',
                     },
                   }}
                 >
@@ -417,13 +419,14 @@ export default function ComponentCatalog() {
                       sx={{
                         width: '100%',
                         height: { xs: 150, sm: 180, md: 200 },
-                        bgcolor: '#ffffff',
+                        bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#253147' : '#F4F6F9'),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         p: 1.5,
                         position: 'relative',
-                        borderBottom: '1px solid #f1f5f9',
+                        borderBottom: '1px solid',
+                        borderColor: 'divider',
                       }}
                     >
                       {imgUrl ? (
@@ -436,6 +439,7 @@ export default function ComponentCatalog() {
                             maxWidth: '100%',
                             maxHeight: '100%',
                             objectFit: 'contain',
+                            borderRadius: 1.5,
                             transition: 'transform 0.2s ease',
                           }}
                         />
@@ -464,7 +468,7 @@ export default function ComponentCatalog() {
                         sx={{
                           fontWeight: 700,
                           fontSize: { xs: 13.5, sm: 14.5 },
-                          color: '#1e293b',
+                          color: 'text.primary',
                           lineHeight: 1.35,
                           mb: 0.75,
                           display: '-webkit-box',

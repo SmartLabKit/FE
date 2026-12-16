@@ -11,16 +11,16 @@ export default function SummaryStatCards({ items = [] }) {
     <Grid container spacing={1.5} sx={{ mb: 2 }}>
       {items.map((item) => (
         <Grid key={item.label} size={{ xs: 6, md: 12 / Math.min(items.length, 4) }}>
-          <Card variant="outlined" sx={{ borderColor: '#DCE2EA', bgcolor: '#FAFBFD', height: '100%' }}>
+          <Card variant="outlined" sx={{ borderColor: 'divider', bgcolor: 'background.paper', height: '100%' }}>
             <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-              <Typography sx={{ fontSize: 12, color: '#64748B', fontWeight: 500 }}>
+              <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 500 }}>
                 {item.label}
               </Typography>
               <Typography
                 sx={{
                   fontSize: 20,
                   fontWeight: 700,
-                  color: item.color || '#1E293B',
+                  color: item.color || 'text.primary',
                   mt: 0.25,
                   lineHeight: 1.3,
                 }}
@@ -28,7 +28,7 @@ export default function SummaryStatCards({ items = [] }) {
                 {item.value}
               </Typography>
               {item.hint && (
-                <Typography sx={{ fontSize: 11, color: '#64748B', mt: 0.25 }}>
+                <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
                   {item.hint}
                 </Typography>
               )}

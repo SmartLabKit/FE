@@ -131,8 +131,9 @@ export default function IssueReports() {
         <Box
           sx={{
             p: 2,
-            bgcolor: '#fff',
-            border: '1px solid #d8dced',
+            bgcolor: 'background.paper',
+            border: '1px solid',
+            borderColor: 'divider',
             borderRadius: '6px 6px 0 0',
           }}
         >
@@ -191,7 +192,7 @@ export default function IssueReports() {
                 variant="contained"
                 startIcon={<ReportIcon />}
                 onClick={() => setCreateOpen(true)}
-                sx={{ ml: 'auto', textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                sx={{ ml: 'auto', textTransform: 'none', fontWeight: 700 }}
               >
                 Ghi nhận sự cố
               </Button>
@@ -213,7 +214,7 @@ export default function IssueReports() {
                   key={report.issueReportId}
                   variant="outlined"
                   onClick={() => setSelectedId(report.issueReportId)}
-                  sx={{ p: 1.5, borderColor: '#e4e6ef', borderRadius: 1.5, cursor: 'pointer', '&:hover': { bgcolor: '#fafbff' } }}
+                  sx={{ p: 1.5, borderColor: 'divider', borderRadius: 1.5, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                 >
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
                     <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
@@ -240,7 +241,7 @@ export default function IssueReports() {
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
-                <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                <TableRow sx={{ bgcolor: 'action.hover' }}>
                   {['Thời gian', 'Linh kiện', 'Đơn mượn', 'Lab', 'Loại', 'Mô tả', 'Người ghi nhận', 'Trạng thái'].map((head) => (
                     <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>
                   ))}

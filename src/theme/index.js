@@ -23,27 +23,32 @@ export const UI_TOKENS = {
   },
 }
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: UI_TOKENS.primary,
-      dark: UI_TOKENS.primaryDark,
-      light: UI_TOKENS.primarySoft,
+export function createSmartLabTheme(mode = 'light') {
+  const isDark = mode === 'dark'
+  const borderColor = isDark ? '#2F3C56' : UI_TOKENS.borderColor
+
+  return createTheme({
+    palette: {
+      mode,
+      primary: {
+        main: isDark ? '#5B95E0' : UI_TOKENS.primary,
+        dark: isDark ? '#467EC8' : UI_TOKENS.primaryDark,
+        light: isDark ? 'rgba(91, 149, 224, 0.14)' : UI_TOKENS.primarySoft,
+      },
+      success: { main: isDark ? '#4EA874' : '#2B6E50' },
+      warning: { main: isDark ? '#D9A54C' : '#B46917' },
+      error: { main: isDark ? '#D96B70' : '#B84444' },
+      info: { main: isDark ? '#5B95E0' : '#2B649B' },
+      background: {
+        default: isDark ? '#19202E' : '#E4E8EE',
+        paper: isDark ? '#1E2738' : '#F2F4F8',
+      },
+      text: {
+        primary: isDark ? '#B5C2D9' : '#1E293B',
+        secondary: isDark ? '#8291AE' : '#64748B',
+      },
+      divider: borderColor,
     },
-    success: { main: '#2B6E50' },
-    warning: { main: '#B46917' },
-    error: { main: '#B84444' },
-    info: { main: '#2B649B' },
-    background: {
-      default: '#E8ECEF',
-      paper: '#FAFBFD',
-    },
-    text: {
-      primary: '#1E293B',
-      secondary: '#64748B',
-    },
-    divider: UI_TOKENS.borderColor,
-  },
   shape: {
     borderRadius: UI_TOKENS.radius.control,
   },
@@ -221,20 +226,20 @@ const theme = createTheme({
     MuiDivider: {
       styleOverrides: {
         root: {
-          borderColor: UI_TOKENS.borderColor,
+          borderColor,
         },
       },
     },
     MuiTableCell: {
       styleOverrides: {
         head: {
-          backgroundColor: '#F8FAFC',
-          color: '#475569',
+          backgroundColor: isDark ? '#242F44' : '#E9EDF3',
+          color: isDark ? '#AEBBD4' : '#475569',
           fontWeight: 700,
-          borderBottom: `1px solid ${UI_TOKENS.borderColor}`,
+          borderBottom: `1px solid ${borderColor}`,
         },
         body: {
-          borderBottom: `1px solid #EEF2F6`,
+          borderBottom: `1px solid ${isDark ? '#2A364E' : '#DDE3EC'}`,
         },
       },
     },
@@ -255,7 +260,8 @@ const theme = createTheme({
           ({ first: 'Trang đầu', last: 'Trang cuối', next: 'Trang sau', previous: 'Trang trước' })[type] || type,
       },
     },
-  },
-})
+    },
+  })
+}
 
-export default theme
+export default createSmartLabTheme('light')

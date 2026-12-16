@@ -554,7 +554,7 @@ export default function Users() {
           sx={{
             p: 2.5,
             mb: 3,
-            bgcolor: '#ffffff',
+            bgcolor: 'background.paper',
             border: '1px solid #e4e6ef',
             borderRadius: 2,
           }}
@@ -678,7 +678,7 @@ export default function Users() {
         <Paper
           elevation={0}
           sx={{
-            bgcolor: '#ffffff',
+            bgcolor: 'background.paper',
             border: '1px solid #e4e6ef',
             borderRadius: 2,
             overflow: 'hidden',
