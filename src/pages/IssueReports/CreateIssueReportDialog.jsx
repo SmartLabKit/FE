@@ -442,6 +442,22 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
                 )}
                 <Typography variant="body2">Tình trạng: <strong>{issueTypeLabel(form.issueType)}</strong></Typography>
               </Box>
+              {!isLost && (
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  {['Cháy mạch / cháy chân', 'Gãy chân kết nối', 'Bị thấm nước', 'Không lên nguồn'].map((preset) => (
+                    <Chip
+                      key={preset}
+                      size="small"
+                      label={preset}
+                      variant={form.description === preset ? 'filled' : 'outlined'}
+                      color={form.description === preset ? 'primary' : 'default'}
+                      onClick={() => updateForm('description', preset)}
+                      disabled={submitting}
+                      sx={{ cursor: 'pointer' }}
+                    />
+                  ))}
+                </Stack>
+              )}
               <TextField
                 label={isLost ? 'Lý do / hoàn cảnh mất' : 'Kết quả kiểm tra'}
                 placeholder={isLost ? 'VD: Sinh viên báo mất khi di chuyển' : 'VD: Không nạp được code, chân D7 gãy'}

@@ -131,20 +131,29 @@ export default function StockDisposals() {
 
   const loadPendingDamagedIssues = useCallback(async () => {
     try {
-      const [issueData, damagedItemsData] = await Promise.all([
+      const [issueData, damagedItemsData, lostItemsData] = await Promise.all([
         issueReportService.getIssueReports({ page: 1, size: 100 }),
         inventoryService.getComponentItems({ status: 'Damaged', page: 1, size: 500 }).catch(() => null),
+        inventoryService.getComponentItems({ status: 'Lost', page: 1, size: 500 }).catch(() => null),
       ])
       const damagedIds = damagedItemsData
         ? new Set(rowsOf(damagedItemsData).map((it) => it.itemId))
-        : null
-      const damaged = rowsOf(issueData).filter((r) => {
-        const isDamageType = (r.status === 'Open' || r.status === 'Confirmed') && (r.issueType === 'Damaged' || r.issueType === 'Burnt')
-        if (!isDamageType) return false
-        if (damagedIds && r.componentItemId) return damagedIds.has(r.componentItemId)
-        return true
+        : new Set()
+      const lostIds = lostItemsData
+        ? new Set(rowsOf(lostItemsData).map((it) => it.itemId))
+        : new Set()
+      const pending = rowsOf(issueData).filter((r) => {
+        const isValidStatus = r.status === 'Open' || r.status === 'Confirmed'
+        if (!isValidStatus) return false
+        if (r.issueType === 'Damaged' || r.issueType === 'Burnt') {
+          return damagedItemsData && r.componentItemId ? damagedIds.has(r.componentItemId) : true
+        }
+        if (r.issueType === 'Lost') {
+          return lostItemsData && r.componentItemId ? lostIds.has(r.componentItemId) : true
+        }
+        return false
       })
-      setOpenDamagedIssues(damaged)
+      setOpenDamagedIssues(pending)
     } catch {
       setOpenDamagedIssues([])
     }
@@ -197,8 +206,11 @@ export default function StockDisposals() {
         collected.push(...rowsOf(next))
       }
       const usable = collected
-        .filter((i) => i.status === 'Available' || i.status === 'Damaged')
-        .sort((a, b) => Number(b.status === 'Damaged') - Number(a.status === 'Damaged'))
+        .filter((i) => i.status === 'Available' || i.status === 'Damaged' || i.status === 'Lost')
+        .sort((a, b) => {
+          const score = (s) => (s === 'Damaged' ? 2 : s === 'Lost' ? 1 : 0)
+          return score(b.status) - score(a.status)
+        })
       setRoomItems((prev) => {
         const byId = new Map(prev.map((item) => [item.itemId, item]))
         usable.forEach((item) => byId.set(item.itemId, item))
@@ -230,14 +242,18 @@ export default function StockDisposals() {
       }
     }
 
-    const typeLabel = issue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'
+    const typeLabel = issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'
     const targetRoomId = issue.roomId || rooms[0]?.roomId || ''
     const targetCompId = issue.componentId || ''
     const targetCabId = issue.cabinetId || ''
     const itemId = issue.itemId || issue.componentItemId || ''
 
     setCreateRoomId(targetRoomId)
-    setCreateReason(`Xuất hủy theo sự cố (${typeLabel}): ${issue.description || ''}`.trim())
+    setCreateReason(
+      issue.issueType === 'Lost'
+        ? `Xuất mất mát tài sản: ${issue.description || ''}`.trim()
+        : `Xuất hủy theo sự cố (${typeLabel}): ${issue.description || ''}`.trim(),
+    )
     setCreateNote('')
     setLines([{
       componentId: targetCompId,
@@ -266,11 +282,55 @@ export default function StockDisposals() {
 
   useEffect(() => {
     const fromIssue = location.state?.fromIssue
-    if (!fromIssue || consumedIssueRef.current || rooms.length === 0) return
-    consumedIssueRef.current = true
-    openCreateFromIssue(fromIssue)
-    navigate(location.pathname, { replace: true, state: null })
-  }, [location.state, location.pathname, navigate, rooms, openCreateFromIssue])
+    const fromAudit = location.state?.fromAuditDiscrepancy
+    if (consumedIssueRef.current || rooms.length === 0) return
+
+    if (fromIssue) {
+      consumedIssueRef.current = true
+      openCreateFromIssue(fromIssue)
+      navigate(location.pathname, { replace: true, state: null })
+      return
+    }
+
+    if (fromAudit) {
+      consumedIssueRef.current = true
+      const targetRoomId = fromAudit.roomId || rooms[0]?.roomId || ''
+      const missing = Array.isArray(fromAudit.missingItems) ? fromAudit.missingItems : []
+      setCreateRoomId(targetRoomId)
+      setCreateReason(`Xuất thiếu hụt kiểm kê (${fromAudit.roomCode || 'Lab'})`)
+      setCreateNote('')
+      if (missing.length > 0) {
+        setLines(missing.map((m) => ({
+          componentId: m.componentId || '',
+          cabinetId: m.cabinetId || '',
+          itemId: m.itemId || '',
+          quantity: 1,
+          note: 'Thiếu hụt kiểm kê',
+        })))
+        setRoomItems(missing.map((m) => ({
+          itemId: m.itemId,
+          itemCode: m.itemCode || '',
+          serialNumber: m.serialNumber || '',
+          componentId: m.componentId || '',
+          cabinetId: m.cabinetId || '',
+          status: 'Lost',
+        })))
+        const uniquePairs = new Set()
+        missing.forEach((m) => {
+          const key = `${m.componentId}|${m.cabinetId || ''}`
+          if (m.componentId && !uniquePairs.has(key)) {
+            uniquePairs.add(key)
+            loadComponentItemsForLine(targetRoomId, m.componentId, m.cabinetId || '')
+          }
+        })
+      } else {
+        setLines([{ componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])
+        setRoomItems([])
+      }
+      setCreateOpen(true)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate, rooms, openCreateFromIssue, loadComponentItemsForLine])
 
   const openCreateDialog = () => {
     setCreateRoomId(rooms[0]?.roomId || '')
@@ -601,7 +661,10 @@ export default function StockDisposals() {
 
           const filteredIssues = openDamagedIssues.filter((issue) => {
             if (issueRoomFilter && issue.roomCode !== issueRoomFilter) return false
-            if (issueTypeFilter && issue.issueType !== issueTypeFilter) return false
+            if (issueTypeFilter) {
+              const normalizedType = issue.issueType === 'Burnt' ? 'Damaged' : issue.issueType
+              if (normalizedType !== issueTypeFilter) return false
+            }
             if (issueCategoryFilter && categoryByCompId.get(issue.componentId) !== issueCategoryFilter) return false
             return true
           })
@@ -613,7 +676,7 @@ export default function StockDisposals() {
             <Card variant="outlined" sx={{ mt: 2.5, borderColor: '#f59e0b', bgcolor: 'action.hover' }}>
               <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', borderBottom: '1px solid', borderColor: 'divider' }}>
                 <Typography variant="subtitle2" fontWeight={700} color="warning.main">
-                  Sự cố hư hỏng / cháy chờ lập phiếu xuất hủy ({filteredIssues.length}/{openDamagedIssues.length})
+                  Sự cố hư hỏng / mất chờ lập phiếu xuất kho ({filteredIssues.length}/{openDamagedIssues.length})
                 </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
                   <TextField
@@ -639,7 +702,7 @@ export default function StockDisposals() {
                   >
                     <MenuItem value="">Tất cả loại</MenuItem>
                     <MenuItem value="Damaged">Hư hỏng</MenuItem>
-                    <MenuItem value="Burnt">Cháy</MenuItem>
+                    <MenuItem value="Lost">Mất</MenuItem>
                   </TextField>
                   <TextField
                     select
@@ -687,8 +750,8 @@ export default function StockDisposals() {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Chip
                             size="small"
-                            color={issue.issueType === 'Burnt' ? 'error' : 'warning'}
-                            label={issue.issueType === 'Burnt' ? 'Cháy' : 'Hư hỏng'}
+                            color={issue.issueType === 'Lost' ? 'error' : 'warning'}
+                            label={issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'}
                           />
                         </TableCell>
                         <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -698,11 +761,11 @@ export default function StockDisposals() {
                           <Button
                             size="small"
                             variant="outlined"
-                            color="warning"
+                            color={issue.issueType === 'Lost' ? 'error' : 'warning'}
                             onClick={() => openCreateFromIssue(issue)}
                             sx={{ textTransform: 'none', fontWeight: 700 }}
                           >
-                            Lập phiếu xuất hủy
+                            Lập phiếu xuất kho
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -820,7 +883,24 @@ export default function StockDisposals() {
               Thêm dòng
             </Button>
 
-            <TextField label="Lý do xuất hủy *" size="small" value={createReason} onChange={(e) => setCreateReason(e.target.value)} fullWidth />
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              {[
+                'Xuất hủy hàng hỏng / thanh lý',
+                'Xuất mất mát tài sản',
+                'Xuất thiếu hụt kiểm kê',
+              ].map((preset) => (
+                <Chip
+                  key={preset}
+                  size="small"
+                  label={preset}
+                  variant={createReason === preset ? 'filled' : 'outlined'}
+                  color={createReason === preset ? 'primary' : 'default'}
+                  onClick={() => setCreateReason(preset)}
+                  sx={{ cursor: 'pointer' }}
+                />
+              ))}
+            </Stack>
+            <TextField label="Lý do xuất hủy / xuất giảm kho *" size="small" value={createReason} onChange={(e) => setCreateReason(e.target.value)} fullWidth />
             <TextField label="Ghi chú" size="small" value={createNote} onChange={(e) => setCreateNote(e.target.value)} fullWidth />
           </Stack>
         </DialogContent>

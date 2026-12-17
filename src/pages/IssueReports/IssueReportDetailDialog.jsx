@@ -74,10 +74,10 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
   const canOpenDisposal =
     Boolean(detail)
     && (hasRole?.('InventoryManager') || isAdmin)
-    && (detail?.issueType === 'Damaged' || detail?.issueType === 'Burnt')
+    && (detail?.issueType === 'Damaged' || detail?.issueType === 'Burnt' || detail?.issueType === 'Lost')
     && (isOpen || detail?.status === 'Confirmed')
     && detail?.item?.status !== 'Borrowed'
-    && detail?.item?.status !== 'Lost'
+    && detail?.item?.status !== 'Retired'
   const status = issueStatusOf(detail?.status, detail)
   const item = detail?.item
   const borrow = detail?.borrowContext
@@ -139,6 +139,9 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
               <InfoRow label="Mã thiết bị">{detail.itemCode || item?.itemCode}</InfoRow>
               <InfoRow label="Linh kiện">{detail.componentName}</InfoRow>
               {item?.serialNumber && <InfoRow label="Serial">{item.serialNumber}</InfoRow>}
+              {item?.estimatedValue > 0 && (
+                <InfoRow label="Giá trị ước tính">{`${Number(item.estimatedValue).toLocaleString('vi-VN')} ₫`}</InfoRow>
+              )}
 
               {borrow && (
                 <>
@@ -147,6 +150,7 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
                   <InfoRow label="Mã đơn">{borrow.borrowRequestCode}</InfoRow>
                   <InfoRow label="Người mượn">{[borrow.requesterFullName, borrow.requesterStudentCode].filter(Boolean).join(' · ')}</InfoRow>
                   <InfoRow label="Lớp">{borrow.classCode}</InfoRow>
+                  {borrow.instructorName && <InfoRow label="Giảng viên">{borrow.instructorName}</InfoRow>}
                   <InfoRow label="Ngày giao">{formatDateTime(borrow.issuedAt)}</InfoRow>
                 </>
               )}
@@ -224,7 +228,7 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
             }}
             sx={{ textTransform: 'none', fontWeight: 700 }}
           >
-            Lập phiếu xuất hủy
+            Lập phiếu xuất kho
           </Button>
         )}
         {canResolve && (

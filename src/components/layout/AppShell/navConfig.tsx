@@ -54,7 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <CategoryIcon fontSize="small" />,
     path: '#group-catalog',
     children: [
-      { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['InventoryManager', 'LabStaff', 'Lecturer', 'Student'] },
+      { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['Lecturer', 'Student'] },
       { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
       { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
       { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
@@ -70,7 +70,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '#group-lab-ops',
     children: [
       { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
-      { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
+      { label: 'Sự cố & Biên bản', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
     ],
   },
 

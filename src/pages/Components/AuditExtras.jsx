@@ -16,11 +16,12 @@ import {
   Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { locationLabel } from '../../utils/locationLabel'
 
-const headCellSx = { fontWeight: 700, color: '#475569', fontSize: 13 }
+const headCellSx = { fontWeight: 700, color: 'text.secondary', fontSize: 13 }
 
 /**
  * Nhân viên lab ghi thiết bị thừa khi kiểm: con có trong tủ mà danh sách không có.
@@ -142,6 +143,8 @@ function describe(extra) {
  */
 export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onError }) {
   const navigate = useNavigate()
+  const { hasRole } = useAuth()
+  const canViewBorrow = hasRole?.('LabStaff') || hasRole?.('Admin')
   const [busyId, setBusyId] = useState('')
   const extras = audit?.extras || []
   if (extras.length === 0) return null
@@ -229,6 +232,9 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     if (extra.resolution === 'Lost' && canMoveHere) return button('Khôi phục về tủ này', () => restore(extra))
     if (extra.resolution === 'Lost') return button(`Khôi phục về tủ ${extra.itemCabinetCode}`, () => restore(extra))
     if (extra.resolution === 'Borrowed' && extra.borrowRequestId) {
+      if (!canViewBorrow) {
+        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
+      }
       return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
     }
     if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel') {
@@ -241,7 +247,7 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     <Box sx={{ p: 2 }}>
       <Table size="small">
         <TableHead>
-          <TableRow sx={{ bgcolor: '#faf9ff' }}>
+          <TableRow sx={{ bgcolor: 'action.hover' }}>
             <TableCell sx={headCellSx}>Mã / linh kiện</TableCell>
             <TableCell sx={headCellSx}>Tình trạng</TableCell>
             <TableCell sx={headCellSx} align="right">Xử lý</TableCell>

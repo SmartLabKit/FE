@@ -94,10 +94,10 @@ export default function IssueReports() {
   }
 
   return (
-    <PortalLayout headerTitle={canCreate ? 'Xử lý sự cố' : 'Sự cố linh kiện'} headerSubtitle={canCreate
-        ? 'Ghi nhận và theo dõi linh kiện hư hỏng, cháy hoặc mất'
+    <PortalLayout headerTitle={canCreate ? 'Sự cố & Biên bản' : 'Sự cố linh kiện'} headerSubtitle={canCreate
+        ? 'Tổng hợp sự cố từ đơn mượn, chốt mất quá hạn và thiết bị trong tủ · Xuất biên bản PDF'
         : showFilters
-          ? 'Linh kiện hư hỏng, cháy hoặc mất do nhân viên lab ghi nhận'
+          ? 'Linh kiện hư hỏng hoặc mất do nhân viên lab ghi nhận'
           : 'Linh kiện hỏng hoặc mất trong đơn mượn của bạn'}>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

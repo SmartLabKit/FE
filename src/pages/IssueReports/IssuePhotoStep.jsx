@@ -55,9 +55,9 @@ export default function IssuePhotoStep({ issueType, onTypeChange, previewUrl, on
             cursor: 'pointer',
             textAlign: 'center',
             border: '1.5px dashed',
-            borderColor: dragging ? '#0B4F96' : '#CBD5E1',
+            borderColor: dragging ? 'primary.main' : 'divider',
             borderRadius: '12px',
-            bgcolor: dragging ? '#EFF6FF' : '#f8fafc',
+            bgcolor: dragging ? 'action.selected' : 'action.hover',
             '&:hover': { borderColor: '#0B4F96', bgcolor: '#EFF6FF' },
           }}
         >

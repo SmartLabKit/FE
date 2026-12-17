@@ -24,6 +24,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -76,6 +77,7 @@ export default function Components() {
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [roomFilter, setRoomFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [loading, setLoading] = useState(true)
@@ -186,6 +188,16 @@ export default function Components() {
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
   }, [categories, components])
 
+  const roomOptions = useMemo(() => {
+    const codes = new Set()
+    components.forEach((c) => {
+      ;(c.roomCodes || []).forEach((code) => {
+        if (code) codes.add(code)
+      })
+    })
+    return Array.from(codes).sort((a, b) => a.localeCompare(b, 'vi'))
+  }, [components])
+
   const handleQueryChange = (event) => {
     setQuery(event.target.value)
     setPage(0)
@@ -198,6 +210,11 @@ export default function Components() {
 
   const handleTypeFilterChange = (value) => {
     setTypeFilter(value)
+    setPage(0)
+  }
+
+  const handleRoomFilterChange = (value) => {
+    setRoomFilter(value)
     setPage(0)
   }
 
@@ -228,6 +245,11 @@ export default function Components() {
         if (cType !== typeFilter.toUpperCase()) return false
       }
 
+      // 2b. Lọc theo Phòng lab
+      if (roomFilter && !(component.roomCodes || []).includes(roomFilter)) {
+        return false
+      }
+
       // 3. Tìm kiếm không dấu theo tên, mã hệ thống, mã viết tắt kiểu thuốc y tế, danh mục, hãng SX
       if (normQuery) {
         const shortCode = getComponentShortCode(component)
@@ -239,7 +261,7 @@ export default function Components() {
 
       return true
     })
-  }, [components, categoryFilter, typeFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
+  }, [components, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
 
   const paginatedRows = useMemo(() => {
     const start = page * rowsPerPage
@@ -376,6 +398,22 @@ export default function Components() {
               ))}
             </TextField>
             <TextField
+              select
+              size="small"
+              label="Phòng lab"
+              value={roomFilter}
+              onChange={(e) => handleRoomFilterChange(e.target.value)}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="">Tất cả phòng lab</MenuItem>
+              {roomOptions.map((code) => (
+                <MenuItem key={code} value={code}>
+                  {code}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
               size="small"
               value={query}
               onChange={handleQueryChange}
@@ -497,13 +535,31 @@ export default function Components() {
                         <TrackingTypeBadge type={component.trackingType} />
                       </TableCell>
                       <TableCell>
-                        {component.roomCodes?.length > 0 ? (
-                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                            {component.roomCodes.map((code) => (
-                              <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
-                            ))}
-                          </Stack>
-                        ) : '—'}
+                        {component.roomCodes?.length > 0 ? (() => {
+                          const orderedCodes = roomFilter
+                            ? [...component.roomCodes].sort((a, b) => (a === roomFilter ? -1 : b === roomFilter ? 1 : 0))
+                            : component.roomCodes
+                          const visibleCodes = orderedCodes.slice(0, 1)
+                          const extraCount = orderedCodes.length - visibleCodes.length
+                          return (
+                            <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
+                              {visibleCodes.map((code) => (
+                                <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
+                              ))}
+                              {extraCount > 0 && (
+                                <Tooltip title={orderedCodes.join(', ')} arrow>
+                                  <Chip
+                                    label={`+${extraCount}`}
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                    sx={{ fontSize: 11, height: 22, fontWeight: 700, cursor: 'default' }}
+                                  />
+                                </Tooltip>
+                              )}
+                            </Stack>
+                          )
+                        })() : '—'}
                       </TableCell>
                       {(() => {
                         const stock = getComponentStockSummary(component)

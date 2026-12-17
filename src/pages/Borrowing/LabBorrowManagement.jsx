@@ -177,7 +177,7 @@ function getItemStatusInfo(item, requestStatus) {
   // Đơn đang mượn hoặc quá hạn mà chưa trả
   if (['Borrowing', 'Overdue'].includes(requestStatus)) {
     return {
-      label: 'Chưa trả',
+      label: 'Đang mượn',
       bgcolor: '#fffbeb',
       textColor: '#b45309',
     }
@@ -219,7 +219,7 @@ function getItemStatusInfo(item, requestStatus) {
     return { label: 'Bị mất', bgcolor: '#fee2e2', textColor: '#dc2626' }
   }
   if (['chưa trả', 'notreturned', 'borrowing', 'đang mượn', 'issued', 'đã giao'].includes(normStatus)) {
-    return { label: 'Chưa trả', bgcolor: '#fffbeb', textColor: '#b45309' }
+    return { label: 'Đang mượn', bgcolor: '#fffbeb', textColor: '#b45309' }
   }
   if (['pending', 'chờ giao'].includes(normStatus)) {
     return { label: 'Chờ giao', bgcolor: '#f1f5f9', textColor: '#475569' }
@@ -1139,14 +1139,14 @@ export default function LabBorrowManagement() {
                             Chờ SV gửi phiếu trả
                           </Button>
                         )}
-                        {hasIssuedItems && (
+                        {hasIssuedItems && isOverdue(requestDetail) && (
                           <Button
                             color="error"
-                            variant={isOverdue(requestDetail) ? 'contained' : 'outlined'}
+                            variant="contained"
                             onClick={() => openCloseLost({ id: selectedRequestId, requestCode: requestDetail?.requestCode })}
                             disabled={Boolean(actionLoading)}
                           >
-                            {isOverdue(requestDetail) ? 'Chốt mất đơn quá hạn' : 'Chốt mất'}
+                            Chốt mất đơn quá hạn
                           </Button>
                         )}
                       </>

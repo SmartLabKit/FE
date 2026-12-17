@@ -36,15 +36,15 @@ function buildSignatureBlock(signatures = []) {
   const cols = signatures
     .map(
       (sig) => `
-      <div style="flex:1;min-width:160px;text-align:center;padding:0 8px;">
-        <div style="font-weight:700;font-size:12px;text-transform:uppercase;color:#0f172a;">
+      <div style="flex:1;min-width:130px;text-align:center;padding:0 6px;">
+        <div style="font-weight:700;font-size:11.5px;text-transform:uppercase;color:#0f172a;">
           ${escapeHtml(sig.role)}
         </div>
-        <div style="font-size:11px;font-style:italic;color:#475569;margin-top:2px;">
+        <div style="font-size:10.5px;font-style:italic;color:#475569;margin-top:2px;">
           ${escapeHtml(sig.hint || '(Ký, ghi rõ họ tên)')}
         </div>
         <div style="height:68px;"></div>
-        <div style="font-weight:700;font-size:12px;color:#0f172a;">
+        <div style="font-weight:700;font-size:11.5px;color:#0f172a;">
           ${sig.name ? escapeHtml(sig.name) : ''}
         </div>
       </div>`
@@ -156,6 +156,15 @@ export async function exportDisposalDocumentPdf(detail) {
     )
     .join('')
 
+  const reasonLower = String(detail?.reason || '').toLowerCase()
+  const isLossOrAudit = reasonLower.includes('mất mát') || reasonLower.includes('thiếu hụt')
+  const docTitle = isLossOrAudit
+    ? 'BIÊN BẢN XUẤT GIẢM KHO (MẤT MÁT / THIẾU HỤT KIỂM KÊ)'
+    : 'BIÊN BẢN XUẤT HỦY / THANH LÝ THIẾT BỊ - LINH KIỆN'
+  const docSummaryNote = isLossOrAudit
+    ? 'Biên bản này được lập làm chứng từ xuất giảm tồn kho đối với thiết bị/linh kiện thất lạc hoặc thiếu hụt khi kiểm kê theo ghi nhận có chữ ký xác nhận.'
+    : 'Biên bản này được lập thành văn bản xác nhận danh sách linh kiện/thiết bị hư hỏng không còn khả năng sử dụng để tiến hành xuất hủy và điều chỉnh giảm tồn kho theo quy định.'
+
   const html = `
     ${buildOfficialHeader({
       unitSubtitle: `Phòng Lab: ${roomLabel}`,
@@ -164,7 +173,7 @@ export async function exportDisposalDocumentPdf(detail) {
     })}
     <div style="text-align:center;margin:16px 0 14px;">
       <div style="font-weight:800;font-size:18px;text-transform:uppercase;color:#0f172a;">
-        BIÊN BẢN XUẤT HỦY / THANH LÝ THIẾT BỊ - LINH KIỆN
+        ${escapeHtml(docTitle)}
       </div>
       <div style="font-size:12px;color:#334155;margin-top:3px;">
         Trạng thái chứng từ: <strong>${escapeHtml(statusText)}</strong>
@@ -207,7 +216,7 @@ export async function exportDisposalDocumentPdf(detail) {
     </table>
 
     <div style="font-size:12px;color:#334155;margin-top:12px;">
-      Biên bản này được lập thành văn bản xác nhận danh sách linh kiện/thiết bị hư hỏng không còn khả năng sử dụng để tiến hành xuất hủy và điều chỉnh giảm tồn kho theo quy định.
+      ${escapeHtml(docSummaryNote)}
     </div>
 
     ${buildSignatureBlock([
@@ -235,6 +244,10 @@ export async function exportLostIncidentDocumentPdf(detail) {
   const borrowerDisplay = borrow
     ? [borrow.requesterFullName, borrow.requesterStudentCode].filter(Boolean).join(' - ')
     : ''
+  const estimatedValueText =
+    item?.estimatedValue != null && Number(item.estimatedValue) > 0
+      ? `${Number(item.estimatedValue).toLocaleString('vi-VN')} ₫`
+      : 'Chưa có đơn giá nhập'
 
   const borrowSection = borrow
     ? `
@@ -244,7 +257,12 @@ export async function exportLostIncidentDocumentPdf(detail) {
         </div>
         <div><strong>Mã đơn mượn:</strong> ${escapeHtml(borrow.borrowRequestCode || '—')}</div>
         <div><strong>Sinh viên / Người mượn:</strong> ${escapeHtml(borrowerDisplay || '—')} &nbsp;·&nbsp; <strong>Lớp:</strong> ${escapeHtml(borrow.classCode || '—')}</div>
-        <div><strong>Thời gian giao thiết bị:</strong> ${escapeHtml(formatDateTimeText(borrow.issuedAt))}</div>
+        <div><strong>Mượn / Giao thiết bị lúc:</strong> ${escapeHtml(formatDateTimeText(borrow.issuedAt))}</div>
+        ${
+          borrow.instructorName
+            ? `<div><strong>Giảng viên phụ trách (người làm chứng):</strong> ${escapeHtml(borrow.instructorName)}</div>`
+            : ''
+        }
       </div>
     `
     : `
@@ -272,36 +290,41 @@ export async function exportLostIncidentDocumentPdf(detail) {
         BIÊN BẢN GHI NHẬN MẤT TÀI SẢN / LINH KIỆN
       </div>
       <div style="font-size:12px;color:#334155;margin-top:3px;">
-        Căn cứ xử lý thất lạc thiết bị &amp; điều chỉnh giảm tồn kho phòng Lab
+        Lập trong ngày phát hiện sự việc — căn cứ xử lý thất lạc &amp; điều chỉnh tồn kho phòng Lab
       </div>
     </div>
 
     <div style="font-size:13px;margin-bottom:12px;">
-      <div><strong>Người ghi nhận sự cố:</strong> ${escapeHtml(detail?.reportedBy?.fullName || '—')} &nbsp;·&nbsp; <strong>Thời gian:</strong> ${escapeHtml(formatDateTimeText(detail?.createdAt))}</div>
+      <div><strong>Người lập biên bản (Nhân viên Lab):</strong> ${escapeHtml(detail?.reportedBy?.fullName || '—')} &nbsp;·&nbsp; <strong>Phát hiện mất lúc:</strong> ${escapeHtml(formatDateTimeText(detail?.createdAt))}</div>
       ${
         approverName
           ? `<div><strong>Người xác nhận:</strong> ${escapeHtml(approverName)} (${escapeHtml(formatDateTimeText(detail?.resolvedAt))})</div>`
           : ''
       }
-      <div><strong>Lý do / Mô tả sự cố:</strong> ${escapeHtml(detail?.description || '—')}</div>
+      <div><strong>Hoàn cảnh / Nguyên nhân mất:</strong> ${escapeHtml(detail?.description || '—')}</div>
     </div>
 
-    <table style="width:100%;border-collapse:collapse;font-size:12.5px;color:#0f172a;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;color:#0f172a;">
       <thead>
         <tr style="background:#f1f5f9;">
-          <th style="border:1px solid #334155;padding:7px 8px;width:42px;text-align:center;">STT</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:36px;text-align:center;">STT</th>
           <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Tên linh kiện / thiết bị</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:130px;text-align:left;">Mã thiết bị</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:120px;text-align:left;">Số Serial</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:110px;text-align:center;">Tình trạng</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:115px;text-align:left;">Mã số / Serial</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:44px;text-align:center;">SL</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:115px;text-align:right;">Giá trị ước tính</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:95px;text-align:center;">Tình trạng</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td style="border:1px solid #334155;padding:7px 8px;text-align:center;">1</td>
           <td style="border:1px solid #334155;padding:7px 8px;font-weight:700;">${escapeHtml(detail?.componentName || '—')}</td>
-          <td style="border:1px solid #334155;padding:7px 8px;">${escapeHtml(detail?.itemCode || item?.itemCode || '—')}</td>
-          <td style="border:1px solid #334155;padding:7px 8px;">${escapeHtml(item?.serialNumber || '—')}</td>
+          <td style="border:1px solid #334155;padding:7px 8px;">
+            <div>${escapeHtml(detail?.itemCode || item?.itemCode || '—')}</div>
+            ${item?.serialNumber ? `<div style="font-size:11px;color:#334155;">SN: ${escapeHtml(item.serialNumber)}</div>` : ''}
+          </td>
+          <td style="border:1px solid #334155;padding:7px 8px;text-align:center;font-weight:700;">1</td>
+          <td style="border:1px solid #334155;padding:7px 8px;text-align:right;font-weight:700;">${escapeHtml(estimatedValueText)}</td>
           <td style="border:1px solid #334155;padding:7px 8px;text-align:center;font-weight:700;">Thất lạc / Mất</td>
         </tr>
       </tbody>
@@ -310,15 +333,20 @@ export async function exportLostIncidentDocumentPdf(detail) {
     ${borrowSection}
 
     <div style="font-size:12px;color:#334155;margin-top:12px;">
-      Các bên xác nhận thiết bị/linh kiện nêu trên hiện không còn trong kho phòng Lab. Biên bản này là chứng từ hợp lệ để cập nhật giảm tổng tồn kho và làm căn cứ giải quyết đền bù / trách nhiệm theo quy định.
+      Các bên cùng xác nhận thiết bị/linh kiện nêu trên bị thất lạc theo hoàn cảnh đã ghi nhận và hiện không còn trong kho phòng Lab. Biên bản này là chứng từ hợp lệ để điều chỉnh giảm tổng tồn kho và giải quyết trách nhiệm / đền bù theo quy định.
     </div>
 
     ${buildSignatureBlock([
-      { role: 'Người ghi nhận (Lab Staff)', hint: '(Ký, ghi rõ họ tên)', name: detail?.reportedBy?.fullName || '' },
+      { role: 'Nhân viên Lab', hint: '(Ký, ghi rõ họ tên)', name: detail?.reportedBy?.fullName || '' },
       {
-        role: borrow ? 'Người mượn / Bên liên quan' : 'Đại diện kiểm tra tủ',
+        role: borrow ? 'Sinh viên mượn' : 'Đại diện kiểm tra tủ',
         hint: '(Ký, ghi rõ họ tên)',
         name: borrow?.requesterFullName || '',
+      },
+      {
+        role: 'Người làm chứng (Giảng viên)',
+        hint: '(Ký, ghi rõ họ tên)',
+        name: borrow?.instructorName || '',
       },
       { role: 'Quản lý kho / Xác nhận', hint: '(Ký, ghi rõ họ tên)', name: approverName },
     ])}
@@ -326,4 +354,144 @@ export async function exportLostIncidentDocumentPdf(detail) {
 
   const safeCode = (detail?.itemCode || detail?.issueReportId || 'su-co').replace(/[^a-zA-Z0-9_-]/g, '_')
   await renderOfficialDocumentPdf(html, `BienBan_MatThietBi_${safeCode}.pdf`)
+}
+
+const AUDIT_STATUS_LABELS = {
+  InProgress: 'Đang kiểm kê',
+  Submitted: 'Chờ duyệt kiểm kê',
+  Completed: 'Đã duyệt hoàn tất',
+}
+
+/**
+ * Xuất Biên bản kiểm kê & xử lý thiếu hụt / chênh lệch chuẩn hành chính có khung chữ ký.
+ */
+export async function exportAuditDiscrepancyDocumentPdf(audit) {
+  const shortId = String(audit?.auditId || '').slice(0, 8).toUpperCase()
+  const docCode = `BBKK-${audit?.roomCode || 'LAB'}-${shortId || '01'}`
+  const statusText = AUDIT_STATUS_LABELS[audit?.status] || audit?.status || '—'
+  const diffs = Array.isArray(audit?.differences) ? audit.differences : []
+  const missing = Array.isArray(audit?.missingItems) ? audit.missingItems : []
+  const submittedCounts = Array.isArray(audit?.submittedCounts)
+    ? audit.submittedCounts.filter((c) => Number(c.actualQuantity) !== Number(c.systemQuantity))
+    : []
+
+  const rows = []
+  if (diffs.length > 0) {
+    diffs.forEach((line) => {
+      const qty = Number(line.quantityChange || 0)
+      const typeLabel = line.type === 'Retire'
+        ? 'Thiếu / Thất lạc'
+        : qty < 0
+          ? 'Thiếu (Điều chỉnh giảm)'
+          : 'Thừa (Điều chỉnh tăng)'
+      rows.push({
+        type: typeLabel,
+        name: line.componentName || '—',
+        code: `${line.itemCode || '—'}${line.serialNumber ? ` (SN: ${line.serialNumber})` : ''}`,
+        change: qty > 0 ? `+${qty}` : `${qty}`,
+        reason: line.reason || 'Chênh lệch kiểm kê',
+      })
+    })
+  } else if (audit?.status === 'Submitted') {
+    missing.forEach((item) => {
+      rows.push({
+        type: 'Báo thiếu (Chờ duyệt)',
+        name: item.componentName || '—',
+        code: `${item.itemCode || '—'}${item.serialNumber ? ` (SN: ${item.serialNumber})` : ''}`,
+        change: '-1',
+        reason: 'Không tìm thấy trong tủ khi kiểm kê',
+      })
+    })
+    submittedCounts.forEach((c) => {
+      const delta = Number(c.actualQuantity) - Number(c.systemQuantity)
+      rows.push({
+        type: delta < 0 ? 'Thiếu vật tư (Chờ duyệt)' : 'Thừa vật tư (Chờ duyệt)',
+        name: c.componentName || '—',
+        code: c.componentCode || '—',
+        change: delta > 0 ? `+${delta}` : `${delta}`,
+        reason: `Hệ thống: ${c.systemQuantity} · Thực đếm: ${c.actualQuantity}`,
+      })
+    })
+  }
+
+  const tableBodyHtml = rows.length > 0
+    ? rows.map((row, idx) => `
+      <tr>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;font-weight:700;">${escapeHtml(row.type)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.name)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.code)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(row.change)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.reason)}</td>
+      </tr>`).join('')
+    : `
+      <tr>
+        <td colspan="6" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">
+          Số lượng thực tế khớp với hệ thống, không phát sinh thiếu hụt hay chênh lệch.
+        </td>
+      </tr>`
+
+  const extrasCount = Array.isArray(audit?.extras) ? audit.extras.length : 0
+
+  const html = `
+    ${buildOfficialHeader({
+      unitSubtitle: `Phòng Lab: ${audit?.roomCode || '—'}${audit?.cabinetCode ? ` · Tủ ${audit.cabinetCode}` : ''}`,
+      docNumber: docCode,
+      dateInput: audit?.auditDate || audit?.submittedAt,
+    })}
+    <div style="text-align:center;margin:16px 0 14px;">
+      <div style="font-weight:800;font-size:18px;text-transform:uppercase;color:#0f172a;">
+        BIÊN BẢN KIỂM KÊ &amp; XỬ LÝ THIẾU HỤT KHO
+      </div>
+      <div style="font-size:12px;color:#334155;margin-top:3px;">
+        Trạng thái phiên kiểm kê: <strong>${escapeHtml(statusText)}</strong>
+      </div>
+    </div>
+
+    <div style="font-size:13px;margin-bottom:12px;">
+      <div><strong>Phòng Lab:</strong> ${escapeHtml(audit?.roomCode || '—')} &nbsp;·&nbsp; <strong>Phạm vi:</strong> ${escapeHtml(audit?.cabinetCode ? `Tủ ${audit.cabinetCode}` : 'Toàn phòng')}</div>
+      <div><strong>Người kiểm kê:</strong> ${escapeHtml(audit?.auditorName || '—')} &nbsp;·&nbsp; <strong>Ngày kiểm kê:</strong> ${escapeHtml(formatDateTimeText(audit?.auditDate))}</div>
+      ${
+        audit?.reviewedByName
+          ? `<div><strong>Quản lý kho duyệt:</strong> ${escapeHtml(audit.reviewedByName)} (${escapeHtml(formatDateTimeText(audit.reviewedAt))})</div>`
+          : ''
+      }
+      ${audit?.note ? `<div><strong>Ghi chú kiểm kê:</strong> ${escapeHtml(audit.note)}</div>` : ''}
+      ${audit?.reviewNote ? `<div><strong>Ghi chú duyệt:</strong> ${escapeHtml(audit.reviewNote)}</div>` : ''}
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;font-size:12px;color:#0f172a;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th style="border:1px solid #334155;padding:7px 8px;width:36px;text-align:center;">STT</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:135px;text-align:left;">Phân loại xử lý</th>
+          <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Tên linh kiện</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:125px;text-align:left;">Mã / Serial</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:62px;text-align:right;">Chênh lệch</th>
+          <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Lý do / Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableBodyHtml}
+      </tbody>
+    </table>
+
+    ${
+      extrasCount > 0
+        ? `<div style="font-size:12px;color:#334155;margin-top:8px;"><strong>Ghi nhận thừa ngoài danh sách:</strong> Phát hiện ${extrasCount} thiết bị thừa trong lúc kiểm kê.</div>`
+        : ''
+    }
+
+    <div style="font-size:12px;color:#334155;margin-top:12px;">
+      Biên bản xác nhận kết quả kiểm kê thực tế tại phòng Lab. Các thiết bị báo thiếu khi được duyệt sẽ chuyển sang trạng thái Thất lạc và cập nhật điều chỉnh sổ kho theo quy định.
+    </div>
+
+    ${buildSignatureBlock([
+      { role: 'Người kiểm kê (Lab Staff)', hint: '(Ký, ghi rõ họ tên)', name: audit?.auditorName || '' },
+      { role: 'Đại diện chứng kiến', hint: '(Ký, ghi rõ họ tên)', name: '' },
+      { role: 'Quản lý kho / Người duyệt', hint: '(Ký, ghi rõ họ tên)', name: audit?.reviewedByName || '' },
+    ])}
+  `
+
+  await renderOfficialDocumentPdf(html, `BienBan_ThieuHutKiemKe_${audit?.roomCode || 'LAB'}_${shortId || 'phieu'}.pdf`)
 }

@@ -1,6 +1,5 @@
 export const ISSUE_TYPES = [
   { value: 'Damaged', label: 'Hư hỏng' },
-  { value: 'Burnt', label: 'Cháy' },
   { value: 'Lost', label: 'Mất' },
 ]
 
@@ -11,7 +10,10 @@ export const ISSUE_STATUSES = [
   { value: 'Cancelled', label: 'Đã hủy', color: 'default' },
 ]
 
-export const issueTypeLabel = (value) => ISSUE_TYPES.find((type) => type.value === value)?.label || value || '—'
+export const issueTypeLabel = (value) => {
+  if (value === 'Burnt') return 'Hư hỏng'
+  return ISSUE_TYPES.find((type) => type.value === value)?.label || value || '—'
+}
 
 export const issueStatusOf = (statusOrReport, extra) => {
   const report = typeof statusOrReport === 'object' && statusOrReport !== null ? statusOrReport : extra
@@ -20,7 +22,10 @@ export const issueStatusOf = (statusOrReport, extra) => {
   if (value === 'Confirmed' && report) {
     const itemStatus = report.itemStatus || report.item?.status
     if (report.issueType === 'Lost') {
-      return { value, label: 'Đã chốt mất', color: 'error' }
+      if (itemStatus === 'Retired') {
+        return { value, label: 'Đã xuất giảm kho', color: 'success' }
+      }
+      return { value, label: 'Chờ lập phiếu xuất', color: 'error' }
     }
     if (report.issueType === 'Damaged' || report.issueType === 'Burnt') {
       if (itemStatus === 'Retired' || itemStatus === 'Disposed') {

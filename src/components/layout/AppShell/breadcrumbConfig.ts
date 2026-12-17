@@ -21,7 +21,7 @@ interface RouteConfig {
 export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/dashboard': { label: 'Tổng quan' },
   '/reports': { label: 'Báo cáo' },
-  '/issue-reports': { label: 'Xử lý sự cố' },
+  '/issue-reports': { label: 'Sự cố & Biên bản' },
   '/profile': { label: 'Hồ sơ cá nhân' },
   '/notifications': { label: 'Thông báo' },
 
