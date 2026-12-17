@@ -177,7 +177,7 @@ function getItemStatusInfo(item, requestStatus) {
   // Đơn đang mượn hoặc quá hạn mà chưa trả
   if (['Borrowing', 'Overdue'].includes(requestStatus)) {
     return {
-      label: 'Chưa trả',
+      label: 'Đang mượn',
       bgcolor: '#fffbeb',
       textColor: '#b45309',
     }
@@ -219,7 +219,7 @@ function getItemStatusInfo(item, requestStatus) {
     return { label: 'Bị mất', bgcolor: '#fee2e2', textColor: '#dc2626' }
   }
   if (['chưa trả', 'notreturned', 'borrowing', 'đang mượn', 'issued', 'đã giao'].includes(normStatus)) {
-    return { label: 'Chưa trả', bgcolor: '#fffbeb', textColor: '#b45309' }
+    return { label: 'Đang mượn', bgcolor: '#fffbeb', textColor: '#b45309' }
   }
   if (['pending', 'chờ giao'].includes(normStatus)) {
     return { label: 'Chờ giao', bgcolor: '#f1f5f9', textColor: '#475569' }
@@ -317,6 +317,7 @@ export default function LabBorrowManagement() {
   const [cancelReason, setCancelReason] = useState('')
   const [cancelLine, setCancelLine] = useState(null)
   const [closeLostOpen, setCloseLostOpen] = useState(false)
+  const [closeLostTarget, setCloseLostTarget] = useState(null)
   const [closeLostReason, setCloseLostReason] = useState('')
   const [brokenItemCode, setBrokenItemCode] = useState('')
 
@@ -485,18 +486,25 @@ export default function LabBorrowManagement() {
     }
   }
 
+  const openCloseLost = (target) => {
+    setCloseLostTarget(target)
+    setCloseLostOpen(true)
+  }
+
   const closeLostDialog = () => {
     setCloseLostOpen(false)
+    setCloseLostTarget(null)
     setCloseLostReason('')
   }
 
   // Chốt mất toàn bộ linh kiện đang giữ của đơn quá hạn/đang mượn khi SV báo mất hoặc không liên lạc được
   const submitCloseLost = async () => {
     const reason = closeLostReason.trim()
-    if (!reason) return
+    const targetId = closeLostTarget?.id || selectedRequestId
+    if (!reason || !targetId) return
     const success = await runAction(
       'close-lost',
-      () => borrowService.closeBorrowRequestAsLost(selectedRequestId, reason),
+      () => borrowService.closeBorrowRequestAsLost(targetId, reason),
       'Chốt mất đơn mượn thất bại.',
     )
     if (success) closeLostDialog()
@@ -704,12 +712,12 @@ export default function LabBorrowManagement() {
                           px: 1.75,
                           py: 0.35,
                           boxShadow: 'none',
-                          bgcolor: active ? (opt.overdue ? '#dc2626' : '#0058be') : '#ffffff',
-                          borderColor: active ? (opt.overdue ? '#dc2626' : '#0058be') : '#cbd5e1',
-                          color: active ? '#ffffff' : '#334155',
+                          bgcolor: active ? (opt.overdue ? '#dc2626' : '#0058be') : 'background.paper',
+                          borderColor: active ? (opt.overdue ? '#dc2626' : '#0058be') : 'divider',
+                          color: active ? '#ffffff' : 'text.primary',
                           '&:hover': {
-                            bgcolor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : '#f1f5f9',
-                            borderColor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : '#94a3b8',
+                            bgcolor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : 'action.hover',
+                            borderColor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : 'text.secondary',
                           },
                         }}
                       >
@@ -745,6 +753,7 @@ export default function LabBorrowManagement() {
                     <TableCell sx={{ fontWeight: 700 }}>Hạn trả</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Số ngày trễ</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -795,16 +804,46 @@ export default function LabBorrowManagement() {
                           <Chip size="small" color="error" label="Quá hạn" />
                         ) : (
                           (() => {
-                            const meta = getBorrowRequestStatusMeta(request.status)
+                            const meta = getBorrowRequestStatusMeta(request.status, request)
                             return <Chip size="small" label={meta.label} sx={meta.sx} />
                           })()
+                        )}
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {isOverdue(request) ? (
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openCloseLost({ id: getId(request), requestCode: request.requestCode })
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 700 }}
+                          >
+                            Chốt mất
+                          </Button>
+                        ) : (
+                          <Button
+                            size="small"
+                            variant="text"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const requestId = getId(request)
+                              setSelectedRequestId(requestId)
+                              loadDetail(requestId)
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 600 }}
+                          >
+                            Chi tiết
+                          </Button>
                         )}
                       </TableCell>
                     </TableRow>
                   ))}
                   {!requests.length && (
                     <TableRow>
-                      <TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         {tab === 2
                           ? 'Không tìm thấy đơn sẵn sàng giao.'
                           : tab === 3
@@ -866,7 +905,7 @@ export default function LabBorrowManagement() {
                     <Typography variant="h6" fontWeight={700}>{requestDetail.requestCode}</Typography>
                   </Box>
                   {(() => {
-                    const meta = getBorrowRequestStatusMeta(requestDetail.status)
+                    const meta = getBorrowRequestStatusMeta(requestDetail.status, requestDetail)
                     return <Chip label={meta.label} sx={meta.sx} />
                   })()}
                 </Box>
@@ -1037,7 +1076,7 @@ export default function LabBorrowManagement() {
                 />
 
                 {getShownPurpose(requestDetail.purpose) && (
-                  <Box sx={{ p: 1.75, borderRadius: 1.5, bgcolor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <Box sx={{ p: 1.75, borderRadius: 1.5, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
                     <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748b', display: 'block', mb: 0.4 }}>
                       MỤC ĐÍCH
                     </Typography>
@@ -1098,14 +1137,14 @@ export default function LabBorrowManagement() {
                             Chờ SV gửi phiếu trả
                           </Button>
                         )}
-                        {hasIssuedItems && (
+                        {hasIssuedItems && isOverdue(requestDetail) && (
                           <Button
                             color="error"
-                            variant={isOverdue(requestDetail) ? 'contained' : 'outlined'}
-                            onClick={() => setCloseLostOpen(true)}
+                            variant="contained"
+                            onClick={() => openCloseLost({ id: selectedRequestId, requestCode: requestDetail?.requestCode })}
                             disabled={Boolean(actionLoading)}
                           >
-                            {isOverdue(requestDetail) ? 'Chốt mất đơn quá hạn' : 'Chốt mất'}
+                            Chốt mất đơn quá hạn
                           </Button>
                         )}
                       </>
@@ -1174,7 +1213,7 @@ export default function LabBorrowManagement() {
       </Dialog>
 
       <Dialog open={closeLostOpen} onClose={closeLostDialog} fullWidth maxWidth="sm">
-        <DialogTitle>Chốt mất đơn mượn {requestDetail?.requestCode || ''}</DialogTitle>
+        <DialogTitle>Chốt mất đơn mượn {closeLostTarget?.requestCode || requestDetail?.requestCode || ''}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
             Toàn bộ linh kiện đang giữ của đơn sẽ chuyển sang trạng thái <strong>Mất</strong>, trừ khỏi tồn khả dụng và đóng đơn (dùng khi sinh viên báo mất hoặc không liên lạc được).

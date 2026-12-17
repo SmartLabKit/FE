@@ -21,7 +21,7 @@ interface RouteConfig {
 export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/dashboard': { label: 'Tổng quan' },
   '/reports': { label: 'Báo cáo' },
-  '/issue-reports': { label: 'Xử lý sự cố' },
+  '/issue-reports': { label: 'Sự cố & Biên bản' },
   '/profile': { label: 'Hồ sơ cá nhân' },
   '/notifications': { label: 'Thông báo' },
 
@@ -58,7 +58,7 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/class-setup/admin/inventory-audits': { label: 'Kiểm kê kho' },
 
   // Mượn / Trả linh kiện
-  '/borrow/lab-orders': { label: 'Xử lý đơn mượn' },
+  '/borrow/lab-orders': { label: 'Xử lý đơn' },
   '/borrow/my-requests': { label: 'Mượn / Trả linh kiện' },
   '/borrow/supplementary': { label: 'Mượn bổ sung', parentPath: '/borrow/my-requests' },
   '/borrow/supplementary/create': { label: 'Tạo đơn mượn bổ sung', parentPath: '/borrow/my-requests' },

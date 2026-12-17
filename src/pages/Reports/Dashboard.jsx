@@ -22,6 +22,7 @@ import { reportService } from '../../services/reportService'
 import { projectService } from '../../services/projectService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, stockCardPath } from './reportFormat'
+import { BarChart, ShareDonut } from './reportCharts'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 
 /** Tháng hiện tại theo giờ Việt Nam, dạng 11/2026. */
@@ -34,11 +35,11 @@ function TileGroup({ title, tiles }) {
   if (tiles.length === 0) return null
   // Tự chia cột đều khi nhóm chỉ có 2 hoặc 3 thẻ để tránh thừa ô trống ở 1280px
   const smCols = tiles.length === 1 ? 12 : 6
-  const mdCols = tiles.length === 3 ? 4 : smCols
-  const lgCols = tiles.length === 3 ? 4 : tiles.length === 2 ? 6 : tiles.length === 1 ? 12 : 3
+  const mdCols = tiles.length === 3 || tiles.length === 6 ? 4 : smCols
+  const lgCols = tiles.length === 3 || tiles.length === 6 ? 4 : tiles.length === 2 ? 6 : tiles.length === 1 ? 12 : 3
   return (
     <Box sx={{ mb: 2.5 }}>
-      <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#475569', mb: 1, textTransform: 'uppercase', letterSpacing: 0.4 }}>
+      <Typography sx={{ fontSize: 13, fontWeight: 800, color: 'text.secondary', mb: 1, textTransform: 'uppercase', letterSpacing: 0.4 }}>
         {title}
       </Typography>
       <Grid container spacing={2}>
@@ -74,6 +75,18 @@ export default function Dashboard() {
   const issues = useReport(() => issueReportService.getIssueReports({ page: 1, size: 20 }), [], managesInventory)
   const topBorrowed = useReport(() => reportService.getTopComponents({ limit: 6 }), [], canViewLowStockReport)
   const warrantyExpiring = useReport(() => reportService.getWarrantyExpiring({ days: 30, page: 1, size: 5 }), [], canViewLowStockReport)
+  const monthInOut = useReport(() => {
+    const today = getVietnamDateInputValue()
+    const monthStart = `${today.slice(0, 7)}-01`
+    return reportService.getInOutBalance({ fromDate: monthStart, toDate: today, onlyWithActivity: false, page: 1, size: 1 })
+  }, [], managesInventory || isAdmin)
+  const stockValueReport = useReport(() => reportService.getStockValue({}), [], managesInventory || isAdmin)
+  const monthlyReceipts = useReport(() => {
+    const now = new Date()
+    const from = new Date(now.getFullYear(), now.getMonth() - 5, 1)
+    const toYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    return reportService.getReceiptReport({ fromDate: toYmd(from), toDate: toYmd(now), groupBy: 'month' })
+  }, [], managesInventory || isAdmin)
 
   const pendingAuditCount = getRows(audits.data).filter(
     (a) => a.status === 'Submitted' || (a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0),
@@ -146,51 +159,124 @@ export default function Dashboard() {
   const outOfStockLink = canViewLowStockReport ? '/reports?tab=inventory&status=OutOfStock' : '/class-setup/admin/components'
   const lowStockLink = canViewLowStockReport ? '/reports?tab=inventory&status=LowStock' : '/class-setup/admin/components'
 
-  const stockTiles = [
-    has('outOfStockCount') && {
-      key: 'outOfStockCount',
-      label: 'Hết hàng',
-      value: formatNumber(data.outOfStockCount),
-      hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} linh kiện đang hoạt động` : undefined,
-      icon: <OutOfStockIcon />,
-      color: '#9C3434',
-      valueColor: data.outOfStockCount > 0 ? '#9C3434' : undefined,
-      onClick: () => navigate(outOfStockLink),
-    },
-    has('belowMinStockCount') && {
-      key: 'belowMinStockCount',
-      label: 'Dưới mức tối thiểu',
-      value: formatNumber(data.belowMinStockCount),
-      hint: 'vẫn còn hàng',
-      icon: <WarningIcon />,
-      color: '#8F5212',
-      valueColor: data.belowMinStockCount > 0 ? '#8F5212' : undefined,
-      onClick: () => navigate(lowStockLink),
-    },
-    !has('outOfStockCount') && has('lowStockCount') && {
-      key: 'lowStockCount',
-      label: 'Linh kiện sắp hết',
-      value: formatNumber(data.lowStockCount),
-      icon: <WarningIcon />,
-      color: '#8F5212',
-      onClick: () => navigate(inventoryLink),
-    },
-    has('stockValue') && {
-      key: 'stockValue',
-      label: 'Giá trị tồn kho',
-      value: formatMoney(data.stockValue),
-      icon: <MoneyIcon />,
-      onClick: () => navigate(inventoryLink),
-    },
-    has('receiptAmountThisMonth') && {
-      key: 'receiptAmountThisMonth',
-      label: `Nhập kho tháng ${currentMonthLabel()}`,
-      value: formatMoney(data.receiptAmountThisMonth),
-      hint: has('receiptsThisMonth') ? `${formatNumber(data.receiptsThisMonth)} phiếu nhập` : undefined,
-      icon: <ReceiptIcon />,
-      onClick: () => navigate(receiptLink),
-    },
-  ].filter(Boolean)
+  const lowStockTotal = (data.outOfStockCount || 0) + (data.belowMinStockCount || 0)
+  const useWarehouseKpis = (managesInventory || isAdmin) && has('stockValue')
+
+  const stockTiles = useWarehouseKpis
+    ? [
+        {
+          key: 'totalClosingQty',
+          label: 'Tồn kho hiện tại',
+          value: monthInOut.loading ? '…' : formatNumber(monthInOut.data?.totalClosingQty ?? 0),
+          hint: 'tổng số lượng đang có trong kho',
+          icon: <AuditIcon />,
+          color: '#0058be',
+          onClick: () => navigate('/class-setup/admin/components'),
+        },
+        {
+          key: 'stockValue',
+          label: 'Giá trị tồn kho',
+          value: formatMoney(data.stockValue),
+          icon: <MoneyIcon />,
+          color: '#1F5E40',
+          onClick: () => navigate(inventoryLink),
+        },
+        {
+          key: 'inThisMonth',
+          label: `Nhập tháng ${currentMonthLabel()}`,
+          value: monthInOut.loading ? '…' : `+${formatNumber(monthInOut.data?.totalInQty ?? 0)}`,
+          hint: has('receiptsThisMonth')
+            ? `${formatNumber(data.receiptsThisMonth)} phiếu · ${formatMoney(data.receiptAmountThisMonth)}`
+            : formatMoney(data.receiptAmountThisMonth),
+          icon: <ReceiptIcon />,
+          color: '#2B6E50',
+          valueColor: '#2B6E50',
+          onClick: () => navigate(receiptLink),
+        },
+        {
+          key: 'outThisMonth',
+          label: `Xuất tháng ${currentMonthLabel()}`,
+          value: monthInOut.loading ? '…' : `−${formatNumber(monthInOut.data?.totalOutQty ?? 0)}`,
+          hint: 'mượn, xuất hủy, mất mát',
+          icon: <BorrowIcon />,
+          color: '#9C3434',
+          valueColor: (monthInOut.data?.totalOutQty || 0) > 0 ? '#9C3434' : undefined,
+          onClick: () => navigate('/reports?tab=in-out-balance'),
+        },
+        has('stockedComponents') && {
+          key: 'stockedComponents',
+          label: 'Mã hàng còn tồn',
+          value: formatNumber(data.stockedComponents),
+          hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} mã đang hoạt động` : undefined,
+          icon: <ApprovalIcon />,
+          color: '#245B8E',
+          onClick: () => navigate(inventoryLink),
+        },
+        {
+          key: 'lowStockTotal',
+          label: 'Hàng sắp hết',
+          value: formatNumber(lowStockTotal),
+          hint: `${formatNumber(data.outOfStockCount)} hết hàng · ${formatNumber(data.belowMinStockCount)} dưới tối thiểu`,
+          icon: <WarningIcon />,
+          color: '#8F5212',
+          valueColor: lowStockTotal > 0 ? '#9C3434' : undefined,
+          onClick: () => navigate(lowStockTotal === data.outOfStockCount && data.outOfStockCount > 0 ? outOfStockLink : lowStockLink),
+        },
+      ].filter(Boolean)
+    : [
+        has('stockedComponents') && {
+          key: 'stockedComponents',
+          label: 'Mã hàng còn tồn',
+          value: formatNumber(data.stockedComponents),
+          hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} linh kiện đang hoạt động` : undefined,
+          icon: <AuditIcon />,
+          color: '#1F5E40',
+          onClick: () => navigate(inventoryLink),
+        },
+        has('outOfStockCount') && {
+          key: 'outOfStockCount',
+          label: 'Hết hàng',
+          value: formatNumber(data.outOfStockCount),
+          hint: has('totalComponents') ? `trên ${formatNumber(data.totalComponents)} linh kiện đang hoạt động` : undefined,
+          icon: <OutOfStockIcon />,
+          color: '#9C3434',
+          valueColor: data.outOfStockCount > 0 ? '#9C3434' : undefined,
+          onClick: () => navigate(outOfStockLink),
+        },
+        has('belowMinStockCount') && {
+          key: 'belowMinStockCount',
+          label: 'Dưới mức tối thiểu',
+          value: formatNumber(data.belowMinStockCount),
+          hint: 'vẫn còn hàng',
+          icon: <WarningIcon />,
+          color: '#8F5212',
+          valueColor: data.belowMinStockCount > 0 ? '#8F5212' : undefined,
+          onClick: () => navigate(lowStockLink),
+        },
+        !has('outOfStockCount') && has('lowStockCount') && {
+          key: 'lowStockCount',
+          label: 'Linh kiện sắp hết',
+          value: formatNumber(data.lowStockCount),
+          icon: <WarningIcon />,
+          color: '#8F5212',
+          onClick: () => navigate(inventoryLink),
+        },
+        has('stockValue') && {
+          key: 'stockValue',
+          label: 'Giá trị tồn kho',
+          value: formatMoney(data.stockValue),
+          icon: <MoneyIcon />,
+          onClick: () => navigate(inventoryLink),
+        },
+        has('receiptAmountThisMonth') && {
+          key: 'receiptAmountThisMonth',
+          label: `Nhập kho tháng ${currentMonthLabel()}`,
+          value: formatMoney(data.receiptAmountThisMonth),
+          hint: has('receiptsThisMonth') ? `${formatNumber(data.receiptsThisMonth)} phiếu nhập` : undefined,
+          icon: <ReceiptIcon />,
+          onClick: () => navigate(receiptLink),
+        },
+      ].filter(Boolean)
 
   const overdueRows = getRows(overdue.data)
   const noOverdue = showBorrowSection && !overdue.loading && !overdue.error && overdueRows.length === 0
@@ -238,6 +324,74 @@ export default function Dashboard() {
 
         <TileGroup title="Việc cần xử lý" tiles={actionTiles} />
         <TileGroup title="Kho" tiles={stockTiles} />
+
+        {(managesInventory || isAdmin) && (() => {
+          const receiptGroups = [...(monthlyReceipts.data?.groups || [])].sort((a, b) =>
+            String(a.key || '').localeCompare(String(b.key || '')),
+          )
+          const categoryParts = (stockValueReport.data?.byCategory || []).map((c) => ({
+            name: c.categoryName || c.name || 'Khác',
+            value: Number(c.value || c.totalValue || 0),
+          }))
+          return (
+            <Grid container spacing={2} sx={{ mb: 2.5 }}>
+              <Grid size={{ xs: 12, lg: 7 }}>
+                <ReportSection
+                  title="Xu hướng nhập kho 6 tháng gần nhất"
+                  subtitle="Tổng giá trị nhập kho theo tháng"
+                  loading={monthlyReceipts.loading}
+                  error={monthlyReceipts.error}
+                  action={
+                    <Button size="small" onClick={() => navigate('/reports?tab=receipts')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                      Chi tiết nhập kho
+                    </Button>
+                  }
+                >
+                  {receiptGroups.length === 0 ? (
+                    <Typography sx={{ p: 2, color: 'text.secondary', fontSize: 13 }}>
+                      Chưa có phiếu nhập hoàn tất trong 6 tháng gần nhất.
+                    </Typography>
+                  ) : (
+                    <BarChart
+                      categories={receiptGroups.map((g) => g.label || g.key)}
+                      series={[
+                        {
+                          name: 'Giá trị nhập (₫)',
+                          color: '#0058be',
+                          values: receiptGroups.map((g) => Number(g.totalAmount || 0)),
+                        },
+                      ]}
+                      formatAxis={(v) => (v >= 1_000_000 ? `${Math.round(v / 1_000_000)}tr` : formatNumber(v))}
+                      tooltip={(idx) => {
+                        const g = receiptGroups[idx]
+                        return `${g?.label || g?.key}: ${formatMoney(g?.totalAmount || 0)} (${formatNumber(g?.receiptCount || 0)} phiếu)`
+                      }}
+                    />
+                  )}
+                </ReportSection>
+              </Grid>
+              <Grid size={{ xs: 12, lg: 5 }}>
+                <ReportSection
+                  title="Cơ cấu giá trị tồn kho theo danh mục"
+                  subtitle="Tỷ trọng giá trị hiện có"
+                  loading={stockValueReport.loading}
+                  error={stockValueReport.error}
+                  action={
+                    <Button size="small" onClick={() => navigate('/reports?tab=inventory')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                      Xem báo cáo
+                    </Button>
+                  }
+                >
+                  <ShareDonut
+                    parts={categoryParts}
+                    format={(v) => formatMoney(v)}
+                    emptyText="Chưa có dữ liệu giá trị tồn kho theo danh mục."
+                  />
+                </ReportSection>
+              </Grid>
+            </Grid>
+          )
+        })()}
 
         {isLecturer && (
           <Grid container spacing={2} sx={{ mb: 2 }}>

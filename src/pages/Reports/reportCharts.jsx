@@ -7,7 +7,7 @@ export function LegendDot({ label, color }) {
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
       <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color }} />
-      <Typography sx={{ fontSize: 12, color: '#424754' }}>{label}</Typography>
+      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{label}</Typography>
     </Box>
   )
 }
@@ -47,7 +47,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
 
   return (
     <Box sx={{ p: 2 }}>
-      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#334155', mb: 1 }}>{title}</Typography>}
+      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>{title}</Typography>}
       {total <= 0 ? (
         <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>{emptyText}</Typography>
       ) : (
@@ -93,7 +93,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
             {arcs.map((arc) => (
               <Box key={arc.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: arc.color, flexShrink: 0 }} />
-                <Typography sx={{ fontSize: 13, color: '#424754', flexGrow: 1, minWidth: 0 }} noWrap>{arc.name}</Typography>
+                <Typography sx={{ fontSize: 13, color: 'text.secondary', flexGrow: 1, minWidth: 0 }} noWrap>{arc.name}</Typography>
                 <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{format(arc.value)}</Typography>
               </Box>
             ))}

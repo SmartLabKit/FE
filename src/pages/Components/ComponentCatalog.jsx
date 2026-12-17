@@ -277,7 +277,7 @@ export default function ComponentCatalog() {
           <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3, borderColor: '#e2e8f0' }}>
             <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
               <TableHead>
-                <TableRow sx={{ '& th': { fontWeight: 700, color: '#475569', bgcolor: '#f8fafc', whiteSpace: 'nowrap' } }}>
+                <TableRow sx={{ '& th': { fontWeight: 700, color: 'text.secondary', bgcolor: 'action.hover', whiteSpace: 'nowrap' } }}>
                   <TableCell sx={{ width: { xs: 48, sm: 64 } }}>Ảnh</TableCell>
                   <TableCell>Linh kiện</TableCell>
                   <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Danh mục</TableCell>
@@ -306,7 +306,7 @@ export default function ComponentCatalog() {
                             width: { xs: 36, sm: 44 },
                             height: { xs: 36, sm: 44 },
                             borderRadius: 1.5,
-                            bgcolor: '#f8fafc',
+                            bgcolor: 'action.hover',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -452,7 +452,7 @@ export default function ComponentCatalog() {
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            bgcolor: '#f8fafc',
+                            bgcolor: 'action.hover',
                             borderRadius: 2,
                             color: '#cbd5e1',
                           }}
@@ -518,7 +518,7 @@ export default function ComponentCatalog() {
 
         {/* Trạng thái không tìm thấy kết quả */}
         {!loading && !error && filteredComponents.length === 0 && (
-          <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#ffffff', borderRadius: 3, border: '1px solid #e2e8f0' }}>
+          <Box sx={{ py: 8, textAlign: 'center', bgcolor: 'background.paper', borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="body1" sx={{ color: '#475569', fontWeight: 600, mb: 1 }}>
               Không tìm thấy linh kiện nào
             </Typography>

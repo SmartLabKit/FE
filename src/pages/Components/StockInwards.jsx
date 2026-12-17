@@ -1150,8 +1150,8 @@ export default function StockInwards() {
           <CardContent sx={{ p: 2.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, mb: 2 }}>
               <Box>
-                <Typography sx={{ mb: 0.5, fontWeight: 800, color: '#182238' }}>Thông tin chứng từ &amp; nhập kho</Typography>
-                <Typography sx={{ color: '#697386', fontSize: 12 }}>
+                <Typography sx={{ mb: 0.5, fontWeight: 800, color: 'text.primary' }}>Thông tin chứng từ &amp; nhập kho</Typography>
+                <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>
                   {editId
                     ? 'Chỉ chỉnh sửa thông tin chứng từ. Hàng hóa đã vào kho không thể sửa trực tiếp.'
                     : 'Phân biệt rõ Ngày xuất hóa đơn (ngày trên chứng từ mua hàng từ nhà cung cấp) và Ngày nhập kho (ngày thực tế hàng vào Lab).'}
@@ -1162,7 +1162,7 @@ export default function StockInwards() {
                   size="small"
                   icon={<InfoIcon />}
                   label={`Ngày tạo phiếu (hệ thống): ${formatVietnamDate(todayVn)}`}
-                  sx={{ bgcolor: '#f1f5f9', color: '#334155', fontWeight: 600, fontSize: 12 }}
+                  sx={{ bgcolor: 'action.hover', color: 'text.primary', fontWeight: 600, fontSize: 12, border: '1px solid', borderColor: 'divider' }}
                 />
               )}
             </Box>
@@ -1370,7 +1370,7 @@ export default function StockInwards() {
                 <TableContainer sx={{ border: '1px solid #d8dced', borderRadius: 1 }}>
                   <Table size="small">
                     <TableHead>
-                      <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                      <TableRow sx={{ bgcolor: 'action.hover' }}>
                         {['Linh kiện', 'Số lượng', 'Đơn giá', 'Tủ lưu trữ', ...(hasMachineInfo ? ['Thông tin máy / Serial'] : [])].map((head) => (
                           <TableCell key={head} sx={{ fontWeight: 600 }}>{head}</TableCell>
                         ))}
@@ -1422,9 +1422,10 @@ export default function StockInwards() {
                     sx={{
                       mb: 2,
                       p: 2,
-                      bgcolor: '#f8fafc',
+                      bgcolor: 'action.hover',
                       borderRadius: 2,
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid',
+                      borderColor: 'divider',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -1433,10 +1434,10 @@ export default function StockInwards() {
                     }}
                   >
                     <Box>
-                      <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 14 }}>
+                      <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14 }}>
                         Nhập nhanh danh sách hàng từ tệp mẫu Excel
                       </Typography>
-                      <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+                      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                         Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
                       </Typography>
                     </Box>
@@ -1452,7 +1453,7 @@ export default function StockInwards() {
                           fontWeight: 700,
                           borderColor: '#16a34a',
                           color: '#15803d',
-                          '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
+                          '&:hover': { bgcolor: 'action.hover', borderColor: '#15803d' },
                         }}
                       >
                         Tải tệp mẫu Phiếu Nhập (.xlsx)
@@ -1484,7 +1485,7 @@ export default function StockInwards() {
                         label="Lọc linh kiện theo danh mục"
                         value={categoryFilter}
                         onChange={(e) => setCategoryFilter(e.target.value)}
-                        sx={{ minWidth: 230, bgcolor: '#fff' }}
+                        sx={{ minWidth: 230, bgcolor: 'background.paper' }}
                         slotProps={{
                           input: {
                             startAdornment: <FilterIcon sx={{ fontSize: 16, color: '#64748b', mr: 0.5 }} />,
@@ -1528,9 +1529,9 @@ export default function StockInwards() {
                     }}
                   >
                     <TableHead>
-                      <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                      <TableRow sx={{ bgcolor: 'action.hover' }}>
                         {lineColumns.map((column) => (
-                          <TableCell key={column.head} sx={{ fontWeight: 700, color: '#334155', width: column.width }}>
+                          <TableCell key={column.head} sx={{ fontWeight: 700, color: 'text.primary', width: column.width }}>
                             {column.head}
                           </TableCell>
                         ))}
@@ -1576,10 +1577,10 @@ export default function StockInwards() {
                                   const refP = getComponentLatestPrice(option)
                                   return (
                                     <Box component="li" key={key} {...rest} sx={{ display: 'block !important', py: 0.75 }}>
-                                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                                      <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary' }}>
                                         {option.componentName}
                                       </Typography>
-                                      <Typography sx={{ fontSize: 12, color: '#64748b' }}>
+                                      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
                                         {getDisplayCode(option)} · {option.categoryName || 'Chưa phân loại'} ·{' '}
                                         {trackingTypeLabel(option.trackingType)}
                                         {refP > 0 ? ` · Giá chuẩn: ${refP.toLocaleString('vi-VN')} ₫` : ''}
@@ -1791,8 +1792,9 @@ export default function StockInwards() {
                   sx={{
                     mt: 1.5,
                     p: 1.5,
-                    bgcolor: '#faf9ff',
-                    border: '1px solid #d8dced',
+                    bgcolor: 'action.hover',
+                    border: '1px solid',
+                    borderColor: 'divider',
                     borderRadius: 1,
                     display: 'flex',
                     justifyContent: 'space-between',

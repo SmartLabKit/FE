@@ -1,6 +1,5 @@
 export const ISSUE_TYPES = [
   { value: 'Damaged', label: 'Hư hỏng' },
-  { value: 'Burnt', label: 'Cháy' },
   { value: 'Lost', label: 'Mất' },
 ]
 
@@ -11,10 +10,35 @@ export const ISSUE_STATUSES = [
   { value: 'Cancelled', label: 'Đã hủy', color: 'default' },
 ]
 
-export const issueTypeLabel = (value) => ISSUE_TYPES.find((type) => type.value === value)?.label || value || '—'
+export const issueTypeLabel = (value) => {
+  if (value === 'Burnt') return 'Hư hỏng'
+  return ISSUE_TYPES.find((type) => type.value === value)?.label || value || '—'
+}
 
-export const issueStatusOf = (value) =>
-  ISSUE_STATUSES.find((status) => status.value === value) || { value, label: value || '—', color: 'default' }
+export const issueStatusOf = (statusOrReport, extra) => {
+  const report = typeof statusOrReport === 'object' && statusOrReport !== null ? statusOrReport : extra
+  const value = typeof statusOrReport === 'object' && statusOrReport !== null ? statusOrReport.status : statusOrReport
+
+  if (value === 'Confirmed' && report) {
+    const itemStatus = report.itemStatus || report.item?.status
+    if (report.issueType === 'Lost') {
+      if (itemStatus === 'Retired') {
+        return { value, label: 'Đã xuất giảm kho', color: 'success' }
+      }
+      return { value, label: 'Chờ lập phiếu xuất', color: 'error' }
+    }
+    if (report.issueType === 'Damaged' || report.issueType === 'Burnt') {
+      if (itemStatus === 'Retired' || itemStatus === 'Disposed') {
+        return { value, label: 'Đã xuất hủy', color: 'success' }
+      }
+      if (itemStatus === 'Damaged' || itemStatus === 'Broken') {
+        return { value, label: 'Chờ xuất hủy', color: 'warning' }
+      }
+    }
+  }
+
+  return ISSUE_STATUSES.find((status) => status.value === value) || { value, label: value || '—', color: 'default' }
+}
 
 export const formatDateTime = (value) =>
   value ? new Date(value).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'

@@ -40,6 +40,7 @@ import { useAuth } from '../../context/AuthContext'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
+import { exportAuditDiscrepancyDocumentPdf } from '../../utils/officialDocumentPdf'
 import { extractErrorMessage } from '../../services/api'
 import { TRANSACTION_TYPES, auditStatusOf, formatDateTime, rowsOf } from './inventoryLabels'
 import { normalizeSearchText } from './componentHelpers'
@@ -85,6 +86,7 @@ export default function InventoryAuditDetail() {
   const [audit, setAudit] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [pdfBusy, setPdfBusy] = useState(false)
   const [counts, setCounts] = useState({})
   const [missingPicks, setMissingPicks] = useState({})
   const [scannedIds, setScannedIds] = useState({})
@@ -591,15 +593,62 @@ export default function InventoryAuditDetail() {
             Danh sách kiểm kê
           </Button>
           {audit && (
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<DownloadIcon />}
-              onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
-              sx={{ textTransform: 'none', fontWeight: 600, ml: 'auto' }}
-            >
-              Xuất Excel
-            </Button>
+            <Stack direction="row" spacing={1} sx={{ ml: 'auto' }}>
+              {audit.status !== 'InProgress' && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<DownloadIcon />}
+                  disabled={pdfBusy}
+                  onClick={async () => {
+                    setPdfBusy(true)
+                    setError('')
+                    try {
+                      await exportAuditDiscrepancyDocumentPdf(audit)
+                    } catch (e) {
+                      setError(e?.message || 'Không thể xuất biên bản PDF.')
+                    } finally {
+                      setPdfBusy(false)
+                    }
+                  }}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  {pdfBusy ? 'Đang xuất PDF...' : 'Xuất biên bản thiếu hụt (PDF)'}
+                </Button>
+              )}
+              {audit.status === 'Completed' && canReview && (audit.differences || []).some((d) => d.type === 'Retire' && d.itemId) && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  color="warning"
+                  onClick={() =>
+                    navigate('/class-setup/admin/stock-disposals', {
+                      state: {
+                        fromAuditDiscrepancy: {
+                          auditId: audit.auditId,
+                          roomId: audit.roomId,
+                          roomCode: audit.roomCode,
+                          auditDate: audit.auditDate,
+                          missingItems: (audit.differences || []).filter((d) => d.type === 'Retire' && d.itemId),
+                        },
+                      },
+                    })
+                  }
+                  sx={{ textTransform: 'none', fontWeight: 700 }}
+                >
+                  Lập phiếu xuất thiếu hụt
+                </Button>
+              )}
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadIcon />}
+                onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                Xuất Excel
+              </Button>
+            </Stack>
           )}
         </Stack>
 
@@ -830,7 +879,7 @@ export default function InventoryAuditDetail() {
                                 return (
                                   <TableRow>
                                     <TableCell />
-                                    <TableCell colSpan={5} sx={{ bgcolor: '#f8fafc', py: 1 }}>
+                                    <TableCell colSpan={5} sx={{ bgcolor: 'action.hover', py: 1 }}>
                                       {!showPicker ? (
                                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
                                           <Typography sx={{ fontSize: 13, color: '#166534' }}>
@@ -935,7 +984,11 @@ export default function InventoryAuditDetail() {
                     </Table>
                   </TableContainer>
 
-                  <AuditExtrasEditor extras={extras} components={allComponents} onChange={changeExtras} />
+                  <AuditExtrasEditor
+                    extras={extras}
+                    components={allComponents.filter((c) => !audit?.roomCode || (c.roomCodes || []).includes(audit.roomCode))}
+                    onChange={changeExtras}
+                  />
 
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', px: 2, py: 1.5, borderTop: '1px solid #eef0f6' }}>
                     <TextField
@@ -1004,7 +1057,7 @@ export default function InventoryAuditDetail() {
                         <TableContainer>
                           <Table size="small">
                             <TableHead>
-                              <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                              <TableRow sx={{ bgcolor: 'action.hover' }}>
                                 <TableCell sx={headCellSx}>Linh kiện</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Hệ thống</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Đếm được</TableCell>
@@ -1091,7 +1144,7 @@ export default function InventoryAuditDetail() {
                       <TableContainer>
                         <Table size="small">
                           <TableHead>
-                            <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                            <TableRow sx={{ bgcolor: 'action.hover' }}>
                               <TableCell sx={headCellSx}>Linh kiện</TableCell>
                               <TableCell sx={headCellSx}>Mã linh kiện</TableCell>
                               {hasSerial && <TableCell sx={headCellSx}>Serial</TableCell>}
@@ -1141,7 +1194,7 @@ export default function InventoryAuditDetail() {
                   <TableContainer>
                     <Table size="small">
                       <TableHead>
-                        <TableRow sx={{ bgcolor: '#faf9ff' }}>
+                        <TableRow sx={{ bgcolor: 'action.hover' }}>
                           {['Loại', 'Linh kiện', 'Mã linh kiện', 'Thay đổi', 'Lý do'].map((head) => (
                             <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                           ))}
