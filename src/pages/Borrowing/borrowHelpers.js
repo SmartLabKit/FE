@@ -10,18 +10,11 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Return':
     case 'đã trả':
     case 'Đã trả':
-      if (req?.allItemsLost) {
+      if (req?.allItemsLost || req?.hasLostItems) {
         return {
-          label: 'Đã đóng (Mất)',
+          label: 'Đã đóng',
           color: 'error',
           sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
-        }
-      }
-      if (req?.hasLostItems) {
-        return {
-          label: 'Đã trả (Có mất)',
-          color: 'warning',
-          sx: { bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 },
         }
       }
       return {
