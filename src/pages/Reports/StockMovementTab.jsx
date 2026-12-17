@@ -133,11 +133,11 @@ export default function StockMovementTab({ filters }) {
                       </Button>
                     )}
                     {row.itemCode && (
-                      <Box component="span" sx={{ fontWeight: 600, color: '#475569', mr: 1 }}>
+                      <Box component="span" sx={{ fontWeight: 600, color: 'text.secondary', mr: 1 }}>
                         {row.itemCode}
                       </Box>
                     )}
-                    <Box component="span" sx={{ color: '#475569' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
                       {readableReason(row.reason) || (row.receiptCode ? '' : '—')}
                     </Box>
                   </Box>
@@ -170,7 +170,7 @@ export default function StockMovementTab({ filters }) {
               { key: 'performedByName', label: 'Người thực hiện', render: (row) => row.performedByName || '—' },
             ]}
           />
-          <Box sx={{ mt: 2, px: 2, pb: 1, fontWeight: 700, fontSize: 13, color: '#475569' }}>
+          <Box sx={{ mt: 2, px: 2, pb: 1, fontWeight: 700, fontSize: 13, color: 'text.secondary' }}>
             Tổng hợp theo loại giao dịch
           </Box>
           <ReportTable

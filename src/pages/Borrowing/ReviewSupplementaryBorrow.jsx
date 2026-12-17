@@ -159,7 +159,7 @@ export default function ReviewSupplementaryBorrow() {
           <>
             {/* Page Title */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 24, mb: 0.5 }}>
+              <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 24, mb: 0.5 }}>
                 Xem xét yêu cầu bổ sung
               </Typography>
               <Typography variant="body2" sx={{ color: '#556070', fontSize: 13 }}>
@@ -179,10 +179,10 @@ export default function ReviewSupplementaryBorrow() {
                 mb: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
               }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16, mb: 2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16, mb: 2 }}>
                 Thông tin người đề nghị
               </Typography>
 
@@ -191,7 +191,7 @@ export default function ReviewSupplementaryBorrow() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     HỌ VÀ TÊN
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.leaderName}
                   </Typography>
                 </Grid>
@@ -200,7 +200,7 @@ export default function ReviewSupplementaryBorrow() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     MÃ SỐ SINH VIÊN
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.leaderCode}
                   </Typography>
                 </Grid>
@@ -209,7 +209,7 @@ export default function ReviewSupplementaryBorrow() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     NHÓM
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.teamName}
                   </Typography>
                 </Grid>
@@ -228,7 +228,7 @@ export default function ReviewSupplementaryBorrow() {
                 <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block', mb: 0.5 }}>
                   LÝ DO BỔ SUNG
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#131b2e', fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500 }}>
                   {requestDetail.reason}
                 </Typography>
               </Box>
@@ -241,11 +241,11 @@ export default function ReviewSupplementaryBorrow() {
                 p: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
               }}
             >
               <Box sx={{ mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Linh kiện đề nghị
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#81899a', fontSize: 12 }}>
@@ -268,7 +268,7 @@ export default function ReviewSupplementaryBorrow() {
                     {requestDetail.components.map((item) => (
                       <TableRow key={item.componentId} hover>
                         <TableCell>
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                             {item.componentName}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
@@ -278,7 +278,7 @@ export default function ReviewSupplementaryBorrow() {
                         <TableCell sx={{ textAlign: 'center', fontWeight: 800, fontSize: 13 }}>
                           {item.quantity}
                         </TableCell>
-                        <TableCell sx={{ fontSize: 12, color: '#131b2e', fontWeight: 600 }}>
+                        <TableCell sx={{ fontSize: 12, color: 'text.primary', fontWeight: 600 }}>
                           {item.dueDate}
                         </TableCell>
                       </TableRow>
@@ -301,7 +301,7 @@ export default function ReviewSupplementaryBorrow() {
                 p: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
@@ -310,7 +310,7 @@ export default function ReviewSupplementaryBorrow() {
             >
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                     Quyết định của giảng viên
                   </Typography>
                   <Chip
@@ -330,7 +330,7 @@ export default function ReviewSupplementaryBorrow() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     NGƯỜI XEM XÉT
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {reviewerName}
                   </Typography>
                 </Box>
@@ -342,21 +342,21 @@ export default function ReviewSupplementaryBorrow() {
                     p: 2,
                     mb: 2.5,
                     borderRadius: 1.5,
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                     border: '1px solid #e2e8f0',
                   }}
                 >
-                  <Typography variant="caption" sx={{ color: '#1e293b', fontWeight: 800, fontSize: 11, display: 'block', mb: 1 }}>
+                  <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 800, fontSize: 11, display: 'block', mb: 1 }}>
                     Thông tin để đối chiếu
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                    <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                       • ESP32 DevKit: 1 chiếc / tồn 12
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                       • Cảm biến DHT22: 2 chiếc / tồn 20
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                       • Hạn trả không vượt đơn gốc: 29/10/2026
                     </Typography>
                   </Box>
@@ -364,10 +364,10 @@ export default function ReviewSupplementaryBorrow() {
 
                 {/* Hướng dẫn phê duyệt */}
                 <Box sx={{ mb: 2.5 }}>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11, lineHeight: 1.5, display: 'block', mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, lineHeight: 1.5, display: 'block', mb: 0.5 }}>
                     • <strong>Duyệt yêu cầu:</strong> thông báo sinh viên và tự động đưa đơn vào hàng đợi Lab để chuẩn bị linh kiện.
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11, lineHeight: 1.5, display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, lineHeight: 1.5, display: 'block' }}>
                     • <strong>Từ chối:</strong> thông báo lý do cho sinh viên.
                   </Typography>
                 </Box>

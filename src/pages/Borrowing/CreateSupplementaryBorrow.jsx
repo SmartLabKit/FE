@@ -450,7 +450,7 @@ export default function CreateSupplementaryBorrow() {
 
         {/* Page Title */}
         <Box sx={{ mb: 2.5 }}>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 24, mb: 0.5 }}>
+          <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 24, mb: 0.5 }}>
             Tạo phiếu mượn thêm linh kiện
           </Typography>
           <Typography variant="body2" sx={{ color: '#556070', fontSize: 13 }}>
@@ -472,7 +472,7 @@ export default function CreateSupplementaryBorrow() {
             mb: 3,
             borderRadius: 2,
             border: '1px solid #e4e6ef',
-            bgcolor: '#ffffff',
+            bgcolor: 'background.paper',
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
@@ -485,7 +485,7 @@ export default function CreateSupplementaryBorrow() {
               <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
                 NGƯỜI ĐỀ NGHỊ
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                 {currentUser.fullName || currentUser.name}
                 {currentUser.studentCode ? ` · ${currentUser.studentCode}` : ''}
               </Typography>
@@ -495,7 +495,7 @@ export default function CreateSupplementaryBorrow() {
               <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
                 NHÓM / LỚP HỌC
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                 {selectedProject
                   ? `${selectedProject.teamName || 'Nhóm'} · ${selectedProject.classCode || '—'}`
                   : '—'}
@@ -638,7 +638,7 @@ export default function CreateSupplementaryBorrow() {
                 p: 2.5,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
@@ -646,7 +646,7 @@ export default function CreateSupplementaryBorrow() {
             >
               <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                     Danh mục linh kiện trong kho
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#81899a', fontSize: 12 }}>
@@ -748,7 +748,7 @@ export default function CreateSupplementaryBorrow() {
                             </Box>
                           )}
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13, lineHeight: 1.3 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13, lineHeight: 1.3 }}>
                               {comp.componentName}
                             </Typography>
                             <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
@@ -813,7 +813,7 @@ export default function CreateSupplementaryBorrow() {
                 p: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -823,11 +823,11 @@ export default function CreateSupplementaryBorrow() {
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
                   <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                       Nội dung phiếu mượn thêm
                     </Typography>
                     {!selectedProject && (
-                      <Typography variant="caption" sx={{ color: '#64748b', fontSize: 12 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                         Chọn một đề tài đã duyệt ở trên để bắt đầu
                       </Typography>
                     )}
@@ -887,7 +887,7 @@ export default function CreateSupplementaryBorrow() {
                       p: 1.75,
                       borderRadius: 1.5,
                       border: '1px solid #e2e8f0',
-                      bgcolor: '#f8fafc',
+                      bgcolor: 'action.hover',
                     }}
                   >
                     {loadingDeadline ? (
@@ -906,7 +906,7 @@ export default function CreateSupplementaryBorrow() {
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <CalendarIcon sx={{ fontSize: 16, color: '#0058be' }} />
-                            <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b', fontSize: 13 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13 }}>
                               Học kỳ {deadline?.semesterCode || selectedProject?.semesterCode || 'hiện tại'}
                             </Typography>
                           </Box>
@@ -931,7 +931,7 @@ export default function CreateSupplementaryBorrow() {
 
                         {typeof supplementaryMaxTimes === 'number' && (
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                               Số lần mượn thêm đã dùng
                             </Typography>
                             <Typography
@@ -951,10 +951,10 @@ export default function CreateSupplementaryBorrow() {
 
                         {deadline?.supplementaryOpenDate && (
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                               Mở đăng ký mượn thêm
                             </Typography>
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#1e293b', fontSize: 12.5 }}>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 12.5 }}>
                               Từ {formatVietnamDate(deadline.supplementaryOpenDate)}
                             </Typography>
                           </Box>
@@ -962,7 +962,7 @@ export default function CreateSupplementaryBorrow() {
 
                         {deadline?.borrowCloseDate && (
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                            <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                               Hạn chót gửi đơn
                             </Typography>
                             <Typography
@@ -984,7 +984,7 @@ export default function CreateSupplementaryBorrow() {
                         )}
 
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                          <Typography variant="caption" sx={{ color: '#475569', fontSize: 12 }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
                             Hạn trả linh kiện
                           </Typography>
                           <Typography
@@ -1004,7 +1004,7 @@ export default function CreateSupplementaryBorrow() {
                           </Typography>
                         </Box>
 
-                        <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11.5, display: 'block' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5, display: 'block' }}>
                           Đơn bị từ chối hoặc tự rút không bị trừ lượt. Hạn trả cố định theo học kỳ.
                         </Typography>
                       </Stack>
@@ -1053,7 +1053,7 @@ export default function CreateSupplementaryBorrow() {
                           return (
                             <TableRow key={item.componentId} hover>
                               <TableCell>
-                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                                <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                                   {item.componentName}
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>

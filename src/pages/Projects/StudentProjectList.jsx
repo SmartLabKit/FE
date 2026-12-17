@@ -223,7 +223,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
         p: { xs: 2, sm: 2.5 },
         borderRadius: 2,
         border: isActionable ? '1px solid #bfdbfe' : '1px solid #e4e6ef',
-        bgcolor: '#ffffff',
+        bgcolor: 'background.paper',
         transition: 'border-color 0.15s ease, background-color 0.15s ease',
         '&:hover': {
           borderColor: '#93c5fd',
@@ -295,7 +295,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                     fontSize: 11,
                     fontWeight: 700,
                     bgcolor: '#f1f5f9',
-                    color: '#475569',
+                    color: 'text.secondary',
                   }}
                 />
               )
@@ -337,7 +337,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
             variant="subtitle1"
             sx={{
               fontWeight: 800,
-              color: '#131b2e',
+              color: 'text.primary',
               fontSize: { xs: 15.5, sm: 16.5 },
               lineHeight: 1.35,
               overflowWrap: 'anywhere',
@@ -357,10 +357,10 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
             }}
           >
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
-              <GroupsIcon sx={{ fontSize: 16, color: '#64748b', flexShrink: 0 }} />
-              <Typography variant="body2" sx={{ color: '#475569', fontSize: 13 }}>
+              <GroupsIcon sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
                 Nhóm:{' '}
-                <Box component="strong" sx={{ color: '#131b2e', fontWeight: 700 }}>
+                <Box component="strong" sx={{ color: 'text.primary', fontWeight: 700 }}>
                   {team.teamName || 'Nhóm dự án'}
                 </Box>
               </Typography>
@@ -368,8 +368,8 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
 
             {team.courseName && (
               <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
-                <SchoolIcon sx={{ fontSize: 16, color: '#64748b', flexShrink: 0 }} />
-                <Typography variant="body2" sx={{ color: '#475569', fontSize: 13, overflowWrap: 'anywhere' }}>
+                <SchoolIcon sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
+                <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, overflowWrap: 'anywhere' }}>
                   {team.courseName}
                 </Typography>
               </Box>
@@ -446,9 +446,9 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                   px: 1.25,
                   py: 0.6,
                   borderRadius: 1.5,
-                  bgcolor: '#f8fafc',
+                  bgcolor: 'action.hover',
                   border: '1px solid #e2e8f0',
-                  color: '#64748b',
+                  color: 'text.secondary',
                 }}
               >
                 {team.isSemesterInactive ? (
@@ -456,7 +456,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                 ) : (
                   <InfoOutlinedIcon sx={{ fontSize: 14, color: '#94a3b8' }} />
                 )}
-                <Typography variant="caption" sx={{ fontWeight: 600, color: '#64748b', fontSize: 12 }}>
+                <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: 12 }}>
                   {action.message}
                 </Typography>
               </Box>
@@ -476,7 +476,7 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
         p: { xs: 3.5, sm: 5 },
         borderRadius: 2,
         border: '1px dashed #c2c6d6',
-        bgcolor: '#ffffff',
+        bgcolor: 'background.paper',
         textAlign: 'center',
       }}
     >
@@ -495,10 +495,10 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
       >
         <ProjectIcon sx={{ fontSize: 30 }} />
       </Box>
-      <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16, mb: 0.75 }}>
+      <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16, mb: 0.75 }}>
         {title}
       </Typography>
-      <Typography variant="body2" sx={{ color: '#64748b', fontSize: 14, maxWidth: 480, mx: 'auto', mb: 2.5 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 14, maxWidth: 480, mx: 'auto', mb: 2.5 }}>
         {description}
       </Typography>
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 1.25 }}>
@@ -510,14 +510,14 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
             onClick={onResetFilter}
             sx={{
               borderColor: '#cbd5e1',
-              color: '#334155',
+              color: 'text.secondary',
               borderRadius: 1.5,
               px: 2,
               py: 0.85,
               fontWeight: 700,
               fontSize: 13,
               textTransform: 'none',
-              '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+              '&:hover': { bgcolor: 'action.hover', borderColor: '#94a3b8' },
             }}
           >
             Xóa bộ lọc
@@ -752,10 +752,10 @@ export default function StudentProjectList() {
             <Typography variant="caption" sx={{ color: '#0058be', fontWeight: 700, fontSize: 11 }}>
               Không gian sinh viên &gt; Dự án của tôi
             </Typography>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.5, mb: 0.25 }}>
+            <Typography component="h1" variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5, mb: 0.25 }}>
               Dự án của tôi
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748b', fontSize: 13 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
               Quản lý đề tài, theo dõi trạng thái phê duyệt và truy cập nhanh dự án theo từng nhóm học phần.
             </Typography>
           </Box>
@@ -791,7 +791,7 @@ export default function StudentProjectList() {
               py: 8,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -800,7 +800,7 @@ export default function StudentProjectList() {
             }}
           >
             <CircularProgress size={36} aria-label="Đang tải dự án" sx={{ color: '#0058be' }} />
-            <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600, fontSize: 13 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 13 }}>
               Đang tải danh sách nhóm và dự án của bạn...
             </Typography>
           </Paper>
@@ -881,7 +881,7 @@ export default function StudentProjectList() {
                     p: 2.5,
                     borderRadius: 2,
                     border: '1px solid #e4e6ef',
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   }}
                 >
                   <Box
@@ -917,7 +917,7 @@ export default function StudentProjectList() {
                           input: {
                             startAdornment: (
                               <InputAdornment position="start">
-                                <SearchIcon sx={{ fontSize: 18, color: '#64748b' }} />
+                                <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
                               </InputAdornment>
                             ),
                           },
@@ -1001,8 +1001,8 @@ export default function StudentProjectList() {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }} aria-live="polite">
-                      <Typography variant="body2" sx={{ color: '#475569', fontSize: 13, fontWeight: 600 }}>
-                        Hiển thị <Box component="strong" sx={{ color: '#131b2e' }}>{rows.length}</Box> / {summaryCounts.total} nhóm
+                      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, fontWeight: 600 }}>
+                        Hiển thị <Box component="strong" sx={{ color: 'text.primary' }}>{rows.length}</Box> / {summaryCounts.total} nhóm
                       </Typography>
                       {overview.projectsByTeam && (
                         <>

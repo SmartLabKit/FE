@@ -45,9 +45,9 @@ const EXTRA_LINKS = [
 /** Một ô thông tin trong popup: nhãn nhỏ màu xám, giá trị đậm. */
 function InfoBox({ label, value }) {
   return (
-    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: '#f8fafc', border: '1px solid #eef0f5', minWidth: 0 }}>
-      <Typography sx={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>{label}</Typography>
-      <Typography sx={{ fontWeight: 700, color: '#131b2e', mt: 0.25 }} noWrap>{value || '—'}</Typography>
+    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', border: '1px solid #eef0f5', minWidth: 0 }}>
+      <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 600 }}>{label}</Typography>
+      <Typography sx={{ fontWeight: 700, color: 'text.primary', mt: 0.25 }} noWrap>{value || '—'}</Typography>
     </Box>
   )
 }
@@ -154,7 +154,7 @@ export default function FinalSubmissionReview() {
             Chỉ giảng viên của lớp được xác nhận hoặc từ chối. Bạn đang xem ở chế độ theo dõi.
           </Alert>
         )}
-        <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: '#d8dced', display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+        <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'divider', display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
           <Box
             component="form"
             onSubmit={(event) => {
@@ -204,15 +204,15 @@ export default function FinalSubmissionReview() {
         {loading ? (
           <Box sx={{ py: 6, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Box>
         ) : items.length === 0 ? (
-          <Paper variant="outlined" sx={{ py: 6, borderColor: '#d8dced', textAlign: 'center' }}>
+          <Paper variant="outlined" sx={{ py: 6, borderColor: 'divider', textAlign: 'center' }}>
             <Typography color="text.secondary">Không có bài nộp nào đang chờ xác nhận.</Typography>
           </Paper>
         ) : (
           <>
-            <Typography sx={{ fontWeight: 800, color: '#131b2e', mb: 1 }}>
+            <Typography sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
               {result?.totalCount || items.length} bài chờ xác nhận
             </Typography>
-            <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderRadius: 2.5, overflow: 'hidden' }}>
+            <Paper variant="outlined" sx={{ borderColor: 'divider', borderRadius: 2.5, overflow: 'hidden' }}>
               {items.map((submission) => (
                 <Box
                   key={submission.projectId}
@@ -226,14 +226,14 @@ export default function FinalSubmissionReview() {
                     cursor: 'pointer',
                     borderBottom: '1px solid #eef0f5',
                     '&:last-of-type': { borderBottom: 0 },
-                    '&:hover': { bgcolor: '#f8fafc' },
+                    '&:hover': { bgcolor: 'action.hover' },
                   }}
                 >
                   <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eef4ff', color: '#0058be', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <SubmissionIcon />
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }} noWrap>{submission.title}</Typography>
+                    <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }} noWrap>{submission.title}</Typography>
                     <Typography variant="body2" color="text.secondary" noWrap>
                       {submission.teamName || '—'} · Lớp {submission.classCode || '—'}
                       {submission.leaderName ? ` · Trưởng nhóm ${submission.leaderName}` : ''}
@@ -272,7 +272,7 @@ export default function FinalSubmissionReview() {
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Chip label="Chờ xác nhận" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700, mb: 1 }} />
-          <Typography sx={{ fontWeight: 800, fontSize: 20, color: '#131b2e', lineHeight: 1.3 }}>{dialog?.submission.title}</Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: 20, color: 'text.primary', lineHeight: 1.3 }}>{dialog?.submission.title}</Typography>
         </DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
@@ -286,7 +286,7 @@ export default function FinalSubmissionReview() {
             <Box sx={{ mt: 2, p: 2, borderRadius: 2, border: '1px solid #bfdbfe', bgcolor: '#eff6ff', display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <PdfIcon sx={{ color: '#dc2626', fontSize: 36 }} />
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 800, color: '#131b2e' }}>Báo cáo cuối kỳ</Typography>
+                <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Báo cáo cuối kỳ</Typography>
                 <Typography variant="body2" color="text.secondary">File PDF nhóm đã nộp</Typography>
               </Box>
               <Button
@@ -339,7 +339,7 @@ export default function FinalSubmissionReview() {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button onClick={() => setDialog(null)} disabled={deciding} sx={{ mr: 'auto', textTransform: 'none', color: '#64748b' }}>
+          <Button onClick={() => setDialog(null)} disabled={deciding} sx={{ mr: 'auto', textTransform: 'none', color: 'text.secondary' }}>
             Đóng
           </Button>
           {isLecturer && (

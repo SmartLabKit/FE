@@ -241,7 +241,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
           </Stack>
         </Stack>
         {canReview && pendingLab && (
-          <Typography variant="body2" sx={{ mt: 0.5, color: '#475569' }}>
+          <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }}>
             {pendingCount > 1
               ? `Đề tài có ${pendingCount} đơn: ${pendingRequests.map((br) => `${br.requestCode} · ${labCode(br, '')}`).join(', ')} · duyệt một lần cho tất cả`
               : `Đơn ${pendingBorrowRequest?.requestCode || project?.pendingRequestCode || ''} · ${pendingLab}`}
@@ -300,7 +300,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                             <Chip
                               label={`${item.componentName} ×${item.quantity} ${item.unit || ''}`.trim()}
                               size="small"
-                              sx={{ bgcolor: '#ffffff', color: '#92400e', border: '1px solid #fde68a', fontWeight: 700 }}
+                              sx={{ bgcolor: 'background.paper', color: '#92400e', border: '1px solid #fde68a', fontWeight: 700 }}
                             />
                           </Tooltip>
                         ))}
@@ -323,12 +323,12 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                     alignItems: 'start',
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>Tên đề tài</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600, color: '#0f172a' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>Tên đề tài</Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                     {detail.title || project?.title || project?.projectTitle || '—'}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>Mô tả</Typography>
-                  <Typography variant="body2" sx={{ color: '#1e293b', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>Mô tả</Typography>
+                  <Typography variant="body2" sx={{ color: 'text.primary', lineHeight: 1.7, whiteSpace: 'pre-line' }}>
                     {detail.description || 'Chưa có mô tả.'}
                   </Typography>
                 </Box>
@@ -341,10 +341,10 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                           ·
                         </Typography>
                       )}
-                      <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>
                         {item.label}:
                       </Typography>
-                      <Typography variant="body2" sx={{ color: '#1e293b' }}>
+                      <Typography variant="body2" sx={{ color: 'text.primary' }}>
                         {item.value}
                       </Typography>
                     </Box>
@@ -443,12 +443,12 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                                 )}
                                 <Chip label={meta.label} size="small" sx={meta.sx} />
                                 {labCode(br, '') && (
-                                  <Typography variant="caption" title={labName(br)} sx={{ color: '#64748b' }}>
+                                  <Typography variant="caption" title={labName(br)} sx={{ color: 'text.secondary' }}>
                                     · {labCode(br)}
                                   </Typography>
                                 )}
                               </Stack>
-                              <Typography variant="caption" sx={{ color: '#475569', display: 'block', mt: 0.35 }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35 }}>
                                 Hạn trả: <strong>{br.dueDate ? formatVietnamDate(br.dueDate) : '—'}</strong>
                                 {getShownPurpose(br.purpose) ? ` · ${getShownPurpose(br.purpose)}` : ''}
                               </Typography>
@@ -533,7 +533,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                           <Typography variant="body2" sx={{ flex: '1 1 220px', fontWeight: 600 }}>
                             {line.componentName}
                             {pendingCount > 1 && line.roomCode && (
-                              <Typography component="span" variant="caption" sx={{ color: '#64748b', ml: 0.75 }}>
+                              <Typography component="span" variant="caption" sx={{ color: 'text.secondary', ml: 0.75 }}>
                                 · {line.roomCode}
                               </Typography>
                             )}

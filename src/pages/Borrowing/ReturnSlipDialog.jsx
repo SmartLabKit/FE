@@ -62,8 +62,8 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
           <AssignmentReturnIcon />
         </Box>
         <Box>
-          <Typography sx={{ fontSize: 19, fontWeight: 800, color: '#0f172a' }}>Trả linh kiện</Typography>
-          <Typography sx={{ fontSize: 13.5, color: '#64748b' }}>Chọn món muốn trả. Lab duyệt rồi báo ngày mang lên.</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, color: 'text.primary' }}>Trả linh kiện</Typography>
+          <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>Chọn món muốn trả. Lab duyệt rồi báo ngày mang lên.</Typography>
         </Box>
       </Box>
 
@@ -71,7 +71,7 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
         <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2.5, overflow: 'hidden' }}>
           <Box
             onClick={() => setSelected(all ? new Set() : new Set(items.map((i) => i.borrowItemId)))}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 1.25, bgcolor: '#f8fafc', borderBottom: '1px solid #eef0f5', cursor: 'pointer' }}
+            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 1.25, bgcolor: 'action.hover', borderBottom: '1px solid #eef0f5', cursor: 'pointer' }}
           >
             <Checkbox
               checked={all}
@@ -80,7 +80,7 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
               slotProps={{ input: { 'aria-label': 'Chọn tất cả' } }}
             />
             <Typography sx={{ fontWeight: 700, fontSize: 14, flex: 1 }}>Chọn tất cả</Typography>
-            <Typography sx={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary', fontWeight: 600 }}>
               Đã chọn {selected.size}/{items.length}
             </Typography>
           </Box>
@@ -115,9 +115,9 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
                             setQuantities((current) => ({ ...current, [item.borrowItemId]: event.target.value.trim() }))
                           }}
                           slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `Số còn lại ${item.componentName}`, style: { textAlign: 'center' } } }}
-                          sx={{ width: 68, '& .MuiOutlinedInput-root': { bgcolor: '#fff', borderRadius: 1.5 } }}
+                          sx={{ width: 68, '& .MuiOutlinedInput-root': { bgcolor: 'background.paper', borderRadius: 1.5 } }}
                         />
-                        <Typography sx={{ fontSize: 14, color: '#64748b' }}>/ {item.quantity}</Typography>
+                        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>/ {item.quantity}</Typography>
                       </Box>
                     )
                   }
@@ -135,7 +135,7 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 3, pt: 1, gap: 1 }}>
-        <Button onClick={onClose} disabled={saving} sx={{ textTransform: 'none', fontWeight: 700, color: '#64748b' }}>
+        <Button onClick={onClose} disabled={saving} sx={{ textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}>
           Đóng
         </Button>
         <Button

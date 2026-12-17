@@ -224,7 +224,7 @@ function TeamFormationStatusCard({ overview }) {
               <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, lineHeight: 1.2 }}>
                 HẠN CHÓT
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, whiteSpace: 'nowrap' }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, whiteSpace: 'nowrap' }}>
                 {formatDeadline(deadline)}
               </Typography>
             </Box>
@@ -234,7 +234,7 @@ function TeamFormationStatusCard({ overview }) {
             <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, lineHeight: 1.2 }}>
               QUY MÔ NHÓM
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, whiteSpace: 'nowrap' }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, whiteSpace: 'nowrap' }}>
               {minTeamSize ?? '—'} – {maxTeamSize ?? '—'} thành viên
             </Typography>
           </Box>
@@ -345,7 +345,7 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
                   p: 1.5,
                   px: 2,
                   borderRadius: 1.5,
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   border: '1px solid #fde68a',
                   display: 'flex',
                   alignItems: compact ? 'flex-start' : 'center',
@@ -357,7 +357,7 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
               >
                 <Box sx={{ minWidth: 0, width: '100%' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mb: 0.25 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                       {inv.teamName}
                     </Typography>
                     {inv.classCode && (
@@ -891,7 +891,7 @@ export default function StudentGroupsPage() {
               mb: 3,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
@@ -975,7 +975,7 @@ export default function StudentGroupsPage() {
                   <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11 }}>
                     GIẢNG VIÊN
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {selectedClass.instructorName || 'Chưa phân công'}
                   </Typography>
                 </Box>
@@ -1023,14 +1023,14 @@ export default function StudentGroupsPage() {
                   p: 4,
                   borderRadius: 2,
                   border: '1px dashed #c2c6d6',
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   textAlign: 'center',
                   maxWidth: 600,
                   mx: 'auto',
                 }}
               >
                 <GroupsIcon sx={{ fontSize: 56, color: canCreateTeam ? '#0058be' : '#94a3b8', mb: 1.5 }} />
-                <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', mb: 1 }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                   Bạn chưa có nhóm trong lớp này
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#6b7280', fontSize: 13, mb: 2.5 }}>
@@ -1120,7 +1120,7 @@ export default function StudentGroupsPage() {
                       p: 3,
                       borderRadius: 2,
                       border: '1px solid #e4e6ef',
-                      bgcolor: '#ffffff',
+                      bgcolor: 'background.paper',
                       height: '100%',
                     }}
                   >
@@ -1137,7 +1137,7 @@ export default function StudentGroupsPage() {
                     >
                       <Box sx={{ minWidth: 0 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                          <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                             {currentTeam.teamName}
                           </Typography>
                           {isFull && (
@@ -1149,13 +1149,13 @@ export default function StudentGroupsPage() {
                                 fontSize: 11,
                                 fontWeight: 700,
                                 bgcolor: '#f1f5f9',
-                                color: '#475569',
+                                color: 'text.secondary',
                               }}
                             />
                           )}
                         </Box>
 
-                        <Typography variant="body2" sx={{ color: '#64748b', fontSize: 13, mt: 0.5 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, mt: 0.5 }}>
                           <strong>
                             {currentTeam.memberCount ?? acceptedMembers.length}
                             {maxTeamSize ? `/${maxTeamSize}` : ''}
@@ -1433,7 +1433,7 @@ export default function StudentGroupsPage() {
                           border: pendingConfirm.type === 'transfer' ? '1px solid #93c5fd' : '1px solid #fca5a5',
                         }}
                       >
-                        <Typography variant="body2" sx={{ fontSize: 13, color: '#1e293b', lineHeight: 1.45 }}>
+                        <Typography variant="body2" sx={{ fontSize: 13, color: 'text.primary', lineHeight: 1.45 }}>
                           {pendingConfirm.type === 'transfer' ? (
                             <>
                               Đề nghị <strong>{pendingConfirm.member?.fullName}</strong>
@@ -1483,7 +1483,7 @@ export default function StudentGroupsPage() {
 
                     {/* Tiêu đề bảng thành viên */}
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                         Thành viên nhóm ({currentTeam.members?.length || 0})
                       </Typography>
                     </Box>
@@ -1560,7 +1560,7 @@ export default function StudentGroupsPage() {
                                       {m.fullName?.charAt(0) || 'U'}
                                     </Avatar>
                                     <Box sx={{ minWidth: 0 }}>
-                                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
+                                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                         {m.fullName}
                                         {isSelf && (
                                           <Box component="span" sx={{ color: '#0058be', fontWeight: 600, ml: 0.5 }}>
@@ -1569,7 +1569,7 @@ export default function StudentGroupsPage() {
                                         )}
                                       </Typography>
                                       {m.studentCode && (
-                                        <Typography variant="caption" sx={{ display: { xs: 'block', sm: 'none' }, color: '#64748b', fontSize: 11 }}>
+                                        <Typography variant="caption" sx={{ display: { xs: 'block', sm: 'none' }, color: 'text.secondary', fontSize: 11 }}>
                                           {m.studentCode}
                                         </Typography>
                                       )}
@@ -1603,7 +1603,7 @@ export default function StudentGroupsPage() {
                                         fontSize: 11,
                                         fontWeight: 700,
                                         bgcolor: '#f1f5f9',
-                                        color: '#475569',
+                                        color: 'text.secondary',
                                       }}
                                     />
                                   )}
@@ -1658,11 +1658,11 @@ export default function StudentGroupsPage() {
                         p: 3,
                         borderRadius: 2,
                         border: '1px solid #e4e6ef',
-                        bgcolor: '#ffffff',
+                        bgcolor: 'background.paper',
                         height: '100%',
                       }}
                     >
-                      <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', mb: 1.5 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary', mb: 1.5 }}>
                         Mời thành viên cùng lớp
                       </Typography>
 
@@ -1729,7 +1729,7 @@ export default function StudentGroupsPage() {
                                   {cand.fullName?.charAt(0) || 'S'}
                                 </Avatar>
                                 <Box sx={{ minWidth: 0 }}>
-                                  <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: '#131b2e', fontSize: 12 }}>
+                                  <Typography variant="body2" noWrap sx={{ fontWeight: 700, color: 'text.primary', fontSize: 12 }}>
                                     {cand.fullName}
                                   </Typography>
                                   <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11 }}>

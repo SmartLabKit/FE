@@ -572,7 +572,7 @@ export default function GroupInviteManager() {
           <Typography variant="caption" sx={{ color: '#0058be', fontWeight: 700, fontSize: 11 }}>
             Không gian sinh viên &gt; Quản lý Nhóm &amp; Lời mời
           </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.5, mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5, mb: 0.5 }}>
             Tạo nhóm, Quản lý thành viên &amp; Lời mời tham gia
           </Typography>
           
@@ -609,7 +609,7 @@ export default function GroupInviteManager() {
                   p: 1.5,
                   px: 2,
                   borderRadius: 1.5,
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   border: '1px solid #fde68a',
                   display: 'flex',
                   alignItems: 'center',
@@ -620,7 +620,7 @@ export default function GroupInviteManager() {
               >
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                       {inv.teamName}
                     </Typography>
                     <Chip
@@ -683,7 +683,7 @@ export default function GroupInviteManager() {
           mb: 3,
           borderRadius: 2,
           border: '1px solid #e4e6ef',
-          bgcolor: '#ffffff',
+          bgcolor: 'background.paper',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -756,7 +756,7 @@ export default function GroupInviteManager() {
               <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11 }}>
                 GIẢNG VIÊN
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e' }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                 {selectedClass.instructorName || 'Chưa phân công'}
               </Typography>
             </Box>
@@ -781,14 +781,14 @@ export default function GroupInviteManager() {
             p: 4,
             borderRadius: '16px',
             border: '1.5px dashed #CBD5E1',
-            bgcolor: '#ffffff',
+            bgcolor: 'background.paper',
             textAlign: 'center',
             maxWidth: 600,
             mx: 'auto',
           }}
         >
           <GroupsIcon sx={{ fontSize: 56, color: '#0058be', mb: 1.5 }} />
-          <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', mb: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
             Bạn chưa có nhóm trong lớp này
           </Typography>
           <Typography variant="body2" sx={{ color: '#6b7280', fontSize: 13, mb: 3 }}>
@@ -853,13 +853,13 @@ export default function GroupInviteManager() {
                 p: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
               }}
             >
               {/* Header nhóm */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                     {currentTeam.teamName}
                   </Typography>
                   
@@ -894,7 +894,7 @@ export default function GroupInviteManager() {
 
               {/* Bảng thành viên nhóm */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                   Thành viên nhóm ({currentTeam.members?.length || 0})
                 </Typography>
                 
@@ -929,7 +929,7 @@ export default function GroupInviteManager() {
                             >
                               {m.fullName?.charAt(0) || 'U'}
                             </Avatar>
-                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12, color: '#131b2e' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary' }}>
                               {m.fullName}
                             </Typography>
                           </Box>
@@ -1063,13 +1063,13 @@ export default function GroupInviteManager() {
                 p: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 height: '100%',
               }}
             >
               {isLeader ? (
                 <>
-                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', mb: 0.5 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary', mb: 0.5 }}>
                     Mời thành viên cùng lớp
                   </Typography>
                   
@@ -1126,7 +1126,7 @@ export default function GroupInviteManager() {
                               {cand.fullName?.charAt(0) || 'S'}
                             </Avatar>
                             <Box>
-                              <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 12 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 12 }}>
                                 {cand.fullName}
                               </Typography>
                               <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11 }}>
@@ -1168,10 +1168,10 @@ export default function GroupInviteManager() {
               ) : (
                 <Box sx={{ textAlign: 'center', py: 6, px: 2 }}>
                   <GroupsIcon sx={{ fontSize: 48, color: '#94a3b8', mb: 1.5 }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', mb: 1 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                     Bạn là Thành viên của nhóm
                   </Typography>
-                  <Typography variant="body2" sx={{ color: '#64748b', fontSize: 13, maxWidth: 320, mx: 'auto' }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, maxWidth: 320, mx: 'auto' }}>
                     Theo quy định hệ thống, chỉ <strong>Trưởng nhóm</strong> mới có quyền xem danh sách ứng viên cùng lớp và gửi lời mời tham gia nhóm.
                   </Typography>
                 </Box>
@@ -1196,7 +1196,7 @@ export default function GroupInviteManager() {
               : 'Xác nhận rời nhóm'}
         </DialogTitle>
         <DialogContent>
-          <DialogContentText sx={{ fontSize: 14, color: '#334155' }}>
+          <DialogContentText sx={{ fontSize: 14, color: 'text.secondary' }}>
             {confirmAction?.type === 'transfer' ? (
               <>
                 Bạn có chắc chắn muốn chuyển quyền <strong>Trưởng nhóm</strong> cho sinh viên{' '}

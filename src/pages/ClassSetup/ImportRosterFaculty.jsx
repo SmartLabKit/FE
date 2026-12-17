@@ -833,7 +833,7 @@ export default function ImportRosterFaculty() {
           mb: 2.5,
           borderRadius: 2,
           border: '1px solid #e4e6ef',
-          bgcolor: '#ffffff',
+          bgcolor: 'background.paper',
           display: 'flex',
           alignItems: 'center',
           gap: 2,
@@ -928,11 +928,11 @@ export default function ImportRosterFaculty() {
               p: 3,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: '#131b2e' }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: 'text.primary' }}>
                 Sinh viên
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1050,7 +1050,7 @@ export default function ImportRosterFaculty() {
                         <TableHead>
                           <TableRow>
                             {['Dòng', 'MSSV', 'Họ tên', 'Email', 'Lỗi'].map((h) => (
-                              <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, bgcolor: '#f8fafc' }}>
+                              <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, bgcolor: 'action.hover' }}>
                                 {h}
                               </TableCell>
                             ))}
@@ -1094,7 +1094,7 @@ export default function ImportRosterFaculty() {
                   <ExpandMoreIcon
                     sx={{ fontSize: 20, color: '#0058be', transform: showStudents ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
                   />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 14 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14 }}>
                     {showStudents ? 'Ẩn danh sách sinh viên' : 'Xem danh sách sinh viên'}
                   </Typography>
                   <Chip
@@ -1205,7 +1205,7 @@ export default function ImportRosterFaculty() {
                   >
                     <Table size="small" stickyHeader sx={{ '& .MuiTableCell-root': { px: 1 } }}>
                       <TableHead>
-                        <TableRow sx={{ '& th': { bgcolor: '#f8fafc', fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' } }}>
+                        <TableRow sx={{ '& th': { bgcolor: 'action.hover', fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' } }}>
                           <TableCell align="center" sx={{ width: 40 }}>STT</TableCell>
                           <TableCell>MÃ SV</TableCell>
                           <TableCell>HỌ VÀ TÊN</TableCell>
@@ -1229,7 +1229,7 @@ export default function ImportRosterFaculty() {
 
                             return (
                               <TableRow key={s.studentProfileId || s.id || `${code}-${index}`} hover>
-                                <TableCell align="center" sx={{ fontSize: 12, color: '#64748b' }}>
+                                <TableCell align="center" sx={{ fontSize: 12, color: 'text.secondary' }}>
                                   {index + 1}
                                 </TableCell>
                                 <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#0058be' }}>
@@ -1246,10 +1246,10 @@ export default function ImportRosterFaculty() {
                                     }}
                                   />
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 600, fontSize: 12, color: '#1e293b' }}>
+                                <TableCell sx={{ fontWeight: 600, fontSize: 12, color: 'text.primary' }}>
                                   {name}
                                 </TableCell>
-                                <TableCell sx={{ fontSize: 12, color: '#475569', wordBreak: 'break-all' }}>
+                                <TableCell sx={{ fontSize: 12, color: 'text.secondary', wordBreak: 'break-all' }}>
                                   {email}
                                 </TableCell>
                                 <TableCell>
@@ -1323,7 +1323,7 @@ export default function ImportRosterFaculty() {
                   </TableContainer>
 
                   {studentSearch && filteredStudents.length > 0 && (
-                    <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mt: 0.5, fontSize: 11 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontSize: 11 }}>
                       Hiển thị {filteredStudents.length} / {students.length} sinh viên khớp kết quả tìm kiếm
                     </Typography>
                   )}
@@ -1343,12 +1343,12 @@ export default function ImportRosterFaculty() {
               p: 3,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: '#131b2e' }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: 'text.primary' }}>
                   Giảng viên phụ trách
                 </Typography>
                 <Button
@@ -1376,7 +1376,7 @@ export default function ImportRosterFaculty() {
                   sx={{
                     p: 2,
                     borderRadius: 2,
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                     border: '1px solid #e2e8f0',
                     display: 'flex',
                     alignItems: 'center',
@@ -1396,7 +1396,7 @@ export default function ImportRosterFaculty() {
                     <PersonIcon />
                   </Avatar>
                   <Box sx={{ flex: 1 }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                    <Typography variant="body1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                       {assignedInstructor.fullName}
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11, display: 'block', mb: 0.5 }}>

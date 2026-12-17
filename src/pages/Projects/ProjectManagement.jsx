@@ -195,7 +195,7 @@ function QuantityLabel({ name, quantity }) {
         component="span"
         sx={{
           flexShrink: 0,
-          color: '#64748b',
+          color: 'text.secondary',
           fontSize: 12,
           fontWeight: 600,
           lineHeight: 1.4,
@@ -1112,7 +1112,7 @@ export default function ProjectManagement() {
       sx={{
         width: 38,
         '& .MuiInput-root:before, & .MuiInput-root:after': { display: 'none' },
-        '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: '#1e293b' },
+        '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: 'text.primary' },
         '& .MuiInputBase-input': {
           p: '0 !important',
           textAlign: 'center',
@@ -1196,7 +1196,7 @@ export default function ProjectManagement() {
             width: inlineInputWidth,
             minWidth: 0,
             '& .MuiInput-root:before, & .MuiInput-root:after': { display: 'none' },
-            '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: '#1e293b' },
+            '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: 'text.primary' },
             '& .MuiInputBase-input': { p: '0 !important', lineHeight: 1.43 },
             '& input::placeholder': { color: '#94a3b8', opacity: 1, fontWeight: 400 },
           }}
@@ -1228,7 +1228,7 @@ export default function ProjectManagement() {
           sx={{
             width: inlineInputWidth,
             '& .MuiInput-root:before, & .MuiInput-root:after': { display: 'none' },
-            '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: '#1e293b' },
+            '& .MuiInputBase-root': { p: 0, fontSize: '0.875rem', fontWeight: 500, color: 'text.primary' },
             '& .MuiInputBase-input': { p: '0 !important', lineHeight: 1.43 },
             '& input::placeholder': { color: '#94a3b8', opacity: 1, fontWeight: 400 },
           }}
@@ -1304,7 +1304,7 @@ export default function ProjectManagement() {
         </Button>
 
         <Box sx={{ mb: 3 }}>
-          <Typography variant="h4" sx={{ fontSize: { xs: 24, sm: 30 }, fontWeight: 800, color: '#131b2e' }}>
+          <Typography variant="h4" sx={{ fontSize: { xs: 24, sm: 30 }, fontWeight: 800, color: 'text.primary' }}>
             Thiết lập dự án
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -1379,18 +1379,18 @@ export default function ProjectManagement() {
                         alignItems: 'start',
                       }}
                     >
-                      <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>
                         Tên đề tài
                       </Typography>
-                      <Typography variant="body1" sx={{ fontWeight: 600, color: '#0f172a' }}>
+                      <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
                         {form.title || '—'}
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500, color: '#64748b' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.secondary' }}>
                         Mô tả
                       </Typography>
                       <Typography
                         variant="body2"
-                        sx={{ color: '#1e293b', lineHeight: 1.7, whiteSpace: 'pre-line' }}
+                        sx={{ color: 'text.primary', lineHeight: 1.7, whiteSpace: 'pre-line' }}
                       >
                         {form.description || '—'}
                       </Typography>
@@ -1458,7 +1458,7 @@ export default function ProjectManagement() {
                                 aria-label={`Xóa ${name}`}
                                 onClick={() => removeComponent(item.clientKey)}
                                 disabled={projectActionsPending}
-                                sx={{ flexShrink: 0, color: '#64748b', '&:hover': { color: '#ef4444' } }}
+                                sx={{ flexShrink: 0, color: 'text.secondary', '&:hover': { color: '#ef4444' } }}
                               >
                                 <CloseIcon sx={{ fontSize: 17 }} />
                               </IconButton>
@@ -1484,7 +1484,7 @@ export default function ProjectManagement() {
                               borderStyle: 'dashed',
                               borderColor: '#93c5fd',
                               color: '#1d4ed8',
-                              bgcolor: '#fff',
+                              bgcolor: 'background.paper',
                               textTransform: 'none',
                               fontWeight: 700,
                               '&:hover': { borderStyle: 'dashed', borderColor: '#2563eb', bgcolor: '#eff6ff' },
@@ -1536,7 +1536,7 @@ export default function ProjectManagement() {
                               borderStyle: 'dashed',
                               borderColor: '#93c5fd',
                               color: '#1d4ed8',
-                              bgcolor: '#fff',
+                              bgcolor: 'background.paper',
                               textTransform: 'none',
                               fontWeight: 700,
                               '&:hover': { borderStyle: 'dashed', borderColor: '#2563eb', bgcolor: '#eff6ff' },
@@ -1579,7 +1579,7 @@ export default function ProjectManagement() {
                                 {warehouseSuggestions.length > 0 && (
                                   <Box>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569' }}>
+                                      <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         Gợi ý Linh kiện mượn kho
                                       </Typography>
                                       {availableBorrowableSuggestions.length >= 2 && (
@@ -1625,7 +1625,7 @@ export default function ProjectManagement() {
                                 {availableSelfSuppliedSuggestions.length > 0 && (
                                   <Box>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                                      <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569' }}>
+                                      <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
                                         Gợi ý Món tự mua
                                       </Typography>
                                       {availableSelfSuppliedSuggestions.length >= 2 && (
@@ -1727,7 +1727,7 @@ export default function ProjectManagement() {
                     p: { xs: 2.5, sm: 3 },
                     borderRadius: 2.5,
                     border: '1px solid #e2e8f0',
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   }}
                 >
                   <Box
@@ -1741,10 +1741,10 @@ export default function ProjectManagement() {
                     }}
                   >
                     <Box>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                         Đơn mượn của đề tài ({currentBorrows.length})
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748b' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         Theo dõi các đơn mượn kho và gửi yêu cầu mượn thêm linh kiện phát sinh khi cần
                       </Typography>
                     </Box>
@@ -1776,7 +1776,7 @@ export default function ProjectManagement() {
                         mb: 2,
                         p: 1.5,
                         borderRadius: 1.5,
-                        bgcolor: '#f8fafc',
+                        bgcolor: 'action.hover',
                         border: '1px solid #e2e8f0',
                         display: 'flex',
                         flexWrap: 'wrap',
@@ -1800,7 +1800,7 @@ export default function ProjectManagement() {
                             color: borrowDeadline.supplementaryRemainingCount <= 0 ? '#b91c1c' : '#0058be',
                           }}
                         />
-                        <Typography variant="caption" sx={{ color: '#475569' }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                           Hạn chót gửi đơn:{' '}
                           <strong style={{ color: borrowDeadline.daysLeftToBorrow < 0 ? '#b91c1c' : '#0f172a' }}>
                             {formatVietnamDate(borrowDeadline.borrowCloseDate)}
@@ -1810,7 +1810,7 @@ export default function ProjectManagement() {
                             : ' (đã đóng)'}
                         </Typography>
                       </Stack>
-                      <Typography variant="caption" sx={{ color: '#475569' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         Hạn trả thiết bị: <strong>{formatVietnamDate(borrowDeadline.dueDate)}</strong>
                         {typeof borrowDeadline.daysLeft === 'number'
                           ? borrowDeadline.daysLeft >= 0
@@ -1879,12 +1879,12 @@ export default function ProjectManagement() {
                                 )}
                                 <Chip label={meta.label} size="small" sx={meta.sx} />
                                 {labCode(br, '') && (
-                                  <Typography variant="caption" title={labName(br)} sx={{ color: '#64748b' }}>
+                                  <Typography variant="caption" title={labName(br)} sx={{ color: 'text.secondary' }}>
                                     · {labCode(br)}
                                   </Typography>
                                 )}
                               </Stack>
-                              <Typography variant="caption" sx={{ color: '#475569', display: 'block', mt: 0.4 }}>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.4 }}>
                                 Hạn trả: <strong>{br.dueDate ? formatVietnamDate(br.dueDate) : '—'}</strong>
                                 {getShownPurpose(br.purpose) ? ` · ${getShownPurpose(br.purpose)}` : ''}
                               </Typography>
@@ -1947,7 +1947,7 @@ export default function ProjectManagement() {
               <>
                 <Box
                   sx={{
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                     border: '1px solid #e2e8f0',
                     borderRadius: 2,
                     p: 2,
@@ -1958,7 +1958,7 @@ export default function ProjectManagement() {
                 >
                   <Box>
                     <Typography variant="caption" color="text.secondary" display="block">Kỳ học</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                       {borrowDeadline.semesterCode || '—'}
                     </Typography>
                   </Box>
