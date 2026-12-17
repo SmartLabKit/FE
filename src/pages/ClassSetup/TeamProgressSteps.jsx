@@ -101,7 +101,7 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
   }, [projectId, current, steps.length, reloadDetail])
 
   return (
-    <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2, bgcolor: '#f8fafc', px: { xs: 1, sm: 2 }, py: 1.75, mb: 2 }}>
+    <Box sx={{ border: '1px solid #e4e6ef', borderRadius: 2, bgcolor: 'action.hover', px: { xs: 1, sm: 2 }, py: 1.75, mb: 2 }}>
       <Stepper
         activeStep={current}
         alternativeLabel
@@ -118,7 +118,7 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
               }}
               optional={
                 step.done && step.doneText ? (
-                  <Typography variant="caption" sx={{ color: '#64748b', display: 'block', textAlign: 'center' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', textAlign: 'center' }}>
                     {step.doneText}
                   </Typography>
                 ) : null

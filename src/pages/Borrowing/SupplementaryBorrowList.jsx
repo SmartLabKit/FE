@@ -375,7 +375,7 @@ export default function SupplementaryBorrowList() {
         {isLecturer && (
           <Paper
             elevation={0}
-            sx={{ p: 3, mb: 4, borderRadius: 2, border: '1px solid #e4e6ef', bgcolor: '#ffffff' }}
+            sx={{ p: 3, mb: 4, borderRadius: 2, border: '1px solid #e4e6ef', bgcolor: 'background.paper' }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1, mb: 2.5, borderBottom: '1px solid #eef0f6' }}>
               <Tabs
@@ -534,7 +534,7 @@ export default function SupplementaryBorrowList() {
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                     fontSize: 12,
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                   },
                 }}
               />
@@ -577,7 +577,7 @@ export default function SupplementaryBorrowList() {
                             onClick={() => setSelectedProject(project)}
                             sx={{
                               fontWeight: 800,
-                              color: '#131b2e',
+                              color: 'text.primary',
                               mb: 0.5,
                               cursor: 'pointer',
                               '&:hover': { color: '#0058be', textDecoration: 'underline' },
@@ -585,7 +585,7 @@ export default function SupplementaryBorrowList() {
                           >
                             {project.title}
                           </Typography>
-                          <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600, display: 'block', mb: 1 }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 1 }}>
                             {project.teamName || '—'} · {project.classCode || '—'}
                           </Typography>
                           {pendingRequests.length > 1 && (
@@ -593,7 +593,7 @@ export default function SupplementaryBorrowList() {
                               Tách {pendingRequests.length} đơn theo lab: {pendingRequests.map((r) => r.roomCode).join(' · ')}
                             </Typography>
                           )}
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: 12, color: '#64748b', mb: 1.25 }}>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: 12, color: 'text.secondary', mb: 1.25 }}>
                             <span>Gửi: {formatVietnamDate(project.submittedAt)}</span>
                             <span>Hạn trả: {formatVietnamDate(project.dueDate)}</span>
                           </Box>
@@ -624,7 +624,7 @@ export default function SupplementaryBorrowList() {
                                 textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, bgcolor: '#0058be', boxShadow: 'none',
                                 '&:hover': { bgcolor: '#004ca6' },
                               } : {
-                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, borderColor: '#cbd5e1', color: '#334155',
+                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, borderColor: '#cbd5e1', color: 'text.secondary',
                               }}
                             >
                               {isPending ? (isSupplementaryPending ? 'Duyệt mượn thêm' : 'Duyệt') : 'Chi tiết'}
@@ -680,7 +680,7 @@ export default function SupplementaryBorrowList() {
                                   onClick={() => setSelectedProject(project)}
                                   sx={{
                                     fontWeight: 800,
-                                    color: '#131b2e',
+                                    color: 'text.primary',
                                     cursor: 'pointer',
                                     '&:hover': { color: '#0058be', textDecoration: 'underline' },
                                   }}
@@ -694,17 +694,17 @@ export default function SupplementaryBorrowList() {
                                 )}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                <Typography variant="body2" sx={{ fontSize: 12, color: '#334155', fontWeight: 700 }}>
+                                <Typography variant="body2" sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 700 }}>
                                   {project.teamName || '—'}
                                 </Typography>
-                                <Typography variant="caption" sx={{ fontSize: 11, color: '#64748b', display: 'block' }}>
+                                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary', display: 'block' }}>
                                   {project.classCode || '—'}
                                 </Typography>
                               </TableCell>
-                              <TableCell sx={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                                 {formatVietnamDate(project.submittedAt)}
                               </TableCell>
-                              <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                                 {formatVietnamDate(project.dueDate)}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -762,8 +762,8 @@ export default function SupplementaryBorrowList() {
                                       borderRadius: 1.5,
                                       whiteSpace: 'nowrap',
                                       borderColor: '#cbd5e1',
-                                      color: '#334155',
-                                      '&:hover': { bgcolor: '#f8fafc', borderColor: '#94a3b8' },
+                                      color: 'text.secondary',
+                                      '&:hover': { bgcolor: 'action.hover', borderColor: '#94a3b8' },
                                     }}
                                   >
                                     Chi tiết
@@ -793,12 +793,12 @@ export default function SupplementaryBorrowList() {
               mb: 4,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1.5 }}>
               <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Quản lý đơn mượn linh kiện của tôi
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -887,7 +887,7 @@ export default function SupplementaryBorrowList() {
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 1.5,
                     fontSize: 12,
-                    bgcolor: '#f8fafc',
+                    bgcolor: 'action.hover',
                   },
                 }}
               />
@@ -939,10 +939,10 @@ export default function SupplementaryBorrowList() {
                             </Typography>
                             <Chip label={meta.label} size="small" sx={meta.sx} />
                           </Box>
-                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13.5, color: '#131b2e', mb: 0.5 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary', mb: 0.5 }}>
                             {b.projectTitle || '—'}
                           </Typography>
-                          <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
                             {b.classCode || '—'}{b.teamName ? ` · ${b.teamName}` : ''} · {labCode(b, 'Phòng Lab')}
                             {typeof b.itemCount === 'number' && b.itemCount > 0 ? ` · ${b.itemCount} món` : ''}
                           </Typography>
@@ -987,20 +987,20 @@ export default function SupplementaryBorrowList() {
                               {b.requestCode || '—'}
                             </TableCell>
                             <TableCell>
-                              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
+                              <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                 {b.projectTitle || '—'}
                               </Typography>
-                              <Typography variant="caption" title={labName(b)} sx={{ color: '#64748b', fontSize: 11 }}>
+                              <Typography variant="caption" title={labName(b)} sx={{ color: 'text.secondary', fontSize: 11 }}>
                                 {labCode(b, 'Phòng Lab')}
                                 {typeof b.itemCount === 'number' && b.itemCount > 0 ? ` · ${b.itemCount} món` : ''}
                               </Typography>
                             </TableCell>
                             <TableCell sx={{ fontSize: 12, color: '#424754' }}>
-                              <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
+                              <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
                                 {b.classCode || '—'}
                               </Typography>
                               {b.teamName && (
-                                <Typography variant="caption" sx={{ color: '#64748b', fontSize: 11 }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                                   {b.teamName}
                                 </Typography>
                               )}
@@ -1057,12 +1057,12 @@ export default function SupplementaryBorrowList() {
               p: 3,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Phiếu mượn bổ sung
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1093,15 +1093,15 @@ export default function SupplementaryBorrowList() {
                         </Typography>
                         <Chip label={meta.label} size="small" sx={meta.sx} />
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e', mb: 0.5 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 0.5 }}>
                         {req.projectTitle || '—'}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
                         Đơn gốc: {req.originalBorrowCode || '—'} · {req.classCode || '—'}{req.teamName ? ` · ${req.teamName}` : ''} · {labCode(req)}
                         {typeof req.itemCount === 'number' && req.itemCount > 0 ? ` · ${req.itemCount} món` : ''}
                       </Typography>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1, gap: 1 }}>
-                        <Typography variant="caption" sx={{ color: '#334155', fontWeight: 600 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
                           Hạn trả: {req.dueDate ? formatVietnamDate(req.dueDate) : '—'}
                         </Typography>
                         <Box sx={{ display: 'flex', gap: 0.75 }}>
@@ -1157,7 +1157,7 @@ export default function SupplementaryBorrowList() {
                           {req.originalBorrowCode || '—'}
                         </TableCell>
                         <TableCell>
-                          <Typography variant="body2" sx={{ fontWeight: 800, fontSize: 12, color: '#131b2e' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800, fontSize: 12, color: 'text.primary' }}>
                             {req.projectTitle || '—'}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
@@ -1168,7 +1168,7 @@ export default function SupplementaryBorrowList() {
                           {labCode(req)}
                           {typeof req.itemCount === 'number' && req.itemCount > 0 ? ` · ${req.itemCount} món` : ''}
                         </TableCell>
-                        <TableCell sx={{ fontSize: 12, color: '#131b2e', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        <TableCell sx={{ fontSize: 12, color: 'text.primary', fontWeight: 600, whiteSpace: 'nowrap' }}>
                           {req.dueDate ? formatVietnamDate(req.dueDate) : '—'}
                         </TableCell>
                         <TableCell>

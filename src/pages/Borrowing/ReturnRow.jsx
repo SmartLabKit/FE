@@ -28,10 +28,10 @@ export function RowGroup({ title, count, children, footer, maxBodyHeight, sx = {
   return (
     <Paper elevation={0} sx={{ border: '1px solid #e4e6ef', borderRadius: 2.5, overflow: 'hidden', ...sx }}>
       {title && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2.5, py: 1.5, bgcolor: '#f8fafc', borderBottom: '1px solid #eef0f5' }}>
-          <Typography sx={{ fontWeight: 800, fontSize: 14, color: '#0f172a' }}>{title}</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2.5, py: 1.5, bgcolor: 'action.hover', borderBottom: '1px solid #eef0f5' }}>
+          <Typography sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary' }}>{title}</Typography>
           {count != null && (
-            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: '#64748b' }}>{count}</Typography>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.secondary' }}>{count}</Typography>
           )}
         </Box>
       )}
@@ -75,8 +75,8 @@ export default function ReturnRow({ title, subtitle, status, before, after, onCl
     >
       {before}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: 15, fontWeight: 600, color: '#1e293b', overflowWrap: 'anywhere' }}>{title}</Typography>
-        {subtitle && <Typography sx={{ fontSize: 13, color: '#64748b', overflowWrap: 'anywhere' }}>{subtitle}</Typography>}
+        <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere' }}>{title}</Typography>
+        {subtitle && <Typography sx={{ fontSize: 13, color: 'text.secondary', overflowWrap: 'anywhere' }}>{subtitle}</Typography>}
       </Box>
       <StatusPill status={status} />
       {after}

@@ -218,7 +218,7 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
         </Button>
       )
     }
-    if (extra.resolution === 'Borrowed' && extra.borrowRequestId && audit?.status === 'Completed') {
+    if (extra.resolution === 'Borrowed' && extra.borrowRequestId && (audit?.status === 'Submitted' || audit?.status === 'Completed')) {
       if (!canViewBorrow) {
         return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
       }

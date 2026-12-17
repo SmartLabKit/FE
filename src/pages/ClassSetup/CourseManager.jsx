@@ -260,7 +260,7 @@ export default function CourseManager() {
         sx={{
           p: 2.5,
           mb: 3,
-          bgcolor: '#ffffff',
+          bgcolor: 'background.paper',
           border: '1px solid #e4e6ef',
           borderRadius: 2,
           display: 'flex',
@@ -316,7 +316,7 @@ export default function CourseManager() {
       <Paper
         elevation={0}
         sx={{
-          bgcolor: '#ffffff',
+          bgcolor: 'background.paper',
           border: '1px solid #e4e6ef',
           borderRadius: 2,
           overflow: 'hidden',
@@ -351,7 +351,7 @@ export default function CourseManager() {
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                     <CourseIcon sx={{ fontSize: 40, color: '#c2c6d6', mb: 1 }} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#131b2e' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                       Không có môn học nào
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -365,7 +365,7 @@ export default function CourseManager() {
                     <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be' }}>
                       {c.courseCode}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: 13, color: '#131b2e' }}>
+                    <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                       {c.courseName}
                     </TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: 12, color: '#424754' }}>

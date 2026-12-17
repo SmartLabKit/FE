@@ -533,7 +533,7 @@ export default function InventorySetup() {
         )}
 
         <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '6px 6px 0 0' }}>
-          <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>{fields[kind].title}</Typography>
+          <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>{fields[kind].title}</Typography>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             {kind === 'cabinets' && isLabStaff && rooms.length === 1 && (
               <Chip
@@ -579,12 +579,12 @@ export default function InventorySetup() {
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
                 {fields[kind].columns.map((column) => (
-                  <TableCell key={column} sx={{ fontWeight: 700, color: '#334155' }}>
+                  <TableCell key={column} sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {column}
                   </TableCell>
                 ))}
                 {(canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) && (
-                  <TableCell align="right" sx={{ fontWeight: 700, color: '#334155' }}>
+                  <TableCell align="right" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     Thao tác
                   </TableCell>
                 )}
@@ -715,7 +715,7 @@ export default function InventorySetup() {
                     {isLabStaff && kind === 'cabinets' && rooms.length === 0
                       ? !error && (
                         <Box sx={{ maxWidth: 620, mx: 'auto', p: 3, borderRadius: 2, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
-                          <Typography sx={{ fontWeight: 700, color: '#334155' }}>
+                          <Typography sx={{ fontWeight: 700, color: 'text.primary' }}>
                             Tài khoản của bạn chưa được phân công phụ trách phòng lab nào. Vui lòng liên hệ Quản trị viên để được bổ sung.
                           </Typography>
                         </Box>
@@ -846,7 +846,7 @@ export default function InventorySetup() {
 
               {/* Danh sách cán bộ hiện đang phụ trách (GET /api/lab-rooms/{id}/staff) */}
               <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1.5, border: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#475569', display: 'block', mb: 1 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', display: 'block', mb: 1 }}>
                   Cán bộ hiện đang phụ trách ({assignedStaff.length}):
                 </Typography>
                 {assignedStaff.length === 0 ? (
@@ -938,11 +938,11 @@ export default function InventorySetup() {
             sx: { borderRadius: 2, p: 0.5 },
           }}
         >
-          <DialogTitle sx={{ fontWeight: 800, color: '#182238', pb: 1, fontSize: 20 }}>
+          <DialogTitle sx={{ fontWeight: 800, color: 'text.primary', pb: 1, fontSize: 20 }}>
             Xác nhận xóa danh mục
           </DialogTitle>
           <DialogContent sx={{ pt: '4px !important', pb: 2 }}>
-            <Typography variant="body1" sx={{ color: '#334155', lineHeight: 1.6 }}>
+            <Typography variant="body1" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
               Bạn có chắc chắn muốn xóa danh mục “<strong>{categoryToDelete ? getName(categoryToDelete, kind) : ''}</strong>”? Hành động này không thể hoàn tác.
             </Typography>
           </DialogContent>
@@ -951,7 +951,7 @@ export default function InventorySetup() {
               variant="outlined"
               onClick={() => setDeleteConfirmOpen(false)}
               disabled={deleting}
-              sx={{ textTransform: 'none', fontWeight: 600, borderColor: '#d8dced', color: '#475569' }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderColor: 'divider', color: 'text.secondary' }}
             >
               Hủy
             </Button>

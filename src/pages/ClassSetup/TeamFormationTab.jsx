@@ -582,7 +582,7 @@ export default function TeamFormationTab({
                   ? `Sinh viên đang tự chọn nhóm${overview.deadline ? ` tới ${formatDeadlineDisplay(overview.deadline)}` : ''}`
                   : 'Đã hết hạn chọn nhóm'}
             </Typography>
-            <Typography variant="body2" sx={{ color: '#475569', mt: 0.75, lineHeight: 1.5 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.75, lineHeight: 1.5 }}>
               {!isSettingsConfigured
                 ? 'Đặt số thành viên và hạn chót bên dưới thì sinh viên mới tạo nhóm được.'
                 : choosing
@@ -633,8 +633,8 @@ export default function TeamFormationTab({
           sx={{
             p: 2.25,
             borderRadius: 2,
-            borderColor: '#e2e8f0',
-            bgcolor: '#ffffff',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
           }}
         >
           <Typography
@@ -657,8 +657,8 @@ export default function TeamFormationTab({
           sx={{
             p: 2.25,
             borderRadius: 2,
-            borderColor: '#e2e8f0',
-            bgcolor: '#ffffff',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
           }}
         >
           <Typography
@@ -732,8 +732,8 @@ export default function TeamFormationTab({
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 2,
-          borderColor: '#e2e8f0',
-          bgcolor: '#ffffff',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
         }}
       >
         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
@@ -850,8 +850,8 @@ export default function TeamFormationTab({
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 2,
-          borderColor: '#e2e8f0',
-          bgcolor: '#ffffff',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
         }}
       >
         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.5 }}>
@@ -860,23 +860,23 @@ export default function TeamFormationTab({
 
         <TableContainer sx={{ border: '1px solid #f1f5f9', borderRadius: 1.5 }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
-            <TableHead sx={{ bgcolor: '#f8fafc' }}>
+            <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>NHÓM</TableCell>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>TRƯỞNG NHÓM</TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
+                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>NHÓM</TableCell>
+                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>TRƯỞNG NHÓM</TableCell>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   THÀNH VIÊN
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   LỜI MỜI CHỜ
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   TÌNH TRẠNG
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   ĐỀ TÀI
                 </TableCell>
-                <TableCell align="right" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: '#475569', whiteSpace: 'nowrap' }}>
+                <TableCell align="right" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   THAO TÁC
                 </TableCell>
               </TableRow>
@@ -897,12 +897,12 @@ export default function TeamFormationTab({
                   return (
                     <TableRow key={team.teamId} hover sx={{ '&:last-child td': { borderBottom: 0 } }}>
                       {/* Cột 1: NHÓM */}
-                      <TableCell sx={{ py: 1.3, fontWeight: 700, color: '#0f172a' }}>
+                      <TableCell sx={{ py: 1.3, fontWeight: 700, color: 'text.primary' }}>
                         {team.teamName}
                       </TableCell>
 
                       {/* Cột 2: TRƯỞNG NHÓM */}
-                      <TableCell sx={{ py: 1.3, color: '#334155' }}>
+                      <TableCell sx={{ py: 1.3, color: 'text.secondary' }}>
                         {team.leaderFullName || '—'}
                       </TableCell>
 
@@ -948,7 +948,7 @@ export default function TeamFormationTab({
                             size="small"
                             sx={{
                               bgcolor: '#f1f5f9',
-                              color: '#475569',
+                              color: 'text.secondary',
                               fontWeight: 700,
                               border: '1px solid #cbd5e1',
                               fontSize: 11,
@@ -964,7 +964,7 @@ export default function TeamFormationTab({
                             Đã đăng ký
                           </Typography>
                         ) : (
-                          <Typography variant="body2" sx={{ color: '#64748b' }}>
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                             Chưa có
                           </Typography>
                         )}
@@ -1007,8 +1007,8 @@ export default function TeamFormationTab({
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 2,
-          borderColor: '#e2e8f0',
-          bgcolor: '#ffffff',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
         }}
       >
         {/* Header: Tiêu đề bên trái, nút xếp đã chọn bên phải */}
@@ -1120,7 +1120,7 @@ export default function TeamFormationTab({
                   )}
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }} noWrap>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }} noWrap>
                         {student.fullName}
                       </Typography>
                       {(student.activationPending || student.isActive === false) && (

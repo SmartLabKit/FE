@@ -154,7 +154,7 @@ export default function SupplementaryBorrowDetail() {
           <>
             {/* Page Title & Status */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h4" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 24, mb: 0.5 }}>
+              <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 24, mb: 0.5 }}>
                 Phiếu bổ sung {requestDetail?.requestCode || 'BS-2026-014'}
               </Typography>
               <Typography variant="body2" sx={{ color: '#556070', fontSize: 13 }}>
@@ -197,7 +197,7 @@ export default function SupplementaryBorrowDetail() {
                 mb: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -223,7 +223,7 @@ export default function SupplementaryBorrowDetail() {
                 >
                   <CheckIcon sx={{ fontSize: 16 }} />
                 </Box>
-                <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#131b2e' }}>
+                <Typography sx={{ fontWeight: 800, fontSize: 13, color: 'text.primary' }}>
                   Gửi yêu cầu
                 </Typography>
               </Box>
@@ -287,11 +287,11 @@ export default function SupplementaryBorrowDetail() {
                 mb: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Chi tiết yêu cầu
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -325,7 +325,7 @@ export default function SupplementaryBorrowDetail() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
                     TRƯỞNG NHÓM
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.leaderName} · {requestDetail.leaderCode}
                   </Typography>
                 </Grid>
@@ -334,7 +334,7 @@ export default function SupplementaryBorrowDetail() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
                     NHÓM THỰC HÀNH
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.teamName}
                   </Typography>
                 </Grid>
@@ -354,7 +354,7 @@ export default function SupplementaryBorrowDetail() {
                 <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, letterSpacing: 0.5, display: 'block' }}>
                   LÝ DO BỔ SUNG
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#131b2e', mt: 0.4, fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ color: 'text.primary', mt: 0.4, fontWeight: 500 }}>
                   {requestDetail.reason}
                 </Typography>
               </Box>
@@ -373,7 +373,7 @@ export default function SupplementaryBorrowDetail() {
                     {requestDetail.components.map((item) => (
                       <TableRow key={item.componentId} hover>
                         <TableCell>
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                          <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                             {item.componentName}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
@@ -383,7 +383,7 @@ export default function SupplementaryBorrowDetail() {
                         <TableCell sx={{ textAlign: 'center', fontWeight: 800, fontSize: 13 }}>
                           {item.quantity}
                         </TableCell>
-                        <TableCell sx={{ fontSize: 12, color: '#131b2e', fontWeight: 600 }}>
+                        <TableCell sx={{ fontSize: 12, color: 'text.primary', fontWeight: 600 }}>
                           {item.dueDate}
                         </TableCell>
                       </TableRow>
@@ -406,7 +406,7 @@ export default function SupplementaryBorrowDetail() {
                     height: '100%',
                   }}
                 >
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#131b2e', mb: 2 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 2 }}>
                     Đang chờ xem xét
                   </Typography>
 
@@ -415,7 +415,7 @@ export default function SupplementaryBorrowDetail() {
                       <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                         GIẢNG VIÊN
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                         {requestDetail.lecturerName}
                       </Typography>
                     </Grid>
@@ -424,7 +424,7 @@ export default function SupplementaryBorrowDetail() {
                       <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                         TIẾP NHẬN LÚC
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', mt: 0.2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', mt: 0.2 }}>
                         22/10/2026, 09:15
                       </Typography>
                     </Grid>
@@ -443,15 +443,15 @@ export default function SupplementaryBorrowDetail() {
                     p: 2.5,
                     borderRadius: 2,
                     border: '1px solid #e4e6ef',
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                     height: '100%',
                   }}
                 >
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#131b2e', mb: 1.5 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.5 }}>
                     Bước tiếp theo
                   </Typography>
 
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13, mb: 0.5 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13, mb: 0.5 }}>
                     Kết quả sau khi giảng viên duyệt
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 12, lineHeight: 1.5, display: 'block' }}>
@@ -496,11 +496,11 @@ export default function SupplementaryBorrowDetail() {
                 mb: 3,
                 borderRadius: 2,
                 border: '1px solid #e4e6ef',
-                bgcolor: '#ffffff',
+                bgcolor: 'background.paper',
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Quyết định từ giảng viên
                 </Typography>
                 <Chip
@@ -521,7 +521,7 @@ export default function SupplementaryBorrowDetail() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     GIẢNG VIÊN
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     {requestDetail.lecturerName}
                   </Typography>
                 </Grid>
@@ -530,7 +530,7 @@ export default function SupplementaryBorrowDetail() {
                   <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                     THỜI ĐIỂM QUYẾT ĐỊNH
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                     22/10/2026, 10:00
                   </Typography>
                 </Grid>
@@ -573,10 +573,10 @@ export default function SupplementaryBorrowDetail() {
                     p: 3,
                     borderRadius: 2,
                     border: '1px solid #e4e6ef',
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                   }}
                 >
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16, mb: 2 }}>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16, mb: 2 }}>
                     Nội dung đã đề nghị
                   </Typography>
 
@@ -585,7 +585,7 @@ export default function SupplementaryBorrowDetail() {
                       <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                         TRƯỞNG NHÓM
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                         {requestDetail.leaderName} · {requestDetail.leaderCode}
                       </Typography>
                     </Grid>
@@ -594,7 +594,7 @@ export default function SupplementaryBorrowDetail() {
                       <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                         NHÓM THỰC HÀNH
                       </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', mt: 0.2 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.2 }}>
                         {requestDetail.teamName}
                       </Typography>
                     </Grid>
@@ -613,7 +613,7 @@ export default function SupplementaryBorrowDetail() {
                     <Typography variant="caption" sx={{ color: '#81899a', fontWeight: 800, fontSize: 11, display: 'block' }}>
                       LÝ DO BỔ SUNG
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#131b2e', mt: 0.2 }}>
+                    <Typography variant="body2" sx={{ color: 'text.primary', mt: 0.2 }}>
                       {requestDetail.reason}
                     </Typography>
                   </Box>
@@ -631,7 +631,7 @@ export default function SupplementaryBorrowDetail() {
                         {requestDetail.components.map((item) => (
                           <TableRow key={item.componentId} hover>
                             <TableCell>
-                              <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
                                 {item.componentName}
                               </Typography>
                               <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
@@ -641,7 +641,7 @@ export default function SupplementaryBorrowDetail() {
                             <TableCell sx={{ textAlign: 'center', fontWeight: 800, fontSize: 13 }}>
                               {item.quantity}
                             </TableCell>
-                            <TableCell sx={{ fontSize: 12, color: '#131b2e', fontWeight: 600 }}>
+                            <TableCell sx={{ fontSize: 12, color: 'text.primary', fontWeight: 600 }}>
                               {item.dueDate}
                             </TableCell>
                           </TableRow>
@@ -660,7 +660,7 @@ export default function SupplementaryBorrowDetail() {
                     p: 3,
                     borderRadius: 2,
                     border: '1px solid #e4e6ef',
-                    bgcolor: '#ffffff',
+                    bgcolor: 'background.paper',
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
@@ -668,11 +668,11 @@ export default function SupplementaryBorrowDetail() {
                   }}
                 >
                   <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16, mb: 1.5 }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16, mb: 1.5 }}>
                       Tạo lại yêu cầu
                     </Typography>
 
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 13, mb: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13, mb: 1 }}>
                       Làm rõ nhu cầu cho bài thực hành hiện tại
                     </Typography>
 

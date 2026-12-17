@@ -111,16 +111,16 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
             p: 1.5,
             mb: 2,
             borderRadius: 2,
-            bgcolor: '#f8fafc',
+            bgcolor: 'action.hover',
             border: '1px solid #e2e8f0',
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>
               Theo lớp học phần
             </Typography>
-            <Typography sx={{ fontSize: 12, color: '#64748b' }}>
-              Đang mượn: <strong style={{ color: '#0f172a' }}>{counts.borrowing || 0}</strong> · Quá hạn:{' '}
+            <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+              Đang mượn: <strong style={{ color: 'text.primary' }}>{counts.borrowing || 0}</strong> · Quá hạn:{' '}
               <strong style={{ color: (counts.overdue || 0) > 0 ? '#dc2626' : '#0f172a' }}>{counts.overdue || 0}</strong>
             </Typography>
           </Box>
@@ -227,7 +227,7 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
               ),
             },
           }}
-          sx={{ width: { xs: '100%', sm: 300 }, '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12, bgcolor: '#f8fafc' } }}
+          sx={{ width: { xs: '100%', sm: 300 }, '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12, bgcolor: 'action.hover' } }}
         />
       </Box>
 
@@ -259,14 +259,14 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
                   sx={{ cursor: 'pointer' }}
                 >
                   <TableCell sx={{ fontSize: 12, fontWeight: 700, color: '#0058be', whiteSpace: 'nowrap' }}>{request.requestCode}</TableCell>
-                  <TableCell sx={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>{request.teamName || request.requesterName}</TableCell>
+                  <TableCell sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>{request.teamName || request.requesterName}</TableCell>
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 600, color: '#131b2e' }}>
+                    <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>
                       {request.projectTitle || '—'}
                     </Typography>
                   </TableCell>
-                  <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>{request.classCode || '—'}</TableCell>
-                  <TableCell sx={{ fontSize: 12, color: '#334155', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>{request.classCode || '—'}</TableCell>
+                  <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                     {formatVietnamDate(request.dueDate)}
                     {progress.key === 'overdue' && getDaysOverdue(request.dueDate) > 0 && (
                       <Typography component="span" sx={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#dc2626' }}>

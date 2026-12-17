@@ -465,13 +465,13 @@ export default function SemesterClassManager({ onNext }) {
               p: 2.5,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <CalendarIcon sx={{ color: '#0058be', fontSize: 20 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
                   Học kỳ ({visibleSemesters.length})
                 </Typography>
               </Box>
@@ -624,7 +624,7 @@ export default function SemesterClassManager({ onNext }) {
               p: 3,
               borderRadius: 2,
               border: '1px solid #e4e6ef',
-              bgcolor: '#ffffff',
+              bgcolor: 'background.paper',
             }}
           >
             {/* Header thanh lọc & nút tạo lớp */}
@@ -639,7 +639,7 @@ export default function SemesterClassManager({ onNext }) {
               }}
             >
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e' }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary' }}>
                   Lớp học phần: {currentSemester ? `${currentSemester.semesterCode} (${currentSemester.term} ${currentSemester.year})` : 'Chưa chọn kỳ'}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -708,7 +708,7 @@ export default function SemesterClassManager({ onNext }) {
                     <TableRow>
                       <TableCell colSpan={5} align="center" sx={{ py: 5 }}>
                         <ClassIcon sx={{ fontSize: 36, color: '#c2c6d6', mb: 1 }} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#131b2e' }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                           Chưa có lớp học nào trong học kỳ này
                         </Typography>
                         <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -722,14 +722,14 @@ export default function SemesterClassManager({ onNext }) {
                         <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be', whiteSpace: 'nowrap' }}>
                           {cls.classCode}
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 600, fontSize: 12, color: '#131b2e' }}>
+                        <TableCell sx={{ fontWeight: 600, fontSize: 12, color: 'text.primary' }}>
                           {cls.courseCode} - {cls.courseName}
                         </TableCell>
                         <TableCell sx={{ fontSize: 12, color: '#424754' }}>
                           {cls.instructorName || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>Chưa phân công</span>}
                         </TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 12, whiteSpace: 'nowrap' }}>
+                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 12, whiteSpace: 'nowrap' }}>
                             {cls.currentStudents || 0} / {cls.maxStudents || 30}
                           </Typography>
                         </TableCell>
@@ -843,7 +843,7 @@ export default function SemesterClassManager({ onNext }) {
                   helperText="Sau ngày bắt đầu, tối đa 6 tháng"
                 />
               </Box>
-              <Typography sx={{ fontSize: 13, color: '#475569' }}>
+              <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
                 Kỳ: <strong>{describeSemesterTerm(semesterForm.startDate)}</strong> (tự theo ngày bắt đầu)
               </Typography>
               {semesterModalMode === 'edit' && (

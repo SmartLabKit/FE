@@ -5,12 +5,12 @@ import {
 import { formatNumber, toLabel } from './reportFormat'
 
 
-const headCellSx = { fontWeight: 700, color: '#334155' }
+const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
 export function ReportSection({ title, subtitle, action, loading, error, children }) {
   return (
-    <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderRadius: 1.5, mb: 2, overflow: 'hidden' }}>
+    <Paper variant="outlined" sx={{ borderColor: 'divider', borderRadius: 1.5, mb: 2, overflow: 'hidden' }}>
       <Box
         sx={{
           px: 2,
@@ -20,12 +20,13 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: '1px solid #eef0f6',
+          borderBottom: '1px solid',
+          borderColor: 'divider',
         }}
       >
         <Box>
-          <Typography sx={{ fontWeight: 800, color: '#182238' }}>{title}</Typography>
-          {subtitle && <Typography sx={{ color: '#697386', fontSize: 12 }}>{subtitle}</Typography>}
+          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>{title}</Typography>
+          {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{subtitle}</Typography>}
         </Box>
         {action}
       </Box>
@@ -44,14 +45,14 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
 
 /** Ô số liệu (dùng cho Tổng quan và phần tóm tắt từng báo cáo). */
 /** Ô số liệu; có onClick thì bấm được (dẫn tới danh sách chi tiết). */
-export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '#131b2e', hint, onClick }) {
+export function StatTile({ label, value, icon, color = '#0865ce', valueColor = 'text.primary', hint, onClick }) {
   const content = (
     <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
       {icon && <Box sx={{ color, display: 'flex' }}>{icon}</Box>}
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{label}</Typography>
         <Typography sx={{ fontWeight: 800, fontSize: 20, color: valueColor }}>{value}</Typography>
-        {hint && <Typography sx={{ color: '#697386', fontSize: 11 }}>{hint}</Typography>}
+        {hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{hint}</Typography>}
       </Box>
     </CardContent>
   )
@@ -59,7 +60,7 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
     <Card
       variant="outlined"
       sx={{
-        borderColor: '#d8dced',
+        borderColor: 'divider',
         boxShadow: 'none',
         height: '100%',
         transition: 'border-color 0.15s',
@@ -83,7 +84,7 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
       <TableContainer>
         <Table size="small">
           <TableHead>
-            <TableRow sx={{ bgcolor: '#faf9ff' }}>
+            <TableRow sx={{ bgcolor: 'action.hover' }}>
               {columns.map((column) => (
                 <TableCell key={column.key} align={column.align} sx={headCellSx}>{column.label}</TableCell>
               ))}
@@ -134,15 +135,15 @@ export function GroupBars({ title, groups = [], valueKey = 'count', format = for
   const max = Math.max(1, ...groups.map((group) => Number(group[valueKey] || 0)))
   return (
     <Box sx={{ p: 2 }}>
-      <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#334155', mb: 1 }}>{title}</Typography>
+      <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>{title}</Typography>
       {groups.length === 0 && <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Không có dữ liệu.</Typography>}
       {groups.map((group) => (
         <Box key={group.key} sx={{ mb: 1 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.3 }}>
-            <Typography sx={{ fontSize: 13, color: '#424754' }}>{labelOf(group.key)}</Typography>
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{labelOf(group.key)}</Typography>
             <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{format(group[valueKey])}</Typography>
           </Box>
-          <Box sx={{ height: 6, bgcolor: '#eef0f6', borderRadius: 3 }}>
+          <Box sx={{ height: 6, bgcolor: 'action.hover', borderRadius: 3 }}>
             <Box
               sx={{
                 height: '100%',
@@ -167,7 +168,7 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
   const max = Math.max(1, ...items.map((item) => Number(item.value || 0)))
   return (
     <Box sx={{ p: 2 }}>
-      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: '#334155', mb: 1 }}>{title}</Typography>}
+      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>{title}</Typography>}
       {items.length === 0 && <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>{emptyText}</Typography>}
       {items.map((item, index) => (
         <Box key={item.key} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', mb: 1.25 }}>
@@ -178,8 +179,8 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
                 height: 22,
                 flexShrink: 0,
                 borderRadius: '50%',
-                bgcolor: index === 0 ? '#0058be' : '#eef0f6',
-                color: index === 0 ? '#fff' : '#424754',
+                bgcolor: index === 0 ? '#0058be' : 'action.hover',
+                color: index === 0 ? '#fff' : 'text.secondary',
                 fontSize: 12,
                 fontWeight: 700,
                 display: 'flex',
@@ -192,13 +193,13 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
           )}
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.3 }}>
-              <Typography sx={{ fontSize: 13, color: '#424754' }} noWrap>{item.label}</Typography>
+              <Typography sx={{ fontSize: 13, color: 'text.secondary' }} noWrap>{item.label}</Typography>
               <Typography sx={{ fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{item.display ?? format(item.value)}</Typography>
             </Box>
-            <Box sx={{ height: 6, bgcolor: '#eef0f6', borderRadius: 3 }}>
+            <Box sx={{ height: 6, bgcolor: 'action.hover', borderRadius: 3 }}>
               <Box sx={{ height: '100%', width: `${(Number(item.value || 0) / max) * 100}%`, bgcolor: '#0058be', borderRadius: 3 }} />
             </Box>
-            {item.caption && <Typography sx={{ color: '#697386', fontSize: 11, mt: 0.3 }}>{item.caption}</Typography>}
+            {item.caption && <Typography sx={{ color: 'text.secondary', fontSize: 11, mt: 0.3 }}>{item.caption}</Typography>}
           </Box>
         </Box>
       ))}
