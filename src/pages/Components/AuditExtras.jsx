@@ -5,8 +5,10 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   FormControlLabel,
   IconButton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -216,12 +218,18 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
         </Button>
       )
     }
+    if (extra.resolution === 'Borrowed' && extra.borrowRequestId && audit?.status === 'Completed') {
+      if (!canViewBorrow) {
+        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
+      }
+      return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
+    }
     if (!canResolve) {
       if (audit?.status === 'Submitted') {
-        return <Typography sx={{ fontSize: 13, color: '#64748b' }}>Chờ duyệt kết quả để xử lý</Typography>
+        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ duyệt kết quả để xử lý</Typography>
       }
       if (audit?.status === 'Completed') {
-        return <Typography sx={{ fontSize: 13, color: '#64748b' }}>Chờ quản lý kho xử lý</Typography>
+        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ quản lý kho xử lý</Typography>
       }
       return null
     }
@@ -231,16 +239,25 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     }
     if (extra.resolution === 'Lost' && canMoveHere) return button('Khôi phục về tủ này', () => restore(extra))
     if (extra.resolution === 'Lost') return button(`Khôi phục về tủ ${extra.itemCabinetCode}`, () => restore(extra))
-    if (extra.resolution === 'Borrowed' && extra.borrowRequestId) {
-      if (!canViewBorrow) {
-        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
-      }
-      return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
-    }
     if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel') {
       return button('Lập phiếu nhập kho', () => openReceipt(extra))
     }
     return null
+  }
+
+  const extraStatusChip = (extra) => {
+    switch (extra.resolution) {
+      case 'InThisCabinet':
+        return <Chip size="small" color="success" label="Đã xử lý" />
+      case 'Lost':
+        return <Chip size="small" color="warning" label="Thất lạc" />
+      case 'OtherCabinet':
+        return <Chip size="small" color="info" label="Nhầm tủ khác" />
+      case 'Borrowed':
+        return <Chip size="small" color="error" label="Đang mượn" />
+      default:
+        return <Chip size="small" variant="outlined" label="Chưa có trong sổ" />
+    }
   }
 
   return (
@@ -262,7 +279,12 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
                   {[extra.componentName, extra.serialNumber && `S/N ${extra.serialNumber}`, extra.note].filter(Boolean).join(' · ')}
                 </Typography>
               </TableCell>
-              <TableCell sx={{ fontSize: 13 }}>{describe(extra)}</TableCell>
+              <TableCell sx={{ fontSize: 13 }}>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                  {extraStatusChip(extra)}
+                  <Box component="span">{describe(extra)}</Box>
+                </Stack>
+              </TableCell>
               <TableCell align="right">{actionOf(extra)}</TableCell>
             </TableRow>
           ))}

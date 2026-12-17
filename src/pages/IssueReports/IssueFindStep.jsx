@@ -80,7 +80,7 @@ export default function IssueFindStep({
     inventoryService.getCabinets({ roomId: selectedRoomId })
       .then((data) => {
         if (!active) return
-        setCabinets(extractRows(data))
+        setCabinets(extractRows(data).filter((cab) => String(cab.trackingType || '').toUpperCase() !== 'CONSUMABLE'))
         setSelectedCabinetId('')
       })
       .catch(() => {

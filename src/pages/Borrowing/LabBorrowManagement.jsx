@@ -119,14 +119,14 @@ function getItemStatusInfo(item, requestStatus) {
     const condition = String(item.condition || item.returnCondition || '').toLowerCase()
     if (condition === 'damaged' || condition === 'hỏng hóc') {
       return {
-        label: 'Đã trả (Hỏng)',
+        label: 'Hư hỏng',
         bgcolor: '#fee2e2',
         textColor: '#dc2626',
       }
     }
     if (condition === 'lost' || condition === 'bị mất') {
       return {
-        label: 'Đã trả (Mất)',
+        label: 'Bị mất',
         bgcolor: '#fee2e2',
         textColor: '#dc2626',
       }
