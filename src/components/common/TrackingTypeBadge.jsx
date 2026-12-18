@@ -2,10 +2,12 @@ import { Chip, useTheme } from '@mui/material'
 import { TRACKING_TYPE_LABELS } from '../../utils/trackingTypeLabel'
 
 const LIGHT_TYPE_STYLES = {
-  CONSUMABLE: { bgcolor: '#F1F5F9', borderColor: '#CBD5E1', color: '#475569' },
-  REUSABLE: { bgcolor: '#EDF3F8', borderColor: '#C5D6E8', color: '#2B5B84' },
-  HIGH_VALUE: { bgcolor: '#F3F1F8', borderColor: '#D6CFE8', color: '#5B4B7A' },
+  CONSUMABLE: { bgcolor: '#FFF1D6', borderColor: '#CCA155', color: '#6B470A' },
+  REUSABLE: { bgcolor: '#DDEDFC', borderColor: '#89AFD1', color: '#1E4F78' },
+  HIGH_VALUE: { bgcolor: '#EDE4F8', borderColor: '#B69ACF', color: '#54347B' },
 }
+
+const LIGHT_FALLBACK_STYLE = { bgcolor: '#F1F5F9', borderColor: '#CBD5E1', color: '#475569' }
 
 const DARK_TYPE_STYLES = {
   CONSUMABLE: { bgcolor: 'rgba(148, 163, 184, 0.14)', borderColor: 'rgba(148, 163, 184, 0.35)', color: '#CBD5E1' },
@@ -18,7 +20,9 @@ export default function TrackingTypeBadge({ type }) {
   const normalizedType = String(type || '').trim().toUpperCase()
   const label = TRACKING_TYPE_LABELS[normalizedType] || normalizedType || '—'
   const palette = isDark ? DARK_TYPE_STYLES : LIGHT_TYPE_STYLES
-  const style = palette[normalizedType] || palette.CONSUMABLE
+  const typeStyle = palette[normalizedType]
+  const fallbackStyle = isDark ? DARK_TYPE_STYLES.CONSUMABLE : LIGHT_FALLBACK_STYLE
+  const style = typeStyle || fallbackStyle
 
   return (
     <Chip
@@ -33,7 +37,7 @@ export default function TrackingTypeBadge({ type }) {
         borderColor: style.borderColor,
         color: style.color,
         fontSize: 12,
-        fontWeight: 500,
+        fontWeight: !isDark && typeStyle ? 600 : 500,
         '& .MuiChip-label': { px: 0 },
       }}
     />
