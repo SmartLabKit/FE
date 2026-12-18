@@ -23,11 +23,13 @@ import {
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
+import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import CreateIssueReportDialog from './CreateIssueReportDialog'
 import IssueReportDetailDialog from './IssueReportDetailDialog'
-import { ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
+import { ISSUE_STATUSES, ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
 
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700 }
@@ -40,9 +42,15 @@ const headCellSx = { fontWeight: 700 }
 export default function IssueReports() {
   const { hasRole } = useAuth()
   const canCreate = hasRole?.('LabStaff')
-  const showFilters = canCreate || hasRole?.('InventoryManager')
+  const isInventoryManager = hasRole?.('InventoryManager') || hasRole?.('Admin')
+  const showFilters = canCreate || isInventoryManager
 
   const [issueType, setIssueType] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [roomId, setRoomId] = useState('')
+  const [labRooms, setLabRooms] = useState([])
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const [itemCodeInput, setItemCodeInput] = useState('')
   const [itemCode, setItemCode] = useState('')
   const [page, setPage] = useState(1)
@@ -59,6 +67,24 @@ export default function IssueReports() {
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
 
   useEffect(() => {
+    if (!showFilters) return undefined
+    let active = true
+    inventoryService
+      .getLabRooms()
+      .then((rooms) => {
+        if (!active) return
+        const list = Array.isArray(rooms) ? rooms : rooms?.items || []
+        setLabRooms(isInventoryManager ? list : list.filter((r) => r.isMine))
+      })
+      .catch(() => {
+        if (active) setLabRooms([])
+      })
+    return () => {
+      active = false
+    }
+  }, [showFilters, isInventoryManager])
+
+  useEffect(() => {
     let active = true
     const timer = window.setTimeout(async () => {
       setLoading(true)
@@ -66,6 +92,10 @@ export default function IssueReports() {
       try {
         const data = await issueReportService.getIssueReports({
           issueType: issueType || undefined,
+          status: statusFilter || undefined,
+          roomId: roomId || undefined,
+          fromDate: fromDate || undefined,
+          toDate: toDate || undefined,
           itemCode: itemCode || undefined,
           page,
           size: PAGE_SIZE,
@@ -81,7 +111,7 @@ export default function IssueReports() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [issueType, itemCode, page, reloadKey])
+  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, reloadKey])
 
   const items = Array.isArray(result) ? result : result?.items || []
   const reload = () => setReloadKey((key) => key + 1)
@@ -148,6 +178,27 @@ export default function IssueReports() {
           >
             {showFilters && (
               <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+                {labRooms.length > 1 && (
+                  <TextField
+                    select
+                    size="small"
+                    label="Phòng Lab"
+                    value={roomId}
+                    onChange={(event) => {
+                      setRoomId(event.target.value)
+                      setPage(1)
+                    }}
+                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                    sx={{ minWidth: 165 }}
+                  >
+                    <MenuItem value="">Tất cả phòng Lab</MenuItem>
+                    {labRooms.map((room) => (
+                      <MenuItem key={room.roomId} value={room.roomId}>
+                        {room.roomCode}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
                 <TextField
                   select
                   size="small"
@@ -158,11 +209,50 @@ export default function IssueReports() {
                     setPage(1)
                   }}
                   slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                  sx={{ minWidth: 155 }}
+                  sx={{ minWidth: 140 }}
                 >
                   <MenuItem value="">Tất cả loại</MenuItem>
                   {ISSUE_TYPES.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
                 </TextField>
+                <TextField
+                  select
+                  size="small"
+                  label="Trạng thái"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value)
+                    setPage(1)
+                  }}
+                  slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                  sx={{ minWidth: 155 }}
+                >
+                  <MenuItem value="">Tất cả trạng thái</MenuItem>
+                  {ISSUE_STATUSES.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+                </TextField>
+                <TextField
+                  type="date"
+                  size="small"
+                  label="Từ ngày"
+                  value={fromDate}
+                  onChange={(event) => {
+                    setFromDate(event.target.value)
+                    setPage(1)
+                  }}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  sx={{ width: 155 }}
+                />
+                <TextField
+                  type="date"
+                  size="small"
+                  label="Đến ngày"
+                  value={toDate}
+                  onChange={(event) => {
+                    setToDate(event.target.value)
+                    setPage(1)
+                  }}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  sx={{ width: 155 }}
+                />
                 <Box
                   component="form"
                   onSubmit={(event) => {
@@ -176,7 +266,7 @@ export default function IssueReports() {
                     placeholder="Mã linh kiện (Enter để tìm)"
                     value={itemCodeInput}
                     onChange={(event) => setItemCodeInput(event.target.value)}
-                    sx={{ minWidth: 230 }}
+                    sx={{ minWidth: 215 }}
                     slotProps={{
                       input: {
                         startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>,
@@ -185,6 +275,24 @@ export default function IssueReports() {
                     }}
                   />
                 </Box>
+                {(issueType || statusFilter || roomId || fromDate || toDate || itemCode || itemCodeInput) && (
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setIssueType('')
+                      setStatusFilter('')
+                      setRoomId('')
+                      setFromDate('')
+                      setToDate('')
+                      setItemCodeInput('')
+                      setItemCode('')
+                      setPage(1)
+                    }}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    Đặt lại
+                  </Button>
+                )}
               </Box>
             )}
             {canCreate && (
@@ -200,7 +308,7 @@ export default function IssueReports() {
           </Box>
         </Box>
 
-        <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderTop: 0, borderRadius: '0 0 6px 6px' }}>
+        <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           {/* Mobile card list cho Sự cố thiết bị để tránh ép cột Thiết bị và tràn ngang 390px */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
             {loading ? (
@@ -222,11 +330,16 @@ export default function IssueReports() {
                     </Typography>
                     <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
                   </Box>
-                  <Typography sx={{ color: '#0058be', fontWeight: 700, fontSize: 13.5, mb: 0.5 }}>
+                  <Typography sx={{ color: 'text.primary', fontWeight: 700, fontSize: 13.5, mb: 0.5 }}>
                     {report.componentName || '—'}
+                    {(report.itemCode || report.componentCode) && (
+                      <Box component="span" sx={{ ml: 1, fontSize: 12, fontWeight: 600, color: 'text.secondary' }}>
+                        ({report.itemCode || report.componentCode})
+                      </Box>
+                    )}
                   </Typography>
                   {report.description && (
-                    <Typography variant="body2" sx={{ color: '#334155', fontSize: 12.5, mb: 0.5 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5, mb: 0.5 }}>
                       {report.description}
                     </Typography>
                   )}
@@ -242,35 +355,56 @@ export default function IssueReports() {
             <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['Thời gian', 'Linh kiện', 'Đơn mượn', 'Lab', 'Loại', 'Mô tả', 'Người ghi nhận', 'Trạng thái'].map((head) => (
-                    <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>
+                  {['#', 'Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', 'Lab', 'Loại', 'Trạng thái'].map((head) => (
+                    <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
-                  </TableRow>
-                ) : items.map((report) => {
+                  <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
+                ) : items.map((report, rowIndex) => {
                   const reportStatus = issueStatusOf(report.status, report)
+                  const iconColor = report.issueType === 'Lost' ? '#b91c1c' : '#d97706'
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(report.createdAt)}</TableCell>
-                      <TableCell sx={{ minWidth: 150 }}>
-                        <Typography variant="body2" sx={{ color: '#0058be', fontWeight: 600 }}>
-                          {report.componentName || '—'}
-                        </Typography>
+                      <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'text.secondary' }}>
+                        {report.itemCode || report.componentCode || '—'}
                       </TableCell>
-                      <TableCell>
-                        {report.borrowRequestCode ? (
-                          <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{report.borrowRequestCode}</Box>
-                        ) : 'Trong tủ'}
+                      <TableCell sx={{ minWidth: 180 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                          <Box
+                            sx={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: `${iconColor}18`,
+                              color: iconColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <ReportIcon sx={{ fontSize: 16 }} />
+                          </Box>
+                          <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
+                            {report.componentName || '—'}
+                          </Typography>
+                        </Box>
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{report.roomCode || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{issueTypeLabel(report.issueType)}</TableCell>
-                      <TableCell sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{report.description}</TableCell>
                       <TableCell>{report.reportedBy?.fullName || '—'}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{report.roomCode || '—'}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Chip
+                          size="small"
+                          color={report.issueType === 'Lost' ? 'error' : 'warning'}
+                          label={issueTypeLabel(report.issueType)}
+                          sx={{ fontSize: 11 }}
+                        />
+                      </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
                       </TableCell>

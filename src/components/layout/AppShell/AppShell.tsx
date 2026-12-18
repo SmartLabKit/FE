@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Box, Drawer } from '@mui/material'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext'
 import { useLabTodoCount } from '../../../hooks/useLabTodoCount'
 import { useApprovalCounts } from '../../../hooks/useApprovalCounts'
@@ -26,6 +26,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   }
   const navigate = useNavigate()
   const location = useLocation()
+  const navigationType = useNavigationType()
   const { collapsed, setCollapsed } = useSidebarCollapsed()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
@@ -81,6 +82,13 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
     navigate(homePath)
   }
   const sidebarWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
+  const isSubPage = /(\/(new|edit|import|create|stock-inwards|review)\b|\/[0-9a-f]{8}-[0-9a-f]{4}-)/i.test(location.pathname)
+  const pageAnimation =
+    navigationType === 'POP'
+      ? 'skPagePop 380ms cubic-bezier(0.22, 1, 0.36, 1)'
+      : navigationType === 'PUSH' && isSubPage
+        ? 'skPagePush 380ms cubic-bezier(0.22, 1, 0.36, 1)'
+        : 'skPageEnter 280ms cubic-bezier(0.22, 1, 0.36, 1)'
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
@@ -134,15 +142,28 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
         </Box>
       </Box>
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
         <Topbar
           user={currentUser}
           currentRole={currentRole}
+          navItems={items}
           onOpenMobileMenu={() => setMobileOpen(true)}
           onGoProfile={() => navigate('/profile')}
           onLogout={handleRequestLogout}
         />
-        <Box sx={{ bgcolor: 'background.default', px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 3, md: 4 }, flexGrow: 1, width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <Box
+          key={location.pathname}
+          sx={{
+            bgcolor: 'background.default',
+            px: { xs: 2, sm: 3 },
+            py: { xs: 2, sm: 3, md: 4 },
+            flexGrow: 1,
+            width: '100%',
+            minWidth: 0,
+            boxSizing: 'border-box',
+            animation: pageAnimation,
+          }}
+        >
           {children}
         </Box>
       </Box>

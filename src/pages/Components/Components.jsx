@@ -29,6 +29,7 @@ import {
 } from '@mui/material'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -124,7 +125,7 @@ export default function Components() {
   const receiptId = receivedFilter === 'receipt' ? searchParams.get('receipt') || '' : ''
   const showsReceipt = ['today', '7', '30', 'receipt'].includes(receivedFilter)
   const showsCreatedAt = ['none', 'created'].includes(receivedFilter)
-  const columnCount = 13 + Number(showsReceipt) + Number(showsCreatedAt)
+  const columnCount = 14 + Number(showsReceipt) + Number(showsCreatedAt)
 
   const setReceivedFilter = (received, receipt = '') => {
     const next = new URLSearchParams(searchParams)
@@ -463,39 +464,33 @@ export default function Components() {
           <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
+                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44 }}>#</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Tên linh kiện</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Mã</TableCell>
                 {showsReceipt && (
-                  <TableCell sx={{ fontWeight: 700, color: '#334155' }}>
+                  <TableCell sx={{ fontWeight: 700 }}>
                     {receivedFilter === 'receipt' ? 'Nhập theo phiếu' : 'Nhập gần nhất'}
                   </TableCell>
                 )}
-                {showsCreatedAt && <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Ngày khai báo</TableCell>}
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Danh mục</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Loại quản lý</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
+                {showsCreatedAt && <TableCell sx={{ fontWeight: 700 }}>Ngày khai báo</TableCell>}
+                <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Loại quản lý</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hư hỏng</TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Tồn tối thiểu</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155' }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                <TableCell sx={{ fontWeight: 700 }}>Tồn tối thiểu</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   Thao tác
                 </TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={columnCount} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={28} sx={{ color: '#245B8E', mb: 1 }} />
-                    <Typography variant="body2" sx={{ color: '#64748b' }}>
-                      Đang tải danh sách linh kiện...
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows columns={columnCount} rows={8} withIconColumn={1} />
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columnCount} align="center" sx={{ py: 4, color: 'text.secondary' }}>
@@ -505,18 +500,44 @@ export default function Components() {
                   </TableCell>
                 </TableRow>
               ) : (
-                paginatedRows.map((component) => (
+                paginatedRows.map((component, rowIndex) => {
+                  const iconColor = component.trackingType === 'HIGH_VALUE'
+                    ? '#7c3aed'
+                    : component.trackingType === 'REUSABLE'
+                      ? '#0284c7'
+                      : '#16a34a'
+                  return (
                     <TableRow key={component.componentId} hover>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
+                        {page * rowsPerPage + rowIndex + 1}
+                      </TableCell>
                       <TableCell
                         onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
                         sx={{
                           fontWeight: 600,
                           cursor: 'pointer',
-                          '&:hover': { color: '#0058be', textDecoration: 'underline' },
+                          '&:hover': { color: 'primary.main', textDecoration: 'underline' },
                         }}
                         title="Xem chi tiết linh kiện"
                       >
-                        {component.componentName}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                          <Box
+                            sx={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: `${iconColor}18`,
+                              color: iconColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <InventoryIcon sx={{ fontSize: 15 }} />
+                          </Box>
+                          <span>{component.componentName}</span>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <Typography sx={{ color: 'primary.main', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
@@ -675,7 +696,8 @@ export default function Components() {
                         </Box>
                       </TableCell>
                     </TableRow>
-                  ))
+                  )
+                })
               )}
             </TableBody>
           </Table>

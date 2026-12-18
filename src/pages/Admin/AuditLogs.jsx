@@ -5,6 +5,7 @@ import {
   TextField, Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useReport } from '../../hooks/useReport'
 import { auditLogService } from '../../services/auditLogService'
@@ -463,9 +464,7 @@ export default function AuditLogs() {
                       </TableRow>
                     )}
                     {logs.loading && rows.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={5} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
-                      </TableRow>
+                      <TableSkeletonRows columns={5} rows={6} withIconColumn={-1} />
                     )}
                   </TableBody>
                 </Table>

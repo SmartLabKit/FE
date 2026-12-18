@@ -49,6 +49,7 @@ import {
   HowToReg as ActivateIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -838,50 +839,43 @@ export default function Users() {
 
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
-              <TableHead sx={{ bgcolor: '#fafbff' }}>
+              <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>NGƯỜI DÙNG</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>EMAIL & LIÊN HỆ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>VAI TRÒ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>ĐĂNG NHẬP CUỐI</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', width: 44 }}>#</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>NGƯỜI DÙNG</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>EMAIL & LIÊN HỆ</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>VAI TRÒ</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>ĐĂNG NHẬP CUỐI</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     THAO TÁC
                   </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
-                      <CircularProgress size={32} sx={{ color: '#0058be' }} />
-                      <Typography variant="body2" sx={{ mt: 1.5, color: '#6b7280' }}>
-                        Đang tải danh sách người dùng...
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows columns={7} rows={6} withIconColumn={1} />
                 ) : users.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
-                      <PersonIcon sx={{ fontSize: 44, color: '#c2c6d6', mb: 1 }} />
-                      <Typography variant="subtitle2" sx={{ color: '#131b2e', fontWeight: 700 }}>
+                    <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
+                      <PersonIcon sx={{ fontSize: 44, color: 'text.disabled', mb: 1 }} />
+                      <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 700 }}>
                         Không tìm thấy người dùng phù hợp
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#6b7280' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         Thử điều chỉnh từ khóa tìm kiếm hoặc bỏ chọn các bộ lọc
                       </Typography>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  users.map((item) => (
+                  users.map((item, rowIndex) => (
                     <TableRow
                       key={item.userId}
                       hover
-                      sx={{
-                        '&:hover': { bgcolor: '#fbfcfe' },
-                        transition: 'background-color 0.2s',
-                      }}
                     >
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
+                        {page * rowsPerPage + rowIndex + 1}
+                      </TableCell>
                       {/* Cột User Info */}
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>

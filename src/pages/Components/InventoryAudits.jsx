@@ -21,10 +21,12 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -33,7 +35,7 @@ import { labLabel } from '../../utils/labLabel'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 
 const PAGE_SIZE = 20
-const headCellSx = { fontWeight: 700, color: '#334155' }
+const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
 const TRACKING_TYPE_OPTIONS = [
   { value: '', label: 'Tất cả nhóm hàng trong phòng' },
@@ -206,7 +208,8 @@ export default function InventoryAudits({ embedded = false }) {
             gap: 1.5,
             flexWrap: 'wrap',
             bgcolor: 'background.paper',
-            border: '1px solid #d8dced',
+            border: '1px solid',
+            borderColor: 'divider',
             borderRadius: '6px 6px 0 0',
           }}
         >
@@ -226,26 +229,27 @@ export default function InventoryAudits({ embedded = false }) {
             {Object.entries(AUDIT_STATUSES).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
           </TextField>
           {canCount && (
-            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700 }}>
+            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}>
               Bắt đầu kiểm kê
             </Button>
           )}
         </Box>
-        <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderTop: 0, borderRadius: '0 0 6px 6px' }}>
+        <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['Ngày kiểm', 'Lab', 'Phạm vi / Nhóm hàng', 'Người kiểm', 'Số dòng chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
-                    <TableCell key={head} sx={headCellSx}>{head}</TableCell>
+                  {['#', 'Ngày kiểm', 'Lab', 'Phạm vi / Nhóm hàng', 'Người kiểm', 'Chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
+                    <TableCell key={head} sx={{ ...headCellSx, ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={7} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell></TableRow>
-                ) : audits.map((audit) => {
+                  <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
+                ) : audits.map((audit, rowIndex) => {
                   const auditStatus = auditStatusOf(audit.status)
+                  const iconColor = audit.status === 'Completed' ? '#16a34a' : audit.status === 'Submitted' ? '#d97706' : '#2563eb'
                   return (
                     <TableRow
                       key={audit.auditId}
@@ -253,12 +257,43 @@ export default function InventoryAudits({ embedded = false }) {
                       onClick={() => navigate(`/class-setup/admin/inventory-audits/${audit.auditId}`)}
                       sx={{ cursor: 'pointer' }}
                     >
-                      <TableCell>{formatDateTime(audit.auditDate)}</TableCell>
-                      <TableCell>{audit.roomCode}</TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{scopeLabel(audit)}</TableCell>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(audit.auditDate)}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{audit.roomCode}</TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                          <Box
+                            sx={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: `${iconColor}18`,
+                              color: iconColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <AuditIcon sx={{ fontSize: 16 }} />
+                          </Box>
+                          <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                            {scopeLabel(audit)}
+                          </Typography>
+                        </Box>
+                      </TableCell>
                       <TableCell>{audit.auditorName}</TableCell>
-                      <TableCell>{audit.status === 'InProgress' ? '—' : audit.differenceCount}</TableCell>
-                      <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
+                      <TableCell>
+                        {audit.status === 'InProgress' ? '—' : (
+                          <Chip
+                            size="small"
+                            color={audit.differenceCount > 0 ? 'warning' : 'success'}
+                            label={audit.differenceCount > 0 ? `${audit.differenceCount} dòng` : 'Khớp'}
+                            sx={{ fontSize: 11 }}
+                          />
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
                       <TableCell>
                         <Chip
                           size="small"
@@ -275,7 +310,7 @@ export default function InventoryAudits({ embedded = false }) {
                   )
                 })}
                 {!loading && audits.length === 0 && (
-                  <TableRow><TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>Chưa có phiên kiểm kê nào.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>Chưa có phiên kiểm kê nào.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>

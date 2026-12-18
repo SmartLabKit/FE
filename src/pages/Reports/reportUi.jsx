@@ -1,5 +1,5 @@
 import {
-  Alert, Box, Card, CardActionArea, CardContent, CircularProgress, Paper, Table, TableBody, TableCell,
+  Alert, Box, Card, CardActionArea, CardContent, Paper, Skeleton, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, Typography,
 } from '@mui/material'
 import { formatNumber, toLabel } from './reportFormat'
@@ -33,8 +33,11 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
       {error ? (
         <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>
       ) : loading ? (
-        <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
-          <CircularProgress size={26} />
+        <Box sx={{ p: 2, display: 'grid', gap: 1.25 }}>
+          <Skeleton variant="rounded" height={28} width="35%" animation="wave" />
+          <Skeleton variant="rounded" height={36} animation="wave" />
+          <Skeleton variant="rounded" height={36} animation="wave" />
+          <Skeleton variant="rounded" height={36} animation="wave" />
         </Box>
       ) : (
         children

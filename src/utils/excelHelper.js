@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx'
+import ExcelJS from 'exceljs'
 import {
   generateComponentShortCode,
   getDisplayCode,
@@ -32,7 +33,9 @@ function pickCell(row, aliases = []) {
 
 function parseBoolFlag(value) {
   if (typeof value === 'boolean') return value
-  const text = normalizeSearchText(String(value || ''))
+  const raw = String(value || '').trim()
+  if (['✓', '✔', '☑', '✅'].includes(raw)) return true
+  const text = normalizeSearchText(raw)
   return ['co', 'yes', 'true', '1', 'x', 'tang', 'cho tang', 'mien phi', 'gift'].includes(text)
 }
 
@@ -68,26 +71,110 @@ export function parseTrackingType(value) {
 // 1. TEMPLATE & PARSER: NHẬP HÀNG LOẠT LINH KIỆN KHO (100% DỮ LIỆU THAM CHIẾU TỪ API)
 // ============================================================================
 
+const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0058BE' } }
+const ZEBRA_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } }
+const HEADER_FONT = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }
+const BODY_FONT = { name: 'Calibri', size: 11, color: { argb: 'FF0F172A' } }
+const HEADER_BORDER = {
+  top: { style: 'thin', color: { argb: 'FF1E3A8A' } },
+  left: { style: 'thin', color: { argb: 'FF93C5FD' } },
+  bottom: { style: 'medium', color: { argb: 'FF1E3A8A' } },
+  right: { style: 'thin', color: { argb: 'FF93C5FD' } },
+}
+const CELL_BORDER = {
+  top: { style: 'thin', color: { argb: 'FF000000' } },
+  left: { style: 'thin', color: { argb: 'FF000000' } },
+  bottom: { style: 'thin', color: { argb: 'FF000000' } },
+  right: { style: 'thin', color: { argb: 'FF000000' } },
+}
+
+/** Tạo sheet với tiêu đề in đậm, nền xanh, kẻ viền bảng và cố định dòng đầu. */
+function addStyledSheet(workbook, name, columns, rows = [], { blankRows = 0, zebra = true } = {}) {
+  const sheet = workbook.addWorksheet(name, {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  })
+  sheet.columns = columns.map((col) => ({
+    header: col.header,
+    key: col.key,
+    width: col.width || 20,
+  }))
+
+  const headerRow = sheet.getRow(1)
+  headerRow.height = 30
+  headerRow.eachCell((cell) => {
+    cell.font = HEADER_FONT
+    cell.fill = HEADER_FILL
+    cell.border = HEADER_BORDER
+    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+  })
+
+  rows.forEach((rowData, idx) => {
+    const row = sheet.addRow(rowData)
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const colDef = columns[colNumber - 1]
+      cell.font = BODY_FONT
+      cell.border = CELL_BORDER
+      if (zebra && idx % 2 === 1) cell.fill = ZEBRA_FILL
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: colDef?.align || 'left',
+        wrapText: true,
+      }
+      if (colDef?.numFmt && typeof cell.value === 'number') {
+        cell.numFmt = colDef.numFmt
+      }
+    })
+  })
+
+  for (let i = 0; i < blankRows; i += 1) {
+    const row = sheet.addRow(columns.map(() => ''))
+    row.height = 22
+    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      const colDef = columns[colNumber - 1]
+      cell.font = BODY_FONT
+      cell.border = CELL_BORDER
+      cell.alignment = { vertical: 'middle', horizontal: colDef?.align || 'left' }
+    })
+  }
+
+  return sheet
+}
+
+async function downloadWorkbook(workbook, filename) {
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
 /**
  * Tải file Excel mẫu (.xlsx) khai báo linh kiện kho:
  * - Sheet DanhSachLinhKien: bảng trống chuẩn cột để người dùng điền dữ liệu thật (không chèn mock data).
  * - Sheet DanhMucHeThong & LinhKienHienCo: trích xuất 100% từ API backend hiện tại để đối chiếu.
  */
-export function downloadComponentsTemplate(categories = [], existingComponents = []) {
-  const headers = [
-    'Tên linh kiện (*)',
-    'Mã viết tắt (tự sinh nếu trống)',
-    'Danh mục (*)',
-    'Đơn vị (*)',
-    'Loại quản lý (*)',
-    'Tồn tối thiểu (*)',
-    'Thuộc lab (*)',
-    'Hãng sản xuất',
-    'Mô tả',
-    'Thông số kỹ thuật',
-    'Link Datasheet (NSX)',
-    'Link YouTube hướng dẫn',
-    'Link PDF hướng dẫn',
+export async function downloadComponentsTemplate(categories = [], existingComponents = []) {
+  const columns = [
+    { header: 'Tên linh kiện (*)', key: 'name', width: 34 },
+    { header: 'Mã viết tắt (tự sinh nếu trống)', key: 'shortCode', width: 24 },
+    { header: 'Danh mục (*)', key: 'category', width: 22 },
+    { header: 'Đơn vị (*)', key: 'unit', width: 14, align: 'center' },
+    { header: 'Loại quản lý (*)', key: 'trackingType', width: 20 },
+    { header: 'Tồn tối thiểu (*)', key: 'minStock', width: 18, align: 'right' },
+    { header: 'Thuộc lab (*)', key: 'labs', width: 20 },
+    { header: 'Hãng sản xuất', key: 'manufacturer', width: 20 },
+    { header: 'Mô tả', key: 'description', width: 34 },
+    { header: 'Thông số kỹ thuật', key: 'specs', width: 34 },
+    { header: 'Link Datasheet (NSX)', key: 'datasheetUrl', width: 30 },
+    { header: 'Link YouTube hướng dẫn', key: 'youtubeUrl', width: 30 },
+    { header: 'Link PDF hướng dẫn', key: 'pdfUrl', width: 30 },
   ]
 
   const guideRows = [
@@ -154,47 +241,58 @@ export function downloadComponentsTemplate(categories = [], existingComponents =
     },
   ]
 
-  const wb = XLSX.utils.book_new()
-  const wsData = XLSX.utils.aoa_to_sheet([headers])
-  wsData['!cols'] = [
-    { wch: 36 }, { wch: 24 }, { wch: 22 }, { wch: 12 }, { wch: 18 },
-    { wch: 20 }, { wch: 22 }, { wch: 36 }, { wch: 36 }, { wch: 32 }, { wch: 30 }, { wch: 30 },
-  ]
-  const wsGuide = XLSX.utils.json_to_sheet(guideRows)
-  wsGuide['!cols'] = [{ wch: 30 }, { wch: 14 }, { wch: 80 }]
-
-  XLSX.utils.book_append_sheet(wb, wsData, 'DanhSachLinhKien')
-  XLSX.utils.book_append_sheet(wb, wsGuide, 'HuongDan')
+  const wb = new ExcelJS.Workbook()
+  addStyledSheet(wb, 'DanhSachLinhKien', columns, [], { blankRows: 25 })
+  addStyledSheet(
+    wb,
+    'HuongDan',
+    [
+      { header: 'Cột dữ liệu', key: 'col', width: 30 },
+      { header: 'Bắt buộc', key: 'req', width: 14, align: 'center' },
+      { header: 'Ghi chú / Quy định', key: 'note', width: 80 },
+    ],
+    guideRows.map((g) => ({ col: g['Cột dữ liệu'], req: g['Bắt buộc'], note: g['Ghi chú / Quy định'] })),
+  )
 
   if (categories.length > 0) {
-    const wsCat = XLSX.utils.json_to_sheet(
-      categories.map((c, idx) => ({
-        STT: idx + 1,
-        'Tên danh mục': c.categoryName,
-        'Số linh kiện hiện có': c.componentCount ?? 0,
-      }))
+    addStyledSheet(
+      wb,
+      'DanhMucHeThong',
+      [
+        { header: 'STT', key: 'stt', width: 8, align: 'center' },
+        { header: 'Tên danh mục', key: 'name', width: 34 },
+        { header: 'Số linh kiện hiện có', key: 'count', width: 22, align: 'right' },
+      ],
+      categories.map((c, idx) => ({ stt: idx + 1, name: c.categoryName, count: c.componentCount ?? 0 })),
     )
-    wsCat['!cols'] = [{ wch: 6 }, { wch: 32 }, { wch: 20 }]
-    XLSX.utils.book_append_sheet(wb, wsCat, 'DanhMucHeThong')
   }
 
   if (existingComponents.length > 0) {
-    const wsExisting = XLSX.utils.json_to_sheet(
+    addStyledSheet(
+      wb,
+      'LinhKienHienCo',
+      [
+        { header: 'Mã linh kiện', key: 'code', width: 20 },
+        { header: 'Tên linh kiện', key: 'name', width: 38 },
+        { header: 'Danh mục', key: 'cat', width: 22 },
+        { header: 'Đơn vị', key: 'unit', width: 12, align: 'center' },
+        { header: 'Loại quản lý', key: 'type', width: 18 },
+        { header: 'Thuộc lab', key: 'labs', width: 20 },
+        { header: 'Giá nhập gần nhất (VNĐ)', key: 'price', width: 24, align: 'right', numFmt: '#,##0' },
+      ],
       existingComponents.map((c) => ({
-        'Mã linh kiện': getDisplayCode(c),
-        'Tên linh kiện': c.componentName || '',
-        'Danh mục': c.categoryName || '',
-        'Đơn vị': c.unit || '',
-        'Loại quản lý': trackingTypeLabel(c.trackingType),
-        'Thuộc lab': (c.roomCodes || []).join(', '),
-        'Giá nhập gần nhất (VNĐ)': c.latestUnitPrice ?? '',
-      }))
+        code: getDisplayCode(c),
+        name: c.componentName || '',
+        cat: c.categoryName || '',
+        unit: c.unit || '',
+        type: trackingTypeLabel(c.trackingType),
+        labs: (c.roomCodes || []).join(', '),
+        price: c.latestUnitPrice ?? '',
+      })),
     )
-    wsExisting['!cols'] = [{ wch: 20 }, { wch: 38 }, { wch: 22 }, { wch: 12 }, { wch: 16 }, { wch: 20 }]
-    XLSX.utils.book_append_sheet(wb, wsExisting, 'LinhKienHienCo')
   }
 
-  XLSX.writeFile(wb, 'SmartLabKit_Template_LinhKien.xlsx')
+  await downloadWorkbook(wb, 'SmartLabKit_Template_LinhKien.xlsx')
 }
 
 /**
@@ -269,68 +367,110 @@ export async function parseComponentsExcel(file) {
  * - Sheet PhieuNhapKho: bảng trống chuẩn cột để nhập dòng hàng thực tế (không chèn giá/linh kiện giả).
  * - Sheet DanhSachLinhKien & DanhSachTu: lấy trực tiếp từ API để người dùng copy đúng mã.
  */
-export function downloadStockReceiptTemplate(components = [], cabinets = []) {
+export async function downloadStockReceiptTemplate(components = [], cabinets = []) {
   const activeCabinets = cabinets.filter((c) => c.isActive !== false)
-  const headers = [
-    'Mã linh kiện (*)',
-    'Tên linh kiện (tham khảo)',
-    'Số lượng (*)',
-    'Đơn giá (VNĐ) (*)',
-    'Hàng cho tặng (Có/Không)',
-    'Mã tủ lưu trữ (không bắt buộc)',
-    'Serial (Giá trị cao, ngăn cách dấu phẩy)',
-    'Version (Giá trị cao)',
-    'Bảo hành đến (YYYY-MM-DD)',
+  const columns = [
+    { header: 'Mã linh kiện (*)', key: 'code', width: 22 },
+    { header: 'Tên linh kiện (tham khảo)', key: 'name', width: 34 },
+    { header: 'Số lượng (*)', key: 'qty', width: 14, align: 'right' },
+    { header: 'Đơn giá (VNĐ) (*)', key: 'price', width: 20, align: 'right' },
+    { header: 'Hàng cho tặng (✓)', key: 'gift', width: 20, align: 'center' },
+    { header: 'Mã tủ lưu trữ (không bắt buộc)', key: 'cabinet', width: 26 },
+    { header: 'Serial (Giá trị cao, ngăn cách dấu phẩy)', key: 'serial', width: 36 },
+    { header: 'Version (Giá trị cao)', key: 'version', width: 20 },
+    { header: 'Bảo hành đến (YYYY-MM-DD)', key: 'warranty', width: 24, align: 'center' },
   ]
 
   const guideRows = [
     { 'Cột dữ liệu': 'Mã linh kiện (*)', 'Bắt buộc': 'Có', 'Ghi chú': 'Lấy đúng Mã linh kiện từ sheet DanhSachLinhKien (dữ liệu trực tiếp từ API hệ thống).' },
     { 'Cột dữ liệu': 'Số lượng (*)', 'Bắt buộc': 'Có', 'Ghi chú': 'Số nguyên dương >= 1.' },
-    { 'Cột dữ liệu': 'Đơn giá (VNĐ) (*)', 'Bắt buộc': 'Có', 'Ghi chú': 'Linh kiện mua thường bắt buộc > 0. Nếu là hàng cho tặng/tài trợ, nhập 0 và điền "Có" ở cột Hàng cho tặng.' },
-    { 'Cột dữ liệu': 'Hàng cho tặng (Có/Không)', 'Bắt buộc': 'Không', 'Ghi chú': 'Điền "Có" nếu là hàng tài trợ/cho tặng (đơn giá = 0₫), mặc định là "Không".' },
+    { 'Cột dữ liệu': 'Đơn giá (VNĐ) (*)', 'Bắt buộc': 'Có', 'Ghi chú': 'Linh kiện mua thường bắt buộc > 0. Nếu là hàng cho tặng/tài trợ, nhập 0 và chọn ✓ ở cột Hàng cho tặng.' },
+    { 'Cột dữ liệu': 'Hàng cho tặng (✓)', 'Bắt buộc': 'Không', 'Ghi chú': 'Chọn ✓ (hoặc gõ x / Có) nếu là hàng tài trợ/cho tặng (đơn giá = 0₫); để trống nếu là hàng mua.' },
     { 'Cột dữ liệu': 'Mã tủ lưu trữ (không bắt buộc)', 'Bắt buộc': 'Không', 'Ghi chú': 'Để trống: hệ thống tự chọn tủ của lab nhận hàng theo loại linh kiện. Nếu điền, lấy đúng Mã tủ từ sheet DanhSachTu.' },
     { 'Cột dữ liệu': 'Serial (Giá trị cao, ngăn cách dấu phẩy)', 'Bắt buộc': 'Nếu Giá trị cao', 'Ghi chú': 'Nhập đủ số lượng serial tương ứng số lượng máy, ngăn cách bằng dấu phẩy.' },
     { 'Cột dữ liệu': 'Version (Giá trị cao)', 'Bắt buộc': 'Nếu Giá trị cao', 'Ghi chú': 'Phiên bản phần cứng của thiết bị (VD: 1.0).' },
     { 'Cột dữ liệu': 'Bảo hành đến (YYYY-MM-DD)', 'Bắt buộc': 'Nếu Giá trị cao', 'Ghi chú': 'Định dạng YYYY-MM-DD hoặc DD/MM/YYYY, phải >= ngày nhập kho.' },
   ]
 
-  const wb = XLSX.utils.book_new()
-  const wsMain = XLSX.utils.aoa_to_sheet([headers])
-  wsMain['!cols'] = [
-    { wch: 22 }, { wch: 36 }, { wch: 14 }, { wch: 18 },
-    { wch: 24 }, { wch: 18 }, { wch: 36 }, { wch: 20 }, { wch: 24 },
-  ]
-  XLSX.utils.book_append_sheet(wb, wsMain, 'PhieuNhapKho')
+  const wb = new ExcelJS.Workbook()
+  const entryRows = 25
+  const wsMain = addStyledSheet(wb, 'PhieuNhapKho', columns, [], { blankRows: entryRows })
 
-  const wsGuide = XLSX.utils.json_to_sheet(guideRows)
-  wsGuide['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 76 }]
-  XLSX.utils.book_append_sheet(wb, wsGuide, 'HuongDan')
+  for (let r = 2; r <= entryRows + 1; r += 1) {
+    if (components.length > 0) {
+      const compLastRow = components.length + 1
+      wsMain.getCell(`A${r}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: [`DanhSachLinhKien!$A$2:$A$${compLastRow}`],
+      }
+      wsMain.getCell(`B${r}`).value = {
+        formula: `IF(A${r}="","",IFERROR(VLOOKUP(A${r},DanhSachLinhKien!$A$2:$B$${compLastRow},2,FALSE),""))`,
+      }
+    }
+    wsMain.getCell(`E${r}`).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: ['"✓"'],
+    }
+    if (activeCabinets.length > 0) {
+      wsMain.getCell(`F${r}`).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: [`DanhSachTu!$A$2:$A$${activeCabinets.length + 1}`],
+      }
+    }
+  }
+  addStyledSheet(
+    wb,
+    'HuongDan',
+    [
+      { header: 'Cột dữ liệu', key: 'col', width: 34 },
+      { header: 'Bắt buộc', key: 'req', width: 18, align: 'center' },
+      { header: 'Ghi chú', key: 'note', width: 76 },
+    ],
+    guideRows.map((g) => ({ col: g['Cột dữ liệu'], req: g['Bắt buộc'], note: g['Ghi chú'] })),
+  )
 
   if (components.length > 0) {
-    const refComps = components.map((c) => ({
-      'Mã linh kiện': getDisplayCode(c),
-      'Tên linh kiện': c.componentName || '',
-      'Danh mục': c.categoryName || '',
-      'Loại quản lý': trackingTypeLabel(c.trackingType),
-      'Giá nhập gần nhất (VNĐ)': getComponentLatestPrice(c) || '',
-    }))
-    const wsRefComp = XLSX.utils.json_to_sheet(refComps)
-    wsRefComp['!cols'] = [{ wch: 22 }, { wch: 40 }, { wch: 22 }, { wch: 16 }, { wch: 20 }]
-    XLSX.utils.book_append_sheet(wb, wsRefComp, 'DanhSachLinhKien')
+    addStyledSheet(
+      wb,
+      'DanhSachLinhKien',
+      [
+        { header: 'Mã linh kiện', key: 'code', width: 22 },
+        { header: 'Tên linh kiện', key: 'name', width: 40 },
+        { header: 'Danh mục', key: 'cat', width: 22 },
+        { header: 'Loại quản lý', key: 'type', width: 18 },
+        { header: 'Giá nhập gần nhất (VNĐ)', key: 'price', width: 24, align: 'right', numFmt: '#,##0' },
+      ],
+      components.map((c) => ({
+        code: getDisplayCode(c),
+        name: c.componentName || '',
+        cat: c.categoryName || '',
+        type: trackingTypeLabel(c.trackingType),
+        price: getComponentLatestPrice(c) || '',
+      })),
+    )
   }
 
   if (activeCabinets.length > 0) {
-    const refCabs = activeCabinets.map((cab) => ({
-      'Mã tủ': cab.cabinetCode || '',
-      'Tên tủ': cab.cabinetName || cab.name || '',
-      'Phòng Lab': cab.labRoomName || cab.roomName || cab.roomCode || '',
-    }))
-    const wsRefCab = XLSX.utils.json_to_sheet(refCabs)
-    wsRefCab['!cols'] = [{ wch: 18 }, { wch: 30 }, { wch: 24 }]
-    XLSX.utils.book_append_sheet(wb, wsRefCab, 'DanhSachTu')
+    addStyledSheet(
+      wb,
+      'DanhSachTu',
+      [
+        { header: 'Mã tủ', key: 'code', width: 18 },
+        { header: 'Tên tủ', key: 'name', width: 30 },
+        { header: 'Phòng Lab', key: 'room', width: 24 },
+      ],
+      activeCabinets.map((cab) => ({
+        code: cab.cabinetCode || '',
+        name: cab.cabinetName || cab.name || '',
+        room: cab.labRoomName || cab.roomName || cab.roomCode || '',
+      })),
+    )
   }
 
-  XLSX.writeFile(wb, 'SmartLabKit_Template_PhieuNhapKho.xlsx')
+  await downloadWorkbook(wb, 'SmartLabKit_Template_PhieuNhapKho.xlsx')
 }
 
 /**
