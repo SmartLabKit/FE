@@ -4,6 +4,7 @@ import {
   Add as AddIcon,
   ArrowBack as BackIcon,
   Download as DownloadIcon,
+  ReceiptLong as ReceiptIcon,
   Search as SearchIcon,
   Visibility as ViewIcon,
 } from '@mui/icons-material'
@@ -30,6 +31,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
@@ -388,7 +390,7 @@ export default function StockReceipts() {
                   : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
             </Box>
           ) : paginatedReceipts.map((receipt) => (
-              <Card key={receipt.receiptId} variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
+              <Card key={receipt.receiptId} variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
                 <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
                     <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
@@ -396,7 +398,7 @@ export default function StockReceipts() {
                     </Typography>
                     <Chip size="small" label={receiptStatusOf(receipt.status).label} color={receiptStatusOf(receipt.status).color} />
                   </Box>
-                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: '#131b2e', mb: 0.5 }}>
+                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', mb: 0.5 }}>
                     {receipt.supplierName || '—'}
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.75 }}>
@@ -434,35 +436,70 @@ export default function StockReceipts() {
           ))}
         </Box>
 
-        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '8px 8px 0 0' }}>
+        <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px 10px 0 0' }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                {['Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Giá trị đơn', 'Số lượng nhập', 'Trạng thái', ''].map((head) => (
-                  <TableCell key={head} sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
+                {['#', 'Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Giá trị đơn', 'Số lượng nhập', 'Trạng thái', ''].map((head) => (
+                  <TableCell key={head} sx={{ fontWeight: 700, color: head === '#' ? 'text.secondary' : 'text.primary', whiteSpace: 'nowrap', ...(head === '#' ? { width: 44 } : {}) }}>
                     {head}
                   </TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
-              {paginatedReceipts.map((receipt) => (
-                  <TableRow key={receipt.receiptId} hover>
-                    <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{receipt.receiptCode || receipt.receiptId}</TableCell>
+              {loading ? (
+                <TableSkeletonRows columns={8} rows={6} withIconColumn={1} />
+              ) : paginatedReceipts.map((receipt, rowIndex) => {
+                const qty = receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : null)
+                const iconColor = receipt.status === 'Cancelled' ? '#64748b' : '#16a34a'
+                return (
+                  <TableRow
+                    key={receipt.receiptId}
+                    hover
+                    onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
+                    sx={{ cursor: 'pointer' }}
+                  >
+                    <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
+                      {page * rowsPerPage + rowIndex + 1}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                        <Box
+                          sx={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 1.5,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            bgcolor: `${iconColor}18`,
+                            color: iconColor,
+                            flexShrink: 0,
+                          }}
+                        >
+                          <ReceiptIcon sx={{ fontSize: 16 }} />
+                        </Box>
+                        <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                          {receipt.receiptCode || receipt.receiptId}
+                        </Typography>
+                      </Box>
+                    </TableCell>
                     <TableCell>{receipt.supplierName || '—'}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(receipt.receivedAt)}</TableCell>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatMoney(receipt.totalAmount)} ₫</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      {receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : '—')}
+                      {qty !== null ? <Chip size="small" color="info" label={`${Number(qty).toLocaleString('vi-VN')} món`} sx={{ fontSize: 11 }} /> : '—'}
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <Chip
                         size="small"
                         label={receiptStatusOf(receipt.status).label}
                         color={receiptStatusOf(receipt.status).color}
+                        sx={{ fontSize: 11 }}
                       />
                     </TableCell>
-                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                       <IconButton
                         size="small"
                         onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
@@ -485,15 +522,14 @@ export default function StockReceipts() {
                       </IconButton>
                     </TableCell>
                   </TableRow>
-              ))}
-              {filteredReceipts.length === 0 && (
+                )
+              })}
+              {!loading && filteredReceipts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    {loading
-                      ? 'Đang tải danh sách phiếu nhập...'
-                      : receipts.length === 0
-                        ? 'Chưa có phiếu nhập.'
-                        : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
+                  <TableCell colSpan={8} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                    {receipts.length === 0
+                      ? 'Chưa có phiếu nhập.'
+                      : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
                   </TableCell>
                 </TableRow>
               )}
@@ -514,7 +550,8 @@ export default function StockReceipts() {
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} trên ${count}`}
           sx={{
             bgcolor: 'background.paper',
-            border: '1px solid #d8dced',
+            border: '1px solid',
+            borderColor: 'divider',
             borderTop: 0,
             borderRadius: '0 0 8px 8px',
           }}

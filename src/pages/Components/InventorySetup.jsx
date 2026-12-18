@@ -19,6 +19,7 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import InventoryAudits from './InventoryAudits'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { inventoryService } from '../../services/inventoryService'
 import { userService } from '../../services/userService'
@@ -793,11 +794,14 @@ export default function InventorySetup() {
                     <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Hiện có</TableCell>
                   </>
                 ) : (
-                  fields[kind].columns.map((column) => (
-                    <TableCell key={column} sx={{ fontWeight: 700, color: 'text.primary' }}>
-                      {column}
-                    </TableCell>
-                  ))
+                  <>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 48 }}>#</TableCell>
+                    {fields[kind].columns.map((column) => (
+                      <TableCell key={column} sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        {column}
+                      </TableCell>
+                    ))}
+                  </>
                 )}
                 {(canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) && (
                   <TableCell align="right" sx={{ fontWeight: 700, color: 'text.primary' }}>
@@ -808,14 +812,11 @@ export default function InventorySetup() {
             </TableHead>
             <TableBody>
               {loading && (
-                <TableRow>
-                  <TableCell colSpan={(kind === 'cabinets' ? 6 : fields[kind].columns.length) + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)} align="center" sx={{ py: 4 }}>
-                    <CircularProgress size={24} sx={{ mr: 1, verticalAlign: 'middle' }} />
-                    <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
-                      Đang tải danh sách {fields[kind].title.toLowerCase()}...
-                    </Typography>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows
+                  columns={(kind === 'cabinets' ? 6 : fields[kind].columns.length + 1) + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)}
+                  rows={6}
+                  withIconColumn={1}
+                />
               )}
 
               {!loading && pagedRows.map((row, rowIndex) => {
@@ -838,13 +839,26 @@ export default function InventorySetup() {
                   >
                     {kind === 'categories' && (
                       <>
-                        <TableCell sx={{ fontWeight: 600 }}>{getName(row, kind) || '—'}</TableCell>
-                        <TableCell>{row.componentCount ?? row.componentsCount ?? 0}</TableCell>
+                        <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{page * rowsPerPage + rowIndex + 1}</TableCell>
+                        <TableCell>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                            <Box sx={{ width: 30, height: 30, borderRadius: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#0284c718', color: '#0284c7', flexShrink: 0 }}>
+                              <ComponentsIcon sx={{ fontSize: 16 }} />
+                            </Box>
+                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                              {getName(row, kind) || '—'}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" color="info" label={`${row.componentCount ?? row.componentsCount ?? 0} loại`} sx={{ fontSize: 11 }} />
+                        </TableCell>
                       </>
                     )}
                     {kind === 'rooms' && (
                       <>
-                        <TableCell sx={{ fontWeight: 600, color: '#0058be' }}>
+                        <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{page * rowsPerPage + rowIndex + 1}</TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: 'text.primary' }}>
                           {row.labRoomCode || row.roomCode || '—'}
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>{getName(row, kind) || '—'}</TableCell>
@@ -853,12 +867,15 @@ export default function InventorySetup() {
                             size="small"
                             label={isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                             color={isActive ? 'success' : 'default'}
-                            variant="outlined"
-                            sx={{ fontWeight: 600, fontSize: 11 }}
+                            sx={{ fontSize: 11 }}
                           />
                         </TableCell>
-                        <TableCell>{row.cabinetCount ?? row.activeCabinetCount ?? row.cabinetsCount ?? 0}</TableCell>
-                        <TableCell>{row.componentCount ?? 0}</TableCell>
+                        <TableCell>
+                          <Chip size="small" color="info" label={`${row.cabinetCount ?? row.activeCabinetCount ?? row.cabinetsCount ?? 0} tủ`} sx={{ fontSize: 11 }} />
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" color="default" label={`${row.componentCount ?? 0} loại`} sx={{ fontSize: 11 }} />
+                        </TableCell>
                       </>
                     )}
                     {kind === 'cabinets' && (

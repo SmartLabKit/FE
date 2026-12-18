@@ -23,6 +23,7 @@ import {
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
@@ -307,7 +308,7 @@ export default function IssueReports() {
           </Box>
         </Box>
 
-        <Paper variant="outlined" sx={{ borderColor: '#d8dced', borderTop: 0, borderRadius: '0 0 6px 6px' }}>
+        <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           {/* Mobile card list cho Sự cố thiết bị để tránh ép cột Thiết bị và tràn ngang 390px */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
             {loading ? (
@@ -338,7 +339,7 @@ export default function IssueReports() {
                     )}
                   </Typography>
                   {report.description && (
-                    <Typography variant="body2" sx={{ color: '#334155', fontSize: 12.5, mb: 0.5 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5, mb: 0.5 }}>
                       {report.description}
                     </Typography>
                   )}
@@ -354,32 +355,56 @@ export default function IssueReports() {
             <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', 'Lab', 'Loại', 'Trạng thái'].map((head) => (
-                    <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>
+                  {['#', 'Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', 'Lab', 'Loại', 'Trạng thái'].map((head) => (
+                    <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell>
-                  </TableRow>
-                ) : items.map((report) => {
+                  <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
+                ) : items.map((report, rowIndex) => {
                   const reportStatus = issueStatusOf(report.status, report)
+                  const iconColor = report.issueType === 'Lost' ? '#b91c1c' : '#d97706'
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(report.createdAt)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'text.secondary' }}>
                         {report.itemCode || report.componentCode || '—'}
                       </TableCell>
-                      <TableCell sx={{ minWidth: 150 }}>
-                        <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                          {report.componentName || '—'}
-                        </Typography>
+                      <TableCell sx={{ minWidth: 180 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                          <Box
+                            sx={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: `${iconColor}18`,
+                              color: iconColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <ReportIcon sx={{ fontSize: 16 }} />
+                          </Box>
+                          <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
+                            {report.componentName || '—'}
+                          </Typography>
+                        </Box>
                       </TableCell>
                       <TableCell>{report.reportedBy?.fullName || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{report.roomCode || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{issueTypeLabel(report.issueType)}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Chip
+                          size="small"
+                          color={report.issueType === 'Lost' ? 'error' : 'warning'}
+                          label={issueTypeLabel(report.issueType)}
+                          sx={{ fontSize: 11 }}
+                        />
+                      </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
                       </TableCell>
@@ -388,7 +413,7 @@ export default function IssueReports() {
                 })}
                 {!loading && items.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có báo cáo sự cố nào.</TableCell>
+                    <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có báo cáo sự cố nào.</TableCell>
                   </TableRow>
                 )}
               </TableBody>

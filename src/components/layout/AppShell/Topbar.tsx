@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import {
@@ -8,19 +8,22 @@ import {
   LightModeOutlined as LightModeIcon,
   Logout as LogoutIcon,
   Menu as MenuIcon,
+  Search as SearchIcon,
 } from '@mui/icons-material'
 import { useBreadcrumb } from '../../../context/BreadcrumbContext'
 import { useColorMode } from '../../../context/ColorModeContext.jsx'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import NotificationMenu from '../NotificationMenu'
+import CommandSearchDialog from './CommandSearchDialog'
 import { resolveBreadcrumb } from './breadcrumbConfig'
 import { getRoleLabel } from './roleLabels'
-import type { ShellUser } from './types'
+import type { NavItem, ShellUser } from './types'
 import { SHELL_COLORS, TOPBAR_HEIGHT } from './types'
 
 interface TopbarProps {
   user: ShellUser
   currentRole?: string
+  navItems?: NavItem[]
   onOpenMobileMenu: () => void
   onGoProfile: () => void
   onLogout: () => void
@@ -30,13 +33,25 @@ interface TopbarProps {
 const menuItemSx = { minHeight: 40, px: 1.5, gap: 1.5, borderRadius: '8px', fontSize: 14, fontWeight: 500 } as const
 
 /** Topbar: hiển thị Breadcrumb ngữ cảnh động bên trái và thông báo + tài khoản bên phải. */
-export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
+export default function Topbar({ user, currentRole, navItems = [], onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [searchOpen, setSearchOpen] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { subLabel } = useBreadcrumb()
   const { mode, toggleColorMode } = useColorMode()
   const closeMenu = () => setAnchor(null)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
   const initial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
   const badgeColor = user.badgeColor || SHELL_COLORS.primary
   const roleText = getRoleLabel(user.roleLabel || user.roles?.[0])
@@ -149,6 +164,58 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
+        <Box
+          component="button"
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Tìm nhanh"
+          sx={{
+            display: { xs: 'none', md: 'flex' },
+            alignItems: 'center',
+            gap: 1,
+            px: 1.5,
+            py: 0.6,
+            borderRadius: '10px',
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'action.hover',
+            color: 'text.secondary',
+            cursor: 'pointer',
+            font: 'inherit',
+            fontSize: 13,
+            transition: 'border-color 160ms ease, background-color 160ms ease',
+            '&:hover': { borderColor: 'primary.main', color: 'text.primary' },
+          }}
+        >
+          <SearchIcon sx={{ fontSize: 17 }} />
+          <span>Tìm nhanh...</span>
+          <Box
+            component="kbd"
+            sx={{
+              ml: 1,
+              px: 0.75,
+              py: 0.15,
+              borderRadius: '5px',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              fontSize: 11,
+              fontWeight: 700,
+              fontFamily: 'inherit',
+            }}
+          >
+            Ctrl K
+          </Box>
+        </Box>
+        <IconButton
+          onClick={() => setSearchOpen(true)}
+          aria-label="Tìm nhanh"
+          size="small"
+          sx={{ display: { xs: 'inline-flex', md: 'none' }, color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
+        >
+          <SearchIcon fontSize="small" />
+        </IconButton>
+
         <Tooltip title={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
           <IconButton
             onClick={toggleColorMode}
@@ -302,6 +369,13 @@ export default function Topbar({ user, currentRole, onOpenMobileMenu, onGoProfil
           </MenuItem>
         </Box>
       </Menu>
+      <CommandSearchDialog
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        navItems={navItems}
+        canSearchCabinets={Boolean(effectiveRole && ['InventoryManager', 'LabStaff', 'Admin'].includes(effectiveRole))}
+        canManageComponents={Boolean(effectiveRole && ['InventoryManager', 'LabStaff'].includes(effectiveRole))}
+      />
     </Box>
   )
 }

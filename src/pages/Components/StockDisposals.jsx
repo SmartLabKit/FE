@@ -35,6 +35,7 @@ import {
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
@@ -572,16 +573,17 @@ export default function StockDisposals() {
               sx={{ minWidth: 200 }}
             />
           </Stack>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' } }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}>
             Lập phiếu xuất hủy
           </Button>
         </Stack>
 
-        <Card variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
+        <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
+                  <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44 }}>#</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>
                     <TableSortLabel
                       active={sortBy === 'disposalCode'}
@@ -618,28 +620,55 @@ export default function StockDisposals() {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
+                  <TableSkeletonRows columns={9} rows={6} withIconColumn={1} />
                 ) : displayedDisposals.length === 0 ? (
-                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: '#64748b' }}>Chưa có phiếu xuất hủy nào.</TableCell></TableRow>
-                ) : displayedDisposals.map((row) => (
-                  <TableRow key={row.disposalId} hover>
-                    <TableCell sx={{ fontWeight: 600, color: 'primary.main' }}>{row.disposalCode}</TableCell>
-                    <TableCell>{row.roomCode}</TableCell>
-                    <TableCell>{row.reason}</TableCell>
-                    <TableCell align="right">{row.itemCount}</TableCell>
-                    <TableCell>{row.createdByName}</TableCell>
-                    <TableCell>{formatDateTime(row.createdAt)}</TableCell>
-                    <TableCell>{statusChip(row.status)}</TableCell>
-                    <TableCell align="right">
+                  <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>Chưa có phiếu xuất hủy nào.</TableCell></TableRow>
+                ) : displayedDisposals.map((row, rowIndex) => {
+                  const iconColor = row.status === 'Completed' ? '#16a34a' : row.status === 'Rejected' ? '#b91c1c' : '#d97706'
+                  return (
+                    <TableRow key={row.disposalId} hover onClick={() => openDetail(row.disposalId)} sx={{ cursor: 'pointer' }}>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
+                      <TableCell>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                          <Box
+                            sx={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: 1.5,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              bgcolor: `${iconColor}18`,
+                              color: iconColor,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <DeleteIcon sx={{ fontSize: 16 }} />
+                          </Box>
+                          <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                            {row.disposalCode}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell>{row.roomCode}</TableCell>
+                      <TableCell>{row.reason}</TableCell>
+                      <TableCell align="right">
+                        <Chip size="small" color="info" label={`${row.itemCount} dòng`} sx={{ fontSize: 11 }} />
+                      </TableCell>
+                      <TableCell>{row.createdByName}</TableCell>
+                      <TableCell>{formatDateTime(row.createdAt)}</TableCell>
+                      <TableCell>{statusChip(row.status)}</TableCell>
+                      <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                       <IconButton size="small" onClick={() => openDetail(row.disposalId)} title="Xem chi tiết">
                         <ViewIcon fontSize="small" />
                       </IconButton>
                       <IconButton size="small" onClick={() => stockDisposalService.exportDisposal(row.disposalId, row.disposalCode)} title="Xuất Excel">
                         <DownloadIcon fontSize="small" />
                       </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           </TableContainer>

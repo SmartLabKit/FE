@@ -11,6 +11,127 @@ html, body {
   min-height: 100svh;
 }
 
+@keyframes skPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes skPagePush {
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes skPagePop {
+  from {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes skPaletteIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes skRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.MuiTableBody-root .MuiTableRow-root {
+  animation: skRowIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.MuiTableBody-root .MuiTableRow-root:nth-child(1) { animation-delay: 0ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(2) { animation-delay: 24ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(3) { animation-delay: 48ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(4) { animation-delay: 72ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(5) { animation-delay: 96ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(6) { animation-delay: 120ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(7) { animation-delay: 144ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(8) { animation-delay: 168ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(9) { animation-delay: 192ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(10) { animation-delay: 216ms; }
+.MuiTableBody-root .MuiTableRow-root:nth-child(n+11) { animation-delay: 240ms; }
+
+.MuiTableRow-root,
+.MuiButton-root,
+.MuiCard-root,
+.MuiChip-root,
+.MuiTab-root {
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes skDialogIn {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes skPopoverIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.MuiDialog-root .MuiBackdrop-root {
+  backdrop-filter: blur(4px);
+}
+
+.MuiDialog-paper {
+  animation: skDialogIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.MuiMenu-paper,
+.MuiPopover-paper {
+  animation: skPopoverIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.MuiButton-root:active:not(:disabled),
+.MuiIconButton-root:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 /* Giao diện Tối dịu mắt kiểu Profolio (chữ xám bạc #B0BDD6 - #C5D0E6 trên nền navy #19202E / #1E2738) */
 html[data-theme="dark"] body {
   background-color: #19202E;
