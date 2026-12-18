@@ -193,7 +193,7 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
           </Button>
         )}
         <Button onClick={onClose} disabled={Boolean(acting) || pdfBusy}>Đóng</Button>
-        {detail?.issueType === 'Lost' && (
+        {detail?.issueType === 'Lost' && hasRole?.('LabStaff') && (
           <Button
             variant="outlined"
             color="primary"

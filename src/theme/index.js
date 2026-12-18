@@ -40,8 +40,8 @@ export function createSmartLabTheme(mode = 'light') {
       error: { main: isDark ? '#D96B70' : '#B84444' },
       info: { main: isDark ? '#5B95E0' : '#2B649B' },
       background: {
-        default: isDark ? '#19202E' : '#E4E8EE',
-        paper: isDark ? '#1E2738' : '#F2F4F8',
+        default: isDark ? '#19202E' : '#F4F6F9',
+        paper: isDark ? '#1E2738' : '#FFFFFF',
       },
       text: {
         primary: isDark ? '#B5C2D9' : '#1E293B',
@@ -54,7 +54,7 @@ export function createSmartLabTheme(mode = 'light') {
   },
   // Một font (Roboto, tải trong index.html) và 7 cỡ chữ: 11 · 12 · 13 · 14 · 16 · 20 · 24
   typography: {
-    fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
+    fontFamily: '"Lexend", "Inter", "Helvetica", "Arial", sans-serif',
     h3: { fontSize: '1.5rem' },
     h4: { fontSize: '1.5rem' },
     h5: { fontSize: '1.25rem' },
@@ -161,34 +161,30 @@ export function createSmartLabTheme(mode = 'light') {
     },
     MuiChip: {
       styleOverrides: {
-        root: {
-          borderRadius: UI_TOKENS.radius.chip,
-          fontWeight: 600,
-        },
-        filledSuccess: {
-          backgroundColor: '#E7F3EC',
-          color: '#1F5E40',
-          border: '1px solid #C3E0CE',
-        },
-        filledWarning: {
-          backgroundColor: '#FDF3E2',
-          color: '#8F5212',
-          border: '1px solid #F2D7AD',
-        },
-        filledError: {
-          backgroundColor: '#FBEAEA',
-          color: '#9C3434',
-          border: '1px solid #EFC5C5',
-        },
-        filledInfo: {
-          backgroundColor: '#E8F0F8',
-          color: '#1E4F7D',
-          border: '1px solid #C6D9ED',
-        },
-        filledPrimary: {
-          backgroundColor: '#E8F0F8',
-          color: '#1E4F7D',
-          border: '1px solid #C6D9ED',
+        root: ({ ownerState }) => {
+          const tones = isDark
+            ? {
+                success: { backgroundColor: 'rgba(22, 163, 74, 0.14)', color: '#86efac', border: '1px solid rgba(22, 163, 74, 0.30)' },
+                warning: { backgroundColor: 'rgba(217, 119, 6, 0.14)', color: '#fcd34d', border: '1px solid rgba(217, 119, 6, 0.32)' },
+                error: { backgroundColor: 'rgba(220, 38, 38, 0.14)', color: '#fca5a5', border: '1px solid rgba(220, 38, 38, 0.30)' },
+                info: { backgroundColor: 'rgba(59, 130, 246, 0.14)', color: '#93c5fd', border: '1px solid rgba(59, 130, 246, 0.30)' },
+                primary: { backgroundColor: 'rgba(59, 130, 246, 0.14)', color: '#93c5fd', border: '1px solid rgba(59, 130, 246, 0.30)' },
+                default: { backgroundColor: 'rgba(148, 163, 184, 0.12)', color: '#cbd5e1', border: '1px solid rgba(148, 163, 184, 0.25)' },
+              }
+            : {
+                success: { backgroundColor: '#E7F3EC', color: '#1F5E40', border: '1px solid #C3E0CE' },
+                warning: { backgroundColor: '#FDF3E2', color: '#8F5212', border: '1px solid #F2D7AD' },
+                error: { backgroundColor: '#FBEAEA', color: '#9C3434', border: '1px solid #EFC5C5' },
+                info: { backgroundColor: '#E8F0F8', color: '#1E4F7D', border: '1px solid #C6D9ED' },
+                primary: { backgroundColor: '#E8F0F8', color: '#1E4F7D', border: '1px solid #C6D9ED' },
+                default: { backgroundColor: '#F1F5F9', color: '#475569', border: '1px solid #CBD5E1' },
+              }
+          const tone = ownerState.variant !== 'outlined' ? tones[ownerState.color || 'default'] : null
+          return {
+            borderRadius: UI_TOKENS.radius.chip,
+            fontWeight: 600,
+            ...(tone || {}),
+          }
         },
       },
     },
@@ -233,13 +229,13 @@ export function createSmartLabTheme(mode = 'light') {
     MuiTableCell: {
       styleOverrides: {
         head: {
-          backgroundColor: isDark ? '#242F44' : '#E9EDF3',
-          color: isDark ? '#AEBBD4' : '#475569',
+          backgroundColor: isDark ? '#242F44' : '#F8FAFC',
+          color: isDark ? '#AEBBD4' : '#64748B',
           fontWeight: 700,
           borderBottom: `1px solid ${borderColor}`,
         },
         body: {
-          borderBottom: `1px solid ${isDark ? '#2A364E' : '#DDE3EC'}`,
+          borderBottom: `1px solid ${isDark ? '#2A364E' : '#F1F5F9'}`,
         },
       },
     },

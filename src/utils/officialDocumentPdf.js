@@ -371,63 +371,79 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
   const statusText = AUDIT_STATUS_LABELS[audit?.status] || audit?.status || '—'
   const diffs = Array.isArray(audit?.differences) ? audit.differences : []
   const missing = Array.isArray(audit?.missingItems) ? audit.missingItems : []
-  const submittedCounts = Array.isArray(audit?.submittedCounts)
-    ? audit.submittedCounts.filter((c) => Number(c.actualQuantity) !== Number(c.systemQuantity))
+  const countedOf = (c) => c.countedQuantity ?? c.actualQuantity
+  const allSubmittedCounts = Array.isArray(audit?.submittedCounts)
+    ? audit.submittedCounts.filter((c) => countedOf(c) !== null && countedOf(c) !== undefined)
     : []
 
   const rows = []
+  const isSubmitted = audit?.status === 'Submitted'
+
   if (diffs.length > 0) {
-    diffs.forEach((line) => {
-      const qty = Number(line.quantityChange || 0)
-      const typeLabel = line.type === 'Retire'
-        ? 'Thiếu / Thất lạc'
-        : qty < 0
-          ? 'Thiếu (Điều chỉnh giảm)'
-          : 'Thừa (Điều chỉnh tăng)'
-      rows.push({
-        type: typeLabel,
-        name: line.componentName || '—',
-        code: `${line.itemCode || '—'}${line.serialNumber ? ` (SN: ${line.serialNumber})` : ''}`,
-        change: qty > 0 ? `+${qty}` : `${qty}`,
-        reason: line.reason || 'Chênh lệch kiểm kê',
+    diffs
+      .filter((line) => line.type === 'Retire' || allSubmittedCounts.length === 0)
+      .forEach((line) => {
+        const qty = Number(line.quantityChange || 0)
+        const typeLabel = line.type === 'Retire'
+          ? 'Thiếu / Thất lạc'
+          : qty < 0
+            ? 'Thiếu (Điều chỉnh giảm)'
+            : 'Thừa (Điều chỉnh tăng)'
+        rows.push({
+          name: line.componentName || '—',
+          code: `${line.itemCode || '—'}${line.serialNumber ? ` (SN: ${line.serialNumber})` : ''}`,
+          unit: line.unit || '—',
+          system: line.type === 'Retire' ? 1 : '—',
+          actual: line.type === 'Retire' ? 0 : '—',
+          change: qty > 0 ? `+${qty}` : `${qty}`,
+          reason: '',
+        })
       })
-    })
-  } else if (audit?.status === 'Submitted') {
+  } else if (isSubmitted) {
     missing.forEach((item) => {
       rows.push({
-        type: 'Báo thiếu (Chờ duyệt)',
         name: item.componentName || '—',
         code: `${item.itemCode || '—'}${item.serialNumber ? ` (SN: ${item.serialNumber})` : ''}`,
+        unit: item.unit || 'Cái',
+        system: 1,
+        actual: 0,
         change: '-1',
-        reason: 'Không tìm thấy trong tủ khi kiểm kê',
-      })
-    })
-    submittedCounts.forEach((c) => {
-      const delta = Number(c.actualQuantity) - Number(c.systemQuantity)
-      rows.push({
-        type: delta < 0 ? 'Thiếu vật tư (Chờ duyệt)' : 'Thừa vật tư (Chờ duyệt)',
-        name: c.componentName || '—',
-        code: c.componentCode || '—',
-        change: delta > 0 ? `+${delta}` : `${delta}`,
-        reason: `Hệ thống: ${c.systemQuantity} · Thực đếm: ${c.actualQuantity}`,
+        reason: '',
       })
     })
   }
+
+  allSubmittedCounts.forEach((c) => {
+    const actual = Number(countedOf(c))
+    const sys = Number(c.systemQuantity ?? 0)
+    const delta = actual - sys
+    rows.push({
+      name: c.componentName || '—',
+      code: c.componentCode || '—',
+      unit: c.unit || '—',
+      system: sys,
+      actual,
+      change: delta > 0 ? `+${delta}` : `${delta}`,
+      reason: '',
+    })
+  })
 
   const tableBodyHtml = rows.length > 0
     ? rows.map((row, idx) => `
       <tr>
         <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${idx + 1}</td>
-        <td style="border:1px solid #334155;padding:6px 8px;font-weight:700;">${escapeHtml(row.type)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.name)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.code)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${escapeHtml(row.unit)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;">${escapeHtml(row.system)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(row.actual)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(row.change)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.reason)}</td>
       </tr>`).join('')
     : `
       <tr>
-        <td colspan="6" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">
-          Số lượng thực tế khớp với hệ thống, không phát sinh thiếu hụt hay chênh lệch.
+        <td colspan="8" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">
+          Chưa có dữ liệu kiểm đếm.
         </td>
       </tr>`
 
@@ -464,11 +480,13 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
       <thead>
         <tr style="background:#f1f5f9;">
           <th style="border:1px solid #334155;padding:7px 8px;width:36px;text-align:center;">STT</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:135px;text-align:left;">Phân loại xử lý</th>
           <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Tên linh kiện</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:125px;text-align:left;">Mã / Serial</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:62px;text-align:right;">Chênh lệch</th>
-          <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Lý do / Ghi chú</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:115px;text-align:left;">Mã / Serial</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:62px;text-align:center;">Đơn vị</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:68px;text-align:right;">Trong kho</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:64px;text-align:right;">Thực tế</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:54px;text-align:right;">Lệch</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:110px;text-align:left;">Ghi chú</th>
         </tr>
       </thead>
       <tbody>

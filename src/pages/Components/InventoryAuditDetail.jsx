@@ -594,7 +594,7 @@ export default function InventoryAuditDetail() {
           </Button>
           {audit && (
             <Stack direction="row" spacing={1} sx={{ ml: 'auto' }}>
-              {audit.status !== 'InProgress' && (
+              {!canReview && audit.status !== 'InProgress' && (
                 <Button
                   variant="outlined"
                   size="small"
@@ -639,15 +639,17 @@ export default function InventoryAuditDetail() {
                   Lập phiếu xuất thiếu hụt
                 </Button>
               )}
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<DownloadIcon />}
-                onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
-              >
-                Xuất Excel
-              </Button>
+              {!canReview && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  startIcon={<DownloadIcon />}
+                  onClick={() => downloadExcelFile(`/api/inventory-audits/${auditId}/export`, undefined, `BienBan_KiemKe.xlsx`).catch((e) => setError(e.message))}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Xuất Excel
+                </Button>
+              )}
             </Stack>
           )}
         </Stack>

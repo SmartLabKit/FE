@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
-  Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, TextField, Typography,
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
+  Grid, InputAdornment, MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
+  TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
-import { Add as AddIcon, Delete as DeleteIcon, Inventory2 as ComponentsIcon, PersonAdd as StaffAddIcon } from '@mui/icons-material'
+import {
+  Add as AddIcon,
+  Delete as DeleteIcon,
+  GridView as GridViewIcon,
+  Inventory2 as ComponentsIcon,
+  PersonAdd as StaffAddIcon,
+  Search as SearchIcon,
+  TableRows as TableRowsIcon,
+} from '@mui/icons-material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import InventoryAudits from './InventoryAudits'
@@ -166,6 +174,10 @@ export default function InventorySetup() {
   const [roomFilter, setRoomFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [cabinetSearch, setCabinetSearch] = useState('')
+  const [cabinetTypeFilter, setCabinetTypeFilter] = useState('')
+  const [cabinetSort, setCabinetSort] = useState('code')
+  const [cabinetView, setCabinetView] = useState('table')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [name, setName] = useState('')
@@ -484,11 +496,35 @@ export default function InventorySetup() {
 
   useEffect(() => {
     setPage(0)
-  }, [kind, roomFilter])
+  }, [kind, roomFilter, cabinetSearch, cabinetTypeFilter, cabinetSort])
+
+  const filteredRows = useMemo(() => {
+    if (kind !== 'cabinets') return rows
+    const keyword = cabinetSearch.trim().toLowerCase()
+    const matched = rows.filter((row) => {
+      if (cabinetTypeFilter && row.trackingType !== cabinetTypeFilter) return false
+      if (keyword) {
+        const hay = `${row.cabinetCode || ''} ${row.cabinetName || ''} ${row.name || ''} ${labCode(row)} ${labName(row)}`.toLowerCase()
+        if (!hay.includes(keyword)) return false
+      }
+      return true
+    })
+    return [...matched].sort((a, b) => {
+      if (cabinetSort === 'name') {
+        return getName(a, 'cabinets').localeCompare(getName(b, 'cabinets'), 'vi')
+      }
+      if (cabinetSort === 'stock') {
+        const countA = a.trackingType === 'CONSUMABLE' ? Number(a.consumableQuantity || 0) : Number(a.unitCount || 0)
+        const countB = b.trackingType === 'CONSUMABLE' ? Number(b.consumableQuantity || 0) : Number(b.unitCount || 0)
+        return countB - countA
+      }
+      return String(a.cabinetCode || '').localeCompare(String(b.cabinetCode || ''), 'vi')
+    })
+  }, [rows, kind, cabinetSearch, cabinetTypeFilter, cabinetSort])
 
   const pagedRows = useMemo(
-    () => rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
-    [rows, page, rowsPerPage],
+    () => filteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+    [filteredRows, page, rowsPerPage],
   )
 
   return (
@@ -532,57 +568,237 @@ export default function InventorySetup() {
           />
         )}
 
-        <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '6px 6px 0 0' }}>
-          <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>{fields[kind].title}</Typography>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-            {kind === 'cabinets' && isLabStaff && rooms.length === 1 && (
-              <Chip
-                size="small"
-                color="primary"
-                variant="outlined"
-                label={`Phụ trách: ${labLabel(rooms[0])}`}
-              />
-            )}
-            {kind === 'cabinets' && !isLabStaff && (
-              <TextField
-                select
-                size="small"
-                label="Lọc phòng lab"
-                value={roomFilter}
-                onChange={(event) => setRoomFilter(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 200 }}
+        <Box sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px 10px 0 0' }}>
+          {kind === 'cabinets' && (
+            <Box sx={{ px: 2, pt: 1.5, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+              <Tabs
+                value={cabinetTypeFilter}
+                onChange={(_, val) => setCabinetTypeFilter(val)}
+                sx={{
+                  minHeight: 38,
+                  '& .MuiTabs-indicator': { bgcolor: '#16a34a', height: 2.5 },
+                  '& .MuiTab-root': { minHeight: 38, py: 0.75, px: 1.5, textTransform: 'none', fontWeight: 600, fontSize: 13.5 },
+                  '& .MuiTab-root.Mui-selected': { color: '#15803d' },
+                }}
               >
-                <MenuItem value="">{isLabStaff ? 'Tất cả phòng được phân công' : 'Tất cả phòng lab'}</MenuItem>
-                {rooms.map((room) => (
-                  <MenuItem key={getId(room, 'rooms')} value={getId(room, 'rooms')}>
-                    {labLabel(room)}
-                  </MenuItem>
+                <Tab value="" label={`Tất cả tủ (${rows.length})`} />
+                {CABINET_TYPES.map(([val, label]) => (
+                  <Tab key={val} value={val} label={label.split(' (')[0]} />
                 ))}
-              </TextField>
+              </Tabs>
+              {isLabStaff && rooms.length === 1 && (
+                <Chip size="small" color="primary" label={`Phụ trách: ${labLabel(rooms[0])}`} sx={{ mb: 1 }} />
+              )}
+            </Box>
+          )}
+          <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
+            {kind === 'cabinets' ? (
+              <Box sx={{ display: 'flex', gap: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
+                <TextField
+                  size="small"
+                  placeholder="Tìm mã hoặc tên tủ..."
+                  value={cabinetSearch}
+                  onChange={(event) => setCabinetSearch(event.target.value)}
+                  sx={{ minWidth: 220 }}
+                  slotProps={{
+                    input: {
+                      startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>,
+                    },
+                  }}
+                />
+                {!isLabStaff && (
+                  <TextField
+                    select
+                    size="small"
+                    label="Phòng lab"
+                    value={roomFilter}
+                    onChange={(event) => setRoomFilter(event.target.value)}
+                    slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                    sx={{ minWidth: 185 }}
+                  >
+                    <MenuItem value="">Tất cả phòng lab</MenuItem>
+                    {rooms.map((room) => (
+                      <MenuItem key={getId(room, 'rooms')} value={getId(room, 'rooms')}>
+                        {labLabel(room)}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+                <TextField
+                  select
+                  size="small"
+                  label="Sắp xếp"
+                  value={cabinetSort}
+                  onChange={(event) => setCabinetSort(event.target.value)}
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  sx={{ minWidth: 150 }}
+                >
+                  <MenuItem value="code">Theo mã tủ</MenuItem>
+                  <MenuItem value="name">Theo tên tủ</MenuItem>
+                  <MenuItem value="stock">Nhiều món nhất</MenuItem>
+                </TextField>
+              </Box>
+            ) : (
+              <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>{fields[kind].title}</Typography>
             )}
-            {canEditInventory && (
-              <Button
-                startIcon={<AddIcon />}
-                variant="contained"
-                onClick={openCreate}
-                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
-              >
-                Thêm
-              </Button>
-            )}
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              {kind === 'cabinets' && (
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={cabinetView}
+                  onChange={(_, next) => { if (next) setCabinetView(next) }}
+                  aria-label="Kiểu hiển thị tủ"
+                >
+                  <ToggleButton value="table" title="Dạng bảng"><TableRowsIcon fontSize="small" /></ToggleButton>
+                  <ToggleButton value="grid" title="Dạng thẻ"><GridViewIcon fontSize="small" /></ToggleButton>
+                </ToggleButtonGroup>
+              )}
+              {canEditInventory && (
+                <Button
+                  startIcon={<AddIcon />}
+                  variant="contained"
+                  onClick={openCreate}
+                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}
+                >
+                  Thêm
+                </Button>
+              )}
+            </Box>
           </Box>
         </Box>
 
+        {kind === 'cabinets' && cabinetView === 'grid' ? (
+          <Box sx={{ p: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
+            {loading ? (
+              <Box sx={{ py: 5, textAlign: 'center' }}>
+                <CircularProgress size={24} sx={{ mr: 1, verticalAlign: 'middle' }} />
+                <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
+                  Đang tải danh sách tủ lưu trữ...
+                </Typography>
+              </Box>
+            ) : pagedRows.length === 0 ? (
+              <Box sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                {isLabStaff && rooms.length === 0 && !error
+                  ? (
+                    <Box sx={{ maxWidth: 620, mx: 'auto', p: 3, borderRadius: 2, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
+                      <Typography sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        Tài khoản của bạn chưa được phân công phụ trách phòng lab nào. Vui lòng liên hệ Quản trị viên để được bổ sung.
+                      </Typography>
+                    </Box>
+                  )
+                  : 'Không có tủ lưu trữ nào phù hợp.'}
+              </Box>
+            ) : (
+              <Grid container spacing={2}>
+                {pagedRows.map((row) => {
+                  const id = getId(row, kind)
+                  const isActive = getActive(row)
+                  const isConsumable = row.trackingType === 'CONSUMABLE'
+                  const stockCount = isConsumable
+                    ? Number(row.consumableQuantity || 0)
+                    : Number(row.unitCount || 0)
+                  const stockLabel = isConsumable ? 'Vật tư trong tủ' : 'Thiết bị trong tủ'
+                  return (
+                    <Grid key={id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                      <Card
+                        variant="outlined"
+                        onClick={() => navigate(`/class-setup/admin/cabinets/${id}`)}
+                        sx={{
+                          height: '100%',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          cursor: 'pointer',
+                          borderColor: 'divider',
+                          transition: 'border-color 0.15s, transform 0.15s',
+                          '&:hover': { borderColor: 'primary.main', transform: 'translateY(-1px)' },
+                        }}
+                      >
+                        <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                              <ComponentsIcon fontSize="small" sx={{ color: 'primary.main', flexShrink: 0 }} />
+                              <Typography sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                                {row.cabinetCode || '—'}
+                              </Typography>
+                            </Box>
+                            <Chip
+                              size="small"
+                              label={isActive ? 'Đang hoạt động' : 'Ngừng'}
+                              color={isActive ? 'success' : 'default'}
+                              sx={{ fontSize: 11 }}
+                            />
+                          </Box>
+
+                          <Box>
+                            <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary', mb: 0.25 }}>
+                              {getName(row, kind) || '—'}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                              {labCode(row)}{labName(row) ? ` · ${labName(row)}` : ''}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mt: 'auto', pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                            {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : <Chip size="small" label="Chưa gắn loại" />}
+                            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: stockCount > 0 ? 'primary.main' : 'text.secondary' }}>
+                              {stockCount.toLocaleString('vi-VN')} <Box component="span" sx={{ fontWeight: 500, fontSize: 11.5 }}>{isConsumable ? 'vật tư' : 'món'}</Box>
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 0.5 }}>
+                            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                              {stockLabel}
+                            </Typography>
+                            <Box sx={{ display: 'flex', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
+                              <Button
+                                size="small"
+                                onClick={() => navigate(`/class-setup/admin/cabinets/${id}`)}
+                                sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1 }}
+                              >
+                                Chi tiết
+                              </Button>
+                              {canEditInventory && (
+                                <Button
+                                  size="small"
+                                  color="inherit"
+                                  onClick={() => openEdit(row)}
+                                  sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1, color: 'text.secondary' }}
+                                >
+                                  Sửa
+                                </Button>
+                              )}
+                            </Box>
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  )
+                })}
+              </Grid>
+            )}
+          </Box>
+        ) : (
         <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                {fields[kind].columns.map((column) => (
-                  <TableCell key={column} sx={{ fontWeight: 700, color: 'text.primary' }}>
-                    {column}
-                  </TableCell>
-                ))}
+                {kind === 'cabinets' ? (
+                  <>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 48 }}>#</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Tủ lưu trữ</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Phòng lab</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Nhóm hàng</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Trạng thái</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Hiện có</TableCell>
+                  </>
+                ) : (
+                  fields[kind].columns.map((column) => (
+                    <TableCell key={column} sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      {column}
+                    </TableCell>
+                  ))
+                )}
                 {(canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) && (
                   <TableCell align="right" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     Thao tác
@@ -593,7 +809,7 @@ export default function InventorySetup() {
             <TableBody>
               {loading && (
                 <TableRow>
-                  <TableCell colSpan={fields[kind].columns.length + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={(kind === 'cabinets' ? 6 : fields[kind].columns.length) + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)} align="center" sx={{ py: 4 }}>
                     <CircularProgress size={24} sx={{ mr: 1, verticalAlign: 'middle' }} />
                     <Typography variant="body2" component="span" sx={{ color: 'text.secondary' }}>
                       Đang tải danh sách {fields[kind].title.toLowerCase()}...
@@ -602,11 +818,24 @@ export default function InventorySetup() {
                 </TableRow>
               )}
 
-              {!loading && pagedRows.map((row) => {
+              {!loading && pagedRows.map((row, rowIndex) => {
                 const id = getId(row, kind)
                 const isActive = getActive(row)
+                const isCab = kind === 'cabinets'
+                const isConsumable = row.trackingType === 'CONSUMABLE'
+                const cabStockCount = isConsumable ? Number(row.consumableQuantity || 0) : Number(row.unitCount || 0)
+                const cabIconColor = row.trackingType === 'HIGH_VALUE'
+                  ? '#7c3aed'
+                  : row.trackingType === 'REUSABLE'
+                    ? '#0284c7'
+                    : '#16a34a'
                 return (
-                  <TableRow key={id} hover>
+                  <TableRow
+                    key={id}
+                    hover
+                    onClick={isCab ? () => navigate(`/class-setup/admin/cabinets/${id}`) : undefined}
+                    sx={isCab ? { cursor: 'pointer' } : undefined}
+                  >
                     {kind === 'categories' && (
                       <>
                         <TableCell sx={{ fontWeight: 600 }}>{getName(row, kind) || '—'}</TableCell>
@@ -634,27 +863,62 @@ export default function InventorySetup() {
                     )}
                     {kind === 'cabinets' && (
                       <>
-                        <TableCell sx={{ fontWeight: 600, color: '#0058be' }}>
-                          {row.cabinetCode || '—'}
+                        <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
+                          {page * rowsPerPage + rowIndex + 1}
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 600 }}>{getName(row, kind) || '—'}</TableCell>
+                        <TableCell>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                            <Box
+                              sx={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: 1.5,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                bgcolor: `${cabIconColor}18`,
+                                color: cabIconColor,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <ComponentsIcon sx={{ fontSize: 17 }} />
+                            </Box>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
+                                {getName(row, kind) || '—'}
+                              </Typography>
+                              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                                {row.cabinetCode || '—'}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </TableCell>
+                        <TableCell title={labName(row)} sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
+                          {labCode(row)}
+                        </TableCell>
                         <TableCell>
                           {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : 'Chưa gắn loại'}
                         </TableCell>
-                        <TableCell title={labName(row)} sx={{ whiteSpace: 'nowrap' }}>{labCode(row)}</TableCell>
                         <TableCell>
                           <Chip
                             size="small"
                             label={isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                             color={isActive ? 'success' : 'default'}
-                            variant="outlined"
-                            sx={{ fontWeight: 600, fontSize: 11 }}
+                            sx={{ fontSize: 11 }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            color={cabStockCount > 0 ? 'info' : 'default'}
+                            label={`${cabStockCount.toLocaleString('vi-VN')} ${isConsumable ? 'vật tư' : 'món'}`}
+                            sx={{ fontSize: 11 }}
                           />
                         </TableCell>
                       </>
                     )}
                     {(canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) && (
-                      <TableCell align="right">
+                      <TableCell align="right" onClick={isCab ? (e) => e.stopPropagation() : undefined}>
                         {kind === 'cabinets' && (canEditInventory || hasPermission('COMPONENT_VIEW')) && (
                           <Button
                             size="small"
@@ -727,10 +991,11 @@ export default function InventorySetup() {
             </TableBody>
           </Table>
         </TableContainer>
-        {rows.length > 0 && (
+        )}
+        {filteredRows.length > 0 && (
           <TablePagination
             component="div"
-            count={rows.length}
+            count={filteredRows.length}
             page={page}
             onPageChange={(_, nextPage) => setPage(nextPage)}
             rowsPerPage={rowsPerPage}

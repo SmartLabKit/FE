@@ -64,6 +64,16 @@ const navTooltipSlotProps = {
   },
 }
 
+const SIDEBAR_THEME = {
+  bg: '#161B2E',
+  border: 'rgba(255, 255, 255, 0.08)',
+  text: '#CBD5E1',
+  textActive: '#FFFFFF',
+  muted: '#94A3B8',
+  hoverBg: 'rgba(255, 255, 255, 0.06)',
+  activeBg: '#283046',
+}
+
 const focusRing = { outline: `2px solid ${SHELL_COLORS.focusRing}`, outlineOffset: 2 }
 
 export default function Sidebar({
@@ -113,10 +123,10 @@ export default function Sidebar({
         height: '100%',
         width,
         boxSizing: 'border-box',
-        // Nền xám xanh dịu mắt, tách nhẹ khỏi card trắng bên nội dung
-        bgcolor: 'background.paper',
+        bgcolor: SIDEBAR_THEME.bg,
+        color: SIDEBAR_THEME.text,
         borderRight: '1px solid',
-        borderColor: 'divider',
+        borderColor: SIDEBAR_THEME.border,
         transition: 'width 0.2s ease',
         overflow: 'hidden',
       }}
@@ -144,11 +154,11 @@ export default function Sidebar({
                 height: 44,
                 position: 'relative',
                 borderRadius: '50%',
-                '&:hover': { bgcolor: SHELL_COLORS.primarySoft },
+                '&:hover': { bgcolor: SIDEBAR_THEME.hoverBg },
                 '&.Mui-focusVisible': focusRing,
                 // Hover/focus: ẩn logo, hiện icon mở thanh bên (xếp chồng, không đổi kích thước)
                 '& .sk-logo, & .sk-open': { position: 'absolute', transition: 'opacity 0.15s ease' },
-                '& .sk-open': { opacity: 0, color: SHELL_COLORS.primary },
+                '& .sk-open': { opacity: 0, color: SIDEBAR_THEME.textActive },
                 '&:hover .sk-logo, &.Mui-focusVisible .sk-logo': { opacity: 0 },
                 '&:hover .sk-open, &.Mui-focusVisible .sk-open': { opacity: 1 },
               }}
@@ -180,7 +190,7 @@ export default function Sidebar({
                 '&:focus-visible': focusRing,
               }}
             >
-              <BrandLogo color={SHELL_COLORS.primary} />
+              <BrandLogo color={SIDEBAR_THEME.textActive} />
             </Box>
             {variant === 'desktop' ? (
               <Tooltip title="Thu gọn thanh bên" arrow slotProps={navTooltipSlotProps}>
@@ -191,9 +201,9 @@ export default function Sidebar({
                   sx={{
                     width: 34,
                     height: 34,
-                    color: SHELL_COLORS.textMuted,
+                    color: SIDEBAR_THEME.muted,
                     borderRadius: '50%',
-                    '&:hover': { bgcolor: SHELL_COLORS.primarySoft, color: SHELL_COLORS.primary },
+                    '&:hover': { bgcolor: SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
                     '&.Mui-focusVisible': focusRing,
                   }}
                 >
@@ -260,11 +270,11 @@ export default function Sidebar({
                   ? { width: 44, height: 44, minHeight: 44, flexGrow: 0, p: 0, mx: 'auto', borderRadius: '50%' }
                   : { borderRadius: '10px', py: 0.75, px: 1.5, minHeight: 40 }),
                 justifyContent: isCollapsed ? 'center' : 'flex-start',
-                bgcolor: active ? 'primary.light' : 'transparent',
-                color: active ? 'primary.main' : 'text.primary',
+                bgcolor: active ? SIDEBAR_THEME.activeBg : 'transparent',
+                color: active ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
                 transition: 'background-color 0.15s ease, color 0.15s ease',
-                '&:hover': { bgcolor: active ? 'primary.light' : 'action.hover', color: 'primary.main' },
-                '&.Mui-focusVisible': { bgcolor: 'action.hover', ...focusRing },
+                '&:hover': { bgcolor: active ? SIDEBAR_THEME.activeBg : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                '&.Mui-focusVisible': { bgcolor: SIDEBAR_THEME.hoverBg, ...focusRing },
               }}
             >
               <ListItemIcon
@@ -319,7 +329,7 @@ export default function Sidebar({
                       mt: 0.25,
                       ml: 2.25,
                       pl: 1.25,
-                      borderLeft: `1px solid ${SHELL_COLORS.border}`,
+                      borderLeft: `1px solid ${SIDEBAR_THEME.border}`,
                     }}
                   >
                     {item.children!.map((child) => {
@@ -335,9 +345,9 @@ export default function Sidebar({
                               py: 0.6,
                               px: 1.25,
                               minHeight: 36,
-                              bgcolor: childActive ? 'primary.light' : 'transparent',
-                              color: childActive ? 'primary.main' : 'text.primary',
-                              '&:hover': { bgcolor: childActive ? 'primary.light' : 'action.hover', color: 'primary.main' },
+                              bgcolor: childActive ? SIDEBAR_THEME.activeBg : 'transparent',
+                              color: childActive ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
+                              '&:hover': { bgcolor: childActive ? SIDEBAR_THEME.activeBg : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
                             }}
                           >
                             <ListItemText

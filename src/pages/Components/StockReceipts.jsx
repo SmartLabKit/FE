@@ -3,7 +3,9 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Add as AddIcon,
   ArrowBack as BackIcon,
+  Download as DownloadIcon,
   Search as SearchIcon,
+  Visibility as ViewIcon,
 } from '@mui/icons-material'
 import {
   Alert,
@@ -13,6 +15,7 @@ import {
   CardContent,
   Chip,
   Grid,
+  IconButton,
   MenuItem,
   Table,
   TableBody,
@@ -28,6 +31,7 @@ import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { inventoryService } from '../../services/inventoryService'
+import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { receiptStatusOf } from './inventoryLabels'
@@ -383,9 +387,7 @@ export default function StockReceipts() {
                   ? 'Chưa có phiếu nhập.'
                   : 'Không tìm thấy phiếu nhập nào phù hợp với bộ lọc.'}
             </Box>
-          ) : paginatedReceipts.map((receipt) => {
-            const invDate = receipt.invoiceDate || ''
-            return (
+          ) : paginatedReceipts.map((receipt) => (
               <Card key={receipt.receiptId} variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
                 <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
@@ -398,32 +400,45 @@ export default function StockReceipts() {
                     {receipt.supplierName || '—'}
                   </Typography>
                   <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.75 }}>
-                    Nhập: {formatDate(receipt.receivedAt)}{invDate ? ` · HĐ: ${formatDate(invDate)}` : ''} · {receipt.lineCount ?? receipt.items?.length ?? '—'} dòng
+                    Nhập: {formatDate(receipt.receivedAt)} · SL nhập: {receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : '—')}
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
                       {formatMoney(receipt.totalAmount)} ₫
                     </Typography>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
-                      sx={{ textTransform: 'none', fontWeight: 600 }}
-                    >
-                      Chi tiết
-                    </Button>
+                    <Box sx={{ display: 'flex', gap: 0.5 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
+                        title="Xem chi tiết"
+                      >
+                        <ViewIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        onClick={() =>
+                          downloadExcelFile(
+                            `/api/stock-receipts/${receipt.receiptId}/export`,
+                            undefined,
+                            `PhieuNhapKho_${receipt.receiptCode || receipt.receiptId}.xlsx`,
+                          ).catch((e) => setError(e.message || 'Không thể xuất file Excel.'))
+                        }
+                        title="Xuất Excel"
+                      >
+                        <DownloadIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
                   </Box>
                 </CardContent>
               </Card>
-            )
-          })}
+          ))}
         </Box>
 
         <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '8px 8px 0 0' }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                {['Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Ngày xuất hóa đơn', 'Tổng tiền', 'Trạng thái', 'Số dòng', ''].map((head) => (
+                {['Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Giá trị đơn', 'Số lượng nhập', 'Trạng thái', ''].map((head) => (
                   <TableCell key={head} sx={{ fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
                     {head}
                   </TableCell>
@@ -431,15 +446,15 @@ export default function StockReceipts() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {paginatedReceipts.map((receipt) => {
-                const invDate = receipt.invoiceDate || ''
-                return (
+              {paginatedReceipts.map((receipt) => (
                   <TableRow key={receipt.receiptId} hover>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{receipt.receiptCode || receipt.receiptId}</TableCell>
                     <TableCell>{receipt.supplierName || '—'}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(receipt.receivedAt)}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{invDate ? formatDate(invDate) : '—'}</TableCell>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatMoney(receipt.totalAmount)} ₫</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : '—')}
+                    </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <Chip
                         size="small"
@@ -447,22 +462,33 @@ export default function StockReceipts() {
                         color={receiptStatusOf(receipt.status).color}
                       />
                     </TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{receipt.lineCount ?? receipt.items?.length ?? '—'}</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      <Button
+                      <IconButton
                         size="small"
                         onClick={() => navigate(`/class-setup/admin/stock-receipts/${receipt.receiptId}`)}
-                        sx={{ textTransform: 'none', fontWeight: 500, whiteSpace: 'nowrap' }}
+                        title="Xem chi tiết"
                       >
-                        Chi tiết
-                      </Button>
+                        <ViewIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        onClick={() =>
+                          downloadExcelFile(
+                            `/api/stock-receipts/${receipt.receiptId}/export`,
+                            undefined,
+                            `PhieuNhapKho_${receipt.receiptCode || receipt.receiptId}.xlsx`,
+                          ).catch((e) => setError(e.message || 'Không thể xuất file Excel.'))
+                        }
+                        title="Xuất Excel"
+                      >
+                        <DownloadIcon fontSize="small" />
+                      </IconButton>
                     </TableCell>
                   </TableRow>
-                )
-              })}
+              ))}
               {filteredReceipts.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                     {loading
                       ? 'Đang tải danh sách phiếu nhập...'
                       : receipts.length === 0
