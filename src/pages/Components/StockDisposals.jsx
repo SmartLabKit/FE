@@ -96,9 +96,13 @@ export default function StockDisposals() {
   const [createReason, setCreateReason] = useState('')
   const [createNote, setCreateNote] = useState('')
   const [cabinets, setCabinets] = useState([])
+  const [allCabinets, setAllCabinets] = useState([])
   const [components, setComponents] = useState([])
   const [roomItems, setRoomItems] = useState([])
   const [loadedCompIds, setLoadedCompIds] = useState({})
+  const [quickSearchInput, setQuickSearchInput] = useState('')
+  const [quickSearchOptions, setQuickSearchOptions] = useState([])
+  const [quickSearchLoading, setQuickSearchLoading] = useState(false)
   const [lines, setLines] = useState([])
   const [submitting, setSubmitting] = useState(false)
 
@@ -174,6 +178,81 @@ export default function StockDisposals() {
     }
     loadAllComponents()
   }, [loadPendingDamagedIssues])
+
+  // Khi mở dialog lập phiếu, tải danh sách tất cả tủ để map nhanh mã con -> phòng lab
+  useEffect(() => {
+    if (!createOpen) {
+      setQuickSearchInput('')
+      setQuickSearchOptions([])
+      return
+    }
+    inventoryService.getCabinets({ size: 200 }).then((data) => setAllCabinets(rowsOf(data))).catch(() => {})
+  }, [createOpen])
+
+  // Tìm nhanh mã con / serial trên toàn bộ phòng lab
+  useEffect(() => {
+    const q = quickSearchInput.trim()
+    if (!createOpen || q.length < 2) {
+      setQuickSearchOptions([])
+      setQuickSearchLoading(false)
+      return undefined
+    }
+    let active = true
+    setQuickSearchLoading(true)
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await inventoryService.getComponentItems({ search: q, page: 1, size: 20 })
+        if (!active) return
+        const usable = rowsOf(res).filter(
+          (i) => i.status === 'Available' || i.status === 'Damaged' || i.status === 'Lost',
+        )
+        setQuickSearchOptions(usable)
+      } catch {
+        if (active) setQuickSearchOptions([])
+      } finally {
+        if (active) setQuickSearchLoading(false)
+      }
+    }, 250)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [createOpen, quickSearchInput])
+
+  const handleQuickPickItem = (picked) => {
+    if (!picked) return
+    const cab = allCabinets.find((c) => c.cabinetId === picked.cabinetId)
+    const matchedRoomId =
+      cab?.roomId
+      || rooms.find((r) => picked.cabinetCode && picked.cabinetCode.startsWith(`${r.roomCode}-`))?.roomId
+      || createRoomId
+
+    if (matchedRoomId && matchedRoomId !== createRoomId) {
+      setCreateRoomId(matchedRoomId)
+    }
+    setRoomItems((prev) => {
+      const byId = new Map(prev.map((item) => [item.itemId, item]))
+      byId.set(picked.itemId, picked)
+      return Array.from(byId.values())
+    })
+    setLines((prev) => {
+      const newLine = {
+        componentId: picked.componentId || '',
+        cabinetId: picked.cabinetId || '',
+        itemId: picked.itemId || '',
+        quantity: 1,
+        note: '',
+      }
+      if (prev.some((l) => l.itemId && l.itemId === picked.itemId)) return prev
+      const emptyIdx = prev.findIndex((l) => !l.componentId && !l.itemId)
+      if (emptyIdx >= 0) {
+        return prev.map((l, i) => (i === emptyIdx ? newLine : l))
+      }
+      return [...prev, newLine]
+    })
+    setQuickSearchInput('')
+    setQuickSearchOptions([])
+  }
 
   // Khi chọn phòng trong dialog lập phiếu, tải danh sách tủ của phòng đó
   useEffect(() => {
@@ -829,9 +908,43 @@ export default function StockDisposals() {
         <DialogTitle sx={{ fontWeight: 800 }}>Lập phiếu xuất hủy / thanh lý</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
-            <TextField select label="Phòng lab" size="small" value={createRoomId} onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }} fullWidth>
-              {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
-            </TextField>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+              <TextField
+                select
+                label="Phòng lab"
+                size="small"
+                value={createRoomId}
+                onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
+                sx={{ minWidth: { xs: '100%', sm: 210 }, maxWidth: { sm: 240 } }}
+              >
+                {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
+              </TextField>
+              <Autocomplete
+                size="small"
+                sx={{ flex: 1, minWidth: 0 }}
+                options={quickSearchOptions}
+                loading={quickSearchLoading}
+                inputValue={quickSearchInput}
+                onInputChange={(_, val, reason) => {
+                  if (reason !== 'reset') setQuickSearchInput(val)
+                }}
+                value={null}
+                onChange={(_, picked) => handleQuickPickItem(picked)}
+                filterOptions={(x) => x}
+                getOptionLabel={(it) =>
+                  it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} — ${it.componentName} (${it.cabinetCode || '—'} · ${it.status})` : ''
+                }
+                noOptionsText={quickSearchInput.trim().length < 2 ? 'Gõ ít nhất 2 ký tự mã con hoặc serial...' : 'Không tìm thấy linh kiện phù hợp'}
+                loadingText="Đang tìm trên tất cả phòng lab..."
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Tìm nhanh theo mã con / serial (mọi phòng lab)"
+                    placeholder="VD: LK-0010-0046 hoặc số sê-ri..."
+                  />
+                )}
+              />
+            </Stack>
 
             <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Danh sách hàng xuất hủy</Typography>
             {lines.map((line, idx) => {
