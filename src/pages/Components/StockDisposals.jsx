@@ -825,9 +825,16 @@ export default function StockDisposals() {
             {lines.map((line, idx) => {
               const comp = components.find((c) => c.componentId === line.componentId) || null
               const isConsumable = comp?.trackingType === 'CONSUMABLE'
-              const matchingCabinets = comp?.trackingType
-                ? cabinets.filter((cab) => !cab.trackingType || cab.trackingType === comp.trackingType)
-                : cabinets
+              const hasCabinetStock = (cab, trackingType) => {
+                if (trackingType === 'CONSUMABLE') return Number(cab.consumableQuantity || 0) > 0
+                if (trackingType === 'REUSABLE' || trackingType === 'HIGH_VALUE') return Number(cab.unitCount || 0) > 0
+                return Number(cab.consumableQuantity || 0) > 0 || Number(cab.unitCount || 0) > 0
+              }
+              const matchingCabinets = cabinets.filter((cab) => {
+                if (cab.cabinetId === line.cabinetId) return true
+                const typeMatch = !comp?.trackingType || !cab.trackingType || cab.trackingType === comp.trackingType
+                return typeMatch && hasCabinetStock(cab, comp?.trackingType)
+              })
               const matchingItems = roomItems.filter((i) => i.componentId === line.componentId && (!line.cabinetId || i.cabinetId === line.cabinetId))
               const selectedItem = matchingItems.find((it) => it.itemId === line.itemId) || null
 
@@ -840,9 +847,11 @@ export default function StockDisposals() {
                     getOptionLabel={(option) => option ? `${option.componentName}${option.componentCode ? ` (${option.componentCode})` : ''}` : ''}
                     isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
                     onChange={(_, nextComp) => {
-                      const nextCab = nextComp?.trackingType
-                        ? cabinets.find((cab) => cab.trackingType === nextComp.trackingType)
-                        : cabinets[0]
+                      const nextType = nextComp?.trackingType
+                      const nextCab = cabinets.find((cab) => {
+                        const typeMatch = !nextType || !cab.trackingType || cab.trackingType === nextType
+                        return typeMatch && hasCabinetStock(cab, nextType)
+                      })
                       const nextCabId = nextCab?.cabinetId || ''
                       updateLine(idx, {
                         componentId: nextComp?.componentId || '',
@@ -850,7 +859,7 @@ export default function StockDisposals() {
                         itemId: '',
                         quantity: 1,
                       })
-                      if (nextComp && nextComp.trackingType !== 'CONSUMABLE') {
+                      if (nextComp && nextComp.trackingType !== 'CONSUMABLE' && nextCabId) {
                         loadComponentItemsForLine(createRoomId, nextComp.componentId, nextCabId)
                       }
                     }}
@@ -872,7 +881,11 @@ export default function StockDisposals() {
                     }}
                     sx={{ minWidth: 140 }}
                   >
-                    {matchingCabinets.map((cab) => <MenuItem key={cab.cabinetId} value={cab.cabinetId}>{cab.cabinetCode}</MenuItem>)}
+                    {matchingCabinets.length === 0 ? (
+                      <MenuItem value="" disabled>Không có tủ còn hàng</MenuItem>
+                    ) : (
+                      matchingCabinets.map((cab) => <MenuItem key={cab.cabinetId} value={cab.cabinetId}>{cab.cabinetCode}</MenuItem>)
+                    )}
                   </TextField>
                   {isConsumable ? (
                     <TextField
