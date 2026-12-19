@@ -217,6 +217,14 @@ export default function StockDisposals() {
         usable.forEach((item) => byId.set(item.itemId, item))
         return Array.from(byId.values())
       })
+      if (!cabinetId) {
+        setLines((prev) => prev.map((line) => {
+          if (line.componentId !== componentId) return line
+          if (usable.length === 0) return { ...line, cabinetId: '', itemId: '' }
+          const hasCurrent = line.cabinetId && usable.some((u) => u.cabinetId === line.cabinetId)
+          return hasCurrent ? line : { ...line, cabinetId: usable[0].cabinetId || '', itemId: '' }
+        }))
+      }
     } catch {
       // ignore
     }
@@ -830,12 +838,18 @@ export default function StockDisposals() {
                 if (trackingType === 'REUSABLE' || trackingType === 'HIGH_VALUE') return Number(cab.unitCount || 0) > 0
                 return Number(cab.consumableQuantity || 0) > 0 || Number(cab.unitCount || 0) > 0
               }
+              const compRoomItems = roomItems.filter((i) => i.componentId === line.componentId)
+              const compCabinetIds = new Set(compRoomItems.map((i) => i.cabinetId).filter(Boolean))
               const matchingCabinets = cabinets.filter((cab) => {
                 if (cab.cabinetId === line.cabinetId) return true
                 const typeMatch = !comp?.trackingType || !cab.trackingType || cab.trackingType === comp.trackingType
-                return typeMatch && hasCabinetStock(cab, comp?.trackingType)
+                if (!typeMatch) return false
+                if (!isConsumable && comp && compCabinetIds.size > 0) {
+                  return compCabinetIds.has(cab.cabinetId)
+                }
+                return hasCabinetStock(cab, comp?.trackingType)
               })
-              const matchingItems = roomItems.filter((i) => i.componentId === line.componentId && (!line.cabinetId || i.cabinetId === line.cabinetId))
+              const matchingItems = compRoomItems.filter((i) => !line.cabinetId || i.cabinetId === line.cabinetId)
               const selectedItem = matchingItems.find((it) => it.itemId === line.itemId) || null
 
               return (
@@ -859,8 +873,8 @@ export default function StockDisposals() {
                         itemId: '',
                         quantity: 1,
                       })
-                      if (nextComp && nextComp.trackingType !== 'CONSUMABLE' && nextCabId) {
-                        loadComponentItemsForLine(createRoomId, nextComp.componentId, nextCabId)
+                      if (nextComp && nextComp.trackingType !== 'CONSUMABLE') {
+                        loadComponentItemsForLine(createRoomId, nextComp.componentId)
                       }
                     }}
                     noOptionsText="Không tìm thấy linh kiện"
