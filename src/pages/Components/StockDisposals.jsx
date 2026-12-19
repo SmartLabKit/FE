@@ -98,6 +98,7 @@ export default function StockDisposals() {
   const [cabinets, setCabinets] = useState([])
   const [components, setComponents] = useState([])
   const [roomItems, setRoomItems] = useState([])
+  const [loadedCompIds, setLoadedCompIds] = useState({})
   const [lines, setLines] = useState([])
   const [submitting, setSubmitting] = useState(false)
 
@@ -179,8 +180,10 @@ export default function StockDisposals() {
     if (!createOpen || !createRoomId) {
       setCabinets([])
       setRoomItems([])
+      setLoadedCompIds({})
       return
     }
+    setLoadedCompIds({})
     inventoryService.getCabinets({ roomId: createRoomId, size: 100 }).then((data) => setCabinets(rowsOf(data))).catch(() => {})
   }, [createOpen, createRoomId])
 
@@ -218,6 +221,7 @@ export default function StockDisposals() {
         return Array.from(byId.values())
       })
       if (!cabinetId) {
+        setLoadedCompIds((prev) => ({ ...prev, [componentId]: true }))
         setLines((prev) => prev.map((line) => {
           if (line.componentId !== componentId) return line
           if (usable.length === 0) return { ...line, cabinetId: '', itemId: '' }
@@ -840,12 +844,16 @@ export default function StockDisposals() {
               }
               const compRoomItems = roomItems.filter((i) => i.componentId === line.componentId)
               const compCabinetIds = new Set(compRoomItems.map((i) => i.cabinetId).filter(Boolean))
+              const compItemsLoaded = Boolean(line.componentId && loadedCompIds[line.componentId])
               const matchingCabinets = cabinets.filter((cab) => {
                 if (cab.cabinetId === line.cabinetId) return true
                 const typeMatch = !comp?.trackingType || !cab.trackingType || cab.trackingType === comp.trackingType
                 if (!typeMatch) return false
-                if (!isConsumable && comp && compCabinetIds.size > 0) {
-                  return compCabinetIds.has(cab.cabinetId)
+                if (!isConsumable && comp) {
+                  if (compItemsLoaded || compCabinetIds.size > 0) {
+                    return compCabinetIds.has(cab.cabinetId)
+                  }
+                  return false
                 }
                 return hasCabinetStock(cab, comp?.trackingType)
               })
@@ -862,10 +870,9 @@ export default function StockDisposals() {
                     isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
                     onChange={(_, nextComp) => {
                       const nextType = nextComp?.trackingType
-                      const nextCab = cabinets.find((cab) => {
-                        const typeMatch = !nextType || !cab.trackingType || cab.trackingType === nextType
-                        return typeMatch && hasCabinetStock(cab, nextType)
-                      })
+                      const nextCab = nextType === 'CONSUMABLE'
+                        ? cabinets.find((cab) => (!cab.trackingType || cab.trackingType === nextType) && hasCabinetStock(cab, nextType))
+                        : null
                       const nextCabId = nextCab?.cabinetId || ''
                       updateLine(idx, {
                         componentId: nextComp?.componentId || '',
