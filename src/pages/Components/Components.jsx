@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
   Add as AddIcon,
+  GridView as GridViewIcon,
   Inventory as InventoryIcon,
   TableChart as ExcelIcon,
+  TableRows as TableRowsIcon,
 } from '@mui/icons-material'
 import {
   Alert,
@@ -15,6 +17,7 @@ import {
   CircularProgress,
   Grid,
   MenuItem,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -24,6 +27,8 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -35,6 +40,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import {
+  getComponentImage,
   getComponentShortCode,
   getComponentStockSummary,
   getDisplayCode,
@@ -80,6 +86,7 @@ export default function Components() {
   const [roomFilter, setRoomFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [viewMode, setViewMode] = useState('table')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(
@@ -421,6 +428,16 @@ export default function Components() {
               placeholder="Tìm tên, mã, viết tắt..."
               sx={{ minWidth: { xs: '100%', sm: 230 } }}
             />
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={viewMode}
+              onChange={(_, next) => { if (next) setViewMode(next) }}
+              aria-label="Kiểu hiển thị linh kiện"
+            >
+              <ToggleButton value="table" title="Dạng bảng"><TableRowsIcon fontSize="small" /></ToggleButton>
+              <ToggleButton value="grid" title="Dạng thẻ"><GridViewIcon fontSize="small" /></ToggleButton>
+            </ToggleButtonGroup>
             {canManage && (
               <>
                 <Button
@@ -460,6 +477,128 @@ export default function Components() {
           </Alert>
         )}
 
+        {viewMode === 'grid' ? (
+          <Box sx={{ p: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
+            {loading ? (
+              <Grid container spacing={2}>
+                {Array.from({ length: 8 }).map((_, idx) => (
+                  <Grid key={`comp-sk-${idx}`} size={{ xs: 6, sm: 4, md: 3 }}>
+                    <Card variant="outlined" sx={{ borderColor: 'divider', overflow: 'hidden' }}>
+                      <Skeleton variant="rectangular" height={150} animation="wave" />
+                      <CardContent sx={{ p: 1.5 }}>
+                        <Skeleton variant="text" width="80%" animation="wave" />
+                        <Skeleton variant="text" width="50%" animation="wave" />
+                      </CardContent>
+                    </Card>
+                  </Grid>
+                ))}
+              </Grid>
+            ) : filtered.length === 0 ? (
+              <Box sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                {receivedFilter === 'receipt' && !receiptId
+                  ? 'Chọn phiếu nhập để xem linh kiện của phiếu.'
+                  : 'Không có linh kiện phù hợp với bộ lọc.'}
+              </Box>
+            ) : (
+              <Grid container spacing={2}>
+                {paginatedRows.map((component) => {
+                  const imgUrl = getComponentImage(component)
+                  const stock = getComponentStockSummary(component)
+                  const unit = String(component.unit || 'cái').trim().toLowerCase()
+                  const labs = (component.roomCodes || []).join(', ')
+                  return (
+                    <Grid key={component.componentId} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                      <Card
+                        variant="outlined"
+                        onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
+                        sx={{
+                          height: '100%',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          cursor: 'pointer',
+                          borderColor: 'divider',
+                          overflow: 'hidden',
+                          transition: 'border-color 0.16s, transform 0.16s',
+                          '&:hover': { borderColor: 'primary.main', transform: 'translateY(-2px)' },
+                        }}
+                      >
+                        <Box
+                          sx={{
+                            height: 155,
+                            bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#253147' : '#F4F6F9'),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            p: 1.5,
+                            borderBottom: '1px solid',
+                            borderColor: 'divider',
+                            position: 'relative',
+                          }}
+                        >
+                          {imgUrl ? (
+                            <Box
+                              component="img"
+                              src={imgUrl}
+                              alt={component.componentName}
+                              loading="lazy"
+                              sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                            />
+                          ) : (
+                            <InventoryIcon sx={{ fontSize: 44, color: 'text.disabled' }} />
+                          )}
+                          <Box sx={{ position: 'absolute', top: 8, left: 8 }}>
+                            <TrackingTypeBadge type={component.trackingType} />
+                          </Box>
+                        </Box>
+                        <CardContent sx={{ p: 1.75, flex: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                          <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                            {getDisplayCode(component)}
+                          </Typography>
+                          <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary', lineHeight: 1.35 }}>
+                            {component.componentName}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            {[component.categoryName, labs].filter(Boolean).join(' · ') || '—'}
+                          </Typography>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mt: 'auto', pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
+                            <Chip
+                              size="small"
+                              color={stock.borrowable > 0 ? 'success' : 'default'}
+                              label={`Khả dụng: ${stock.borrowable.toLocaleString('vi-VN')} ${unit}`}
+                              sx={{ fontSize: 11 }}
+                            />
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                              Tổng: {stock.total.toLocaleString('vi-VN')}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, pt: 0.25 }} onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              size="small"
+                              onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
+                              sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1 }}
+                            >
+                              Xem
+                            </Button>
+                            {canManage && (
+                              <Button
+                                size="small"
+                                color="inherit"
+                                onClick={() => navigate(`/class-setup/admin/components/${component.componentId}/edit`)}
+                                sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1, color: 'text.secondary' }}
+                              >
+                                Sửa
+                              </Button>
+                            )}
+                          </Box>
+                        </CardContent>
+                      </Card>
+                    </Grid>
+                  )
+                })}
+              </Grid>
+            )}
+          </Box>
+        ) : (
         <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
           <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1 } }}>
             <TableHead>
@@ -702,6 +841,7 @@ export default function Components() {
             </TableBody>
           </Table>
         </TableContainer>
+        )}
 
         <TablePagination
           component="div"
