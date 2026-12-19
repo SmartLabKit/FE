@@ -248,12 +248,29 @@ export function createSmartLabTheme(mode = 'light') {
         loadingText: 'Đang tải...',
       },
     },
+    MuiTableContainer: {
+      styleOverrides: {
+        root: {
+          maxWidth: '100%',
+          overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch',
+        },
+      },
+    },
     MuiTablePagination: {
       defaultProps: {
         labelRowsPerPage: 'Số dòng mỗi trang:',
         labelDisplayedRows: ({ from, to, count }) => `${from}–${to} / ${count !== -1 ? count : `hơn ${to}`}`,
         getItemAriaLabel: (type) =>
           ({ first: 'Trang đầu', last: 'Trang cuối', next: 'Trang sau', previous: 'Trang trước' })[type] || type,
+      },
+      styleOverrides: {
+        toolbar: {
+          flexWrap: 'wrap',
+          rowGap: 4,
+          paddingLeft: 12,
+          paddingRight: 12,
+        },
       },
     },
     },

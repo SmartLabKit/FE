@@ -520,8 +520,8 @@ export default function StockDisposals() {
           ]}
         />
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 2, width: '100%' }}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap sx={{ flex: 1 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap justifyContent="space-between" alignItems={{ md: 'center' }} sx={{ mb: 2, width: '100%' }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap sx={{ flex: 1, minWidth: 0 }}>
             <TextField
               select
               size="small"

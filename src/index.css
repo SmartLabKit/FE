@@ -2,8 +2,13 @@
 
 html, body {
   margin: 0;
+  overflow-x: clip;
   font-family: 'Lexend', 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+img, video, svg {
+  max-width: 100%;
 }
 
 #root {

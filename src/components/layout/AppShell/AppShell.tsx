@@ -142,7 +142,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
         </Box>
       </Box>
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'clip' }}>
         <Topbar
           user={currentUser}
           currentRole={currentRole}

@@ -170,7 +170,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
           onClick={() => setSearchOpen(true)}
           aria-label="Tìm nhanh"
           sx={{
-            display: { xs: 'none', md: 'flex' },
+            display: { xs: 'none', lg: 'flex' },
             alignItems: 'center',
             gap: 1,
             px: 1.5,
@@ -211,7 +211,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
           onClick={() => setSearchOpen(true)}
           aria-label="Tìm nhanh"
           size="small"
-          sx={{ display: { xs: 'inline-flex', md: 'none' }, color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
+          sx={{ display: { xs: 'inline-flex', lg: 'none' }, color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
         >
           <SearchIcon fontSize="small" />
         </IconButton>
