@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { notificationService } from '../services/notificationService'
 import { subscribeNotificationsHub } from '../utils/signalrConnection'
 
-const POLL_INTERVAL_MS = 30000
+const POLL_INTERVAL_MS = 10 * 60 * 1000
 const PREVIEW_SIZE = 10
 export const NOTIFICATIONS_CHANGED_EVENT = 'smartlab:notifications-changed'
 
 /**
  * Quản lý thông báo cho chuông trên thanh header:
- * - unreadCount: tải lúc đầu, gọi lại định kỳ 30 giây và tăng ngay khi SignalR đẩy "notificationReceived".
+ * - unreadCount: tải lúc đầu, gọi lại định kỳ 10 phút (bỏ qua khi tab ẩn) và tăng ngay khi SignalR đẩy "notificationReceived".
  * - items: 10 thông báo mới nhất, chỉ tải khi mở menu (loadPreview) để không gọi API thừa ở mọi trang.
  * - markAsRead / markAllAsRead cập nhật luôn state cục bộ để giao diện phản hồi ngay.
  */
@@ -40,7 +40,9 @@ export function useNotifications() {
   useEffect(() => {
     if (!localStorage.getItem('smartlabkit_token')) return undefined
     const firstLoad = window.setTimeout(refreshCount, 0)
-    const timer = window.setInterval(refreshCount, POLL_INTERVAL_MS)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshCount()
+    }, POLL_INTERVAL_MS)
     return () => {
       window.clearTimeout(firstLoad)
       window.clearInterval(timer)

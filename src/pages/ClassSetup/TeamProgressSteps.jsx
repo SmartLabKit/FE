@@ -96,7 +96,7 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
       if (document.visibilityState === 'visible') {
         reloadDetail()
       }
-    }, 10000)
+    }, 10 * 60 * 1000)
     return () => window.clearInterval(timer)
   }, [projectId, current, steps.length, reloadDetail])
 
