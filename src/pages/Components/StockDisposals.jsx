@@ -720,6 +720,7 @@ export default function StockDisposals() {
                       SL hủy
                     </TableSortLabel>
                   </TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="right">Giá trị</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>
                     <TableSortLabel
@@ -736,7 +737,7 @@ export default function StockDisposals() {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={10} rows={6} withIconColumn={1} />
+                  <TableSkeletonRows columns={11} rows={6} withIconColumn={1} />
                 ) : (() => {
                   const showPending = statusFilter === 'PENDING_ISSUE' || statusFilter === ''
                   const showDisposals = statusFilter !== 'PENDING_ISSUE'
@@ -747,7 +748,7 @@ export default function StockDisposals() {
                   if (combined.length === 0) {
                     return (
                       <TableRow>
-                        <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                        <TableCell colSpan={11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                           {statusFilter === 'PENDING_ISSUE' ? 'Không có sự cố nào chờ lập phiếu xuất hủy.' : 'Chưa có phiếu xuất hủy nào.'}
                         </TableCell>
                       </TableRow>
@@ -804,6 +805,7 @@ export default function StockDisposals() {
                           <TableCell align="right">
                             <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
                           </TableCell>
+                          <TableCell align="right" sx={{ color: 'text.secondary' }}>—</TableCell>
                           <TableCell>{issue.reportedBy?.fullName || '—'}</TableCell>
                           <TableCell>{formatDateTime(issue.reportedAt || issue.createdAt)}</TableCell>
                           <TableCell>
@@ -861,6 +863,9 @@ export default function StockDisposals() {
                         <TableCell>{row.reason}</TableCell>
                         <TableCell align="right">
                           <Chip size="small" color="info" label={`${row.totalQuantity ?? row.itemCount ?? 0}`} sx={{ fontSize: 11 }} />
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          {row.totalValue != null ? `${Number(row.totalValue).toLocaleString('vi-VN')} ₫` : '—'}
                         </TableCell>
                         <TableCell>{row.createdByName}</TableCell>
                         <TableCell>{formatDateTime(row.createdAt)}</TableCell>
@@ -1160,14 +1165,24 @@ export default function StockDisposals() {
       {/* Dialog chi tiết & duyệt phiếu xuất hủy */}
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
             <span>Phiếu xuất hủy {detail?.disposalCode}</span>
             {detail && statusChip(detail.status)}
+            {detail && (
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+                {formatDateTime(detail.createdAt)}
+              </Typography>
+            )}
           </Box>
           {detail && (
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
-              {formatDateTime(detail.createdAt)}
-            </Typography>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={printDisposal} disabled={pdfBusy} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                {pdfBusy ? 'Đang xuất PDF...' : 'Xuất PDF'}
+              </Button>
+              <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={() => stockDisposalService.exportDisposal(detail.disposalId, detail.disposalCode)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                Xuất Excel
+              </Button>
+            </Stack>
           )}
         </DialogTitle>
         <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
@@ -1185,8 +1200,19 @@ export default function StockDisposals() {
                     <Typography variant="body2" sx={{ fontWeight: 600 }}>{detail.createdByName || '—'}</Typography>
                   </Box>
                   <Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Tổng dòng hàng</Typography>
-                    <Chip size="small" color="info" label={`${detail.items?.length || 0} dòng`} sx={{ fontSize: 11, mt: 0.25 }} />
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Tổng dòng hàng / Giá trị</Typography>
+                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.25 }}>
+                      <Chip size="small" color="info" label={`${detail.items?.length || 0} dòng`} sx={{ fontSize: 11 }} />
+                      {(() => {
+                        const totalVal = (detail.items || []).reduce((s, it) => s + (it.lineTotal ?? (it.unitPrice != null ? it.unitPrice * it.quantity : 0)), 0)
+                        const hasPrice = (detail.items || []).some((it) => it.unitPrice != null)
+                        return hasPrice ? (
+                          <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                            {totalVal.toLocaleString('vi-VN')} ₫
+                          </Typography>
+                        ) : null
+                      })()}
+                    </Stack>
                   </Box>
                   <Box sx={{ gridColumn: '1 / -1', pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
                     <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Lý do xuất hủy</Typography>
@@ -1221,10 +1247,14 @@ export default function StockDisposals() {
                         <TableCell sx={{ fontWeight: 700 }}>Tủ</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>Mã con / Serial</TableCell>
                         <TableCell sx={{ fontWeight: 700 }} align="right">SL</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }} align="right">Đơn giá</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }} align="right">Thành tiền</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {detail.items.map((item, idx) => (
+                      {detail.items.map((item, idx) => {
+                        const lineVal = item.lineTotal ?? (item.unitPrice != null ? item.unitPrice * item.quantity : null)
+                        return (
                         <TableRow key={item.disposalItemId} hover>
                           <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{idx + 1}</TableCell>
                           <TableCell>
@@ -1243,8 +1273,15 @@ export default function StockDisposals() {
                           <TableCell align="right">
                             <Chip size="small" color="info" label={item.quantity} sx={{ fontSize: 11.5 }} />
                           </TableCell>
+                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                            {item.unitPrice != null ? `${Number(item.unitPrice).toLocaleString('vi-VN')} ₫` : '—'}
+                          </TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                            {lineVal != null ? `${Number(lineVal).toLocaleString('vi-VN')} ₫` : '—'}
+                          </TableCell>
                         </TableRow>
-                      ))}
+                        )
+                      })}
                     </TableBody>
                   </Table>
                 </TableContainer>
@@ -1274,17 +1311,6 @@ export default function StockDisposals() {
           )}
         </DialogContent>
         <DialogActions>
-          {detail && (
-            <>
-              <Button startIcon={<DownloadIcon />} onClick={printDisposal} disabled={pdfBusy} sx={{ textTransform: 'none', fontWeight: 600 }}>
-                {pdfBusy ? 'Đang xuất PDF...' : 'Xuất PDF'}
-              </Button>
-              <Button startIcon={<DownloadIcon />} onClick={() => stockDisposalService.exportDisposal(detail.disposalId, detail.disposalCode)} sx={{ textTransform: 'none', fontWeight: 600 }}>
-                Xuất Excel
-              </Button>
-            </>
-          )}
-          <Box sx={{ flex: 1 }} />
           {detail?.status === 'Completed' && canApprove && (
             <Button color="error" variant="outlined" onClick={handleCancelDisposal} disabled={reviewing}>
               Hủy phiếu

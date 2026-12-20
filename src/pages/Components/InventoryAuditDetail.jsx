@@ -594,7 +594,7 @@ export default function InventoryAuditDetail() {
           </Button>
           {audit && (
             <Stack direction="row" spacing={1} sx={{ ml: 'auto' }}>
-              {!canReview && audit.status !== 'InProgress' && (
+              {canReview && audit.status === 'Completed' && (
                 <Button
                   variant="outlined"
                   size="small"
@@ -613,7 +613,7 @@ export default function InventoryAuditDetail() {
                   }}
                   sx={{ textTransform: 'none', fontWeight: 600 }}
                 >
-                  {pdfBusy ? 'Đang xuất PDF...' : 'Xuất biên bản thiếu hụt (PDF)'}
+                  {pdfBusy ? 'Đang xuất PDF...' : 'Xuất biên bản (PDF)'}
                 </Button>
               )}
               {audit.status === 'Completed' && canReview && (audit.differences || []).some((d) => d.type === 'Retire' && d.itemId) && (
@@ -639,7 +639,7 @@ export default function InventoryAuditDetail() {
                   Lập phiếu xuất thiếu hụt
                 </Button>
               )}
-              {!canReview && (
+              {canReview && audit.status === 'Completed' && (
                 <Button
                   variant="outlined"
                   size="small"
@@ -1046,7 +1046,9 @@ export default function InventoryAuditDetail() {
                 subtitle={
                   submitted
                     ? `Gửi bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}. Tồn kho chưa thay đổi cho tới khi được duyệt.`
-                    : `Kiểm bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}${audit.reviewedByName ? ` · Duyệt bởi ${audit.reviewedByName}` : ''}.`
+                    : audit.reviewedByName
+                      ? `Duyệt bởi ${audit.reviewedByName}${audit.reviewedAt ? ` lúc ${formatDateTime(audit.reviewedAt)}` : ''}.`
+                      : 'Số liệu đã chốt tại thời điểm kiểm kê.'
                 }
               >
                 <Box sx={{ p: 2 }}>
@@ -1068,6 +1070,8 @@ export default function InventoryAuditDetail() {
                                 <TableCell align="right" sx={headCellSx}>Hệ thống</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Đếm được</TableCell>
                                 <TableCell align="right" sx={headCellSx}>Lệch</TableCell>
+                                <TableCell align="right" sx={headCellSx}>Đơn giá</TableCell>
+                                <TableCell align="right" sx={headCellSx}>Giá trị lệch</TableCell>
                               </TableRow>
                             </TableHead>
                             <TableBody>
@@ -1078,6 +1082,16 @@ export default function InventoryAuditDetail() {
                                   <TableCell align="right">{line.countedQuantity}</TableCell>
                                   <TableCell align="right" sx={{ fontWeight: 700, color: diffColor(line.difference) }}>
                                     {formatDiff(line.difference)}
+                                  </TableCell>
+                                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                                    {line.unitPrice != null ? `${Number(line.unitPrice).toLocaleString('vi-VN')} ₫` : '—'}
+                                  </TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: line.differenceValue ? diffColor(line.differenceValue) : 'text.secondary' }}>
+                                    {line.differenceValue != null
+                                      ? line.differenceValue === 0
+                                        ? '0 ₫'
+                                        : `${line.differenceValue > 0 ? '+' : '−'}${Math.abs(Number(line.differenceValue)).toLocaleString('vi-VN')} ₫`
+                                      : '—'}
                                   </TableCell>
                                 </TableRow>
                               ))}
@@ -1158,6 +1172,7 @@ export default function InventoryAuditDetail() {
                               <TableCell sx={headCellSx}>Linh kiện</TableCell>
                               <TableCell sx={headCellSx}>Mã linh kiện</TableCell>
                               {hasSerial && <TableCell sx={headCellSx}>Serial</TableCell>}
+                              <TableCell align="right" sx={headCellSx}>Đơn giá</TableCell>
                             </TableRow>
                           </TableHead>
                           <TableBody>
@@ -1166,6 +1181,9 @@ export default function InventoryAuditDetail() {
                                 <TableCell sx={{ fontWeight: 600 }}>{item.componentName}</TableCell>
                                 <TableCell>{item.itemCode}</TableCell>
                                 {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
+                                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                                  {item.unitPrice != null ? `${Number(item.unitPrice).toLocaleString('vi-VN')} ₫` : '—'}
+                                </TableCell>
                               </TableRow>
                             ))}
                           </TableBody>

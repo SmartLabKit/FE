@@ -130,12 +130,18 @@ const TRACKING_TYPE_LABELS = {
 export async function exportDisposalDocumentPdf(detail) {
   const items = Array.isArray(detail?.items) ? detail.items : []
   const totalQty = items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+  const hasAnyPrice = items.some((item) => item.unitPrice != null)
+  const totalValue = items.reduce((sum, item) => sum + Number(item.lineTotal ?? (item.unitPrice != null ? item.unitPrice * item.quantity : 0)), 0)
   const statusText = DISPOSAL_STATUS_LABELS[detail?.status] || detail?.status || '—'
   const roomLabel = [detail?.roomCode, detail?.roomName].filter(Boolean).join(' - ') || '—'
 
   const rowsHtml = items
     .map(
-      (item, index) => `
+      (item, index) => {
+        const unitPriceText = item.unitPrice != null ? formatMoney(item.unitPrice) : '—'
+        const lineVal = item.lineTotal ?? (item.unitPrice != null ? item.unitPrice * item.quantity : null)
+        const lineTotalText = lineVal != null ? formatMoney(lineVal) : '—'
+        return `
       <tr>
         <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${index + 1}</td>
         <td style="border:1px solid #334155;padding:6px 8px;">
@@ -152,7 +158,14 @@ export async function exportDisposalDocumentPdf(detail) {
         <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">
           ${escapeHtml(item.quantity ?? 0)}
         </td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;white-space:nowrap;">
+          ${escapeHtml(unitPriceText)}
+        </td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;white-space:nowrap;">
+          ${escapeHtml(lineTotalText)}
+        </td>
       </tr>`
+      }
     )
     .join('')
 
@@ -200,16 +213,22 @@ export async function exportDisposalDocumentPdf(detail) {
           <th style="border:1px solid #334155;padding:7px 8px;width:72px;text-align:center;">Tủ</th>
           <th style="border:1px solid #334155;padding:7px 8px;text-align:left;">Mã cá thể / Serial</th>
           <th style="border:1px solid #334155;padding:7px 8px;width:54px;text-align:right;">SL</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:90px;text-align:right;">Đơn giá</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:96px;text-align:right;">Thành tiền</th>
         </tr>
       </thead>
       <tbody>
         ${rowsHtml}
         <tr>
           <td colspan="5" style="border:1px solid #334155;padding:7px 8px;text-align:right;font-weight:700;">
-            Tổng cộng số lượng xuất hủy:
+            Tổng cộng xuất hủy:
           </td>
           <td style="border:1px solid #334155;padding:7px 8px;text-align:right;font-weight:800;">
             ${escapeHtml(totalQty)}
+          </td>
+          <td style="border:1px solid #334155;padding:7px 8px;text-align:right;">—</td>
+          <td style="border:1px solid #334155;padding:7px 8px;text-align:right;font-weight:800;white-space:nowrap;">
+            ${escapeHtml(hasAnyPrice ? formatMoney(totalValue) : '—')}
           </td>
         </tr>
       </tbody>
@@ -396,6 +415,7 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
           system: line.type === 'Retire' ? 1 : '—',
           actual: line.type === 'Retire' ? 0 : '—',
           change: qty > 0 ? `+${qty}` : `${qty}`,
+          unitPrice: '—',
           reason: '',
         })
       })
@@ -408,6 +428,7 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
         system: 1,
         actual: 0,
         change: '-1',
+        unitPrice: item.unitPrice != null ? formatMoney(item.unitPrice) : '—',
         reason: '',
       })
     })
@@ -424,6 +445,7 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
       system: sys,
       actual,
       change: delta > 0 ? `+${delta}` : `${delta}`,
+      unitPrice: c.unitPrice != null ? formatMoney(c.unitPrice) : '—',
       reason: '',
     })
   })
@@ -438,11 +460,12 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
         <td style="border:1px solid #334155;padding:6px 8px;text-align:right;">${escapeHtml(row.system)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(row.actual)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(row.change)}</td>
+        <td style="border:1px solid #334155;padding:6px 8px;text-align:right;white-space:nowrap;">${escapeHtml(row.unitPrice)}</td>
         <td style="border:1px solid #334155;padding:6px 8px;">${escapeHtml(row.reason)}</td>
       </tr>`).join('')
     : `
       <tr>
-        <td colspan="8" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">
+        <td colspan="9" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">
           Chưa có dữ liệu kiểm đếm.
         </td>
       </tr>`
@@ -486,7 +509,8 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
           <th style="border:1px solid #334155;padding:7px 8px;width:68px;text-align:right;">Trong kho</th>
           <th style="border:1px solid #334155;padding:7px 8px;width:64px;text-align:right;">Thực tế</th>
           <th style="border:1px solid #334155;padding:7px 8px;width:54px;text-align:right;">Lệch</th>
-          <th style="border:1px solid #334155;padding:7px 8px;width:110px;text-align:left;">Ghi chú</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:86px;text-align:right;">Đơn giá</th>
+          <th style="border:1px solid #334155;padding:7px 8px;width:100px;text-align:left;">Ghi chú</th>
         </tr>
       </thead>
       <tbody>

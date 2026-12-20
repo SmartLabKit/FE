@@ -37,6 +37,7 @@ import {
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { inventoryService } from '../../services/inventoryService'
+import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
 import {
   formatVietnamDate,
@@ -253,26 +254,32 @@ export default function StockReceiptDetail() {
             )}
           </Box>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            {receipt && !isCancelled && (
-              <Button
-                variant="outlined"
-                startIcon={<ComponentsIcon />}
-                onClick={() => navigate(`/class-setup/admin/components?received=receipt&receipt=${receiptId}`)}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
-              >
-                Xem linh kiện của phiếu
-              </Button>
-            )}
             {receipt && (
-              <Button
-                variant="outlined"
-                startIcon={<DownloadIcon />}
-                onClick={printReceipt}
-                disabled={pdfBusy}
-                sx={{ textTransform: 'none', fontWeight: 600 }}
-              >
-                {pdfBusy ? 'Đang xuất PDF...' : 'Xuất phiếu (PDF)'}
-              </Button>
+              <>
+                <Button
+                  variant="outlined"
+                  startIcon={<DownloadIcon />}
+                  onClick={printReceipt}
+                  disabled={pdfBusy}
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  {pdfBusy ? 'Đang xuất PDF...' : 'Xuất phiếu (PDF)'}
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<DownloadIcon />}
+                  onClick={() =>
+                    downloadExcelFile(
+                      `/api/stock-receipts/${receiptId}/export`,
+                      undefined,
+                      `PhieuNhapKho_${receipt.receiptCode || receiptId}.xlsx`,
+                    ).catch((e) => setError(e.message || 'Không thể xuất file Excel.'))
+                  }
+                  sx={{ textTransform: 'none', fontWeight: 600 }}
+                >
+                  Xuất Excel
+                </Button>
+              </>
             )}
             {receipt?.invoiceUrl && (
               <Button
