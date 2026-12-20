@@ -21,6 +21,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 import { inventoryService } from '../../services/inventoryService'
 import { userService } from '../../services/userService'
 import { extractErrorMessage } from '../../services/api'
@@ -180,6 +181,7 @@ export default function InventorySetup() {
   const [cabinetSort, setCabinetSort] = useState('code')
   const [cabinetView, setCabinetView] = useState('table')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [showFieldHints, setShowFieldHints] = useState(false)
   const [editing, setEditing] = useState(null)
   const [name, setName] = useState('')
   const [selectedRoom, setSelectedRoom] = useState('')
@@ -1030,8 +1032,11 @@ export default function InventorySetup() {
         {/* Modal Thêm / Cập nhật Danh mục, Phòng Lab, Tủ */}
         <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
           <Box component="form" noValidate onSubmit={handleSave}>
-            <DialogTitle sx={{ fontWeight: 800 }}>
-              {editing ? `Cập nhật ${fields[kind].singular}` : `Thêm ${fields[kind].singular} mới`}
+            <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <span>{editing ? `Cập nhật ${fields[kind].singular}` : `Thêm ${fields[kind].singular} mới`}</span>
+              {kind === 'cabinets' && (
+                <FieldGuideToggle show={showFieldHints} onToggle={() => setShowFieldHints((v) => !v)} />
+              )}
             </DialogTitle>
             <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
               {error && <Alert severity="error">{error}</Alert>}
@@ -1050,7 +1055,7 @@ export default function InventorySetup() {
                   value={selectedRoom}
                   onChange={(event) => setSelectedRoom(event.target.value)}
                   disabled={Boolean(editing && cabinetHasGoods(editing))}
-                  helperText={editing && cabinetHasGoods(editing) ? 'Tủ còn linh kiện nên không đổi sang lab khác được.' : ''}
+                  helperText={showFieldHints && editing && cabinetHasGoods(editing) ? 'Tủ còn linh kiện nên không đổi sang lab khác được.' : ''}
                 >
                   {rooms
                     .filter((room) => getActive(room) || getId(room, 'rooms') === selectedRoom)
@@ -1069,10 +1074,9 @@ export default function InventorySetup() {
                   required={!editing}
                   select
                   label="Nhóm hàng gợi ý sắp xếp"
-                  helperText="Chỉ dùng để gợi ý vị trí cất hàng; hàng hóa trong kho vẫn quản lý theo từng mặt hàng."
                   value={trackingType}
                   onChange={(event) => setTrackingType(event.target.value)}
-                  helperText="Phiếu nhập tự chọn tủ cùng loại với linh kiện"
+                  helperText={showFieldHints ? 'Chỉ dùng để gợi ý vị trí cất hàng; phiếu nhập tự chọn tủ cùng loại với linh kiện.' : undefined}
                 >
                   {editing && !editing.trackingType && <MenuItem value="">Chưa gắn loại</MenuItem>}
                   {CABINET_TYPES.map(([value, label]) => (

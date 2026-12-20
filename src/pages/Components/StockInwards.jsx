@@ -39,6 +39,7 @@ import {
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import {
@@ -168,6 +169,7 @@ export default function StockInwards() {
   const [receivedAt, setReceivedAt] = useState(() => getVietnamDateInputValue())
   const [invoiceDate, setInvoiceDate] = useState('')
   const [note, setNote] = useState('')
+  const [showFieldHints, setShowFieldHints] = useState(false)
   const [invoiceFile, setInvoiceFile] = useState(null)
   const [invoiceError, setInvoiceError] = useState('')
   const invoiceInputRef = useRef(null)
@@ -1150,12 +1152,17 @@ export default function StockInwards() {
           <CardContent sx={{ p: 2.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, mb: 2 }}>
               <Box>
-                <Typography sx={{ mb: 0.5, fontWeight: 800, color: 'text.primary' }}>Thông tin chứng từ &amp; nhập kho</Typography>
-                <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>
-                  {editId
-                    ? 'Chỉ chỉnh sửa thông tin chứng từ. Hàng hóa đã vào kho không thể sửa trực tiếp.'
-                    : 'Phân biệt rõ Ngày xuất hóa đơn (ngày trên chứng từ mua hàng từ nhà cung cấp) và Ngày nhập kho (ngày thực tế hàng vào Lab).'}
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Thông tin chứng từ &amp; nhập kho</Typography>
+                  <FieldGuideToggle show={showFieldHints} onToggle={() => setShowFieldHints((v) => !v)} />
+                </Box>
+                {showFieldHints && (
+                  <Typography sx={{ color: 'text.secondary', fontSize: 12, mt: 0.5 }}>
+                    {editId
+                      ? 'Chỉ chỉnh sửa thông tin chứng từ. Hàng hóa đã vào kho không thể sửa trực tiếp.'
+                      : 'Phân biệt rõ Ngày xuất hóa đơn (ngày trên chứng từ mua hàng từ nhà cung cấp) và Ngày nhập kho (ngày thực tế hàng vào Lab).'}
+                  </Typography>
+                )}
               </Box>
               {!editId && (
                 <Chip
@@ -1240,9 +1247,11 @@ export default function StockInwards() {
                     disabled={Boolean(fromAudit)}
                     onChange={(event) => handleRoomChange(event.target.value)}
                     helperText={
-                      roomId
-                        ? `Hàng của phiếu này cất vào ${roomCabinets.length} tủ của lab này. Nhập cho lab khác thì lập phiếu khác.`
-                        : 'Hàng về lab nào thì chọn lab đó, ô Tủ cất bên dưới chỉ hiện tủ của lab này.'
+                      showFieldHints
+                        ? roomId
+                          ? `Hàng của phiếu này cất vào ${roomCabinets.length} tủ của lab này. Nhập cho lab khác thì lập phiếu khác.`
+                          : 'Hàng về lab nào thì chọn lab đó, ô Tủ cất bên dưới chỉ hiện tủ của lab này.'
+                        : undefined
                     }
                   >
                     {receivingLabs.map((room) => (
@@ -1267,9 +1276,11 @@ export default function StockInwards() {
                       label="Nhà cung cấp"
                       placeholder="Nhập tên nhà cung cấp thực tế..."
                       helperText={
-                        apiSuppliers.length > 0
-                          ? `Gợi ý từ ${apiSuppliers.length} nhà cung cấp đã có trong hệ thống, hoặc nhập tên mới.`
-                          : 'Nhập tên nhà cung cấp thực tế trên chứng từ mua hàng.'
+                        showFieldHints
+                          ? apiSuppliers.length > 0
+                            ? `Gợi ý từ ${apiSuppliers.length} nhà cung cấp đã có trong hệ thống, hoặc nhập tên mới.`
+                            : 'Nhập tên nhà cung cấp thực tế trên chứng từ mua hàng.'
+                          : undefined
                       }
                     />
                   )}
@@ -1282,7 +1293,7 @@ export default function StockInwards() {
                   placeholder="VD: HD-HSHOP-20261118"
                   value={invoiceNumber}
                   onChange={(event) => setInvoiceNumber(event.target.value)}
-                  helperText="Số hóa đơn VAT hoặc mã đơn hàng từ nhà cung cấp (nếu có)."
+                  helperText={showFieldHints ? 'Số hóa đơn VAT hoặc mã đơn hàng từ nhà cung cấp (nếu có).' : undefined}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
@@ -1293,7 +1304,7 @@ export default function StockInwards() {
                   label="Ngày nhập kho (thực tế)"
                   value={receivedAt}
                   onChange={(event) => setReceivedAt(event.target.value)}
-                  helperText="Ngày thực tế hàng về kho Lab và được cộng vào tồn kho (≤ hôm nay)."
+                  helperText={showFieldHints ? 'Ngày thực tế hàng về kho Lab và được cộng vào tồn kho (≤ hôm nay).' : undefined}
                   slotProps={{
                     inputLabel: { shrink: true },
                     htmlInput: { max: todayVn },
@@ -1311,7 +1322,9 @@ export default function StockInwards() {
                   helperText={
                     invoiceDate && receivedAt && invoiceDate > receivedAt
                       ? 'Lỗi: Ngày xuất hóa đơn không được sau ngày nhập kho!'
-                      : 'Ngày phát hành ghi trên hóa đơn thực tế (phải ≤ ngày nhập kho).'
+                      : showFieldHints
+                        ? 'Ngày phát hành ghi trên hóa đơn thực tế (phải ≤ ngày nhập kho).'
+                        : undefined
                   }
                   slotProps={{
                     inputLabel: { shrink: true },
@@ -1341,9 +1354,11 @@ export default function StockInwards() {
                       />
                     )}
                   </Box>
-                  <Typography sx={{ mt: 0.5, ml: 1.75, fontSize: 12, color: invoiceError ? 'error.main' : 'text.secondary' }}>
-                    {invoiceError || 'Không bắt buộc. JPG, PNG, WEBP hoặc PDF, tối đa 10 MB; tải lên khi lưu phiếu.'}
-                  </Typography>
+                  {(invoiceError || showFieldHints) && (
+                    <Typography sx={{ mt: 0.5, ml: 1.75, fontSize: 12, color: invoiceError ? 'error.main' : 'text.secondary' }}>
+                      {invoiceError || 'Không bắt buộc. JPG, PNG, WEBP hoặc PDF, tối đa 10 MB; tải lên khi lưu phiếu.'}
+                    </Typography>
+                  )}
                 </Grid>
               )}
               <Grid size={{ xs: 12 }}>
@@ -1437,9 +1452,11 @@ export default function StockInwards() {
                       <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14 }}>
                         Nhập nhanh danh sách hàng từ tệp mẫu Excel
                       </Typography>
-                      <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-                        Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
-                      </Typography>
+                      {showFieldHints && (
+                        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                          Tải file mẫu (đã kèm sẵn mã linh kiện &amp; mã tủ trong hệ thống), điền số lượng/đơn giá rồi tải lên thay vì nhập thủ công từng dòng.
+                        </Typography>
+                      )}
                     </Box>
                     <Stack direction="row" spacing={1} flexWrap="wrap">
                       <Button
@@ -1700,7 +1717,7 @@ export default function StockInwards() {
                                 helperText={
                                   !roomId
                                     ? 'Chọn lab nhận hàng trước'
-                                    : line.cabinetId && line.cabinetId === cabinetFor(roomCabinets, selectedComponent(line))
+                                    : showFieldHints && line.cabinetId && line.cabinetId === cabinetFor(roomCabinets, selectedComponent(line))
                                       ? 'Tự chọn theo loại linh kiện'
                                       : ''
                                 }

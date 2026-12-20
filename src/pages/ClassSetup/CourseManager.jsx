@@ -33,6 +33,7 @@ import {
 } from '@mui/icons-material'
 import { academicService } from '../../services/academicService'
 import { inventoryService } from '../../services/inventoryService'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 
 /**
  * CourseManager Component: Quản lý danh mục môn học (Admin / Lab Staff)
@@ -50,6 +51,7 @@ export default function CourseManager() {
 
   // State Modal Thêm / Sửa môn học
   const [openModal, setOpenModal] = useState(false)
+  const [showFieldHints, setShowFieldHints] = useState(false)
   const [modalMode, setModalMode] = useState('create') // 'create' | 'edit'
   const [selectedCourseId, setSelectedCourseId] = useState(null)
   const [form, setForm] = useState({
@@ -419,8 +421,9 @@ export default function CourseManager() {
 
       {/* Modal Thêm / Chỉnh sửa môn học */}
       <Dialog open={openModal} onClose={() => !submitting && setOpenModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
-          {modalMode === 'create' ? 'Tạo Môn Học Mới' : `Chỉnh Sửa Môn Học: ${form.courseCode}`}
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <span>{modalMode === 'create' ? 'Tạo Môn Học Mới' : `Chỉnh Sửa Môn Học: ${form.courseCode}`}</span>
+          <FieldGuideToggle show={showFieldHints} onToggle={() => setShowFieldHints((v) => !v)} />
         </DialogTitle>
         <Box component="form" onSubmit={handleSaveCourse} noValidate>
           <DialogContent dividers>
@@ -436,7 +439,7 @@ export default function CourseManager() {
                   onChange={(e) => setForm({ ...form, courseCode: e.target.value })}
                   slotProps={{ htmlInput: { maxLength: 20 } }}
                   error={Boolean(formErrors.courseCode)}
-                  helperText={formErrors.courseCode || (modalMode === 'edit' ? 'Mã môn không thể thay đổi' : '')}
+                  helperText={formErrors.courseCode || (showFieldHints && modalMode === 'edit' ? 'Mã môn không thể thay đổi' : undefined)}
                 />
                 <TextField
                   label="Số Tín Chỉ *"
@@ -471,7 +474,7 @@ export default function CourseManager() {
                 value={form.roomId}
                 onChange={(e) => setForm({ ...form, roomId: e.target.value })}
                 error={Boolean(formErrors.roomId)}
-                helperText={formErrors.roomId || 'Đề tài của môn chỉ mượn và trả linh kiện ở lab này'}
+                helperText={formErrors.roomId || (showFieldHints ? 'Đề tài của môn chỉ mượn và trả linh kiện ở lab này' : undefined)}
               >
                 {labs.map((lab) => (
                   <MenuItem key={lab.roomId} value={lab.roomId}>

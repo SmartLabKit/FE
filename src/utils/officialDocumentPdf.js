@@ -513,3 +513,98 @@ export async function exportAuditDiscrepancyDocumentPdf(audit) {
 
   await renderOfficialDocumentPdf(html, `BienBan_ThieuHutKiemKe_${audit?.roomCode || 'LAB'}_${shortId || 'phieu'}.pdf`)
 }
+
+/**
+ * Xuất Phiếu nhập kho chuẩn mẫu 01-VT (có bảng kẻ khung A-B-C-D-E-1-2-3-4 và khung chữ ký).
+ */
+export async function exportStockReceiptDocumentPdf(receipt, lines = []) {
+  const code = receipt?.receiptCode || receipt?.receiptId || 'phieu-nhap'
+  const labsSummary =
+    [...new Set(lines.map((l) => l.roomCode || (l.cabinetCode ? l.cabinetCode.replace(/-T\d+$/i, '') : '')).filter(Boolean))].join(', ') || '—'
+  const moneyText = (v) => Number(v || 0).toLocaleString('vi-VN')
+  const rowsHtml = lines.length > 0
+    ? lines.map((line, idx) => {
+        const docQty = Number(line.documentQuantity ?? line.quantity ?? 0)
+        const actualQty = Number(line.quantity || 0)
+        const unitPrice = Number(line.unitPrice || 0)
+        const lineTotal = actualQty * unitPrice
+        return `
+          <tr>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${line.lineNo || idx + 1}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;font-weight:600;">${escapeHtml(line.componentName || '—')}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${escapeHtml(line.componentCode || '—')}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${escapeHtml(line.unit || 'Cái')}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:center;">${escapeHtml(line.cabinetName || line.cabinetCode || '—')}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:right;">${escapeHtml(docQty.toLocaleString('vi-VN'))}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;">${escapeHtml(actualQty.toLocaleString('vi-VN'))}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:right;white-space:nowrap;">${unitPrice === 0 ? '0 ₫ (Tặng)' : `${moneyText(unitPrice)} ₫`}</td>
+            <td style="border:1px solid #334155;padding:6px 8px;text-align:right;font-weight:700;white-space:nowrap;">${moneyText(lineTotal)} ₫</td>
+          </tr>`
+      }).join('')
+    : `
+      <tr>
+        <td colspan="9" style="border:1px solid #334155;padding:10px 8px;text-align:center;color:#475569;">Không có dòng hàng nào.</td>
+      </tr>`
+
+  const html = `
+    ${buildOfficialHeader({
+      unitSubtitle: `Phòng Lab: ${labsSummary}`,
+      docNumber: code,
+      dateInput: receipt?.receivedAt || receipt?.createdAt,
+    })}
+    <div style="text-align:center;margin:16px 0 14px;">
+      <div style="font-weight:800;font-size:20px;text-transform:uppercase;color:#0f172a;">PHIẾU NHẬP KHO</div>
+      <div style="font-size:12px;color:#334155;margin-top:3px;">Số: <strong>${escapeHtml(code)}</strong></div>
+    </div>
+
+    <div style="font-size:13px;margin-bottom:12px;line-height:1.6;">
+      <div><strong>Nhà cung cấp / Người giao:</strong> ${escapeHtml(receipt?.supplierName || '—')}</div>
+      <div><strong>Số hóa đơn:</strong> ${escapeHtml(receipt?.invoiceNumber || '—')} &nbsp;·&nbsp; <strong>Ngày hóa đơn:</strong> ${escapeHtml(receipt?.invoiceDate ? formatDateTimeText(receipt.invoiceDate).slice(-10) : '—')}</div>
+      <div><strong>Nhập tại lab:</strong> ${escapeHtml(labsSummary)} &nbsp;·&nbsp; <strong>Ngày nhập kho:</strong> ${escapeHtml(formatDateTimeText(receipt?.receivedAt))}</div>
+      ${receipt?.note ? `<div><strong>Ghi chú:</strong> ${escapeHtml(receipt.note)}</div>` : ''}
+    </div>
+
+    <table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a;">
+      <thead>
+        <tr style="background:#f1f5f9;">
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:34px;">STT</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:left;">Tên, nhãn hiệu, quy cách linh kiện</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:85px;">Mã số</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:54px;">ĐVT</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:86px;">Tủ lưu trữ</th>
+          <th colspan="2" style="border:1px solid #334155;padding:6px;text-align:center;">Số lượng</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:right;width:90px;">Đơn giá</th>
+          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:right;width:98px;">Thành tiền</th>
+        </tr>
+        <tr style="background:#f1f5f9;">
+          <th style="border:1px solid #334155;padding:5px;text-align:center;width:62px;">Chứng từ</th>
+          <th style="border:1px solid #334155;padding:5px;text-align:center;width:62px;">Thực nhập</th>
+        </tr>
+        <tr style="background:#f8fafc;">
+          ${['A', 'B', 'C', 'D', 'E', '1', '2', '3', '4'].map((c) => `<th style="border:1px solid #334155;padding:4px;text-align:center;font-size:11px;">${c}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+        <tr style="background:#f8fafc;">
+          <td style="border:1px solid #334155;padding:6px;"></td>
+          <td colspan="7" style="border:1px solid #334155;padding:6px;text-align:center;font-weight:700;">Cộng</td>
+          <td style="border:1px solid #334155;padding:6px;text-align:right;font-weight:800;white-space:nowrap;">${moneyText(receipt?.totalAmount)} ₫</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="font-size:12.5px;margin-top:10px;">
+      <strong>Tổng số tiền (viết bằng chữ):</strong> ${escapeHtml(receipt?.totalAmountInWords || '—')}
+    </div>
+
+    ${buildSignatureBlock([
+      { role: 'Người lập phiếu', hint: '(Ký, ghi rõ họ tên)', name: receipt?.createdByName || '' },
+      { role: 'Người giao hàng', hint: '(Ký, ghi rõ họ tên)', name: '' },
+      { role: 'Thủ kho / Quản lý kho', hint: '(Ký, ghi rõ họ tên)', name: '' },
+    ])}
+  `
+
+  const safeCode = String(code).replace(/[^a-zA-Z0-9_-]/g, '_')
+  await renderOfficialDocumentPdf(html, `PhieuNhapKho_${safeCode}.pdf`)
+}

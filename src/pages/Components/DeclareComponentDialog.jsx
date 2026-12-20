@@ -17,6 +17,7 @@ import { useAuth } from '../../context/AuthContext'
 import { suggestLabForCategory } from '../../utils/labSuggestion'
 import { findDuplicateSpecKeys, generateComponentShortCode, isYoutubeUrl, parseSpecsText } from './componentHelpers'
 import { IMAGE_ACCEPT } from '../../utils/imageFile'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 
 const TRACKING_TYPES = [
   { value: 'CONSUMABLE', label: 'Tiêu hao (dùng một lần)' },
@@ -101,6 +102,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
   const [images, setImages] = useState([])
   const [datasheet, setDatasheet] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [showFieldHints, setShowFieldHints] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState(null)
   const [extraErrors, setExtraErrors] = useState([])
@@ -176,7 +178,10 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
 
   return (
     <Dialog open onClose={(_event, reason) => reason !== 'backdropClick' && close()} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ fontWeight: 800 }}>Khai báo linh kiện mới</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <span>Khai báo linh kiện mới</span>
+        <FieldGuideToggle show={showFieldHints} onToggle={() => setShowFieldHints((v) => !v)} />
+      </DialogTitle>
       <DialogContent dividers>
         {created ? (
           <Alert severity="warning">
@@ -203,7 +208,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
               {field('trackingType', 'Loại quản lý', {
                 required: true,
                 select: true,
-                helperText: 'Không đổi được sau khi khai báo.',
+                helperText: showFieldHints ? 'Không đổi được sau khi khai báo.' : undefined,
                 children: TRACKING_TYPES.map((type) => (
                   <MenuItem key={type.value} value={type.value}>
                     {type.label}
@@ -211,7 +216,10 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                 )),
               })}
               {field('unit', 'Đơn vị tính', { required: true, slotProps: { htmlInput: { maxLength: 20 } } })}
-              {field('minStock', 'Tồn tối thiểu', { required: true, helperText: 'Dưới mức này sẽ báo Sắp hết. Nhập 0 nếu không cần giữ sẵn.' })}
+              {field('minStock', 'Tồn tối thiểu', {
+                required: true,
+                helperText: showFieldHints ? 'Dưới mức này sẽ báo Sắp hết. Nhập 0 nếu không cần giữ sẵn.' : undefined,
+              })}
             </Box>
             <TextField
               fullWidth
@@ -223,9 +231,11 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
               onChange={(event) => setPickedRoomIds(event.target.value)}
               slotProps={{ select: { multiple: true, renderValue: () => chosenCodes.join(', ') } }}
               helperText={
-                suggestion
-                  ? `Gợi ý ${suggestion.roomCode}: ${suggestion.count} linh kiện cùng danh mục đang ở lab này. Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.`
-                  : 'Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.'
+                showFieldHints
+                  ? suggestion
+                    ? `Gợi ý ${suggestion.roomCode}: ${suggestion.count} linh kiện cùng danh mục đang ở lab này. Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.`
+                    : 'Linh kiện dùng chung (điện trở, dây) chọn nhiều lab.'
+                  : undefined
               }
             >
               {labRooms.map((room) => (
@@ -243,7 +253,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
             <Typography sx={{ fontWeight: 700, color: '#334155' }}>Thông tin thêm (không bắt buộc)</Typography>
             <Box sx={TWO_COLUMNS}>
               {field('shortCode', 'Mã viết tắt', {
-                helperText: 'Tự sinh từ tên, sửa được.',
+                helperText: showFieldHints ? 'Tự sinh từ tên, sửa được.' : undefined,
                 slotProps: { htmlInput: { maxLength: 30 } },
               })}
               {field('manufacturer', 'Hãng sản xuất', { slotProps: { htmlInput: { maxLength: 100 } } })}
@@ -253,7 +263,7 @@ export default function DeclareComponentDialog({ row, categories, roomId, labRoo
                 multiline: true,
                 minRows: 2,
                 placeholder: 'Điện áp: 3.3V; Giao tiếp: I2C',
-                helperText: 'Ghi "Tên: giá trị", cách nhau bằng dấu ; hoặc xuống dòng.',
+                helperText: showFieldHints ? 'Ghi "Tên: giá trị", cách nhau bằng dấu ; hoặc xuống dòng.' : undefined,
               })}
               {canAddTutorial && field('youtubeUrl', 'Đường dẫn YouTube hướng dẫn', { placeholder: 'https://www.youtube.com/watch?v=...' })}
               {canAddTutorial && field('pdfGuideUrl', 'Link PDF hướng dẫn', { placeholder: 'https://.../huong-dan.pdf' })}

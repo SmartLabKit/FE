@@ -51,6 +51,7 @@ export default function InventoryLedger() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
+  const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -85,16 +86,21 @@ export default function InventoryLedger() {
       setLoading(true)
       setError('')
       try {
-        const data = await inventoryService.getInventoryTransactions({
+        const filterParams = {
           componentId: componentId || undefined,
           cabinetId: cabinetId || undefined,
           type: type || undefined,
           fromDate: fromDate || undefined,
           toDate: toDate || undefined,
-          page,
-          size: PAGE_SIZE,
-        })
-        if (active) setResult(data)
+        }
+        const [data, summaryData] = await Promise.all([
+          inventoryService.getInventoryTransactions({ ...filterParams, page, size: PAGE_SIZE }),
+          inventoryService.getInventoryTransactionsSummary(filterParams).catch(() => null),
+        ])
+        if (active) {
+          setResult(data)
+          setSummary(summaryData)
+        }
       } catch (loadError) {
         if (active) setError(extractErrorMessage(loadError, 'Không thể tải sổ kho.'))
       } finally {
@@ -121,26 +127,27 @@ export default function InventoryLedger() {
         {!everyLab && <Alert severity="info" sx={{ mb: 2 }}>Bạn xem được sổ kho của lab mình phụ trách.</Alert>}
 
         <SummaryStatCards
-          items={[
-            { label: 'Tổng giao dịch', value: (result?.totalCount ?? rows.length).toLocaleString('vi-VN') },
-            { label: 'Đang hiển thị', value: rows.length.toLocaleString('vi-VN') },
-            {
-              label: 'Tăng trong trang',
-              value: `+${rows
-                .filter((r) => Number(r.quantityChange || 0) > 0)
-                .reduce((s, r) => s + Number(r.quantityChange || 0), 0)
-                .toLocaleString('vi-VN')}`,
-              color: '#1F5E40',
-            },
-            {
-              label: 'Giảm trong trang',
-              value: `−${rows
-                .filter((r) => Number(r.quantityChange || 0) < 0)
-                .reduce((s, r) => s + Math.abs(Number(r.quantityChange || 0)), 0)
-                .toLocaleString('vi-VN')}`,
-              color: '#9C3434',
-            },
-          ]}
+          items={(() => {
+            const totalTx = summary?.totalTransactions ?? result?.totalCount ?? rows.length
+            const totalInc = summary?.totalIncrease ?? rows.filter((r) => Number(r.quantityChange || 0) > 0).reduce((s, r) => s + Number(r.quantityChange || 0), 0)
+            const totalDec = summary?.totalDecrease ?? rows.filter((r) => Number(r.quantityChange || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.quantityChange || 0)), 0)
+            const net = summary?.netChange ?? (totalInc - totalDec)
+            const netFormatted = net > 0
+              ? `+${net.toLocaleString('vi-VN')}`
+              : net < 0
+                ? `−${Math.abs(net).toLocaleString('vi-VN')}`
+                : '0'
+            return [
+              { label: 'Tổng giao dịch', value: totalTx.toLocaleString('vi-VN') },
+              { label: 'Tổng tăng kho', value: `+${totalInc.toLocaleString('vi-VN')}`, color: '#1F5E40' },
+              { label: 'Tổng giảm kho', value: `−${totalDec.toLocaleString('vi-VN')}`, color: '#9C3434' },
+              {
+                label: 'Biến động ròng',
+                value: netFormatted,
+                color: net > 0 ? '#1F5E40' : net < 0 ? '#9C3434' : undefined,
+              },
+            ]
+          })()}
         />
         <Box
           sx={{

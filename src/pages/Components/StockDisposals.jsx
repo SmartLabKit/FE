@@ -21,13 +21,13 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
-  Pagination,
   Stack,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TableSortLabel,
   TextField,
@@ -69,14 +69,10 @@ export default function StockDisposals() {
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
   const [openDamagedIssues, setOpenDamagedIssues] = useState([])
-  const [issueRoomFilter, setIssueRoomFilter] = useState('')
-  const [issueTypeFilter, setIssueTypeFilter] = useState('')
-  const [issueCategoryFilter, setIssueCategoryFilter] = useState('')
-  const [issuePage, setIssuePage] = useState(1)
 
   const [disposals, setDisposals] = useState([])
-  const [totalPages, setTotalPages] = useState(1)
   const [page, setPage] = useState(1)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -93,6 +89,7 @@ export default function StockDisposals() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [createRoomId, setCreateRoomId] = useState('')
+  const [createCategoryFilter, setCreateCategoryFilter] = useState('')
   const [createReason, setCreateReason] = useState('')
   const [createNote, setCreateNote] = useState('')
   const [cabinets, setCabinets] = useState([])
@@ -112,6 +109,11 @@ export default function StockDisposals() {
   const [reviewing, setReviewing] = useState(false)
 
   const loadDisposals = useCallback(async () => {
+    if (statusFilter === 'PENDING_ISSUE') {
+      setDisposals([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -119,17 +121,16 @@ export default function StockDisposals() {
         roomId: roomFilter || undefined,
         status: statusFilter || undefined,
         search: search.trim() || undefined,
-        page,
-        size: PAGE_SIZE,
+        page: 1,
+        size: 200,
       })
       setDisposals(rowsOf(data))
-      setTotalPages(Math.max(1, data?.totalPages || 1))
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [roomFilter, statusFilter, search, page])
+  }, [roomFilter, statusFilter, search])
 
   useEffect(() => {
     loadDisposals()
@@ -426,6 +427,7 @@ export default function StockDisposals() {
 
   const openCreateDialog = () => {
     setCreateRoomId(rooms[0]?.roomId || '')
+    setCreateCategoryFilter('')
     setCreateReason('')
     setCreateNote('')
     setLines([{ componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])
@@ -538,6 +540,30 @@ export default function StockDisposals() {
     }
   }
 
+  const filteredPendingIssues = useMemo(() => {
+    const selectedRoomCode = rooms.find((r) => r.roomId === roomFilter)?.roomCode || ''
+    const q = search.trim().toLowerCase()
+    const toVnYmd = (value) => {
+      if (!value) return ''
+      const date = new Date(value)
+      if (Number.isNaN(date.getTime())) return ''
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(date)
+    }
+    return openDamagedIssues.filter((issue) => {
+      if (selectedRoomCode && issue.roomCode !== selectedRoomCode) return false
+      if (q) {
+        const hay = `${issue.itemCode || ''} ${issue.componentName || ''} ${issue.description || ''} ${issue.reportedBy?.fullName || ''}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      if (fromDate || toDate) {
+        const ymd = toVnYmd(issue.reportedAt || issue.createdAt)
+        if (fromDate && ymd < fromDate) return false
+        if (toDate && ymd > toDate) return false
+      }
+      return true
+    })
+  }, [openDamagedIssues, rooms, roomFilter, search, fromDate, toDate])
+
   const displayedDisposals = useMemo(() => {
     const toVnYmd = (value) => {
       if (!value) return ''
@@ -560,7 +586,7 @@ export default function StockDisposals() {
       if (sortBy === 'disposalCode') {
         cmp = String(a.disposalCode || '').localeCompare(String(b.disposalCode || ''))
       } else if (sortBy === 'itemCount') {
-        cmp = Number(a.itemCount || 0) - Number(b.itemCount || 0)
+        cmp = Number(a.totalQuantity ?? a.itemCount ?? 0) - Number(b.totalQuantity ?? b.itemCount ?? 0)
       } else {
         cmp = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
       }
@@ -591,6 +617,11 @@ export default function StockDisposals() {
           items={[
             { label: 'Tổng phiếu xuất hủy', value: displayedDisposals.length.toLocaleString('vi-VN') },
             {
+              label: 'Chờ lập phiếu',
+              value: openDamagedIssues.length.toLocaleString('vi-VN'),
+              color: '#B45309',
+            },
+            {
               label: 'Hoàn tất',
               value: displayedDisposals.filter((d) => d.status === 'Completed').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
@@ -599,14 +630,6 @@ export default function StockDisposals() {
               label: 'Đã hủy',
               value: displayedDisposals.filter((d) => d.status === 'Cancelled').length.toLocaleString('vi-VN'),
               color: '#64748B',
-            },
-            {
-              label: 'Tổng dòng hàng hủy',
-              value: displayedDisposals
-                .filter((d) => d.status === 'Completed')
-                .reduce((sum, d) => sum + Number(d.itemCount || 0), 0)
-                .toLocaleString('vi-VN'),
-              color: '#245B8E',
             },
           ]}
         />
@@ -635,6 +658,7 @@ export default function StockDisposals() {
               sx={{ minWidth: 145 }}
             >
               <MenuItem value="">Tất cả</MenuItem>
+              <MenuItem value="PENDING_ISSUE">Chờ lập phiếu ({openDamagedIssues.length})</MenuItem>
               <MenuItem value="Completed">Hoàn tất</MenuItem>
               <MenuItem value="Cancelled">Đã hủy</MenuItem>
             </TextField>
@@ -684,6 +708,7 @@ export default function StockDisposals() {
                       Mã phiếu
                     </TableSortLabel>
                   </TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Phòng lab</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Lý do</TableCell>
                   <TableCell sx={{ fontWeight: 700 }} align="right">
@@ -692,7 +717,7 @@ export default function StockDisposals() {
                       direction={sortBy === 'itemCount' ? sortDir : 'asc'}
                       onClick={() => toggleSort('itemCount')}
                     >
-                      Số dòng
+                      SL hủy
                     </TableSortLabel>
                   </TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
@@ -711,378 +736,422 @@ export default function StockDisposals() {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={9} rows={6} withIconColumn={1} />
-                ) : displayedDisposals.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>Chưa có phiếu xuất hủy nào.</TableCell></TableRow>
-                ) : displayedDisposals.map((row, rowIndex) => {
-                  const iconColor = row.status === 'Completed' ? '#16a34a' : row.status === 'Rejected' ? '#b91c1c' : '#d97706'
-                  return (
-                    <TableRow key={row.disposalId} hover onClick={() => openDetail(row.disposalId)} sx={{ cursor: 'pointer' }}>
-                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Box
-                            sx={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 1.5,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              bgcolor: `${iconColor}18`,
-                              color: iconColor,
-                              flexShrink: 0,
-                            }}
-                          >
-                            <DeleteIcon sx={{ fontSize: 16 }} />
+                  <TableSkeletonRows columns={10} rows={6} withIconColumn={1} />
+                ) : (() => {
+                  const showPending = statusFilter === 'PENDING_ISSUE' || statusFilter === ''
+                  const showDisposals = statusFilter !== 'PENDING_ISSUE'
+                  const combined = [
+                    ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
+                    ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
+                  ]
+                  if (combined.length === 0) {
+                    return (
+                      <TableRow>
+                        <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                          {statusFilter === 'PENDING_ISSUE' ? 'Không có sự cố nào chờ lập phiếu xuất hủy.' : 'Chưa có phiếu xuất hủy nào.'}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  }
+                  const safePage = Math.min(page, Math.max(1, Math.ceil(combined.length / rowsPerPage)))
+                  const startIdx = (safePage - 1) * rowsPerPage
+                  const pagedRows = combined.slice(startIdx, startIdx + rowsPerPage)
+                  return pagedRows.map((entry, rowIndex) => {
+                    if (entry.kind === 'pending') {
+                      const issue = entry.data
+                      return (
+                        <TableRow key={`pending-${issue.issueReportId}`} hover>
+                          <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                              <Box
+                                sx={{
+                                  width: 30,
+                                  height: 30,
+                                  borderRadius: 1.5,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  bgcolor: '#d9770618',
+                                  color: '#d97706',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <DeleteIcon sx={{ fontSize: 16 }} />
+                              </Box>
+                              <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                                {issue.itemCode || '—'}
+                              </Typography>
+                            </Box>
+                          </TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>
+                            {issue.componentName || '—'}
+                          </TableCell>
+                          <TableCell>{issue.roomCode || '—'}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                              <Chip
+                                size="small"
+                                color={issue.issueType === 'Lost' ? 'error' : 'warning'}
+                                label={issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'}
+                                sx={{ fontSize: 11, height: 20 }}
+                              />
+                              <Typography variant="body2" sx={{ color: 'text.primary' }}>
+                                {issue.description || '—'}
+                              </Typography>
+                            </Box>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
+                          </TableCell>
+                          <TableCell>{issue.reportedBy?.fullName || '—'}</TableCell>
+                          <TableCell>{formatDateTime(issue.reportedAt || issue.createdAt)}</TableCell>
+                          <TableCell>
+                            <Chip size="small" color="warning" label="Chờ lập phiếu" />
+                          </TableCell>
+                          <TableCell align="right">
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color={issue.issueType === 'Lost' ? 'error' : 'warning'}
+                              onClick={() => openCreateFromIssue(issue)}
+                              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                            >
+                              Lập phiếu xuất kho
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    }
+                    const row = entry.data
+                    const iconColor = row.status === 'Completed' ? '#16a34a' : row.status === 'Rejected' ? '#b91c1c' : '#d97706'
+                    return (
+                      <TableRow key={row.disposalId} hover onClick={() => openDetail(row.disposalId)} sx={{ cursor: 'pointer' }}>
+                        <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
+                        <TableCell>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                            <Box
+                              sx={{
+                                width: 30,
+                                height: 30,
+                                borderRadius: 1.5,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                bgcolor: `${iconColor}18`,
+                                color: iconColor,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <DeleteIcon sx={{ fontSize: 16 }} />
+                            </Box>
+                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                              {row.disposalCode}
+                            </Typography>
                           </Box>
-                          <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
-                            {row.disposalCode}
-                          </Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell>{row.roomCode}</TableCell>
-                      <TableCell>{row.reason}</TableCell>
-                      <TableCell align="right">
-                        <Chip size="small" color="info" label={`${row.itemCount} dòng`} sx={{ fontSize: 11 }} />
-                      </TableCell>
-                      <TableCell>{row.createdByName}</TableCell>
-                      <TableCell>{formatDateTime(row.createdAt)}</TableCell>
-                      <TableCell>{statusChip(row.status)}</TableCell>
-                      <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                      <IconButton size="small" onClick={() => openDetail(row.disposalId)} title="Xem chi tiết">
-                        <ViewIcon fontSize="small" />
-                      </IconButton>
-                      <IconButton size="small" onClick={() => stockDisposalService.exportDisposal(row.disposalId, row.disposalCode)} title="Xuất Excel">
-                        <DownloadIcon fontSize="small" />
-                      </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>
+                          {row.componentSummary
+                            ? row.itemCount > 1
+                              ? `${row.componentSummary} (+${row.itemCount - 1})`
+                              : row.componentSummary
+                            : '—'}
+                        </TableCell>
+                        <TableCell>{row.roomCode}</TableCell>
+                        <TableCell>{row.reason}</TableCell>
+                        <TableCell align="right">
+                          <Chip size="small" color="info" label={`${row.totalQuantity ?? row.itemCount ?? 0}`} sx={{ fontSize: 11 }} />
+                        </TableCell>
+                        <TableCell>{row.createdByName}</TableCell>
+                        <TableCell>{formatDateTime(row.createdAt)}</TableCell>
+                        <TableCell>{statusChip(row.status)}</TableCell>
+                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                          <IconButton size="small" onClick={() => openDetail(row.disposalId)} title="Xem chi tiết">
+                            <ViewIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" onClick={() => stockDisposalService.exportDisposal(row.disposalId, row.disposalCode)} title="Xuất Excel">
+                            <DownloadIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                })()}
               </TableBody>
             </Table>
           </TableContainer>
-          {totalPages > 1 && (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-              <Pagination count={totalPages} page={page} onChange={(_, v) => setPage(v)} color="primary" />
-            </Box>
-          )}
+          {(() => {
+            const totalCount =
+              (statusFilter === 'PENDING_ISSUE' || statusFilter === '' ? filteredPendingIssues.length : 0) +
+              (statusFilter !== 'PENDING_ISSUE' ? displayedDisposals.length : 0)
+            if (totalCount === 0) return null
+            const safePage = Math.min(page, Math.max(1, Math.ceil(totalCount / rowsPerPage)))
+            return (
+              <TablePagination
+                component="div"
+                count={totalCount}
+                page={safePage - 1}
+                onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+                rowsPerPage={rowsPerPage}
+                onRowsPerPageChange={(e) => {
+                  setRowsPerPage(parseInt(e.target.value, 10))
+                  setPage(1)
+                }}
+                rowsPerPageOptions={[10, 20, 50]}
+                labelRowsPerPage="Số dòng/trang:"
+                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+              />
+            )
+          })()}
         </Card>
-
-        {openDamagedIssues.length > 0 && (() => {
-          const categoryByCompId = new Map(components.map((c) => [c.componentId, c.categoryName || '']))
-          const issueCategoryOptions = Array.from(new Set(
-            openDamagedIssues.map((i) => categoryByCompId.get(i.componentId)).filter(Boolean),
-          )).sort((a, b) => a.localeCompare(b, 'vi'))
-          const issueLabOptions = Array.from(new Set(
-            openDamagedIssues.map((i) => i.roomCode).filter(Boolean),
-          )).sort((a, b) => a.localeCompare(b, 'vi'))
-
-          const filteredIssues = openDamagedIssues.filter((issue) => {
-            if (issueRoomFilter && issue.roomCode !== issueRoomFilter) return false
-            if (issueTypeFilter) {
-              const normalizedType = issue.issueType === 'Burnt' ? 'Damaged' : issue.issueType
-              if (normalizedType !== issueTypeFilter) return false
-            }
-            if (issueCategoryFilter && categoryByCompId.get(issue.componentId) !== issueCategoryFilter) return false
-            return true
-          })
-          const issueTotalPages = Math.max(1, Math.ceil(filteredIssues.length / ISSUE_PAGE_SIZE))
-          const safeIssuePage = Math.min(issuePage, issueTotalPages)
-          const pagedIssues = filteredIssues.slice((safeIssuePage - 1) * ISSUE_PAGE_SIZE, safeIssuePage * ISSUE_PAGE_SIZE)
-
-          return (
-            <Card variant="outlined" sx={{ mt: 2.5, borderColor: '#f59e0b', bgcolor: 'action.hover' }}>
-              <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', borderBottom: '1px solid', borderColor: 'divider' }}>
-                <Typography variant="subtitle2" fontWeight={700} color="warning.main">
-                  Sự cố hư hỏng / mất chờ lập phiếu xuất kho ({filteredIssues.length}/{openDamagedIssues.length})
-                </Typography>
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
-                  <TextField
-                    select
-                    size="small"
-                    label="Phòng lab"
-                    value={issueRoomFilter}
-                    onChange={(e) => { setIssueRoomFilter(e.target.value); setIssuePage(1) }}
-                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                    sx={{ minWidth: 130 }}
-                  >
-                    <MenuItem value="">Tất cả lab</MenuItem>
-                    {issueLabOptions.map((rc) => <MenuItem key={rc} value={rc}>{rc}</MenuItem>)}
-                  </TextField>
-                  <TextField
-                    select
-                    size="small"
-                    label="Loại"
-                    value={issueTypeFilter}
-                    onChange={(e) => { setIssueTypeFilter(e.target.value); setIssuePage(1) }}
-                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                    sx={{ minWidth: 130 }}
-                  >
-                    <MenuItem value="">Tất cả loại</MenuItem>
-                    <MenuItem value="Damaged">Hư hỏng</MenuItem>
-                    <MenuItem value="Lost">Mất</MenuItem>
-                  </TextField>
-                  <TextField
-                    select
-                    size="small"
-                    label="Danh mục"
-                    value={issueCategoryFilter}
-                    onChange={(e) => { setIssueCategoryFilter(e.target.value); setIssuePage(1) }}
-                    slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                    sx={{ minWidth: 170 }}
-                  >
-                    <MenuItem value="">Tất cả danh mục</MenuItem>
-                    {issueCategoryOptions.map((cat) => <MenuItem key={cat} value={cat}>{cat}</MenuItem>)}
-                  </TextField>
-                  <Button size="small" onClick={() => navigate('/issue-reports')} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                    Xem tất cả sự cố
-                  </Button>
-                </Stack>
-              </Box>
-              <TableContainer>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Mã con</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Lab</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Mô tả</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }} align="right">Thao tác</TableCell>
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {pagedIssues.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                          Không có sự cố phù hợp với bộ lọc.
-                        </TableCell>
-                      </TableRow>
-                    ) : pagedIssues.map((issue) => (
-                      <TableRow key={issue.issueReportId} hover>
-                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{issue.itemCode || '—'}</TableCell>
-                        <TableCell>{issue.componentName || '—'}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>{issue.reportedBy?.fullName || '—'}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{issue.roomCode || '—'}</TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Chip
-                            size="small"
-                            color={issue.issueType === 'Lost' ? 'error' : 'warning'}
-                            label={issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {issue.description || '—'}
-                        </TableCell>
-                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color={issue.issueType === 'Lost' ? 'error' : 'warning'}
-                            onClick={() => openCreateFromIssue(issue)}
-                            sx={{ textTransform: 'none', fontWeight: 700 }}
-                          >
-                            Lập phiếu xuất kho
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-              {issueTotalPages > 1 && (
-                <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Pagination count={issueTotalPages} page={safeIssuePage} onChange={(_, v) => setIssuePage(v)} color="primary" size="small" />
-                </Box>
-              )}
-            </Card>
-          )
-        })()}
       </Box>
 
       {/* Dialog lập phiếu xuất hủy */}
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Lập phiếu xuất hủy / thanh lý</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
-              <TextField
-                select
-                label="Phòng lab"
-                size="small"
-                value={createRoomId}
-                onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
-                sx={{ minWidth: { xs: '100%', sm: 210 }, maxWidth: { sm: 240 } }}
-              >
-                {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
-              </TextField>
-              <Autocomplete
-                size="small"
-                sx={{ flex: 1, minWidth: 0 }}
-                options={quickSearchOptions}
-                loading={quickSearchLoading}
-                inputValue={quickSearchInput}
-                onInputChange={(_, val, reason) => {
-                  if (reason !== 'reset') setQuickSearchInput(val)
-                }}
-                value={null}
-                onChange={(_, picked) => handleQuickPickItem(picked)}
-                filterOptions={(x) => x}
-                getOptionLabel={(it) =>
-                  it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} — ${it.componentName} (${it.cabinetCode || '—'} · ${it.status})` : ''
-                }
-                noOptionsText={quickSearchInput.trim().length < 2 ? 'Gõ ít nhất 2 ký tự mã con hoặc serial...' : 'Không tìm thấy linh kiện phù hợp'}
-                loadingText="Đang tìm trên tất cả phòng lab..."
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Tìm nhanh theo mã con / serial (mọi phòng lab)"
-                    placeholder="VD: LK-0010-0046 hoặc số sê-ri..."
-                  />
-                )}
-              />
-            </Stack>
-
-            <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Danh sách hàng xuất hủy</Typography>
-            {lines.map((line, idx) => {
-              const comp = components.find((c) => c.componentId === line.componentId) || null
-              const isConsumable = comp?.trackingType === 'CONSUMABLE'
-              const hasCabinetStock = (cab, trackingType) => {
-                if (trackingType === 'CONSUMABLE') return Number(cab.consumableQuantity || 0) > 0
-                if (trackingType === 'REUSABLE' || trackingType === 'HIGH_VALUE') return Number(cab.unitCount || 0) > 0
-                return Number(cab.consumableQuantity || 0) > 0 || Number(cab.unitCount || 0) > 0
-              }
-              const compRoomItems = roomItems.filter((i) => i.componentId === line.componentId)
-              const compCabinetIds = new Set(compRoomItems.map((i) => i.cabinetId).filter(Boolean))
-              const compItemsLoaded = Boolean(line.componentId && loadedCompIds[line.componentId])
-              const matchingCabinets = cabinets.filter((cab) => {
-                if (cab.cabinetId === line.cabinetId) return true
-                const typeMatch = !comp?.trackingType || !cab.trackingType || cab.trackingType === comp.trackingType
-                if (!typeMatch) return false
-                if (!isConsumable && comp) {
-                  if (compItemsLoaded || compCabinetIds.size > 0) {
-                    return compCabinetIds.has(cab.cabinetId)
-                  }
-                  return false
-                }
-                return hasCabinetStock(cab, comp?.trackingType)
+        <DialogTitle sx={{ fontWeight: 800, pb: 1.5 }}>
+          Lập phiếu xuất hủy / thanh lý
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 400, mt: 0.25 }}>
+            Chọn phòng lab, lọc theo danh mục và chọn linh kiện, tủ lưu trữ cần xuất hủy
+          </Typography>
+        </DialogTitle>
+        <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
+          {(() => {
+            const createCategoryOptions = Array.from(
+              new Set(components.map((c) => c.categoryName).filter(Boolean))
+            ).sort((a, b) => a.localeCompare(b, 'vi'))
+            const filteredComponents = components
+              .filter((c) => !createCategoryFilter || c.categoryName === createCategoryFilter)
+              .slice()
+              .sort((a, b) => {
+                const catCmp = (a.categoryName || 'Khác').localeCompare(b.categoryName || 'Khác', 'vi')
+                if (catCmp !== 0) return catCmp
+                return (a.componentName || '').localeCompare(b.componentName || '', 'vi')
               })
-              const matchingItems = compRoomItems.filter((i) => !line.cabinetId || i.cabinetId === line.cabinetId)
-              const selectedItem = matchingItems.find((it) => it.itemId === line.itemId) || null
-
-              return (
-                <Stack key={idx} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="center">
-                  <Autocomplete
-                    size="small"
-                    options={components}
-                    value={comp}
-                    getOptionLabel={(option) => option ? `${option.componentName}${option.componentCode ? ` (${option.componentCode})` : ''}` : ''}
-                    isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
-                    onChange={(_, nextComp) => {
-                      const nextType = nextComp?.trackingType
-                      const nextCab = nextType === 'CONSUMABLE'
-                        ? cabinets.find((cab) => (!cab.trackingType || cab.trackingType === nextType) && hasCabinetStock(cab, nextType))
-                        : null
-                      const nextCabId = nextCab?.cabinetId || ''
-                      updateLine(idx, {
-                        componentId: nextComp?.componentId || '',
-                        cabinetId: nextCabId,
-                        itemId: '',
-                        quantity: 1,
-                      })
-                      if (nextComp && nextComp.trackingType !== 'CONSUMABLE') {
-                        loadComponentItemsForLine(createRoomId, nextComp.componentId)
-                      }
-                    }}
-                    noOptionsText="Không tìm thấy linh kiện"
-                    renderInput={(params) => <TextField {...params} label="Linh kiện" placeholder="Gõ tên hoặc mã..." />}
-                    sx={{ minWidth: 230, flex: 1 }}
-                  />
-                  <TextField
-                    select
-                    size="small"
-                    label="Tủ"
-                    value={line.cabinetId}
-                    onChange={(e) => {
-                      const nextCabId = e.target.value
-                      updateLine(idx, { cabinetId: nextCabId, itemId: '' })
-                      if (comp && comp.trackingType !== 'CONSUMABLE') {
-                        loadComponentItemsForLine(createRoomId, line.componentId, nextCabId)
-                      }
-                    }}
-                    sx={{ minWidth: 140 }}
-                  >
-                    {matchingCabinets.length === 0 ? (
-                      <MenuItem value="" disabled>Không có tủ còn hàng</MenuItem>
-                    ) : (
-                      matchingCabinets.map((cab) => <MenuItem key={cab.cabinetId} value={cab.cabinetId}>{cab.cabinetCode}</MenuItem>)
-                    )}
-                  </TextField>
-                  {isConsumable ? (
-                    <TextField
-                      type="number"
-                      size="small"
-                      label="Số lượng"
-                      value={line.quantity}
-                      onChange={(e) => updateLine(idx, { quantity: e.target.value })}
-                      sx={{ width: 100 }}
-                      slotProps={{ htmlInput: { min: 1 } }}
-                    />
-                  ) : (
-                    <Autocomplete
-                      size="small"
-                      options={matchingItems}
-                      value={selectedItem}
-                      getOptionLabel={(it) => (it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} (${it.status})` : '')}
-                      isOptionEqualToValue={(option, value) => option.itemId === value?.itemId}
-                      onChange={(_, nextItem) => updateLine(idx, { itemId: nextItem?.itemId || '', quantity: 1 })}
-                      noOptionsText="Không có mã phù hợp"
-                      renderInput={(params) => <TextField {...params} label="Mã con" placeholder="Gõ mã con..." />}
-                      sx={{ minWidth: 190 }}
-                    />
-                  )}
-                  <IconButton color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </Stack>
-              )
-            })}
-            <Button
-              size="small"
-              startIcon={<AddIcon />}
-              onClick={() => setLines((prev) => [...prev, { componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])}
-              sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-            >
-              Thêm dòng
-            </Button>
-
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              {[
-                'Xuất hủy hàng hỏng / thanh lý',
-                'Xuất mất mát tài sản',
-                'Xuất thiếu hụt kiểm kê',
-              ].map((preset) => (
-                <Chip
-                  key={preset}
+            return (
+          <Stack spacing={2}>
+            {/* Khối 1: Phòng lab & Danh mục */}
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1.5, color: 'text.primary' }}>
+                1. Chọn phòng lab & lọc danh mục
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
+                <TextField
+                  select
+                  label="Phòng lab"
                   size="small"
-                  label={preset}
-                  variant={createReason === preset ? 'filled' : 'outlined'}
-                  color={createReason === preset ? 'primary' : 'default'}
-                  onClick={() => setCreateReason(preset)}
-                  sx={{ cursor: 'pointer' }}
-                />
-              ))}
-            </Stack>
-            <TextField label="Lý do xuất hủy / xuất giảm kho *" size="small" value={createReason} onChange={(e) => setCreateReason(e.target.value)} fullWidth />
-            <TextField label="Ghi chú" size="small" value={createNote} onChange={(e) => setCreateNote(e.target.value)} fullWidth />
+                  value={createRoomId}
+                  onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
+                  sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
+                >
+                  {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
+                </TextField>
+                <TextField
+                  select
+                  size="small"
+                  label="Danh mục linh kiện"
+                  value={createCategoryFilter}
+                  onChange={(e) => setCreateCategoryFilter(e.target.value)}
+                  sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
+                  slotProps={{
+                    select: {
+                      displayEmpty: true,
+                      MenuProps: { PaperProps: { sx: { maxHeight: 240 } } },
+                    },
+                    inputLabel: { shrink: true },
+                  }}
+                >
+                  <MenuItem value="">Tất cả danh mục</MenuItem>
+                  {createCategoryOptions.map((cat) => (
+                    <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+            </Box>
+
+            {/* Khối 2: Danh sách hàng xuất hủy */}
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
+                  2. Danh sách hàng xuất hủy ({lines.length})
+                </Typography>
+                <Button
+                  size="small"
+                  startIcon={<AddIcon />}
+                  onClick={() => setLines((prev) => [...prev, { componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])}
+                  sx={{ textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
+                >
+                  Thêm dòng
+                </Button>
+              </Box>
+              <Stack spacing={1.25}>
+                {lines.map((line, idx) => {
+                  const comp = components.find((c) => c.componentId === line.componentId) || null
+                  const lineComponents = comp && !filteredComponents.some((c) => c.componentId === comp.componentId)
+                    ? [comp, ...filteredComponents]
+                    : filteredComponents
+                  const isConsumable = comp?.trackingType === 'CONSUMABLE'
+                  const hasCabinetStock = (cab, trackingType) => {
+                    if (trackingType === 'CONSUMABLE') return Number(cab.consumableQuantity || 0) > 0
+                    if (trackingType === 'REUSABLE' || trackingType === 'HIGH_VALUE') return Number(cab.unitCount || 0) > 0
+                    return Number(cab.consumableQuantity || 0) > 0 || Number(cab.unitCount || 0) > 0
+                  }
+                  const compRoomItems = roomItems.filter((i) => i.componentId === line.componentId)
+                  const compCabinetIds = new Set(compRoomItems.map((i) => i.cabinetId).filter(Boolean))
+                  const compItemsLoaded = Boolean(line.componentId && loadedCompIds[line.componentId])
+                  const matchingCabinets = cabinets.filter((cab) => {
+                    if (cab.cabinetId === line.cabinetId) return true
+                    const typeMatch = !comp?.trackingType || !cab.trackingType || cab.trackingType === comp.trackingType
+                    if (!typeMatch) return false
+                    if (!isConsumable && comp) {
+                      if (compItemsLoaded || compCabinetIds.size > 0) {
+                        return compCabinetIds.has(cab.cabinetId)
+                      }
+                      return false
+                    }
+                    return hasCabinetStock(cab, comp?.trackingType)
+                  })
+                  const matchingItems = compRoomItems.filter((i) => !line.cabinetId || i.cabinetId === line.cabinetId)
+                  const selectedItem = matchingItems.find((it) => it.itemId === line.itemId) || null
+
+                  return (
+                    <Stack
+                      key={idx}
+                      direction={{ xs: 'column', sm: 'row' }}
+                      spacing={1}
+                      alignItems={{ sm: 'center' }}
+                      sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}
+                    >
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', minWidth: 20, display: { xs: 'none', sm: 'block' } }}>
+                        #{idx + 1}
+                      </Typography>
+                      <Autocomplete
+                        size="small"
+                        options={lineComponents}
+                        groupBy={(option) => option.categoryName || 'Khác'}
+                        value={comp}
+                        getOptionLabel={(option) => option ? `${option.componentName}${option.componentCode ? ` (${option.componentCode})` : ''}` : ''}
+                        isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
+                        onChange={(_, nextComp) => {
+                          const nextType = nextComp?.trackingType
+                          const nextCab = nextType === 'CONSUMABLE'
+                            ? cabinets.find((cab) => (!cab.trackingType || cab.trackingType === nextType) && hasCabinetStock(cab, nextType))
+                            : null
+                          const nextCabId = nextCab?.cabinetId || ''
+                          updateLine(idx, {
+                            componentId: nextComp?.componentId || '',
+                            cabinetId: nextCabId,
+                            itemId: '',
+                            quantity: 1,
+                          })
+                          if (nextComp && nextComp.trackingType !== 'CONSUMABLE') {
+                            loadComponentItemsForLine(createRoomId, nextComp.componentId)
+                          }
+                        }}
+                        noOptionsText="Không tìm thấy linh kiện"
+                        slotProps={{
+                          listbox: { sx: { maxHeight: 220, py: 0.5, '& .MuiAutocomplete-option': { fontSize: 13, py: 0.75, minHeight: 34 } } },
+                          popper: { placement: 'bottom-start' },
+                        }}
+                        renderInput={(params) => <TextField {...params} label="Linh kiện" placeholder="Gõ tên hoặc mã..." sx={{ bgcolor: 'background.paper', borderRadius: 1 }} />}
+                        sx={{ minWidth: 210, flex: 1 }}
+                      />
+                      <TextField
+                        select
+                        size="small"
+                        label="Tủ"
+                        value={line.cabinetId}
+                        onChange={(e) => {
+                          const nextCabId = e.target.value
+                          updateLine(idx, { cabinetId: nextCabId, itemId: '' })
+                          if (comp && comp.trackingType !== 'CONSUMABLE') {
+                            loadComponentItemsForLine(createRoomId, line.componentId, nextCabId)
+                          }
+                        }}
+                        sx={{ minWidth: 135, bgcolor: 'background.paper', borderRadius: 1 }}
+                        slotProps={{ select: { MenuProps: { PaperProps: { sx: { maxHeight: 220 } } } } }}
+                      >
+                        {matchingCabinets.length === 0 ? (
+                          <MenuItem value="" disabled>Không có tủ còn hàng</MenuItem>
+                        ) : (
+                          matchingCabinets.map((cab) => <MenuItem key={cab.cabinetId} value={cab.cabinetId}>{cab.cabinetCode}</MenuItem>)
+                        )}
+                      </TextField>
+                      {isConsumable ? (
+                        <TextField
+                          type="number"
+                          size="small"
+                          label="Số lượng"
+                          value={line.quantity}
+                          onChange={(e) => updateLine(idx, { quantity: e.target.value })}
+                          sx={{ width: { xs: '100%', sm: 100 }, bgcolor: 'background.paper', borderRadius: 1 }}
+                          slotProps={{ htmlInput: { min: 1 } }}
+                        />
+                      ) : (
+                        <Autocomplete
+                          size="small"
+                          options={matchingItems}
+                          value={selectedItem}
+                          getOptionLabel={(it) => (it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} (${it.status})` : '')}
+                          isOptionEqualToValue={(option, value) => option.itemId === value?.itemId}
+                          onChange={(_, nextItem) => updateLine(idx, { itemId: nextItem?.itemId || '', quantity: 1 })}
+                          noOptionsText="Không có mã phù hợp"
+                          slotProps={{
+                            listbox: { sx: { maxHeight: 220, py: 0.5, '& .MuiAutocomplete-option': { fontSize: 13, py: 0.75, minHeight: 34 } } },
+                            popper: { placement: 'bottom-start' },
+                          }}
+                          renderInput={(params) => <TextField {...params} label="Mã con" placeholder="Gõ mã con..." sx={{ bgcolor: 'background.paper', borderRadius: 1 }} />}
+                          sx={{ minWidth: 185 }}
+                        />
+                      )}
+                      <IconButton size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  )
+                })}
+              </Stack>
+            </Box>
+
+            {/* Khối 3: Lý do & Ghi chú */}
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1.25, color: 'text.primary' }}>
+                3. Lý do xuất hủy & ghi chú
+              </Typography>
+              <Stack spacing={1.5}>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  {[
+                    'Xuất hủy hàng hỏng / thanh lý',
+                    'Xuất mất mát tài sản',
+                    'Xuất thiếu hụt kiểm kê',
+                  ].map((preset) => (
+                    <Chip
+                      key={preset}
+                      size="small"
+                      label={preset}
+                      variant={createReason === preset ? 'filled' : 'outlined'}
+                      color={createReason === preset ? 'primary' : 'default'}
+                      onClick={() => setCreateReason(preset)}
+                      sx={{ cursor: 'pointer' }}
+                    />
+                  ))}
+                </Stack>
+                <TextField label="Lý do xuất hủy / xuất giảm kho *" size="small" value={createReason} onChange={(e) => setCreateReason(e.target.value)} fullWidth />
+                <TextField label="Ghi chú" size="small" value={createNote} onChange={(e) => setCreateNote(e.target.value)} fullWidth multiline minRows={2} />
+              </Stack>
+            </Box>
           </Stack>
+            )
+          })()}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ px: 2.5, py: 1.5 }}>
           <Button onClick={() => setCreateOpen(false)} disabled={submitting}>Hủy</Button>
-          <Button variant="contained" onClick={handleCreateSubmit} disabled={submitting || !createRoomId || !createReason.trim()} sx={{ bgcolor: '#0058be' }}>
+          <Button
+            variant="contained"
+            onClick={handleCreateSubmit}
+            disabled={submitting || !createRoomId || !createReason.trim()}
+            sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, fontWeight: 700 }}
+          >
             {submitting ? 'Đang lưu...' : 'Tạo phiếu'}
           </Button>
         </DialogActions>
@@ -1090,43 +1159,90 @@ export default function StockDisposals() {
 
       {/* Dialog chi tiết & duyệt phiếu xuất hủy */}
       <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
-          Chi tiết phiếu xuất hủy {detail?.disposalCode} {detail && statusChip(detail.status)}
+        <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+            <span>Phiếu xuất hủy {detail?.disposalCode}</span>
+            {detail && statusChip(detail.status)}
+          </Box>
+          {detail && (
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>
+              {formatDateTime(detail.createdAt)}
+            </Typography>
+          )}
         </DialogTitle>
-        <DialogContent dividers>
+        <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
           {detail && (
             <Stack spacing={2}>
-              <Box id="disposal-print-sheet">
-                <Stack spacing={1.5} sx={{ mb: 2 }}>
-                  <Typography variant="body2">
-                    <b>Phòng lab:</b> {detail.roomCode} - {detail.roomName} · <b>Người lập:</b> {detail.createdByName} ({formatDateTime(detail.createdAt)})
-                  </Typography>
-                  <Typography variant="body2"><b>Lý do:</b> {detail.reason}</Typography>
+              {/* Thẻ thông tin chung */}
+              <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)' }, gap: 1.5 }}>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Phòng lab</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{detail.roomCode} - {detail.roomName}</Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Người lập phiếu</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{detail.createdByName || '—'}</Typography>
+                  </Box>
+                  <Box>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Tổng dòng hàng</Typography>
+                    <Chip size="small" color="info" label={`${detail.items?.length || 0} dòng`} sx={{ fontSize: 11, mt: 0.25 }} />
+                  </Box>
+                  <Box sx={{ gridColumn: '1 / -1', pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Lý do xuất hủy</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{detail.reason || '—'}</Typography>
+                  </Box>
                   {detail.reviewedByName && (
-                    <Typography variant="body2">
-                      <b>Người duyệt:</b> {detail.reviewedByName} ({formatDateTime(detail.reviewedAt)}) · <b>Ghi chú duyệt:</b> {detail.reviewNote || '—'}
-                    </Typography>
+                    <Box sx={{ gridColumn: '1 / -1' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Duyệt / Xử lý</Typography>
+                      <Typography variant="body2">
+                        <b>{detail.reviewedByName}</b> ({formatDateTime(detail.reviewedAt)})
+                        {detail.reviewNote ? ` · ${detail.reviewNote}` : ''}
+                      </Typography>
+                    </Box>
                   )}
-                </Stack>
+                </Box>
+              </Box>
+
+              {/* Bảng danh sách linh kiện */}
+              <Box sx={{ borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+                <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
+                    Danh sách linh kiện xuất hủy ({detail.items?.length || 0})
+                  </Typography>
+                </Box>
                 <TableContainer>
-                  <Table size="small" sx={{ border: '1px solid #cbd5e1', borderCollapse: 'collapse' }}>
+                  <Table size="small" sx={{ '& th, & td': { px: 1.5, py: 1 } }}>
                     <TableHead>
                       <TableRow sx={{ bgcolor: 'action.hover' }}>
-                        <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Linh kiện</TableCell>
-                        <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Loại</TableCell>
-                        <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Tủ</TableCell>
-                        <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }}>Mã con / Serial</TableCell>
-                        <TableCell sx={{ fontWeight: 700, border: '1px solid #cbd5e1' }} align="right">SL</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 40 }}>#</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Loại</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Tủ</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>Mã con / Serial</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }} align="right">SL</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {detail.items.map((item) => (
-                        <TableRow key={item.disposalItemId}>
-                          <TableCell sx={{ border: '1px solid #cbd5e1' }}><b>{item.componentName}</b><br /><Box component="span" sx={{ fontSize: 12, color: '#0058be' }}>{item.componentCode}</Box></TableCell>
-                          <TableCell sx={{ border: '1px solid #cbd5e1' }}><TrackingTypeBadge type={item.trackingType} /></TableCell>
-                          <TableCell sx={{ border: '1px solid #cbd5e1' }}>{item.cabinetCode}</TableCell>
-                          <TableCell sx={{ border: '1px solid #cbd5e1' }}>{item.itemCode ? `${item.itemCode}${item.serialNumber ? ` (${item.serialNumber})` : ''}` : '—'}</TableCell>
-                          <TableCell sx={{ border: '1px solid #cbd5e1' }} align="right">{item.quantity}</TableCell>
+                      {detail.items.map((item, idx) => (
+                        <TableRow key={item.disposalItemId} hover>
+                          <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{idx + 1}</TableCell>
+                          <TableCell>
+                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
+                              {item.componentName}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
+                              {item.componentCode}
+                            </Typography>
+                          </TableCell>
+                          <TableCell><TrackingTypeBadge type={item.trackingType} /></TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.cabinetCode}</TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            {item.itemCode ? `${item.itemCode}${item.serialNumber ? ` (${item.serialNumber})` : ''}` : '—'}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Chip size="small" color="info" label={item.quantity} sx={{ fontSize: 11.5 }} />
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

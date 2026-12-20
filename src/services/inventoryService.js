@@ -95,6 +95,9 @@ export const inventoryService = {
   async getInventoryTransactions(params) {
     return unwrap(await api.get('/api/inventory-transactions', { params }))
   },
+  async getInventoryTransactionsSummary(params) {
+    return unwrap(await api.get('/api/inventory-transactions/summary', { params }))
+  },
   async getInventoryAudits(params) {
     return unwrap(await api.get('/api/inventory-audits', { params }))
   },

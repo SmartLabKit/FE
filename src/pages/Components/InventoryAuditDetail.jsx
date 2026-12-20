@@ -1040,10 +1040,14 @@ export default function InventoryAuditDetail() {
               </Alert>
             )}
 
-            {submitted && (
+            {(submitted || (audit.status === 'Completed' && (audit.submittedCounts || []).length > 0)) && (
               <SectionCard
-                title="Kết quả đếm chờ duyệt"
-                subtitle={`Gửi bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}. Tồn kho chưa thay đổi cho tới khi được duyệt.`}
+                title={submitted ? 'Kết quả đếm chờ duyệt' : `Kết quả kiểm kê đã chốt (${(audit.submittedCounts || []).length})`}
+                subtitle={
+                  submitted
+                    ? `Gửi bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}. Tồn kho chưa thay đổi cho tới khi được duyệt.`
+                    : `Kiểm bởi ${audit.auditorName || 'nhân viên lab'}${audit.submittedAt ? ` lúc ${formatDateTime(audit.submittedAt)}` : ''}${audit.reviewedByName ? ` · Duyệt bởi ${audit.reviewedByName}` : ''}.`
+                }
               >
                 <Box sx={{ p: 2 }}>
                   {(audit.submittedCounts || []).length > 0 && (() => {
@@ -1098,11 +1102,11 @@ export default function InventoryAuditDetail() {
                     )
                   })()}
 
-                  {audit.note && (
+                  {submitted && audit.note && (
                     <Alert severity="info" sx={{ mt: 2, whiteSpace: 'pre-wrap' }}>Ghi chú: {audit.note}</Alert>
                   )}
 
-                  {canReview && (
+                  {submitted && canReview && (
                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap', mt: 2 }}>
                       {isOwnCount && (
                         <Typography variant="body2" sx={{ color: '#b45309', mr: 'auto', alignSelf: 'center' }}>
@@ -1127,15 +1131,19 @@ export default function InventoryAuditDetail() {
                       </Button>
                     </Box>
                   )}
-                  {!canReview && <Alert severity="info" sx={{ mt: 2 }}>Đang chờ quản lý kho duyệt.</Alert>}
+                  {submitted && !canReview && <Alert severity="info" sx={{ mt: 2 }}>Đang chờ quản lý kho duyệt.</Alert>}
                 </Box>
               </SectionCard>
             )}
 
-            {submitted && (
+            {(submitted || (audit.status === 'Completed' && (audit.missingItems || []).length > 0)) && (
               <SectionCard
                 title={`Linh kiện báo thiếu (${(audit.missingItems || []).length})`}
-                subtitle="Các mã bên dưới sẽ chuyển sang trạng thái Thất lạc sau khi quản lý kho duyệt kết quả."
+                subtitle={
+                  submitted
+                    ? 'Các mã bên dưới sẽ chuyển sang trạng thái Thất lạc sau khi quản lý kho duyệt kết quả.'
+                    : 'Các mã bên dưới đã được chuyển sang trạng thái Thất lạc khi duyệt kết quả.'
+                }
               >
                 <Box sx={{ p: 2 }}>
                   {(audit.missingItems || []).length === 0 ? (

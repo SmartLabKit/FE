@@ -40,6 +40,7 @@ import {
 } from '@mui/icons-material'
 import { academicService } from '../../services/academicService'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 
 /**
  * SemesterClassManager Component (Actor: ADMIN / Lab Staff)
@@ -111,6 +112,8 @@ export default function SemesterClassManager({ onNext }) {
 
   // State Modal Kỳ học (Thêm / Sửa)
   const [semesterModalOpen, setSemesterModalOpen] = useState(false)
+  const [showSemesterHints, setShowSemesterHints] = useState(false)
+  const [showClassHints, setShowClassHints] = useState(false)
   const [semesterModalMode, setSemesterModalMode] = useState('create') // 'create' | 'edit'
   const [editingSemesterId, setEditingSemesterId] = useState(null)
   const [originalDates, setOriginalDates] = useState({ startDate: '', endDate: '' })
@@ -800,8 +803,9 @@ export default function SemesterClassManager({ onNext }) {
 
       {/* Modal 1: Tạo / Sửa Học kỳ */}
       <Dialog open={semesterModalOpen} onClose={() => !submitting && setSemesterModalOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
-          {semesterModalMode === 'create' ? 'Tạo Học Kỳ Mới' : 'Cập Nhật Học Kỳ'}
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <span>{semesterModalMode === 'create' ? 'Tạo Học Kỳ Mới' : 'Cập Nhật Học Kỳ'}</span>
+          <FieldGuideToggle show={showSemesterHints} onToggle={() => setShowSemesterHints((v) => !v)} />
         </DialogTitle>
         <Box component="form" onSubmit={handleSaveSemester} noValidate>
           <DialogContent dividers>
@@ -814,7 +818,7 @@ export default function SemesterClassManager({ onNext }) {
                 fullWidth
                 value={semesterForm.semesterCode}
                 disabled={semesterModalMode === 'edit'}
-                helperText={semesterModalMode === 'edit' ? 'Mã học kỳ không đổi được' : 'Có thể để trống'}
+                helperText={showSemesterHints ? (semesterModalMode === 'edit' ? 'Mã học kỳ không đổi được' : 'Có thể để trống') : undefined}
                 onChange={(e) => setSemesterForm({ ...semesterForm, semesterCode: e.target.value.toUpperCase() })}
               />
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
@@ -828,7 +832,7 @@ export default function SemesterClassManager({ onNext }) {
                   slotProps={{
                     htmlInput: semesterModalMode === 'create' ? { min: getVietnamDateInputValue() } : {},
                   }}
-                  helperText={semesterModalMode === 'create' ? 'Từ hôm nay trở đi' : ''}
+                  helperText={showSemesterHints && semesterModalMode === 'create' ? 'Từ hôm nay trở đi' : undefined}
                 />
                 <TextField
                   label="Ngày kết thúc *"
@@ -840,7 +844,7 @@ export default function SemesterClassManager({ onNext }) {
                   slotProps={{
                     htmlInput: semesterModalMode === 'create' ? { min: semesterForm.startDate || getVietnamDateInputValue() } : {},
                   }}
-                  helperText="Sau ngày bắt đầu, tối đa 6 tháng"
+                  helperText={showSemesterHints ? 'Sau ngày bắt đầu, tối đa 6 tháng' : undefined}
                 />
               </Box>
               <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
@@ -874,8 +878,9 @@ export default function SemesterClassManager({ onNext }) {
 
       {/* Modal 2: Tạo / Sửa Lớp học */}
       <Dialog open={classModalOpen} onClose={() => !submitting && setClassModalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>
-          {classModalMode === 'create' ? 'Tạo Lớp Học Phần Mới' : 'Cập Nhật Lớp Học'}
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <span>{classModalMode === 'create' ? 'Tạo Lớp Học Phần Mới' : 'Cập Nhật Lớp Học'}</span>
+          <FieldGuideToggle show={showClassHints} onToggle={() => setShowClassHints((v) => !v)} />
         </DialogTitle>
         <Box component="form" onSubmit={handleSaveClass} noValidate>
           <DialogContent dividers>
@@ -891,9 +896,11 @@ export default function SemesterClassManager({ onNext }) {
                 error={Boolean(classErrors.classCode)}
                 helperText={
                   classErrors.classCode ||
-                  (classModalMode === 'create'
-                    ? `Để trống để tự sinh${suggestedClassCode ? `: ${suggestedClassCode}` : ' theo môn và kỳ'}`
-                    : 'Mã lớp không được trùng trong cùng học kỳ')
+                  (showClassHints
+                    ? classModalMode === 'create'
+                      ? `Để trống để tự sinh${suggestedClassCode ? `: ${suggestedClassCode}` : ' theo môn và kỳ'}`
+                      : 'Mã lớp không được trùng trong cùng học kỳ'
+                    : undefined)
                 }
               />
 
@@ -926,7 +933,7 @@ export default function SemesterClassManager({ onNext }) {
                 onChange={(e) => setClassForm({ ...classForm, maxStudents: e.target.value })}
                 slotProps={{ htmlInput: { min: 1, max: 200, step: 1 } }}
                 error={Boolean(classErrors.maxStudents)}
-                helperText={classErrors.maxStudents || 'Mặc định theo cấu hình hệ thống (tối đa 200 sinh viên)'}
+                helperText={classErrors.maxStudents || (showClassHints ? 'Mặc định theo cấu hình hệ thống (tối đa 200 sinh viên)' : undefined)}
               />
             </Box>
           </DialogContent>
