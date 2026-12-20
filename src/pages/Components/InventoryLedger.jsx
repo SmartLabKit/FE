@@ -24,12 +24,12 @@ import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { filterComponentsByText, getDisplayCode } from './componentHelpers'
-import { TRANSACTION_TYPES, cabinetLabel, formatDateTime, itemStatusOf, rowsOf } from './inventoryLabels'
+import { TRANSACTION_TYPES, formatDateTime, itemStatusOf, rowsOf } from './inventoryLabels'
 
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }
-const EMPTY_FILTERS = { component: null, cabinetId: '', type: '', fromDate: '', toDate: '' }
-const COLUMNS = ['Thời gian', 'Loại', 'Linh kiện', 'Tủ', 'Thay đổi', 'Người làm', 'Lý do / Chứng từ']
+const EMPTY_FILTERS = { component: null, roomId: '', type: '', fromDate: '', toDate: '' }
+const COLUMNS = ['Thời gian', 'Loại', 'Linh kiện', 'Phòng Lab', 'Thay đổi', 'Người làm', 'Lý do / Chứng từ']
 
 /** Lý do BE ghi kèm trạng thái tiếng Anh và mã nội bộ: đổi sang chữ dễ đọc. */
 const readableReason = (reason) =>
@@ -47,7 +47,7 @@ export default function InventoryLedger() {
   const { hasPermission } = useAuth()
   const everyLab = hasPermission('INVENTORY_AUDIT_APPROVE')
   const [components, setComponents] = useState([])
-  const [cabinets, setCabinets] = useState([])
+  const [rooms, setRooms] = useState([])
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
@@ -60,19 +60,18 @@ export default function InventoryLedger() {
     inventoryService.getComponents()
       .then((data) => { if (active) setComponents(rowsOf(data)) })
       .catch(() => { if (active) setComponents([]) })
-    Promise.all([inventoryService.getCabinets(), everyLab ? [] : inventoryService.getLabRooms()])
-      .then(([items, rooms]) => {
+    inventoryService.getLabRooms()
+      .then((items) => {
         if (!active) return
-        const myRoomIds = new Set(rooms.filter((room) => room.isMine).map((room) => room.roomId))
-        setCabinets(everyLab ? items : items.filter((item) => myRoomIds.has(item.roomId)))
+        setRooms(everyLab ? items : items.filter((room) => room.isMine))
       })
-      .catch(() => { if (active) setCabinets([]) })
+      .catch(() => { if (active) setRooms([]) })
     return () => { active = false }
   }, [everyLab])
 
   const invalidRange = Boolean(filters.fromDate && filters.toDate && filters.fromDate > filters.toDate)
   const componentId = filters.component?.componentId
-  const { cabinetId, type, fromDate, toDate } = filters
+  const { roomId, type, fromDate, toDate } = filters
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
@@ -88,7 +87,7 @@ export default function InventoryLedger() {
       try {
         const filterParams = {
           componentId: componentId || undefined,
-          cabinetId: cabinetId || undefined,
+          roomId: roomId || undefined,
           type: type || undefined,
           fromDate: fromDate || undefined,
           toDate: toDate || undefined,
@@ -111,7 +110,7 @@ export default function InventoryLedger() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [componentId, cabinetId, type, fromDate, toDate, page, invalidRange, liveKey])
+  }, [componentId, roomId, type, fromDate, toDate, page, invalidRange, liveKey])
 
   const update = (patch) => {
     setFilters((current) => ({ ...current, ...patch }))
@@ -172,9 +171,9 @@ export default function InventoryLedger() {
             isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
             renderInput={(params) => <TextField {...params} label="Linh kiện" />}
           />
-          <TextField select size="small" label="Tủ" value={filters.cabinetId} onChange={(event) => update({ cabinetId: event.target.value })} sx={{ minWidth: 200, flex: '1 1 200px' }}>
-            <MenuItem value="">Tất cả tủ</MenuItem>
-            {cabinets.map((cabinet) => <MenuItem key={cabinet.cabinetId} value={cabinet.cabinetId}>{cabinetLabel(cabinet)}</MenuItem>)}
+          <TextField select size="small" label="Phòng Lab" value={filters.roomId} onChange={(event) => update({ roomId: event.target.value })} sx={{ minWidth: 200, flex: '1 1 200px' }}>
+            <MenuItem value="">Tất cả phòng Lab</MenuItem>
+            {rooms.map((room) => <MenuItem key={room.roomId} value={room.roomId}>{room.roomCode} · {room.roomName}</MenuItem>)}
           </TextField>
           <TextField select size="small" label="Loại giao dịch" value={filters.type} onChange={(event) => update({ type: event.target.value })} sx={{ minWidth: 180 }}>
             <MenuItem value="">Tất cả loại</MenuItem>
@@ -212,7 +211,7 @@ export default function InventoryLedger() {
                 </Box>
                 <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#131b2e', mb: 0.25 }}>{row.componentName}</Typography>
                 <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 0.5 }}>
-                  {formatDateTime(row.createdAt)} · Tủ {row.cabinetCode || '—'} · {row.createdByName || '—'}
+                  {formatDateTime(row.createdAt)} · {row.roomCode || '—'} · {row.createdByName || '—'}
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#334155', display: 'block', overflowWrap: 'anywhere' }}>
                   {[readableReason(row.reason), row.receiptCode].filter(Boolean).join(' · ') || '—'}
@@ -236,7 +235,7 @@ export default function InventoryLedger() {
                     <TableCell sx={{ fontSize: 12.5 }}>{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>
                     <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{row.componentName}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{row.cabinetCode || '—'}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{row.roomCode || '—'}</TableCell>
                     <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: row.quantityChange < 0 ? '#c62828' : row.quantityChange > 0 ? '#2e7d32' : '#64748b' }}>
                       {row.quantityChange > 0 ? `+${row.quantityChange}` : row.quantityChange}
                     </TableCell>

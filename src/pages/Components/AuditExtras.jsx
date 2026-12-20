@@ -16,6 +16,7 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
@@ -392,7 +393,21 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
       return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Loại khỏi tủ</Typography>
     }
     if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel' || extra.resolution === 'Retired') {
-      return button('Lập phiếu nhập kho', () => openReceipt(extra))
+      return (
+        <Tooltip title="Lập phiếu nhập kho" arrow>
+          <span>
+            <IconButton
+              size="small"
+              color="primary"
+              disabled={busy}
+              onClick={() => openReceipt(extra)}
+              aria-label="Lập phiếu nhập kho"
+            >
+              <ArrowForwardIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      )
     }
     return null
   }

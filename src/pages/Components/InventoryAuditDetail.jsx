@@ -733,7 +733,7 @@ export default function InventoryAuditDetail() {
               <CardContent sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Box>
                   <Typography variant="h6" fontWeight={800}>
-                    {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}${audit.trackingType ? ` · ${audit.trackingType}` : ' · Tất cả nhóm hàng'}`}
+                    {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}${audit.trackingType ? ` · ${({ HIGH_VALUE: 'Giá trị cao (có serial)', REUSABLE: 'Tái sử dụng', CONSUMABLE: 'Tiêu hao' }[audit.trackingType] || audit.trackingType)}` : ' · Tất cả nhóm hàng'}`}
                   </Typography>
                   <Typography color="text.secondary" fontSize={13.5}>
                     Người kiểm: {audit.auditorName} · Mở lúc {formatDateTime(audit.auditDate)}
