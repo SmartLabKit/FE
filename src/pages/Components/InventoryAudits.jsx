@@ -34,7 +34,7 @@ import { AUDIT_STATUSES, auditStatusOf, formatDateTime, rowsOf } from './invento
 import { labLabel } from '../../utils/labLabel'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 10
 const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
 const TRACKING_TYPE_OPTIONS = [
@@ -44,10 +44,16 @@ const TRACKING_TYPE_OPTIONS = [
   { value: 'HIGH_VALUE', label: 'Giá trị cao (có serial)' },
 ]
 
+const SHORT_TRACKING_LABELS = {
+  '': 'Tất cả nhóm',
+  CONSUMABLE: 'Tiêu hao',
+  REUSABLE: 'Tái sử dụng',
+  HIGH_VALUE: 'Giá trị cao',
+}
+
 function scopeLabel(audit) {
   if (audit.cabinetCode) return `Tủ ${audit.cabinetCode}${audit.cabinetName ? ` · ${audit.cabinetName}` : ''}`
-  const found = TRACKING_TYPE_OPTIONS.find((o) => o.value === (audit.trackingType || ''))
-  return found ? found.label : audit.trackingType || 'Tất cả nhóm hàng'
+  return SHORT_TRACKING_LABELS[audit.trackingType || ''] || audit.trackingType || 'Tất cả nhóm'
 }
 
 function StartAuditDialog({ onClose, onStarted }) {
@@ -236,11 +242,20 @@ export default function InventoryAudits({ embedded = false }) {
         </Box>
         <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['#', 'Ngày kiểm', 'Lab', 'Phạm vi / Nhóm hàng', 'Người kiểm', 'Chênh lệch', 'Ghi chú', 'Trạng thái'].map((head) => (
-                    <TableCell key={head} sx={{ ...headCellSx, ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
+                  {[
+                    { label: '#', sx: { width: 36, color: 'text.secondary' } },
+                    { label: 'Ngày kiểm', sx: { width: 96 } },
+                    { label: 'Lab', sx: { width: 76 } },
+                    { label: 'Phạm vi / Nhóm hàng' },
+                    { label: 'Người kiểm', sx: { width: 130 } },
+                    { label: 'Chênh lệch', sx: { width: 90 } },
+                    { label: 'Ghi chú', sx: { width: 110 } },
+                    { label: 'Trạng thái', sx: { width: 145 } },
+                  ].map((col) => (
+                    <TableCell key={col.label} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(col.sx || {}) }}>{col.label}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
@@ -258,8 +273,8 @@ export default function InventoryAudits({ embedded = false }) {
                       sx={{ cursor: 'pointer' }}
                     >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(audit.auditDate)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500 }}>{audit.roomCode}</TableCell>
+                      <TableCell sx={{ fontSize: 12.5, lineHeight: 1.35 }}>{formatDateTime(audit.auditDate)}</TableCell>
+                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{audit.roomCode}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                           <Box
@@ -277,7 +292,7 @@ export default function InventoryAudits({ embedded = false }) {
                           >
                             <AuditIcon sx={{ fontSize: 16 }} />
                           </Box>
-                          <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                          <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                             {scopeLabel(audit)}
                           </Typography>
                         </Box>
@@ -293,8 +308,8 @@ export default function InventoryAudits({ embedded = false }) {
                           />
                         )}
                       </TableCell>
-                      <TableCell sx={{ maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
-                      <TableCell>
+                      <TableCell sx={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Chip
                           size="small"
                           color={audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0 ? 'warning' : auditStatus.color}
