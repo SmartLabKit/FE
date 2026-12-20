@@ -1,9 +1,9 @@
-import { Grid } from '@mui/material'
+import { Box, Grid, Typography } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { CHART_DANGER, formatNumber, toLabel } from './reportFormat'
-import { ReportBar, ReportSection, StatTile } from './reportUi'
-import { ShareDonut } from './reportCharts'
+import { CHART_COLORS, CHART_DANGER, formatNumber, toLabel } from './reportFormat'
+import { ReportSection, StatTile } from './reportUi'
+import { BarChart, ShareDonut } from './reportCharts'
 
 const TOP_COMPONENTS = 10
 
@@ -39,18 +39,33 @@ export default function IssueReportsTab({ filters }) {
               <ShareDonut title="Theo loại" parts={toParts(data.byType)} format={formatIssues} emptyText="Không có sự cố trong kỳ." />
             </Grid>
             <Grid size={{ xs: 12, md: 6 }}>
-              <ReportBar
-                title="Linh kiện nhiều sự cố nhất"
-                ranked
-                format={formatIssues}
-                emptyText="Không có sự cố trong kỳ."
-                items={(data.topComponents || []).slice(0, TOP_COMPONENTS).map((group) => ({
-                  key: group.key,
-                  label: group.name || group.key,
-                  caption: group.name ? group.key : undefined,
-                  value: group.count,
-                }))}
-              />
+              <Box sx={{ p: 2 }}>
+                <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>
+                  Linh kiện nhiều sự cố nhất
+                </Typography>
+                {(() => {
+                  const topIssues = (data.topComponents || []).slice(0, TOP_COMPONENTS)
+                  if (topIssues.length === 0) {
+                    return <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Không có sự cố trong kỳ.</Typography>
+                  }
+                  return (
+                    <BarChart
+                      categories={topIssues.map((group) => group.key)}
+                      series={[{
+                        name: 'Số sự cố',
+                        color: CHART_COLORS[0],
+                        values: topIssues.map((group) => Number(group.count || 0)),
+                      }]}
+                      height={340}
+                      showValues
+                      tooltip={(index) => {
+                        const item = topIssues[index]
+                        return `${item.name || item.key}${item.name ? ` (${item.key})` : ''}: ${formatIssues(item.count)}`
+                      }}
+                    />
+                  )
+                })()}
+              </Box>
             </Grid>
           </Grid>
         </>

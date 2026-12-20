@@ -17,7 +17,7 @@ export function LegendDot({ label, color }) {
  * 5 phần lớn nhất có lát riêng, phần còn lại gộp thành "Khác".
  * parts: [{ name, value }]
  */
-export function ShareDonut({ title, parts = [], format, emptyText = 'Không có dữ liệu.' }) {
+export function ShareDonut({ title, parts = [], format, emptyText = 'Không có dữ liệu.', horizontal = false }) {
   const sorted = [...parts].sort((a, b) => b.value - a.value)
   const slices = sorted.slice(0, 5)
   const rest = sorted.slice(5).reduce((sum, part) => sum + part.value, 0)
@@ -51,8 +51,12 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
       {total <= 0 ? (
         <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>{emptyText}</Typography>
       ) : (
-        <>
-          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <Box
+          sx={horizontal
+            ? { display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: 'center', gap: { xs: 2, md: 4 }, py: 1 }
+            : undefined}
+        >
+          <Box sx={{ display: 'flex', justifyContent: 'center', flexShrink: 0, ...(horizontal ? { ml: { md: 2 } } : {}) }}>
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={title}>
               <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
                 {arcs.map((arc) => (
@@ -89,7 +93,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
               ))}
             </svg>
           </Box>
-          <Box sx={{ mt: 2 }}>
+          <Box sx={horizontal ? { flexGrow: 1, width: '100%', minWidth: 0 } : { mt: 2 }}>
             {arcs.map((arc) => (
               <Box key={arc.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: arc.color, flexShrink: 0 }} />
@@ -98,7 +102,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
               </Box>
             ))}
           </Box>
-        </>
+        </Box>
       )}
     </Box>
   )
@@ -110,28 +114,28 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
  * - series: [{ name, color, values: number[] }] (values cùng độ dài với categories)
  * - formatAxis: định dạng nhãn trục Y; tooltip(categoryIndex, seriesIndex) trả về nội dung khi rê chuột vào cột
  */
-export function BarChart({ categories, series, formatAxis = (value) => String(Math.round(value)), minStep = 1, tooltip, legend = false }) {
+export function BarChart({ categories, series, formatAxis = (value) => String(Math.round(value)), minStep = 1, tooltip, legend = false, showValues = false, height = 220 }) {
   const gridLines = 4
   const highest = Math.max(0, ...series.flatMap((item) => item.values))
   const step = niceStep(highest / gridLines, minStep)
   const maxY = step * gridLines
 
-  const height = 220
-  const left = 48
+  const rotateLabels = categories.length > 7
+  const left = rotateLabels ? 64 : 48
   const right = 12
-  const top = 12
-  const bottom = 28
+  const top = showValues ? 22 : 12
+  const bottom = rotateLabels ? 68 : 28
   const width = Math.max(560, categories.length * 56 + left + right)
   const plotWidth = width - left - right
   const plotHeight = height - top - bottom
   const groupWidth = plotWidth / Math.max(categories.length, 1)
-  const barWidth = Math.min(categories.length > 8 ? 12 : 24, (groupWidth * 0.7) / series.length)
+  const barWidth = Math.min(categories.length > 8 ? 14 : 32, (groupWidth * 0.7) / series.length)
   const barsSpace = 4
   const y = (value) => top + plotHeight - (value / maxY) * plotHeight
 
   return (
     <Box sx={{ px: 2, pt: 2, pb: 1 }}>
-      <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" style={{ display: 'block', maxHeight: 260 }}>
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" role="img" style={{ display: 'block', maxHeight: Math.max(260, height + 40) }}>
         {Array.from({ length: gridLines + 1 }, (_, index) => {
           const value = step * index
           return (
@@ -150,30 +154,55 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
             <g key={`${category}-${categoryIndex}`}>
               {series.map((item, seriesIndex) => {
                 const value = item.values[categoryIndex] || 0
-                const barHeight = Math.max(0, y(0) - y(value))
+                const barHeight = value > 0 ? Math.max(3, y(0) - y(value)) : 0
+                const barX = startX + seriesIndex * (barWidth + barsSpace)
+                const barY = y(0) - barHeight
                 return (
-                  <Tooltip key={item.name} title={tooltip ? tooltip(categoryIndex, seriesIndex) : ''} arrow>
-                    <rect
-                      x={startX + seriesIndex * (barWidth + barsSpace)}
-                      y={y(0) - barHeight}
-                      width={barWidth}
-                      height={barHeight}
-                      rx={3}
-                      fill={item.color}
-                      style={{ cursor: 'pointer' }}
-                    />
-                  </Tooltip>
+                  <g key={item.name}>
+                    <Tooltip title={tooltip ? tooltip(categoryIndex, seriesIndex) : ''} arrow>
+                      <rect
+                        x={barX}
+                        y={barY}
+                        width={barWidth}
+                        height={barHeight}
+                        rx={3}
+                        fill={item.color}
+                        style={{ cursor: 'pointer' }}
+                      />
+                    </Tooltip>
+                    {showValues && value > 0 && (
+                      <text
+                        x={barX + barWidth / 2}
+                        y={barY - 5}
+                        textAnchor="middle"
+                        fontSize={10}
+                        fontWeight={600}
+                        fill="#334155"
+                        pointerEvents="none"
+                      >
+                        {formatAxis(value)}
+                      </text>
+                    )}
+                  </g>
                 )
               })}
-              <text
-                x={left + categoryIndex * groupWidth + groupWidth / 2}
-                y={height - bottom + 16}
-                textAnchor="middle"
-                fontSize={11}
-                fill="#697386"
-              >
-                {category.length > 12 ? `${category.slice(0, 11)}…` : category}
-              </text>
+              {(() => {
+                const labelX = left + categoryIndex * groupWidth + groupWidth / 2
+                const labelY = height - bottom + 14
+                const text = category.length > 14 ? `${category.slice(0, 13)}…` : category
+                return (
+                  <text
+                    x={labelX}
+                    y={labelY}
+                    textAnchor={rotateLabels ? 'end' : 'middle'}
+                    transform={rotateLabels ? `rotate(-35 ${labelX} ${labelY})` : undefined}
+                    fontSize={11}
+                    fill="#697386"
+                  >
+                    {text}
+                  </text>
+                )
+              })()}
             </g>
           )
         })}

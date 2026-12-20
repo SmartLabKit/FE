@@ -163,8 +163,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
         columns={columns}
         emptyText="Không có dữ liệu xuất nhập tồn trong kỳ."
         onRowClick={(row) => navigate(stockCardPath(row.componentId))}
-        page={paged ? { pageNumber: paged.pageNumber, pageSize: paged.pageSize, totalCount: paged.totalCount } : null}
-        onPageChange={setPage}
+        pagination={paged ? { page, size: PAGE_SIZE, totalCount: paged.totalCount, onPageChange: setPage } : undefined}
       />
     </ReportSection>
   )

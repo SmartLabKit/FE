@@ -23,8 +23,12 @@ function getAuditRows(result) {
 export default function PeriodSummaryTab({ filters, canSeeMoney }) {
   const { fromDate, toDate, roomId } = filters
 
+  const stockValue = useReport(
+    () => (canSeeMoney ? reportService.getStockValue({ roomId }) : Promise.resolve(null)),
+    [canSeeMoney, roomId],
+  )
   const stockSummary = useReport(
-    () => (canSeeMoney ? reportService.getStockSummary({ roomId }) : Promise.resolve(null)),
+    () => (canSeeMoney ? reportService.getStockSummary({ roomId, status: 'Stocked', page: 1, size: 200 }) : Promise.resolve(null)),
     [canSeeMoney, roomId],
   )
   const receipts = useReport(
@@ -57,14 +61,14 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     overdue.loading ||
     issues.loading ||
     audits.loading ||
-    (canSeeMoney && (stockSummary.loading || receipts.loading || losses.loading))
+    (canSeeMoney && (stockValue.loading || stockSummary.loading || receipts.loading || losses.loading))
 
   const error =
     borrowSummary.error ||
     overdue.error ||
     issues.error ||
     audits.error ||
-    (canSeeMoney ? stockSummary.error || receipts.error || losses.error : '')
+    (canSeeMoney ? stockValue.error || stockSummary.error || receipts.error || losses.error : '')
 
   const auditRows = getAuditRows(audits.data).filter((audit) => {
     const day = getVietnamDateInputValue(audit.auditDate)
@@ -80,9 +84,15 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
   const confirmedIssues = countByKey(issues.data?.byStatus, 'Confirmed')
   const overdueCount = Number(overdue.data?.totalCount || 0)
 
-  const totalStockValue = Number(stockSummary.data?.totalValue || 0)
+  const totalStockValue = Number(stockValue.data?.totalValue || 0)
   const totalLossValue = Number(losses.data?.totalValue || 0)
   const lossRatio = totalStockValue > 0 ? (totalLossValue / totalStockValue) * 100 : 0
+  const stockItems = stockSummary.data?.items || []
+  const totalStockUnits = stockItems.reduce(
+    (sum, item) => sum + Number(item.available || 0) + Number(item.borrowed || 0),
+    0,
+  )
+  const totalComponentTypes = Number(stockSummary.data?.totalCount || stockItems.length || 0)
 
   const checklistRows = [
     {
@@ -165,8 +175,8 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
                 <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                   <StatTile
                     label="Tồn kho hiện tại"
-                    value={formatNumber(stockSummary.data?.totalUnits)}
-                    hint="Tổng đơn vị linh kiện đang quản lý"
+                    value={formatNumber(totalStockUnits)}
+                    hint={`${formatNumber(totalComponentTypes)} loại linh kiện đang quản lý`}
                   />
                 </Grid>
               </>

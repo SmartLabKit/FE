@@ -28,6 +28,21 @@ const readableReason = (reason) =>
  * Tab "Thẻ kho": tồn đầu, nhập / xuất theo loại giao dịch và tồn cuối của 1 linh kiện trong kỳ.
  * Linh kiện đang chọn nằm trên URL (?componentId=...) để các bảng khác bấm sang được và link gửi đi vẫn đúng.
  */
+function movementEntryLabel(row) {
+  if (row.type === 'Retire') {
+    if (Number(row.quantityChange || 0) > 0) return 'Tìm lại được'
+    const r = String(row.reason || '').toLowerCase()
+    if (r.includes('mất') || r.includes('thất lạc') || r.includes('thiếu')) return 'Mất / Thất lạc'
+    return 'Thanh lý / Xuất hủy'
+  }
+  if (row.type === 'Adjust') {
+    const qty = Number(row.quantityChange || 0)
+    if (qty > 0) return 'Điều chỉnh tăng (Kiểm kê)'
+    if (qty < 0) return 'Điều chỉnh giảm (Kiểm kê)'
+  }
+  return movementLabel(row.type)
+}
+
 export default function StockMovementTab({ filters }) {
   const { fromDate, toDate, roomId } = filters
   const navigate = useNavigate()
@@ -117,7 +132,7 @@ export default function StockMovementTab({ filters }) {
             emptyText="Chưa có giao dịch phát sinh trong kỳ."
             columns={[
               { key: 'createdAt', label: 'Thời gian', render: (row) => formatDateTime(row.createdAt) },
-              { key: 'type', label: 'Loại giao dịch', render: (row) => movementLabel(row.type) },
+              { key: 'type', label: 'Loại giao dịch', render: (row) => movementEntryLabel(row) },
               {
                 key: 'doc',
                 label: 'Chứng từ / Lý do',
@@ -168,19 +183,6 @@ export default function StockMovementTab({ filters }) {
                 render: (row) => <b>{formatNumber(row.balanceAfter)}</b>,
               },
               { key: 'performedByName', label: 'Người thực hiện', render: (row) => row.performedByName || '—' },
-            ]}
-          />
-          <Box sx={{ mt: 2, px: 2, pb: 1, fontWeight: 700, fontSize: 13, color: 'text.secondary' }}>
-            Tổng hợp theo loại giao dịch
-          </Box>
-          <ReportTable
-            rows={data.types || []}
-            rowKey={(row) => row.type}
-            emptyText="Không có nhập xuất trong kỳ."
-            columns={[
-              { key: 'type', label: 'Loại giao dịch', render: (row) => movementLabel(row.type) },
-              { key: 'quantityIn', label: 'Nhập', align: 'right', render: (row) => <Box component="span" sx={{ color: '#2e7d32', fontWeight: 600 }}>{signed(row.quantityIn, '+')}</Box> },
-              { key: 'quantityOut', label: 'Xuất', align: 'right', render: (row) => <Box component="span" sx={{ color: '#c62828', fontWeight: 600 }}>{signed(row.quantityOut, '−')}</Box> },
             ]}
           />
         </>

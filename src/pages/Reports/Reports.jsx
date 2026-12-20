@@ -13,6 +13,7 @@ import ReceiptLossReportsTab from './ReceiptLossReportsTab'
 import StockMovementTab from './StockMovementTab'
 import BorrowReportsTab from './BorrowReportsTab'
 import IssueReportsTab from './IssueReportsTab'
+import AnnualAuditReportTab from './AnnualAuditReportTab'
 
 export default function Reports() {
   const { hasRole } = useAuth()
@@ -22,19 +23,20 @@ export default function Reports() {
 
   const tabs = [
     seesInventory && { value: 'summary', label: 'Tổng kết kỳ' },
+    isAdminOrManager && { value: 'annual-audit', label: 'Kiểm kê năm' },
     isAdminOrManager && { value: 'inventory', label: 'Tồn kho' },
     isAdminOrManager && { value: 'in-out-balance', label: 'Xuất – Nhập – Tồn' },
     isAdminOrManager && { value: 'receipts', label: 'Nhập kho & hao hụt' },
-    isAdminOrManager && { value: 'movements', label: 'Thẻ kho' },
     { value: 'borrowing', label: 'Mượn trả' },
     seesInventory && { value: 'issues', label: 'Sự cố' },
+    isAdminOrManager && { value: 'movements', label: 'Thẻ kho' },
   ].filter(Boolean)
 
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const tab = tabs.some((item) => item.value === requestedTab) ? requestedTab : tabs[0].value
 
-  const usesPeriod = tab !== 'inventory'
+  const usesPeriod = tab !== 'inventory' && tab !== 'annual-audit'
 
   const [period, setPeriod] = useState(defaultPeriod)
   const [semesterId, setSemesterId] = useState('')
@@ -176,6 +178,15 @@ export default function Reports() {
 
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
+        {tab === 'annual-audit' && (
+          <AnnualAuditReportTab
+            filters={filters}
+            roomLabel={(() => {
+              const r = labRooms.find((item) => item.roomId === roomId)
+              return r ? `${r.roomCode} · ${r.roomName}` : ''
+            })()}
+          />
+        )}
         {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}

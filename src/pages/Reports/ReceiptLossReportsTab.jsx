@@ -30,7 +30,7 @@ function buildMonthlySeries(groups, fromDate, toDate) {
   return months
 }
 
-const TOP_LOSSES = 5
+const LOSS_PAGE_SIZE = 10
 
 const GROUP_BY_OPTIONS = [
   { value: 'month', label: 'Theo tháng', column: 'Tháng' },
@@ -50,10 +50,11 @@ export default function ReceiptLossReportsTab({ filters }) {
   )
   const losses = useReport(() => reportService.getLosses({ fromDate, toDate, roomId }), [fromDate, toDate, roomId])
 
+  const [lossPage, setLossPage] = useState(1)
   const groupLabel = GROUP_BY_OPTIONS.find((option) => option.value === groupBy)?.column
-  const topLosses = [...(losses.data?.items || [])]
+  const allLosses = [...(losses.data?.items || [])]
     .sort((a, b) => Number(b.value || 0) - Number(a.value || 0))
-    .slice(0, TOP_LOSSES)
+  const pagedLosses = allLosses.slice((lossPage - 1) * LOSS_PAGE_SIZE, lossPage * LOSS_PAGE_SIZE)
   const months = groupBy === 'month' && receipts.data ? buildMonthlySeries(receipts.data.groups, fromDate, toDate) : []
 
   return (
@@ -100,7 +101,7 @@ export default function ReceiptLossReportsTab({ filters }) {
 
       <ReportSection
         title="Hao hụt trong kỳ"
-        subtitle={`Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · top ${TOP_LOSSES} linh kiện theo giá trị`}
+        subtitle="Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · sắp xếp theo giá trị giảm dần"
         loading={losses.loading}
         error={losses.error}
         action={
@@ -123,10 +124,11 @@ export default function ReceiptLossReportsTab({ filters }) {
               <Grid size={{ xs: 6, md: 3 }}><StatTile label="Tổng giá trị hao hụt" value={formatMoney(losses.data.totalValue)} valueColor={losses.data.totalValue > 0 ? '#c62828' : undefined} /></Grid>
             </Grid>
             <ReportTable
-              rows={topLosses}
+              rows={pagedLosses}
               rowKey={(row) => row.componentId}
               onRowClick={(row) => navigate(stockCardPath(row.componentId))}
               emptyText="Không có hao hụt trong kỳ."
+              pagination={{ page: lossPage, size: LOSS_PAGE_SIZE, totalCount: allLosses.length, onPageChange: setLossPage }}
               columns={[
                 { key: 'componentName', label: 'Linh kiện', render: (row) => <><b>{row.componentName}</b><br /><Box component="span" sx={{ color: '#0058be', fontSize: 12 }}>{row.componentCode}</Box></> },
                 { key: 'trackingType', label: 'Loại quản lý', render: (row) => <TrackingTypeBadge type={row.trackingType} /> },

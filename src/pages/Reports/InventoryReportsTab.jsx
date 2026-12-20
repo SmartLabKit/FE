@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Button, Chip, Grid, MenuItem, TextField } from '@mui/material'
+import { Box, Button, Chip, Grid, MenuItem, TextField, Typography } from '@mui/material'
 import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
-import { ReportBar, ReportSection, ReportTable, StatTile } from './reportUi'
-import { ShareDonut } from './reportCharts'
+import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
+import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { BarChart, ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
 
 const PAGE_SIZE = 10
@@ -75,6 +75,11 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const roomValues = [...(stockValue.data?.byRoom || [])]
     .sort((a, b) => Number(b.value || 0) - Number(a.value || 0))
     .slice(0, MAX_ROOMS)
+  const sortedCategories = [...(stockValue.data?.byCategory || [])]
+    .sort((a, b) => Number(b.value || 0) - Number(a.value || 0))
+  const categoryValues = sortedCategories.slice(0, 3)
+  const otherCategoryValue = sortedCategories.slice(3).reduce((sum, item) => sum + Number(item.value || 0), 0)
+  if (otherCategoryValue > 0) categoryValues.push({ key: 'Khác', value: otherCategoryValue })
 
   const [prevRoomId, setPrevRoomId] = useState(roomId)
   if (prevRoomId !== roomId) {
@@ -110,14 +115,35 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
                     emptyText="Kho chưa có giá trị."
                   />
                 </Grid>
-                {!roomId && <Grid size={{ xs: 12, md: 6 }}>
-                  <ReportBar
-                    title="Giá trị tại từng lab"
-                    format={formatMoney}
-                    emptyText="Không lab nào có hàng."
-                    items={roomValues.map((group) => ({ key: group.key, label: group.key, value: Number(group.value || 0) }))}
-                  />
-                </Grid>}
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <Box sx={{ p: 2 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>
+                      {roomId ? 'Giá trị theo danh mục' : 'Giá trị tại từng lab'}
+                    </Typography>
+                    {(() => {
+                      const barItems = roomId ? categoryValues : roomValues
+                      const emptyLabel = roomId ? 'Lab chưa có giá trị tồn kho.' : 'Không lab nào có hàng.'
+                      if (barItems.length === 0) {
+                        return <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>{emptyLabel}</Typography>
+                      }
+                      return (
+                        <BarChart
+                          categories={barItems.map((group) => group.key)}
+                          series={[{
+                            name: 'Giá trị tồn kho',
+                            color: CHART_COLORS[0],
+                            values: barItems.map((group) => Number(group.value || 0)),
+                          }]}
+                          formatAxis={formatMoneyAxis}
+                          minStep={1000000}
+                          height={360}
+                          showValues
+                          tooltip={(index) => `${barItems[index].key}: ${formatMoney(barItems[index].value)}`}
+                        />
+                      )
+                    })()}
+                  </Box>
+                </Grid>
               </Grid>
             </>
           )}

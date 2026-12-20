@@ -15,11 +15,11 @@ export function normalizeUser(rawUser) {
   let badgeColor = '#0058be'
 
   if (roleUpper === 'ADMIN') {
-    defaultRoute = '/class-setup/admin/semesters'
+    defaultRoute = '/dashboard'
     avatarBg = '#0058be'
     badgeColor = '#0058be'
   } else if (roleUpper === 'LECTURER') {
-    defaultRoute = '/class-setup/lecturer/classes'
+    defaultRoute = '/dashboard'
     avatarBg = '#0284c7'
     badgeColor = '#0284c7'
   } else if (roleUpper === 'STUDENT') {
@@ -27,11 +27,11 @@ export function normalizeUser(rawUser) {
     avatarBg = '#059669'
     badgeColor = '#059669'
   } else if (roleUpper === 'LABSTAFF') {
-    defaultRoute = '/class-setup/admin/components'
+    defaultRoute = '/dashboard'
     avatarBg = '#7c3aed'
     badgeColor = '#7c3aed'
   } else if (roleUpper === 'INVENTORYMANAGER') {
-    defaultRoute = '/class-setup/admin/stock-receipts'
+    defaultRoute = '/dashboard'
     avatarBg = '#0d9488'
     badgeColor = '#0d9488'
   }

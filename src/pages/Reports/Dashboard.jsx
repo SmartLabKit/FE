@@ -330,7 +330,7 @@ export default function Dashboard() {
             String(a.key || '').localeCompare(String(b.key || '')),
           )
           const categoryParts = (stockValueReport.data?.byCategory || []).map((c) => ({
-            name: c.categoryName || c.name || 'Khác',
+            name: c.key || c.categoryName || c.name || 'Khác',
             value: Number(c.value || c.totalValue || 0),
           }))
           return (

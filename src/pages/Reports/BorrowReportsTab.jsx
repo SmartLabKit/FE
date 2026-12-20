@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Chip, Grid } from '@mui/material'
+import { Box, Button, Chip, Grid, Typography } from '@mui/material'
 import { Download as DownloadIcon } from '@mui/icons-material'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
-import { GroupBars, ReportBar, ReportSection, ReportTable, StatTile } from './reportUi'
+import { ReportSection, ReportTable, StatTile } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 
 const CHART_MAX_CLASSES = 6
@@ -84,7 +84,7 @@ export default function BorrowReportsTab({ filters }) {
                 <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thời gian duyệt trung bình" value={formatDuration(summary.data.averageApprovalHours)} /></Grid>
               </Grid>
               <Grid container>
-                <Grid size={{ xs: 12, md: 4 }}>
+                <Grid size={{ xs: 12, md: 5 }}>
                   <ShareDonut
                     title="Đơn theo trạng thái"
                     parts={(summary.data.byStatus || []).map((group) => ({ name: toLabel(group.key), value: group.count }))}
@@ -92,8 +92,38 @@ export default function BorrowReportsTab({ filters }) {
                     emptyText="Không có đơn mượn trong kỳ."
                   />
                 </Grid>
-                <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo phòng Lab" groups={summary.data.byRoom} labelOf={(key) => key} /></Grid>
-                <Grid size={{ xs: 12, md: 4 }}><GroupBars title="Theo lớp" groups={summary.data.byClass} labelOf={(key) => key} /></Grid>
+                <Grid size={{ xs: 12, md: 7 }}>
+                  <Box sx={{ p: 2 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>Theo phòng Lab</Typography>
+                    {(!summary.data.byRoom || summary.data.byRoom.length === 0) ? (
+                      <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Không có dữ liệu.</Typography>
+                    ) : (
+                      <BarChart
+                        categories={summary.data.byRoom.map((g) => g.key)}
+                        series={[{ name: 'Số đơn', color: CHART_COLORS[0], values: summary.data.byRoom.map((g) => Number(g.count || 0)) }]}
+                        height={320}
+                        showValues
+                        tooltip={(index) => `${summary.data.byRoom[index].key}: ${formatNumber(summary.data.byRoom[index].count)} đơn`}
+                      />
+                    )}
+                  </Box>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <Box sx={{ p: 2, pt: 0 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>Theo lớp</Typography>
+                    {(!summary.data.byClass || summary.data.byClass.length === 0) ? (
+                      <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>Không có dữ liệu.</Typography>
+                    ) : (
+                      <BarChart
+                        categories={summary.data.byClass.map((g) => g.key)}
+                        series={[{ name: 'Số đơn', color: CHART_COLORS[0], values: summary.data.byClass.map((g) => Number(g.count || 0)) }]}
+                        height={280}
+                        showValues
+                        tooltip={(index) => `${summary.data.byClass[index].key}: ${formatNumber(summary.data.byClass[index].count)} đơn`}
+                      />
+                    )}
+                  </Box>
+                </Grid>
               </Grid>
             </>
           )}
@@ -144,17 +174,29 @@ export default function BorrowReportsTab({ filters }) {
         {!isLecturerOnly && (
           <Grid size={{ xs: 12, lg: 5 }}>
             <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
-              <ReportBar
-                ranked
-                emptyText="Không có gì được mượn trong kỳ."
-                items={getRows(topComponents.data).slice(0, TOP_COMPONENTS).map((row) => ({
-                  key: row.componentId,
-                  label: row.componentName,
-                  value: row.totalQuantity,
-                  display: String(formatQuantityUnit(row.totalQuantity, row.unit)).trim(),
-                  caption: `trong ${formatNumber(row.timesBorrowed)} đơn`,
-                }))}
-              />
+              {(() => {
+                const topItems = getRows(topComponents.data).slice(0, TOP_COMPONENTS)
+                if (topItems.length === 0) {
+                  return <Typography sx={{ p: 2, color: 'text.secondary', fontSize: 13 }}>Không có gì được mượn trong kỳ.</Typography>
+                }
+                return (
+                  <BarChart
+                    categories={topItems.map((row) => row.componentCode || row.componentName)}
+                    series={[{
+                      name: 'Số lượng mượn',
+                      color: CHART_COLORS[0],
+                      values: topItems.map((row) => Number(row.totalQuantity || 0)),
+                    }]}
+                    height={320}
+                    showValues
+                    tooltip={(index) => {
+                      const row = topItems[index]
+                      const qty = String(formatQuantityUnit(row.totalQuantity, row.unit)).trim()
+                      return `${row.componentName}${row.componentCode ? ` (${row.componentCode})` : ''}: ${qty} · ${formatNumber(row.timesBorrowed)} đơn`
+                    }}
+                  />
+                )
+              })()}
             </ReportSection>
           </Grid>
         )}
