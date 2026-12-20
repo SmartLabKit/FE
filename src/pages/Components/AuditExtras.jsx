@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { DeleteOutlined as DeleteIcon } from '@mui/icons-material'
+import { useEffect, useState } from 'react'
+import { ArrowForward as ArrowForwardIcon, DeleteOutlined as DeleteIcon } from '@mui/icons-material'
 import {
+  Alert,
   Autocomplete,
   Box,
   Button,
@@ -29,21 +30,70 @@ const headCellSx = { fontWeight: 700, color: 'text.secondary', fontSize: 13 }
  * Nhân viên lab ghi thiết bị thừa khi kiểm: con có trong tủ mà danh sách không có.
  * Nhập mã trên nhãn, hoặc (không có nhãn) chọn linh kiện; quản lý kho xử lý từng con khi duyệt.
  */
-export function AuditExtrasEditor({ extras, components, onChange }) {
+export function AuditExtrasEditor({ auditId, extras, components, onChange, onBeforeOpenBorrow }) {
+  const navigate = useNavigate()
+  const { hasRole, hasPermission } = useAuth()
+  const canViewBorrow =
+    hasRole?.('LabStaff') ||
+    hasRole?.('Admin') ||
+    hasPermission?.('BORROW_REQUEST_APPROVE') ||
+    hasPermission?.('BORROW_REQUEST_RETURN')
   const [code, setCode] = useState('')
   const [noLabel, setNoLabel] = useState(false)
   const [component, setComponent] = useState(null)
   const [note, setNote] = useState('')
+  const [lookupByCode, setLookupByCode] = useState({})
+  const [addError, setAddError] = useState('')
+  const [adding, setAdding] = useState(false)
+
+  useEffect(() => {
+    if (!auditId) return
+    const missing = extras
+      .map((e) => e.itemCode)
+      .filter((c) => c && lookupByCode[c] === undefined)
+    if (missing.length === 0) return
+    let active = true
+    missing.forEach((itemCode) => {
+      inventoryService.lookupAuditExtra(auditId, itemCode)
+        .then((info) => {
+          if (active) setLookupByCode((prev) => ({ ...prev, [itemCode]: info }))
+        })
+        .catch(() => {
+          if (active) setLookupByCode((prev) => ({ ...prev, [itemCode]: null }))
+        })
+    })
+    return () => { active = false }
+  }, [auditId, extras, lookupByCode])
 
   const nameOf = (componentId) => components.find((c) => c.componentId === componentId)?.componentName || ''
   const canAdd = noLabel ? Boolean(component) : code.trim() !== ''
 
-  const add = () => {
-    if (!canAdd) return
+  const add = async () => {
+    if (!canAdd || adding) return
+    setAddError('')
     const itemCode = noLabel ? null : code.trim().toUpperCase()
     if (itemCode && extras.some((extra) => extra.itemCode === itemCode)) {
       setCode('')
       return
+    }
+    if (itemCode && auditId) {
+      setAdding(true)
+      try {
+        const info = lookupByCode[itemCode] !== undefined
+          ? lookupByCode[itemCode]
+          : await inventoryService.lookupAuditExtra(auditId, itemCode)
+        if (info !== undefined) {
+          setLookupByCode((prev) => ({ ...prev, [itemCode]: info }))
+        }
+        if (info?.resolution === 'Borrowed' && !info?.returnSlipId) {
+          setAddError(`Mã ${itemCode} đang được sinh viên mượn (đơn ${info.borrowRequestCode || '—'}) và chưa có phiếu trả, không thể nằm trong kho.`)
+          return
+        }
+      } catch {
+        // Bỏ qua nếu tra cứu lỗi, vẫn cho ghi nhận mã
+      } finally {
+        setAdding(false)
+      }
     }
     onChange([
       ...extras,
@@ -65,21 +115,111 @@ export function AuditExtrasEditor({ extras, components, onChange }) {
       <Typography sx={{ fontSize: 13, color: '#64748b', mb: 1 }}>
         Có trong tủ mà danh sách không có. Ghi lại để quản lý kho xử lý, tồn kho không tự cộng thêm.
       </Typography>
+      {addError && (
+        <Alert severity="warning" sx={{ mb: 1 }} onClose={() => setAddError('')}>
+          {addError}
+        </Alert>
+      )}
 
       {extras.length > 0 && (
-        <Box sx={{ mb: 1 }}>
-          {extras.map((extra) => (
-            <Box key={extra.key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography sx={{ fontSize: 14, flex: 1 }}>
-                {extra.itemCode || `Không có nhãn · ${nameOf(extra.componentId)}`}
-                {extra.note ? ` — ${extra.note}` : ''}
-              </Typography>
-              <IconButton size="small" title="Bỏ" onClick={() => onChange(extras.filter((item) => item.key !== extra.key))}>
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </Box>
-          ))}
-        </Box>
+        <Stack spacing={0.75} sx={{ mb: 1.25 }}>
+          {extras.map((extra) => {
+            const info = extra.itemCode ? lookupByCode[extra.itemCode] : null
+            const res = info?.resolution
+            const chip = res === 'Borrowed'
+              ? { label: 'Đang mượn', color: 'error' }
+              : res === 'Lost'
+                ? { label: 'Thất lạc', color: 'warning' }
+                : res === 'OtherCabinet'
+                  ? { label: 'Nhầm tủ khác', color: 'info' }
+                  : res === 'Retired'
+                    ? { label: 'Đã ngừng dùng', color: 'default' }
+                    : res === 'InThisCabinet'
+                      ? { label: 'Thuộc lab này', color: 'success' }
+                      : res === 'Unknown'
+                        ? { label: 'Chưa có trong sổ', color: 'default' }
+                        : null
+            return (
+              <Box
+                key={extra.key}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                  px: 1.25,
+                  py: 0.75,
+                  borderRadius: 1.5,
+                  bgcolor: res === 'Borrowed' ? 'rgba(239, 68, 68, 0.06)' : 'action.hover',
+                  border: '1px solid',
+                  borderColor: res === 'Borrowed' ? 'error.light' : 'divider',
+                }}
+              >
+                <Box sx={{ flex: 1, minWidth: 200 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography sx={{ fontSize: 13.5, fontWeight: 700 }}>
+                      {extra.itemCode || `Không có nhãn · ${nameOf(extra.componentId)}`}
+                    </Typography>
+                    {info?.componentName && (
+                      <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+                        — {info.componentName}
+                      </Typography>
+                    )}
+                    {chip && <Chip size="small" color={chip.color} label={chip.label} sx={{ fontSize: 11, height: 20 }} />}
+                  </Box>
+                  {info && res !== 'Borrowed' && (
+                    <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>
+                      {describe(info)}
+                    </Typography>
+                  )}
+                  {info && res === 'Borrowed' && (
+                    <Typography sx={{ fontSize: 12, color: 'error.main', mt: 0.25 }}>
+                      {!info.sameLab
+                        ? `Thuộc ${info.itemRoomCode || 'lab khác'} · Đang cho mượn`
+                        : info.returnSlipId
+                          ? `Phiếu trả ${info.returnSlipCode || ''} (Đơn ${info.borrowRequestCode || ''}) · Chờ nhận trả`
+                          : `Đang cho SV mượn (chưa có phiếu trả) — hãy bỏ khỏi danh sách thừa`}
+                    </Typography>
+                  )}
+                  {extra.note && (
+                    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                      Ghi chú: {extra.note}
+                    </Typography>
+                  )}
+                </Box>
+                {res === 'Borrowed' && info?.sameLab && info?.returnSlipId && canViewBorrow && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="error"
+                    endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
+                    onClick={async () => {
+                      if (onBeforeOpenBorrow) {
+                        const ok = await onBeforeOpenBorrow()
+                        if (ok === false) return
+                      }
+                      try {
+                        window.sessionStorage.setItem('smartlab:returnToAudit', `/class-setup/admin/inventory-audits/${auditId}`)
+                        if (extra.itemCode) {
+                          window.sessionStorage.setItem('smartlab:returnedExtraCode', extra.itemCode)
+                        }
+                      } catch {
+                        // ignore
+                      }
+                      navigate(`/borrow/return-slips/${info.returnSlipId}`)
+                    }}
+                    sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                  >
+                    Mở phiếu trả
+                  </Button>
+                )}
+                <IconButton size="small" title="Bỏ" onClick={() => onChange(extras.filter((item) => item.key !== extra.key))}>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </Box>
+            )
+          })}
+        </Stack>
       )}
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
@@ -127,11 +267,15 @@ function describe(extra) {
     case 'Lost':
       return `Đã báo thất lạc trước đây (tủ ${extra.itemCabinetCode}), nay tìm lại.`
     case 'Borrowed':
-      return `Còn ghi đang cho mượn trong đơn ${extra.borrowRequestCode || ''}: sinh viên đã trả mà lab chưa nhận trả.`
+      return extra.sameLab
+        ? `Còn ghi đang cho mượn trong đơn ${extra.borrowRequestCode || ''}: sinh viên đã trả mà lab chưa nhận trả.`
+        : `Thuộc tủ ${extra.itemCabinetCode} (${extra.itemRoomCode}), đang cho mượn ở lab khác.`
     case 'InThisCabinet':
-      return 'Đã thuộc tủ này.'
+      return 'Đã thuộc lab này.'
     case 'Retired':
-      return 'Thiết bị đã ngừng dùng.'
+      return extra.retiredDueToDamage
+        ? 'Đã xuất hủy do hư hỏng: không nhập lại kho, hãy loại khỏi tủ.'
+        : 'Đã xuất hủy do mất/thiếu: lập phiếu nhập kho để cấp hồ sơ/mã mới.'
     case 'Unknown':
       return 'Mã không có trong hệ thống: hàng chưa từng nhập kho.'
     default:
@@ -175,7 +319,7 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     let done = `Đã khôi phục ${extra.itemCode} về tủ ${extra.itemCabinetCode}, nhớ mang về tủ đó.`
     if (extra.sameLab && extra.fitsThisCabinet) {
       request.toCabinetId = audit.cabinetId
-      done = `Đã khôi phục ${extra.itemCode} về tủ này.`
+      done = `Đã khôi phục ${extra.itemCode} về lab này.`
     }
     return run(extra, request, done)
   }
@@ -218,11 +362,16 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
         </Button>
       )
     }
-    if (extra.resolution === 'Borrowed' && extra.borrowRequestId && (audit?.status === 'Submitted' || audit?.status === 'Completed')) {
-      if (!canViewBorrow) {
-        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
+    if (extra.resolution === 'Borrowed' && (audit?.status === 'Submitted' || audit?.status === 'Completed')) {
+      if (!extra.sameLab) {
+        return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Mang trả về {extra.itemRoomCode || 'lab gốc'}</Typography>
       }
-      return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
+      if (extra.borrowRequestId) {
+        if (!canViewBorrow) {
+          return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Chờ Lab Staff nhận trả đơn {extra.borrowRequestCode || ''}</Typography>
+        }
+        return button('Mở đơn mượn', () => navigate(`/borrow/requests/${extra.borrowRequestId}`))
+      }
     }
     if (!canResolve) {
       if (audit?.status === 'Submitted') {
@@ -237,9 +386,12 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     if (extra.resolution === 'OtherCabinet') {
       return <Typography sx={{ fontSize: 13 }}>Mang trả về tủ {extra.itemCabinetCode} ({extra.itemRoomCode})</Typography>
     }
-    if (extra.resolution === 'Lost' && canMoveHere) return button('Khôi phục về tủ này', () => restore(extra))
+    if (extra.resolution === 'Lost' && canMoveHere) return button('Khôi phục về lab này', () => restore(extra))
     if (extra.resolution === 'Lost') return button(`Khôi phục về tủ ${extra.itemCabinetCode}`, () => restore(extra))
-    if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel') {
+    if (extra.resolution === 'Retired' && extra.retiredDueToDamage) {
+      return <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Loại khỏi tủ</Typography>
+    }
+    if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel' || extra.resolution === 'Retired') {
       return button('Lập phiếu nhập kho', () => openReceipt(extra))
     }
     return null

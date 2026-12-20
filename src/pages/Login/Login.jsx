@@ -3,8 +3,6 @@ import {
   ArrowForward,
   Check,
   HelpOutlined,
-  InfoOutlined,
-  Language,
   LockOutlined,
   PersonOutlined,
   ShieldOutlined,
@@ -24,7 +22,6 @@ import {
   InputAdornment,
   Paper,
   TextField,
-  Tooltip,
   Typography,
   Alert,
   CircularProgress,
@@ -86,9 +83,9 @@ function Login() {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: '1.03fr 0.97fr' },
+        gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
         minHeight: '100vh',
-        bgcolor: '#fff',
+        bgcolor: '#F8FAFC',
       }}
     >
       <Box
@@ -100,17 +97,18 @@ function Login() {
           overflow: 'hidden',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          p: { md: '40px 5.2vw', lg: '44px 5.2vw' },
+          p: { md: 4, lg: 5.5 },
           color: '#fff',
           background:
-            'radial-gradient(ellipse at 78% 78%, rgba(0, 91, 177, 0.22), transparent 45%), linear-gradient(135deg, #124b89 0%, #0756a7 55%, #064b91 100%)',
+            'radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 42%), radial-gradient(circle at 15% 85%, rgba(22, 163, 74, 0.14), transparent 45%), linear-gradient(155deg, #161B2E 0%, #0F172A 100%)',
           '&::before': {
             content: '""',
             position: 'absolute',
             inset: 0,
-            opacity: 0.12,
+            opacity: 0.06,
             backgroundImage:
-              'linear-gradient(115deg, transparent 42%, rgba(255,255,255,0.2) 42.2%, transparent 42.6%), linear-gradient(25deg, transparent 58%, rgba(255,255,255,0.16) 58.2%, transparent 58.6%)',
+              'radial-gradient(#ffffff 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
             pointerEvents: 'none',
           },
         }}
@@ -119,81 +117,92 @@ function Login() {
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: 1.6,
+            gap: 1.5,
             position: 'relative',
           }}
         >
-          <Box sx={{ bgcolor: '#ffffff', borderRadius: 1.5, p: 0.5, display: 'flex' }}>
-            <BrandLogo collapsed size={36} />
+          <Box sx={{ bgcolor: '#ffffff', borderRadius: 2, p: 0.55, display: 'flex', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
+            <BrandLogo collapsed size={34} />
           </Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: 0.1 }}>
-            SmartLabKit
-          </Typography>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2 }}>
+              SmartLabKit
+            </Typography>
+            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.6)', display: 'block' }}>
+              Hệ thống quản lý thiết bị
+            </Typography>
+          </Box>
         </Box>
 
-        <Box sx={{ position: 'relative', maxWidth: 520, my: 5 }}>
+        <Box sx={{ position: 'relative', maxWidth: 480, my: 'auto', py: 3 }}>
           <Paper
             elevation={0}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 0.8,
-              mb: 2.2,
-              px: 1.2,
-              py: 0.6,
-              color: '#fff',
-              bgcolor: 'rgba(255,255,255,0.12)',
-              border: '1px solid rgba(255,255,255,0.35)',
-              borderRadius: 1,
+              mb: 2.5,
+              px: 1.4,
+              py: 0.55,
+              color: '#93C5FD',
+              bgcolor: 'rgba(59, 130, 246, 0.12)',
+              border: '1px solid rgba(147, 197, 253, 0.28)',
+              borderRadius: 999,
             }}
           >
-            <ShieldOutlined sx={{ fontSize: 16 }} />
+            <ShieldOutlined sx={{ fontSize: 15 }} />
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              Cổng truy cập SmartLabKit
+              Cổng truy cập nội bộ
             </Typography>
           </Paper>
           <Typography
             variant="h3"
             sx={{
               mb: 2,
-              fontSize: { md: '2.15rem', lg: '2.45rem' },
-              lineHeight: 1.13,
-              fontWeight: 750,
-              letterSpacing: -0.6,
+              fontSize: { md: '2rem', lg: '2.35rem' },
+              lineHeight: 1.18,
+              fontWeight: 700,
+              letterSpacing: -0.5,
             }}
           >
             Mỗi thiết bị đúng chỗ.
             <br />
-            Mỗi yêu cầu đúng quy trình trên SmartLabKit.
+            Mỗi yêu cầu đúng quy trình.
           </Typography>
           <Typography
             sx={{
-              mb: 2,
-              maxWidth: 500,
-              color: 'rgba(255,255,255,0.82)',
+              mb: 3,
+              maxWidth: 440,
+              color: 'rgba(226, 232, 240, 0.78)',
               fontSize: 14,
-              lineHeight: 1.8,
+              lineHeight: 1.7,
             }}
           >
-            Truy cập không gian làm việc của bạn trên SmartLabKit để quản lý tồn
-            kho, phê duyệt yêu cầu hoặc theo dõi lịch mượn trả.
+            Không gian làm việc thống nhất cho Quản lý kho, Nhân viên Lab, Giảng viên và Sinh viên.
           </Typography>
-          <Box sx={{ display: 'grid', gap: 1 }}>
+          <Box sx={{ display: 'grid', gap: 1.25 }}>
             {[
-              'Phân quyền theo vai trò và đơn vị',
-              'Lịch sử thao tác được lưu đầy đủ',
-              'Dữ liệu SmartLabKit đồng bộ theo thời gian thực',
+              'Phân quyền chặt chẽ theo vai trò và phòng lab',
+              'Theo dõi tồn kho, mượn trả & kiểm kê minh bạch',
+              'Đồng bộ dữ liệu & cảnh báo theo thời gian thực',
             ].map((item) => (
-              <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Check
+              <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                <Box
                   sx={{
-                    p: 0.25,
-                    fontSize: 20,
-                    bgcolor: 'rgba(255,255,255,0.2)',
-                    borderRadius: 0.5,
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    bgcolor: 'rgba(34, 197, 94, 0.18)',
+                    color: '#4ADE80',
+                    flexShrink: 0,
                   }}
-                />
-                <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.92)' }}>
+                >
+                  <Check sx={{ fontSize: 14 }} />
+                </Box>
+                <Typography variant="body2" sx={{ color: 'rgba(241, 245, 249, 0.9)', fontSize: 13.5 }}>
                   {item}
                 </Typography>
               </Box>
@@ -201,31 +210,9 @@ function Login() {
           </Box>
         </Box>
 
-        <Paper
-          elevation={0}
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1.2,
-            px: 1.5,
-            py: 1.3,
-            color: '#fff',
-            bgcolor: 'rgba(4,43,87,0.2)',
-            border: '1px solid rgba(255,255,255,0.28)',
-            borderRadius: 1,
-          }}
-        >
-          <LockOutlined sx={{ fontSize: 20 }} />
-          <Box>
-            <Typography variant="caption" sx={{ display: 'block', fontWeight: 700 }}>
-              Kết nối an toàn
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.76)' }}>
-              Phiên đăng nhập được bảo vệ qua JWT và tự động kết thúc khi hết hạn.
-            </Typography>
-          </Box>
-        </Paper>
+        <Typography variant="caption" sx={{ position: 'relative', color: 'rgba(203, 213, 225, 0.55)', fontSize: 12 }}>
+          Bảo mật phiên đăng nhập theo vai trò · SmartLabKit
+        </Typography>
       </Box>
 
       <Box
@@ -235,8 +222,8 @@ function Login() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           minHeight: '100vh',
-          px: { xs: 3, sm: 6, md: '6.5vw', lg: '6.5vw' },
-          py: { xs: 3, sm: 4 },
+          px: { xs: 2.5, sm: 5, md: 6 },
+          py: { xs: 2.5, sm: 3.5 },
         }}
       >
         <Box
@@ -244,58 +231,50 @@ function Login() {
             display: 'flex',
             justifyContent: { xs: 'space-between', md: 'flex-end' },
             alignItems: 'center',
-            gap: { xs: 1.5, sm: 2.5 },
+            gap: 1.5,
             color: 'text.secondary',
           }}
         >
-          {/* Hiển thị logo gọn ở mobile vì panel giới thiệu bên trái bị ẩn */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
             <BrandLogo size={28} />
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
-            <Typography
-              variant="caption"
-              sx={{ display: { xs: 'none', lg: 'block' }, whiteSpace: 'nowrap' }}
-            >
-              SmartLabKit - Hệ thống quản lý phòng lab
-            </Typography>
-            <Button
-              size="small"
-              color="inherit"
-              onClick={() => setInfoModal('support')}
-              startIcon={<HelpOutlined />}
-              sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
-            >
-              Cần hỗ trợ?
-            </Button>
-            <Tooltip title="Ngôn ngữ hiện tại: Tiếng Việt">
-              <Button
-                size="small"
-                color="inherit"
-                startIcon={<Language />}
-                sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 11 }}
-              >
-                Tiếng Việt
-              </Button>
-            </Tooltip>
-          </Box>
+          <Button
+            size="small"
+            color="inherit"
+            onClick={() => setInfoModal('support')}
+            startIcon={<HelpOutlined sx={{ fontSize: 16 }} />}
+            sx={{ minWidth: 0, whiteSpace: 'nowrap', fontSize: 12, textTransform: 'none', fontWeight: 600 }}
+          >
+            Cần hỗ trợ?
+          </Button>
         </Box>
 
-        <Box sx={{ width: '100%', maxWidth: 440, mx: 'auto', my: { xs: 3, md: 5 } }}>
+        <Paper
+          elevation={0}
+          sx={{
+            width: '100%',
+            maxWidth: 420,
+            mx: 'auto',
+            my: 'auto',
+            p: { xs: 3, sm: 4 },
+            borderRadius: 3,
+            bgcolor: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 12px 32px -12px rgba(15, 23, 42, 0.1)',
+          }}
+        >
           <Typography
             variant="h4"
-            sx={{ mb: 0.8, color: '#172033', fontSize: 24, fontWeight: 750, lineHeight: 1.3 }}
+            sx={{ mb: 0.75, color: '#0F172A', fontSize: 24, fontWeight: 700, lineHeight: 1.25 }}
           >
-            Đăng nhập vào{' '}
-            <br />
-            SmartLabKit
+            Đăng nhập
           </Typography>
-          <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', mb: 2 }}>
-            Nhập email hoặc tên đăng nhập của tài khoản đơn vị
+          <Typography variant="body2" sx={{ color: '#64748B', display: 'block', mb: 3, fontSize: 13.5 }}>
+            Nhập email hoặc tên đăng nhập SmartLabKit của bạn
           </Typography>
 
           {errorMessage && (
-            <Alert severity="error" sx={{ mb: 2, borderRadius: 1.5, fontSize: 12 }}>
+            <Alert severity="error" sx={{ mb: 2.25, borderRadius: 2, fontSize: 12.5 }}>
               {errorMessage}
             </Alert>
           )}
@@ -305,29 +284,39 @@ function Login() {
               component="label"
               htmlFor="login-email"
               variant="caption"
-              sx={{ display: 'block', mb: 0.6, color: '#263247', fontWeight: 700 }}
+              sx={{ display: 'block', mb: 0.75, color: '#1E293B', fontWeight: 600, fontSize: 12.5 }}
             >
-              Email hoặc Username
+              Email hoặc Tên đăng nhập
             </Typography>
             <TextField
               id="login-email"
               fullWidth
               required
-              placeholder="Nhập email hoặc tên đăng nhập"
+              placeholder="VD: kho01 hoặc ten@fpt.edu.vn"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               autoComplete="username"
               sx={{
-                mb: 1.5,
-                '& .MuiOutlinedInput-root': { height: 40, borderRadius: 1 },
-                '& input': { py: 1, fontSize: 12 },
+                mb: 2,
+                '& .MuiOutlinedInput-root': {
+                  height: 44,
+                  borderRadius: 2,
+                  bgcolor: '#FFFFFF',
+                  '& fieldset': { borderColor: '#CBD5E1' },
+                  '&:hover fieldset': { borderColor: '#94A3B8' },
+                },
+                '& input': { py: 1, fontSize: 13.5 },
+                '& input:-webkit-autofill': {
+                  WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
+                  WebkitTextFillColor: '#0F172A',
+                },
               }}
               slotProps={{
                 htmlInput: { 'aria-label': 'Email hoặc Username' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      <PersonOutlined sx={{ color: '#778195', fontSize: 20 }} />
+                      <PersonOutlined sx={{ color: '#64748B', fontSize: 19 }} />
                     </InputAdornment>
                   ),
                 },
@@ -338,7 +327,7 @@ function Login() {
               component="label"
               htmlFor="login-password"
               variant="caption"
-              sx={{ display: 'block', mb: 0.6, color: '#263247', fontWeight: 700 }}
+              sx={{ display: 'block', mb: 0.75, color: '#1E293B', fontWeight: 600, fontSize: 12.5 }}
             >
               Mật khẩu
             </Typography>
@@ -352,15 +341,25 @@ function Login() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               sx={{
-                '& .MuiOutlinedInput-root': { height: 40, borderRadius: 1 },
-                '& input': { py: 1, fontSize: 12 },
+                '& .MuiOutlinedInput-root': {
+                  height: 44,
+                  borderRadius: 2,
+                  bgcolor: '#FFFFFF',
+                  '& fieldset': { borderColor: '#CBD5E1' },
+                  '&:hover fieldset': { borderColor: '#94A3B8' },
+                },
+                '& input': { py: 1, fontSize: 13.5 },
+                '& input:-webkit-autofill': {
+                  WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
+                  WebkitTextFillColor: '#0F172A',
+                },
               }}
               slotProps={{
                 htmlInput: { 'aria-label': 'Mật khẩu' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      <LockOutlined sx={{ color: '#778195', fontSize: 16 }} />
+                      <LockOutlined sx={{ color: '#64748B', fontSize: 18 }} />
                     </InputAdornment>
                   ),
                   endAdornment: (
@@ -372,9 +371,9 @@ function Login() {
                         size="small"
                       >
                         {showPassword ? (
-                          <VisibilityOff sx={{ fontSize: 16 }} />
+                          <VisibilityOff sx={{ fontSize: 18 }} />
                         ) : (
-                          <Visibility sx={{ fontSize: 16 }} />
+                          <Visibility sx={{ fontSize: 18 }} />
                         )}
                       </IconButton>
                     </InputAdornment>
@@ -388,8 +387,8 @@ function Login() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                mt: 1,
-                mb: 1.8,
+                mt: 1.5,
+                mb: 2.5,
               }}
             >
               <FormControlLabel
@@ -404,14 +403,14 @@ function Login() {
                 label="Ghi nhớ đăng nhập"
                 sx={{
                   m: 0,
-                  '& .MuiFormControlLabel-label': { color: 'text.secondary', fontSize: 11 },
+                  '& .MuiFormControlLabel-label': { color: '#475569', fontSize: 12.5 },
                 }}
               />
               <Button
                 type="button"
                 size="small"
                 onClick={() => navigate('/forgot-password')}
-                sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 11, fontWeight: 700, color: '#0058be' }}
+                sx={{ p: 0, minWidth: 0, textTransform: 'none', fontSize: 12.5, fontWeight: 600, color: '#0058be' }}
               >
                 Quên mật khẩu?
               </Button>
@@ -424,39 +423,20 @@ function Login() {
               disabled={loading}
               endIcon={loading ? <CircularProgress size={16} color="inherit" /> : <ArrowForward />}
               sx={{
-                minHeight: 39,
-                borderRadius: 1,
+                minHeight: 44,
+                borderRadius: 2,
                 textTransform: 'none',
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: 700,
-                boxShadow: 'none',
-                bgcolor: '#0058be',
-                '&:hover': { bgcolor: '#0049a3' },
+                boxShadow: '0 4px 12px rgba(22, 27, 46, 0.18)',
+                bgcolor: '#161B2E',
+                '&:hover': { bgcolor: '#0F172A', boxShadow: '0 6px 16px rgba(22, 27, 46, 0.24)' },
               }}
             >
               {loading ? 'Đang xác thực...' : 'Đăng nhập'}
             </Button>
-
-            <Paper
-              elevation={0}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1,
-                mt: 2.5,
-                p: 1.5,
-                bgcolor: '#faf9ff',
-                border: '1px solid #e5e5f2',
-                borderRadius: 1.5,
-              }}
-            >
-              <InfoOutlined sx={{ color: 'primary.main', fontSize: 20, flexShrink: 0 }} />
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, lineHeight: 1.6 }}>
-                Tài khoản SmartLabKit được cấp và phân quyền bởi Quản trị viên đơn vị. Liên hệ Lab Staff hoặc quản trị viên nếu bạn chưa có tài khoản.
-              </Typography>
-            </Paper>
           </Box>
-        </Box>
+        </Paper>
 
         <Box
           component="footer"

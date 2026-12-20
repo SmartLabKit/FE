@@ -79,6 +79,7 @@ export default function StockDisposals() {
   const [pdfBusy, setPdfBusy] = useState(false)
 
   const [rooms, setRooms] = useState([])
+  const [lostWaitDays, setLostWaitDays] = useState(7)
   const [roomFilter, setRoomFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [search, setSearch] = useState('')
@@ -143,12 +144,14 @@ export default function StockDisposals() {
         inventoryService.getComponentItems({ status: 'Damaged', page: 1, size: 500 }).catch(() => null),
         inventoryService.getComponentItems({ status: 'Lost', page: 1, size: 500 }).catch(() => null),
       ])
-      const damagedIds = damagedItemsData
-        ? new Set(rowsOf(damagedItemsData).map((it) => it.itemId))
-        : new Set()
-      const lostIds = lostItemsData
-        ? new Set(rowsOf(lostItemsData).map((it) => it.itemId))
-        : new Set()
+      const damagedRows = damagedItemsData ? rowsOf(damagedItemsData) : []
+      const lostRows = lostItemsData ? rowsOf(lostItemsData) : []
+      const damagedIds = new Set(damagedRows.map((it) => it.itemId))
+      const lostIds = new Set(lostRows.map((it) => it.itemId))
+      const priceByItemId = new Map()
+      ;[...damagedRows, ...lostRows].forEach((it) => {
+        if (it.itemId && it.purchasePrice != null) priceByItemId.set(it.itemId, it.purchasePrice)
+      })
       const pending = rowsOf(issueData).filter((r) => {
         const isValidStatus = r.status === 'Open' || r.status === 'Confirmed'
         if (!isValidStatus) return false
@@ -159,7 +162,10 @@ export default function StockDisposals() {
           return lostItemsData && r.componentItemId ? lostIds.has(r.componentItemId) : true
         }
         return false
-      })
+      }).map((r) => ({
+        ...r,
+        purchasePrice: r.componentItemId ? (priceByItemId.get(r.componentItemId) ?? null) : null,
+      }))
       setOpenDamagedIssues(pending)
     } catch {
       setOpenDamagedIssues([])
@@ -168,6 +174,7 @@ export default function StockDisposals() {
 
   useEffect(() => {
     inventoryService.getLabRooms().then((data) => setRooms(rowsOf(data))).catch(() => {})
+    stockDisposalService.getLostWaitDays().then(setLostWaitDays).catch(() => {})
     loadPendingDamagedIssues()
     const loadAllComponents = async () => {
       try {
@@ -720,7 +727,15 @@ export default function StockDisposals() {
                       SL hủy
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700 }} align="right">Giá trị</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }} align="right">
+                    <TableSortLabel
+                      active={sortBy === 'totalValue'}
+                      direction={sortBy === 'totalValue' ? sortDir : 'asc'}
+                      onClick={() => toggleSort('totalValue')}
+                    >
+                      Giá trị
+                    </TableSortLabel>
+                  </TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>
                     <TableSortLabel
@@ -744,7 +759,24 @@ export default function StockDisposals() {
                   const combined = [
                     ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
                     ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
-                  ]
+                  ].sort((a, b) => {
+                    const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
+                    const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
+                    const valOf = (e) => (e.kind === 'pending' ? Number(e.data.purchasePrice ?? -1) : Number(e.data.totalValue ?? -1))
+                    const timeOf = (e) => new Date((e.kind === 'pending' ? (e.data.reportedAt || e.data.createdAt) : e.data.createdAt) || 0).getTime()
+
+                    let cmp = 0
+                    if (sortBy === 'disposalCode') {
+                      cmp = String(codeOf(a)).localeCompare(String(codeOf(b)))
+                    } else if (sortBy === 'itemCount') {
+                      cmp = qtyOf(a) - qtyOf(b)
+                    } else if (sortBy === 'totalValue') {
+                      cmp = valOf(a) - valOf(b)
+                    } else {
+                      cmp = timeOf(a) - timeOf(b)
+                    }
+                    return sortDir === 'asc' ? cmp : -cmp
+                  })
                   if (combined.length === 0) {
                     return (
                       <TableRow>
@@ -780,7 +812,7 @@ export default function StockDisposals() {
                               >
                                 <DeleteIcon sx={{ fontSize: 16 }} />
                               </Box>
-                              <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                              <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                                 {issue.itemCode || '—'}
                               </Typography>
                             </Box>
@@ -788,39 +820,49 @@ export default function StockDisposals() {
                           <TableCell sx={{ fontWeight: 500 }}>
                             {issue.componentName || '—'}
                           </TableCell>
-                          <TableCell>{issue.roomCode || '—'}</TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>{issue.roomCode || '—'}</TableCell>
                           <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                              <Chip
-                                size="small"
-                                color={issue.issueType === 'Lost' ? 'error' : 'warning'}
-                                label={issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'}
-                                sx={{ fontSize: 11, height: 20 }}
-                              />
-                              <Typography variant="body2" sx={{ color: 'text.primary' }}>
-                                {issue.description || '—'}
-                              </Typography>
-                            </Box>
+                            <Typography variant="body2" sx={{ color: 'text.primary' }}>
+                              {String(issue.description || '').trim().replace(/^Chốt\s+(mất|hỏng)\s+đơn\s+[^:]+:\s*/i, '').trim() || issue.description || '—'}
+                            </Typography>
                           </TableCell>
                           <TableCell align="right">
                             <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
                           </TableCell>
-                          <TableCell align="right" sx={{ color: 'text.secondary' }}>—</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: issue.purchasePrice != null ? 'text.primary' : 'text.secondary' }}>
+                            {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
+                          </TableCell>
                           <TableCell>{issue.reportedBy?.fullName || '—'}</TableCell>
                           <TableCell>{formatDateTime(issue.reportedAt || issue.createdAt)}</TableCell>
                           <TableCell>
                             <Chip size="small" color="warning" label="Chờ lập phiếu" />
                           </TableCell>
                           <TableCell align="right">
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              color={issue.issueType === 'Lost' ? 'error' : 'warning'}
-                              onClick={() => openCreateFromIssue(issue)}
-                              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-                            >
-                              Lập phiếu xuất kho
-                            </Button>
+                            {(() => {
+                              const isLost = issue.issueType === 'Lost'
+                              const reportedMs = new Date(issue.reportedAt || issue.createdAt || 0).getTime()
+                              const eligibleMs = reportedMs + lostWaitDays * 86400000
+                              const remainingDays = isLost && lostWaitDays > 0 && reportedMs > 0 && Date.now() < eligibleMs
+                                ? Math.max(1, Math.ceil((eligibleMs - Date.now()) / 86400000))
+                                : 0
+                              return (
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  color={isLost ? 'error' : 'warning'}
+                                  disabled={remainingDays > 0}
+                                  title={
+                                    remainingDays > 0
+                                      ? `Đang chờ tìm lại (${lostWaitDays} ngày từ khi báo thất lạc, còn ${remainingDays} ngày)`
+                                      : undefined
+                                  }
+                                  onClick={() => openCreateFromIssue(issue)}
+                                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                                >
+                                  {remainingDays > 0 ? `Chờ tìm lại (${remainingDays} ngày)` : 'Lập phiếu xuất kho'}
+                                </Button>
+                              )
+                            })()}
                           </TableCell>
                         </TableRow>
                       )
@@ -847,7 +889,7 @@ export default function StockDisposals() {
                             >
                               <DeleteIcon sx={{ fontSize: 16 }} />
                             </Box>
-                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                               {row.disposalCode}
                             </Typography>
                           </Box>
@@ -859,7 +901,7 @@ export default function StockDisposals() {
                               : row.componentSummary
                             : '—'}
                         </TableCell>
-                        <TableCell>{row.roomCode}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.roomCode}</TableCell>
                         <TableCell>{row.reason}</TableCell>
                         <TableCell align="right">
                           <Chip size="small" color="info" label={`${row.totalQuantity ?? row.itemCount ?? 0}`} sx={{ fontSize: 11 }} />

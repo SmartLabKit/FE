@@ -157,18 +157,71 @@ export default function InventoryAuditDetail() {
         draftMissing[itemId] = true
       })
     }
+    let returnedCode = ''
+    try {
+      if (window.sessionStorage.getItem('smartlab:returnedExtraDone') === '1') {
+        returnedCode = (window.sessionStorage.getItem('smartlab:returnedExtraCode') || '').trim().toUpperCase()
+      }
+      window.sessionStorage.removeItem('smartlab:returnedExtraDone')
+      window.sessionStorage.removeItem('smartlab:returnedExtraCode')
+    } catch {
+      // ignore
+    }
+
+    const filteredDraftExtras = (draft?.extras || []).filter(
+      (extra) => !returnedCode || (extra.itemCode || '').trim().toUpperCase() !== returnedCode,
+    )
+    const extraRemoved = filteredDraftExtras.length !== (draft?.extras || []).length
+    const returnedUnit = returnedCode
+      ? (data.items || []).find((it) => (it.itemCode || '').trim().toUpperCase() === returnedCode)
+      : null
+
+    let resetLine = false
+    if (returnedUnit) {
+      if (draftCounts[returnedUnit.componentId] !== undefined) {
+        delete draftCounts[returnedUnit.componentId]
+        resetLine = true
+      }
+      const orderKey = `d:${returnedUnit.componentId}`
+      const orderIdx = draftOrder.indexOf(orderKey)
+      if (orderIdx !== -1) {
+        draftOrder.splice(orderIdx, 1)
+        resetLine = true
+      }
+      ;(data.items || [])
+        .filter((it) => it.componentId === returnedUnit.componentId)
+        .forEach((it) => {
+          if (draftMissing[it.itemId]) {
+            delete draftMissing[it.itemId]
+            resetLine = true
+          }
+        })
+    }
+
     setCounts(draftCounts)
     setMissingPicks(draftMissing)
-    setExtras((draft?.extras || []).map((extra, index) => ({ ...extra, key: `d-${index}` })))
+    setExtras(filteredDraftExtras.map((extra, index) => ({ ...extra, key: `d-${index}` })))
     setUnknownCode('')
     setScannedIds({})
     setCheckedOrder(draftOrder)
     setDraftSavedAt(draft?.savedAt || null)
-    setDirty(false)
+    setDirty(extraRemoved || resetLine)
     setNote(data.note || '')
+    if (returnedCode) {
+      setNotice(
+        returnedUnit
+          ? `Đã hoàn tất phiếu trả ${returnedCode}. Vui lòng đếm lại "${returnedUnit.componentName}" thêm 1 lần nữa để khớp số lượng mới.`
+          : `Đã hoàn tất phiếu trả ${returnedCode} và bỏ khỏi danh sách thừa.`,
+      )
+    }
   }, [])
 
   useEffect(() => {
+    try {
+      window.sessionStorage.removeItem('smartlab:returnToAudit')
+    } catch {
+      // ignore
+    }
     let active = true
     inventoryService
       .getInventoryAudit(auditId)
@@ -987,9 +1040,11 @@ export default function InventoryAuditDetail() {
                   </TableContainer>
 
                   <AuditExtrasEditor
+                    auditId={auditId}
                     extras={extras}
                     components={allComponents.filter((c) => !audit?.roomCode || (c.roomCodes || []).includes(audit.roomCode))}
                     onChange={changeExtras}
+                    onBeforeOpenBorrow={dirty ? saveDraft : undefined}
                   />
 
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', px: 2, py: 1.5, borderTop: '1px solid #eef0f6' }}>

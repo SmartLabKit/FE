@@ -6,6 +6,16 @@ function unwrap(response) {
 }
 
 export const stockDisposalService = {
+  /** Lấy số ngày chờ tìm kiếm trước khi được lập phiếu xuất hủy hàng thất lạc */
+  async getLostWaitDays() {
+    try {
+      const res = unwrap(await api.get('/api/stock-disposals/lost-wait-days'))
+      return Number(res?.waitDays ?? 7)
+    } catch {
+      return 7
+    }
+  },
+
   /** Lấy danh sách phiếu xuất hủy có phân trang & bộ lọc */
   async getDisposals(params) {
     try {

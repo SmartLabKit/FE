@@ -104,6 +104,9 @@ export const inventoryService = {
   async getInventoryAudit(id) {
     return unwrap(await api.get(`/api/inventory-audits/${id}`))
   },
+  async lookupAuditExtra(id, itemCode) {
+    return unwrap(await api.get(`/api/inventory-audits/${id}/lookup-extra`, { params: { itemCode } }))
+  },
   async startInventoryAudit(data) {
     return unwrap(await api.post('/api/inventory-audits', data))
   },

@@ -71,6 +71,14 @@ export default function ReturnSlipDetail() {
     }
   }
 
+  const returnToAudit = (() => {
+    try {
+      return window.sessionStorage.getItem('smartlab:returnToAudit') || ''
+    } catch {
+      return ''
+    }
+  })()
+
   const orderPath = slip ? `/borrow/requests/${slip.borrowRequestId}` : ''
   const canResend = [slip?.requesterId, slip?.createdBy].includes(user?.userId)
 
@@ -80,10 +88,18 @@ export default function ReturnSlipDetail() {
         {slip && (
           <Button
             startIcon={<ArrowBackIcon />}
-            onClick={() => (isStaff ? navigate('/borrow/lab-orders', { state: { tab: 3 } }) : navigate(orderPath))}
+            onClick={() => {
+              if (returnToAudit) {
+                try { window.sessionStorage.removeItem('smartlab:returnToAudit') } catch { /* ignore */ }
+                navigate(returnToAudit)
+                return
+              }
+              if (isStaff) navigate('/borrow/lab-orders', { state: { tab: 3 } })
+              else navigate(orderPath)
+            }}
             sx={{ mb: 2, textTransform: 'none', fontWeight: 700 }}
           >
-            {isStaff ? 'Phiếu trả' : `Đơn ${slip.requestCode}`}
+            {returnToAudit ? 'Quay lại phiếu kiểm kê' : isStaff ? 'Phiếu trả' : `Đơn ${slip.requestCode}`}
           </Button>
         )}
         {error && (
@@ -144,7 +160,20 @@ export default function ReturnSlipDetail() {
               </Button>
             )}
             {isStaff && ['Pending', 'Approved'].includes(slip.status) && (
-              <ReturnSlipStaffActions key={`${slip.status}-${slip.appointmentDate}`} slip={slip} onChanged={setSlip} />
+              <ReturnSlipStaffActions
+                key={`${slip.status}-${slip.appointmentDate}`}
+                slip={slip}
+                onChanged={(nextSlip) => {
+                  setSlip(nextSlip)
+                  if (returnToAudit && nextSlip?.status === 'Completed') {
+                    try {
+                      window.sessionStorage.removeItem('smartlab:returnToAudit')
+                      window.sessionStorage.setItem('smartlab:returnedExtraDone', '1')
+                    } catch { /* ignore */ }
+                    navigate(returnToAudit)
+                  }
+                }}
+              />
             )}
             {slip.canCancel && (
               <Button

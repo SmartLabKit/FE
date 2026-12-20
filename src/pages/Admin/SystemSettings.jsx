@@ -51,6 +51,7 @@ const HIDDEN_SETTING_KEY_BADGES = new Set([
   'BORROW_REMINDER_HOUR',
   'CLASS_MAX_STUDENTS_LIMIT',
   'CLASS_DEFAULT_MAX_STUDENTS',
+  'LOST_DISPOSAL_WAIT_DAYS',
 ])
 
 const SETTING_META = {
@@ -94,6 +95,13 @@ const SETTING_META = {
     unit: 'sinh viên',
     min: 1,
     fallback: 30,
+  },
+  LOST_DISPOSAL_WAIT_DAYS: {
+    name: 'Thời gian chờ xuất hủy hàng thất lạc',
+    unit: 'ngày',
+    min: 0,
+    max: 365,
+    fallback: 7,
   },
 }
 

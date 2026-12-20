@@ -67,8 +67,19 @@ export default function BorrowRequestDetail() {
   const fromTracking = isLecturer && location.state?.fromLecturerBorrowTracking === true
   const hasMyRequests = isStudent || isLecturer
   const backLabel = isStaff ? 'Xử lý đơn mượn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại'
+  const returnToAudit = (() => {
+    try {
+      return window.sessionStorage.getItem('smartlab:returnToAudit') || ''
+    } catch {
+      return ''
+    }
+  })()
+
   const goBack = () => {
-    if (fromTracking) navigate(-1)
+    if (returnToAudit) {
+      try { window.sessionStorage.removeItem('smartlab:returnToAudit') } catch { /* ignore */ }
+      navigate(returnToAudit)
+    } else if (fromTracking) navigate(-1)
     else if (isStaff) navigate('/borrow/lab-orders')
     else if (hasMyRequests) navigate('/borrow/my-requests')
     else navigate(-1)
