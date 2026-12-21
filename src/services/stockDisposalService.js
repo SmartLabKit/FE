@@ -1,11 +1,37 @@
 import api, { extractErrorMessage } from './api'
+import { inventoryService } from './inventoryService'
+import { issueReportService } from './issueReportService'
 import { downloadExcelFile } from './reportService'
+import { getAllPages } from '../utils/pagination'
+
+export const PENDING_DISPOSAL_ISSUE = 'PENDING_ISSUE'
 
 function unwrap(response) {
   return response.data?.data ?? response.data
 }
 
 export const stockDisposalService = {
+  /** Các linh kiện còn hỏng hoặc mất có sự cố chờ lập phiếu xuất hủy. */
+  async getPendingIssues() {
+    const [issues, damagedItems, lostItems] = await Promise.all([
+      getAllPages(issueReportService.getIssueReports),
+      getAllPages(inventoryService.getComponentItems, { status: 'Damaged' }),
+      getAllPages(inventoryService.getComponentItems, { status: 'Lost' }),
+    ])
+    const damagedById = new Map(damagedItems.map((item) => [item.itemId, item]))
+    const lostById = new Map(lostItems.map((item) => [item.itemId, item]))
+    return issues.flatMap((issue) => {
+      if (issue.status !== 'Open' && issue.status !== 'Confirmed') return []
+      const items = {
+        Damaged: damagedById,
+        Burnt: damagedById,
+        Lost: lostById,
+      }[issue.issueType]
+      if (!items || (issue.componentItemId && !items.has(issue.componentItemId))) return []
+      return [{ ...issue, purchasePrice: items.get(issue.componentItemId)?.purchasePrice ?? null }]
+    })
+  },
+
   /** Lấy số ngày chờ tìm kiếm trước khi được lập phiếu xuất hủy hàng thất lạc */
   async getLostWaitDays() {
     try {

@@ -50,8 +50,15 @@ export default function Reports() {
   const period = linkedPeriod || localPeriod
   const [semesterId, setSemesterId] = useState('')
   const [semesters, setSemesters] = useState([])
-  const [roomId, setRoomId] = useState('')
   const [labRooms, setLabRooms] = useState([])
+  const requestedRoom = searchParams.get('roomId')
+  const roomId = labRooms.some((room) => room.roomId === requestedRoom) ? requestedRoom : ''
+  const changeRoom = (id) => {
+    const params = new URLSearchParams(searchParams)
+    if (id) params.set('roomId', id)
+    else params.delete('roomId')
+    setSearchParams(params, { replace: true })
+  }
   const changePeriod = (nextPeriod) => {
     setLocalPeriod(nextPeriod)
     if (searchParams.has('fromDate') || searchParams.has('toDate')) {
@@ -92,6 +99,7 @@ export default function Reports() {
             value={tab}
             onChange={(_, value) => {
               const params = new URLSearchParams({ tab: value })
+              if (roomId) params.set('roomId', roomId)
               if (linkedPeriod) {
                 params.set('fromDate', linkedPeriod.fromDate)
                 params.set('toDate', linkedPeriod.toDate)
@@ -180,7 +188,7 @@ export default function Reports() {
                 size="small"
                 label="Phòng Lab"
                 value={roomId}
-                onChange={(event) => setRoomId(event.target.value)}
+                onChange={(event) => changeRoom(event.target.value)}
                 slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                 sx={{ minWidth: 200 }}
               >

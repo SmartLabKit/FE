@@ -131,6 +131,9 @@ export const inventoryService = {
   async updateCabinet(id, data) {
     return unwrap(await api.put(`/api/cabinets/${id}`, data))
   },
+  async getComponentPage(params) {
+    return unwrap(await api.get('/api/components', { params }))
+  },
   async getComponents(params) {
     const queryParams = params
       ? { ...params }

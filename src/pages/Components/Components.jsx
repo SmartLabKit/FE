@@ -76,6 +76,7 @@ export default function Components() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
+  const roomFilter = searchParams.get('room') || ''
   const [receipts, setReceipts] = useState([])
   const [receiptDetail, setReceiptDetail] = useState(null)
   const [components, setComponents] = useState([])
@@ -83,7 +84,6 @@ export default function Components() {
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
-  const [roomFilter, setRoomFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [viewMode, setViewMode] = useState('table')
@@ -198,13 +198,14 @@ export default function Components() {
 
   const roomOptions = useMemo(() => {
     const codes = new Set()
+    if (roomFilter) codes.add(roomFilter)
     components.forEach((c) => {
       ;(c.roomCodes || []).forEach((code) => {
         if (code) codes.add(code)
       })
     })
     return Array.from(codes).sort((a, b) => a.localeCompare(b, 'vi'))
-  }, [components])
+  }, [components, roomFilter])
 
   const handleQueryChange = (event) => {
     setQuery(event.target.value)
@@ -222,7 +223,10 @@ export default function Components() {
   }
 
   const handleRoomFilterChange = (value) => {
-    setRoomFilter(value)
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set('room', value)
+    else next.delete('room')
+    setSearchParams(next, { replace: true, state: location.state })
     setPage(0)
   }
 

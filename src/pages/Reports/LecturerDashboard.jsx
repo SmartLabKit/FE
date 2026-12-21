@@ -18,6 +18,7 @@ import { academicService } from '../../services/academicService'
 import { borrowService } from '../../services/borrowService'
 import { projectService } from '../../services/projectService'
 import { reportService } from '../../services/reportService'
+import { getTeamFormationOverview } from '../../services/teamFormationApi'
 import ProjectApprovalDialog from '../Borrowing/ProjectApprovalDialog'
 import { formatDate, formatNumber, getRows } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
@@ -49,6 +50,57 @@ async function getActiveLoans() {
   ))
   const byId = new Map(groups.flat().map((request) => [request.borrowRequestId, request]))
   return [...byId.values()]
+}
+
+async function getClassTeamCounts(classIds) {
+  const counts = new Map()
+  const batchSize = 4
+  for (let index = 0; index < classIds.length; index += batchSize) {
+    const batch = classIds.slice(index, index + batchSize)
+    const results = await Promise.allSettled(batch.map(getTeamFormationOverview))
+    results.forEach((result, offset) => {
+      if (result.status === 'fulfilled' && result.value.teamCount != null) {
+        counts.set(batch[offset], result.value.teamCount)
+      }
+    })
+  }
+  return counts
+}
+
+function LecturerClassFilter({ label, classList, selectedClass, groupCounts, loading, onChange, helperText, sx }) {
+  const classLabel = (row) => {
+    const count = groupCounts.data?.get(row.classId)
+    return row.classCode + ' (' + (count == null ? (groupCounts.loading ? '…' : '—') : formatNumber(count)) + ')'
+  }
+
+  return (
+    <TextField
+      select size="small" label={label} value={selectedClass?.classId ?? ''}
+      helperText={helperText}
+      disabled={loading || classList.length === 0}
+      onChange={(event) => onChange(event.target.value)}
+      slotProps={{
+        inputLabel: { shrink: true },
+        select: {
+          displayEmpty: true,
+          renderValue: () => selectedClass ? classLabel(selectedClass) : 'Tất cả lớp',
+        },
+      }}
+      sx={sx}
+    >
+      <MenuItem value="">Tất cả lớp</MenuItem>
+      {classList.map((row) => (
+        <MenuItem key={row.classId} value={row.classId}>
+          <Box>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>{classLabel(row)}</Typography>
+            <Typography variant="caption" color="text.secondary">
+              {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
+            </Typography>
+          </Box>
+        </MenuItem>
+      ))}
+    </TextField>
+  )
 }
 
 function trackingPath({ classCode, classId }) {
@@ -116,6 +168,8 @@ export default function LecturerDashboard() {
   const usage = useReport(() => reportService.getClassUsage({}), [revision])
 
   const classList = getRows(classes.data)
+  const classIds = classList.map((row) => row.classId)
+  const groupCounts = useReport(() => getClassTeamCounts(classIds), [classIds, revision], classIds.length > 0)
   const selectedClass = classList.find((row) => row.classId === params.get('classId'))
   const duplicateCode = selectedClass && classList.some((row) =>
     row.classId !== selectedClass.classId && row.classCode === selectedClass.classCode,
@@ -191,11 +245,21 @@ export default function LecturerDashboard() {
 
   const classUsage = new Map(getRows(usage.data).map((row) => [row.classId, row]))
   const visibleClasses = selectedClass ? [selectedClass] : classList
+  const semesters = new Map()
+  for (const { semesterId, semesterCode, semesterName } of classList) {
+    if (!semesterId) continue
+    const semester = semesters.get(semesterId)
+    if (semester) semester.classCount += 1
+    else semesters.set(semesterId, { label: semesterCode || semesterName || 'Học kỳ', classCount: 1 })
+  }
+  const requestedSemester = params.get('semesterId')
+  const selectedSemester = semesters.has(requestedSemester) ? requestedSemester : ''
+  const tableClasses = selectedSemester ? classList.filter((row) => row.semesterId === selectedSemester) : classList
   const lateByClass = new Map()
   loans.filter((row) => row.isOverdue).forEach((row) => {
     lateByClass.set(row.classId, (lateByClass.get(row.classId) || 0) + 1)
   })
-  const classRows = visibleClasses.map((row) => ({
+  const classRows = tableClasses.map((row) => ({
     ...row,
     ...classUsage.get(row.classId),
     overdue: active.error || active.loading ? null : lateByClass.get(row.classId) || 0,
@@ -208,6 +272,19 @@ export default function LecturerDashboard() {
     setCategory(next)
     setLimit(PREVIEW_SIZE)
   }
+  const chooseClass = (classId) => {
+    const next = new URLSearchParams(params)
+    if (classId) next.set('classId', classId)
+    else next.delete('classId')
+    setParams(next, { replace: true })
+    setLimit(PREVIEW_SIZE)
+  }
+  const chooseSemester = (semesterId) => {
+    const next = new URLSearchParams(params)
+    if (semesterId) next.set('semesterId', semesterId)
+    else next.delete('semesterId')
+    setParams(next, { replace: true })
+  }
 
   return (
     <PortalLayout>
@@ -219,26 +296,16 @@ export default function LecturerDashboard() {
               Duyệt đề tài, theo dõi mượn linh kiện và nộp cuối kỳ
             </Typography>
           </Box>
-          <TextField
-            select size="small" label="Lớp phụ trách" value={selectedClass?.classId || ''}
+          <LecturerClassFilter
+            label="Lớp phụ trách"
+            classList={classList}
+            selectedClass={selectedClass}
+            groupCounts={groupCounts}
+            loading={classes.loading}
+            onChange={chooseClass}
             helperText={selectedTerm ? 'Học kỳ ' + selectedTerm : undefined}
-            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{ width: { xs: '100%', sm: 285 } }}
-            onChange={(event) => {
-              const next = new URLSearchParams(params)
-              if (event.target.value) next.set('classId', event.target.value)
-              else next.delete('classId')
-              setParams(next, { replace: true })
-              setLimit(PREVIEW_SIZE)
-            }}
-          >
-            <MenuItem value="">Tất cả lớp</MenuItem>
-            {classList.map((row) => (
-              <MenuItem key={row.classId} value={row.classId}>
-                {[row.classCode, row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
-              </MenuItem>
-            ))}
-          </TextField>
+          />
         </Stack>
         <Grid container spacing={1.5} sx={{ mb: 2 }}>
           {groups.map(({ type, rows, loading, error }) => {
@@ -332,7 +399,23 @@ export default function LecturerDashboard() {
           subtitle="Nhóm, số đơn đã giao và hỏng/mất trong 30 ngày · Đang giữ và quá hạn tính hiện tại"
           loading={classes.loading || usage.loading}
           error={classes.error || usage.error}
-          action={<Button component={Link} to={BORROW_REPORT} size="small" endIcon={<ArrowIcon />}>Báo cáo Mượn trả</Button>}
+          action={
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}>
+              <TextField
+                select size="small" label="Lọc theo học kỳ" value={selectedSemester}
+                disabled={classes.loading || semesters.size === 0}
+                onChange={(event) => chooseSemester(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                sx={{ width: { xs: '100%', sm: 240 } }}
+              >
+                <MenuItem value="">Tất cả học kỳ</MenuItem>
+                {[...semesters].map(([id, { label, classCount }]) => (
+                  <MenuItem key={id} value={id}>{label} ({formatNumber(classCount)} lớp)</MenuItem>
+                ))}
+              </TextField>
+              <Button component={Link} to={BORROW_REPORT} size="small" endIcon={<ArrowIcon />}>Báo cáo Mượn trả</Button>
+            </Stack>
+          }
         >
           <ReportTable
             rows={classRows}
