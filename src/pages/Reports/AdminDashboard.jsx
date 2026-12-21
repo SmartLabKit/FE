@@ -17,7 +17,7 @@ import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
-import { formatDate, formatMoney, formatNumber, getRows } from './reportFormat'
+import { formatDate, formatMoney, formatNumber, getRows, lowStockReportPath } from './reportFormat'
 import { ReportSection, StatTile } from './reportUi'
 import { useMonthlyStock } from './useMonthlyStock'
 
@@ -173,8 +173,19 @@ export default function AdminDashboard() {
     { label: 'Đang mượn', value: metricValue(dashboard, activeCount), to: borrowPath('Borrowing') },
     { label: 'Trong đó đã quá hạn', value: metricValue(dashboard, overdueCount), to: borrowPath('Overdue'), color: 'error.main' },
   ]
+  // Chênh lệch giữa tổng mã hoạt động và mã hết hàng là số mã đang có tồn sẵn sàng.
+  const { totalComponents, outOfStockCount, belowMinStockCount } = current ?? {}
+  const availableCount = totalComponents != null && outOfStockCount != null && totalComponents >= outOfStockCount
+    ? totalComponents - outOfStockCount : null
+  const replenishmentCount = outOfStockCount != null && belowMinStockCount != null
+    ? outOfStockCount + belowMinStockCount : null
   const inventoryStats = [
-    { label: 'Mã linh kiện đã có trong kho', value: metricValue(dashboard, current?.stockedComponents), to: '/reports?tab=inventory&status=Stocked' },
+    {
+      label: 'Mã linh kiện còn hàng',
+      value: metricValue(dashboard, availableCount, (count) => `${formatNumber(count)} / ${formatNumber(totalComponents)}`),
+      to: '/reports?tab=inventory&status=All',
+    },
+    { label: 'Hàng sắp hết', value: metricValue(dashboard, replenishmentCount), to: lowStockReportPath, color: replenishmentCount > 0 ? 'warning.main' : undefined },
     { label: 'Tổng tồn (linh kiện)', value: metricValue(inventory, inventory.data?.totalClosingQty), to: balanceTo },
     { label: 'Giá trị tồn kho', value: metricValue(dashboard, current?.stockValue, formatMoney), to: '/reports?tab=inventory', color: 'success.main' },
     { label: 'Sự cố đang mở', value: metricValue(incidents, incidents.data?.totalCount), to: '/reports?tab=issues', color: 'warning.main' },

@@ -6,7 +6,7 @@ import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { ReportSection, ReportTable, StatTile, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
 
@@ -26,12 +26,6 @@ function stockChip(row) {
   if (!row.isStocked) return <Chip size="small" variant="outlined" label="Chưa nhập" />
   if (row.isLowStock) return <Chip size="small" color="warning" label="Sắp hết" />
   return <Chip size="small" color="success" label="Còn hàng" />
-}
-
-function warrantyChip(daysLeft) {
-  const label = daysLeft <= 0 ? 'hôm nay' : `${daysLeft} ngày`
-  const color = daysLeft <= 7 ? 'error' : daysLeft <= 30 ? 'warning' : 'default'
-  return <Chip size="small" color={color} label={label} />
 }
 
 const componentCell = (row) => (
@@ -277,7 +271,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             { key: 'location', label: 'Vị trí', render: (row) => locationLabel(row.roomCode, row.cabinetCode) },
             { key: 'status', label: 'Trạng thái', render: (row) => toLabel(row.status) },
             { key: 'warrantyExpiresAt', label: 'Hết bảo hành', render: (row) => formatDate(row.warrantyExpiresAt) },
-            { key: 'daysLeft', label: 'Còn lại', align: 'right', render: (row) => warrantyChip(row.daysLeft) },
+            { key: 'daysLeft', label: 'Còn lại', align: 'right', render: (row) => <WarrantyRemainingChip daysLeft={row.daysLeft} /> },
           ]}
           pagination={{ page: warrantyPage, size: PAGE_SIZE, totalCount: warranty.data?.totalCount, onPageChange: setWarrantyPage }}
         />

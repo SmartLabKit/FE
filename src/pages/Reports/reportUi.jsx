@@ -1,5 +1,5 @@
 import {
-  Alert, Box, Card, CardActionArea, CardContent, Paper, Skeleton, Table, TableBody, TableCell,
+  Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, Typography,
 } from '@mui/material'
 import { ArrowForward } from '@mui/icons-material'
@@ -9,10 +9,19 @@ import { formatNumber, toLabel } from './reportFormat'
 
 const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
+export function WarrantyRemainingChip({ daysLeft }) {
+  const label = daysLeft <= 0 ? 'hôm nay' : `${daysLeft} ngày`
+  const color = daysLeft <= 7 ? 'error' : daysLeft <= 30 ? 'warning' : 'default'
+  return <Chip size="small" color={color} label={label} />
+}
+
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
-export function ReportSection({ title, subtitle, action, loading, error, children }) {
+export function ReportSection({ title, subtitle, action, loading, error, children, sx = [] }) {
   return (
-    <Paper variant="outlined" sx={{ borderColor: 'divider', borderRadius: 1.5, mb: 2, overflow: 'hidden' }}>
+    <Paper
+      variant="outlined"
+      sx={[{ borderColor: 'divider', borderRadius: 1.5, mb: 2, overflow: 'hidden' }, ...(Array.isArray(sx) ? sx : [sx])]}
+    >
       <Box
         sx={{
           px: 2,

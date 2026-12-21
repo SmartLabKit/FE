@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { ReportProblem as ReportIcon, Search as SearchIcon } from '@mui/icons-material'
 import {
@@ -44,9 +45,10 @@ export default function IssueReports() {
   const canCreate = hasRole?.('LabStaff')
   const isInventoryManager = hasRole?.('InventoryManager') || hasRole?.('Admin')
   const showFilters = canCreate || isInventoryManager
+  const [searchParams] = useSearchParams()
 
   const [issueType, setIssueType] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState(() => showFilters && searchParams.get('status') === 'Open' ? 'Open' : '')
   const [roomId, setRoomId] = useState('')
   const [labRooms, setLabRooms] = useState([])
   const [fromDate, setFromDate] = useState('')

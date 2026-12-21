@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { exportDisposalDocumentPdf } from '../../utils/officialDocumentPdf'
 import {
   Add as AddIcon,
@@ -40,7 +40,7 @@ import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
-import { stockDisposalService } from '../../services/stockDisposalService'
+import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/stockDisposalService'
 import { formatDateTime, rowsOf } from './inventoryLabels'
 
 const STATUS_MAP = {
@@ -66,9 +66,13 @@ export default function StockDisposals() {
   const { hasPermission } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedDisposalId = searchParams.get('open')
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
   const [openDamagedIssues, setOpenDamagedIssues] = useState([])
+  const [pendingIssuesLoading, setPendingIssuesLoading] = useState(true)
+  const [pendingIssuesError, setPendingIssuesError] = useState('')
 
   const [disposals, setDisposals] = useState([])
   const [page, setPage] = useState(1)
@@ -81,8 +85,11 @@ export default function StockDisposals() {
   const [rooms, setRooms] = useState([])
   const [lostWaitDays, setLostWaitDays] = useState(7)
   const [roomFilter, setRoomFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState(() => {
+    const status = searchParams.get('status')
+    return status === PENDING_DISPOSAL_ISSUE || status === 'Pending' ? status : ''
+  })
+  const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [sortBy, setSortBy] = useState('createdAt')
@@ -110,7 +117,7 @@ export default function StockDisposals() {
   const [reviewing, setReviewing] = useState(false)
 
   const loadDisposals = useCallback(async () => {
-    if (statusFilter === 'PENDING_ISSUE') {
+    if (statusFilter === PENDING_DISPOSAL_ISSUE) {
       setDisposals([])
       setLoading(false)
       return
@@ -138,37 +145,15 @@ export default function StockDisposals() {
   }, [loadDisposals])
 
   const loadPendingDamagedIssues = useCallback(async () => {
+    setPendingIssuesLoading(true)
+    setPendingIssuesError('')
     try {
-      const [issueData, damagedItemsData, lostItemsData] = await Promise.all([
-        issueReportService.getIssueReports({ page: 1, size: 100 }),
-        inventoryService.getComponentItems({ status: 'Damaged', page: 1, size: 500 }).catch(() => null),
-        inventoryService.getComponentItems({ status: 'Lost', page: 1, size: 500 }).catch(() => null),
-      ])
-      const damagedRows = damagedItemsData ? rowsOf(damagedItemsData) : []
-      const lostRows = lostItemsData ? rowsOf(lostItemsData) : []
-      const damagedIds = new Set(damagedRows.map((it) => it.itemId))
-      const lostIds = new Set(lostRows.map((it) => it.itemId))
-      const priceByItemId = new Map()
-      ;[...damagedRows, ...lostRows].forEach((it) => {
-        if (it.itemId && it.purchasePrice != null) priceByItemId.set(it.itemId, it.purchasePrice)
-      })
-      const pending = rowsOf(issueData).filter((r) => {
-        const isValidStatus = r.status === 'Open' || r.status === 'Confirmed'
-        if (!isValidStatus) return false
-        if (r.issueType === 'Damaged' || r.issueType === 'Burnt') {
-          return damagedItemsData && r.componentItemId ? damagedIds.has(r.componentItemId) : true
-        }
-        if (r.issueType === 'Lost') {
-          return lostItemsData && r.componentItemId ? lostIds.has(r.componentItemId) : true
-        }
-        return false
-      }).map((r) => ({
-        ...r,
-        purchasePrice: r.componentItemId ? (priceByItemId.get(r.componentItemId) ?? null) : null,
-      }))
-      setOpenDamagedIssues(pending)
+      setOpenDamagedIssues(await stockDisposalService.getPendingIssues())
     } catch {
       setOpenDamagedIssues([])
+      setPendingIssuesError('Không thể tải danh sách linh kiện chờ lập phiếu xuất hủy.')
+    } finally {
+      setPendingIssuesLoading(false)
     }
   }, [])
 
@@ -473,7 +458,7 @@ export default function StockDisposals() {
     }
   }
 
-  const openDetail = async (id) => {
+  const openDetail = useCallback(async (id) => {
     setError('')
     try {
       const data = await stockDisposalService.getDisposal(id)
@@ -482,6 +467,21 @@ export default function StockDisposals() {
       setDetailError('')
     } catch (err) {
       setError(err.message)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!linkedDisposalId) return undefined
+    const timer = window.setTimeout(() => openDetail(linkedDisposalId), 0)
+    return () => window.clearTimeout(timer)
+  }, [linkedDisposalId, openDetail])
+
+  const closeDetail = () => {
+    setDetail(null)
+    if (linkedDisposalId) {
+      const params = new URLSearchParams(searchParams)
+      params.delete('open')
+      setSearchParams(params, { replace: true })
     }
   }
 
@@ -614,10 +614,13 @@ export default function StockDisposals() {
     }
   }
 
+  const pendingIssueCount = pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : openDamagedIssues.length.toLocaleString('vi-VN')
+
   return (
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+        {pendingIssuesError && <Alert severity="error" sx={{ mb: 2 }}>{pendingIssuesError}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
@@ -625,7 +628,7 @@ export default function StockDisposals() {
             { label: 'Tổng phiếu xuất hủy', value: displayedDisposals.length.toLocaleString('vi-VN') },
             {
               label: 'Chờ lập phiếu',
-              value: openDamagedIssues.length.toLocaleString('vi-VN'),
+              value: pendingIssueCount,
               color: '#B45309',
             },
             {
@@ -665,7 +668,7 @@ export default function StockDisposals() {
               sx={{ minWidth: 145 }}
             >
               <MenuItem value="">Tất cả</MenuItem>
-              <MenuItem value="PENDING_ISSUE">Chờ lập phiếu ({openDamagedIssues.length})</MenuItem>
+              <MenuItem value={PENDING_DISPOSAL_ISSUE}>Chờ lập phiếu ({pendingIssueCount})</MenuItem>
               <MenuItem value="Completed">Hoàn tất</MenuItem>
               <MenuItem value="Cancelled">Đã hủy</MenuItem>
             </TextField>
@@ -751,11 +754,11 @@ export default function StockDisposals() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {loading ? (
+                {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
                   <TableSkeletonRows columns={11} rows={6} withIconColumn={1} />
                 ) : (() => {
-                  const showPending = statusFilter === 'PENDING_ISSUE' || statusFilter === ''
-                  const showDisposals = statusFilter !== 'PENDING_ISSUE'
+                  const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
+                  const showDisposals = statusFilter !== PENDING_DISPOSAL_ISSUE
                   const combined = [
                     ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
                     ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
@@ -781,7 +784,9 @@ export default function StockDisposals() {
                     return (
                       <TableRow>
                         <TableCell colSpan={11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                          {statusFilter === 'PENDING_ISSUE' ? 'Không có sự cố nào chờ lập phiếu xuất hủy.' : 'Chưa có phiếu xuất hủy nào.'}
+                          {statusFilter === PENDING_DISPOSAL_ISSUE
+                            ? pendingIssuesError || 'Không có sự cố nào chờ lập phiếu xuất hủy.'
+                            : 'Chưa có phiếu xuất hủy nào.'}
                         </TableCell>
                       </TableRow>
                     )
@@ -929,8 +934,8 @@ export default function StockDisposals() {
           </TableContainer>
           {(() => {
             const totalCount =
-              (statusFilter === 'PENDING_ISSUE' || statusFilter === '' ? filteredPendingIssues.length : 0) +
-              (statusFilter !== 'PENDING_ISSUE' ? displayedDisposals.length : 0)
+              (statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === '' ? filteredPendingIssues.length : 0) +
+              (statusFilter !== PENDING_DISPOSAL_ISSUE ? displayedDisposals.length : 0)
             if (totalCount === 0) return null
             const safePage = Math.min(page, Math.max(1, Math.ceil(totalCount / rowsPerPage)))
             return (
@@ -1205,7 +1210,7 @@ export default function StockDisposals() {
       </Dialog>
 
       {/* Dialog chi tiết & duyệt phiếu xuất hủy */}
-      <Dialog open={Boolean(detail)} onClose={() => setDetail(null)} maxWidth="md" fullWidth>
+      <Dialog open={Boolean(detail)} onClose={closeDetail} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
             <span>Phiếu xuất hủy {detail?.disposalCode}</span>
@@ -1364,7 +1369,7 @@ export default function StockDisposals() {
               <Button variant="contained" color="success" onClick={handleApprove} disabled={reviewing}>Duyệt xuất hủy</Button>
             </>
           )}
-          <Button onClick={() => setDetail(null)}>Đóng</Button>
+          <Button onClick={closeDetail}>Đóng</Button>
         </DialogActions>
       </Dialog>
     </PortalLayout>
