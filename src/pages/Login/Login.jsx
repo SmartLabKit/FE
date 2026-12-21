@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import {
   ArrowForward,
-  Check,
   HelpOutlined,
   LockOutlined,
   PersonOutlined,
-  ShieldOutlined,
   Visibility,
   VisibilityOff,
 } from '@mui/icons-material'
@@ -29,6 +27,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import BrandLogo from '../../components/common/BrandLogo'
+import loginHeroVideo from '../../assets/login-hero.mp4'
 
 function Login() {
   const [identifier, setIdentifier] = useState('')
@@ -99,20 +98,33 @@ function Login() {
           justifyContent: 'space-between',
           p: { md: 4, lg: 5.5 },
           color: '#fff',
-          background:
-            'radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 42%), radial-gradient(circle at 15% 85%, rgba(22, 163, 74, 0.14), transparent 45%), linear-gradient(155deg, #161B2E 0%, #0F172A 100%)',
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            inset: 0,
-            opacity: 0.06,
-            backgroundImage:
-              'radial-gradient(#ffffff 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
-            pointerEvents: 'none',
-          },
+          background: '#0F172A',
         }}
       >
+        <Box
+          component="video"
+          src={loginHeroVideo}
+          autoPlay
+          loop
+          muted
+          playsInline
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            pointerEvents: 'none',
+          }}
+        />
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, rgba(15, 23, 42, 0.62) 0%, rgba(15, 23, 42, 0.22) 45%, rgba(15, 23, 42, 0.90) 100%)',
+            pointerEvents: 'none',
+          }}
+        />
         <Box
           sx={{
             display: 'flex',
@@ -134,80 +146,17 @@ function Login() {
           </Box>
         </Box>
 
-        <Box sx={{ position: 'relative', maxWidth: 480, my: 'auto', py: 3 }}>
-          <Paper
-            elevation={0}
-            sx={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 0.8,
-              mb: 2.5,
-              px: 1.4,
-              py: 0.55,
-              color: '#93C5FD',
-              bgcolor: 'rgba(59, 130, 246, 0.12)',
-              border: '1px solid rgba(147, 197, 253, 0.28)',
-              borderRadius: 999,
-            }}
-          >
-            <ShieldOutlined sx={{ fontSize: 15 }} />
-            <Typography variant="caption" sx={{ fontWeight: 600 }}>
-              Cổng truy cập nội bộ
-            </Typography>
-          </Paper>
-          <Typography
-            variant="h3"
-            sx={{
-              mb: 2,
-              fontSize: { md: '2rem', lg: '2.35rem' },
-              lineHeight: 1.18,
-              fontWeight: 700,
-              letterSpacing: -0.5,
-            }}
-          >
-            Mỗi thiết bị đúng chỗ.
-            <br />
-            Mỗi yêu cầu đúng quy trình.
-          </Typography>
+        <Box sx={{ position: 'relative', maxWidth: 420, mt: 'auto', pb: 2 }}>
           <Typography
             sx={{
-              mb: 3,
-              maxWidth: 440,
-              color: 'rgba(226, 232, 240, 0.78)',
-              fontSize: 14,
-              lineHeight: 1.7,
+              color: 'rgba(241, 245, 249, 0.85)',
+              fontSize: 13.5,
+              lineHeight: 1.6,
+              textShadow: '0 1px 8px rgba(0, 0, 0, 0.45)',
             }}
           >
-            Không gian làm việc thống nhất cho Quản lý kho, Nhân viên Lab, Giảng viên và Sinh viên.
+            Quản lý kho linh kiện, mượn trả và kiểm kê phòng lab trên một nền tảng thống nhất.
           </Typography>
-          <Box sx={{ display: 'grid', gap: 1.25 }}>
-            {[
-              'Phân quyền chặt chẽ theo vai trò và phòng lab',
-              'Theo dõi tồn kho, mượn trả & kiểm kê minh bạch',
-              'Đồng bộ dữ liệu & cảnh báo theo thời gian thực',
-            ].map((item) => (
-              <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                <Box
-                  sx={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    bgcolor: 'rgba(34, 197, 94, 0.18)',
-                    color: '#4ADE80',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Check sx={{ fontSize: 14 }} />
-                </Box>
-                <Typography variant="body2" sx={{ color: 'rgba(241, 245, 249, 0.9)', fontSize: 13.5 }}>
-                  {item}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
         </Box>
 
         <Typography variant="caption" sx={{ position: 'relative', color: 'rgba(203, 213, 225, 0.55)', fontSize: 12 }}>
