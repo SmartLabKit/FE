@@ -874,7 +874,7 @@ export default function Users() {
                       hover
                     >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
-                        {page * rowsPerPage + rowIndex + 1}
+                        {page * pageSize + rowIndex + 1}
                       </TableCell>
                       {/* Cột User Info */}
                       <TableCell>
