@@ -52,10 +52,6 @@ const HIDDEN_SETTING_KEY_BADGES = new Set([
   'CLASS_MAX_STUDENTS_LIMIT',
   'CLASS_DEFAULT_MAX_STUDENTS',
   'LOST_DISPOSAL_WAIT_DAYS',
-  'AUDIT_TARGET_ACCURACY_PCT',
-  'AUDIT_MAX_DISCREPANCY_VALUE_PCT',
-  'AUDIT_MAX_LOSS_RATE_PCT',
-  'AUDIT_PLANNED_PER_YEAR',
 ])
 
 const SETTING_META = {
@@ -107,40 +103,12 @@ const SETTING_META = {
     max: 365,
     fallback: 7,
   },
-  AUDIT_TARGET_ACCURACY_PCT: {
-    name: 'Ngưỡng độ chính xác tồn kho khi kiểm kê năm',
-    unit: '%',
-    min: 1,
-    max: 100,
-    fallback: 95,
-  },
-  AUDIT_MAX_DISCREPANCY_VALUE_PCT: {
-    name: 'Ngưỡng tỷ lệ giá trị lệch tối đa khi kiểm kê',
-    unit: '%',
-    min: 0,
-    max: 100,
-    fallback: 2,
-  },
-  AUDIT_MAX_LOSS_RATE_PCT: {
-    name: 'Ngưỡng tỷ lệ mất tài sản tối đa trong năm',
-    unit: '%',
-    min: 0,
-    max: 100,
-    fallback: 1,
-  },
-  AUDIT_PLANNED_PER_YEAR: {
-    name: 'Số đợt kiểm kê dự kiến mỗi năm',
-    unit: 'đợt',
-    min: 1,
-    max: 50,
-    fallback: 4,
-  },
 }
 
 function groupOf(key) {
   if (key.startsWith('BORROW_REMINDER_')) return 'NOTIFICATION'
   if (key.startsWith('CLASS_')) return 'CLASS'
-  if (key.startsWith('AUDIT_') || key === 'LOST_DISPOSAL_WAIT_DAYS') return 'INVENTORY'
+  if (key === 'LOST_DISPOSAL_WAIT_DAYS') return 'INVENTORY'
   return 'BORROW_RETURN'
 }
 
@@ -177,8 +145,8 @@ const SECTIONS = [
   },
   {
     group: 'INVENTORY',
-    title: 'Cài đặt Kho & Kiểm kê năm',
-    subtitle: 'Thời gian chờ xuất hủy thất lạc và các ngưỡng đánh giá kiểm kê năm',
+    title: 'Cài đặt Kho',
+    subtitle: 'Thời gian chờ tìm kiếm trước khi xuất hủy linh kiện thất lạc',
     icon: <TuneIcon fontSize="small" />,
     color: '#0284c7',
     bg: '#f0f9ff',

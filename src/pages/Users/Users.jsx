@@ -26,6 +26,7 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
   Avatar,
   CircularProgress,
@@ -894,29 +895,32 @@ export default function Users() {
                           <Box sx={{ minWidth: 0 }}>
                             <Typography
                               variant="body2"
-                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, lineHeight: 1.3 }}
+                              noWrap
+                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, lineHeight: 1.35 }}
                             >
                               {item.fullName || 'Chưa cập nhật tên'}
                             </Typography>
-                            <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11 }}>
+                            <Typography variant="caption" noWrap sx={{ display: 'block', color: '#6b7280', fontSize: 11.5 }}>
                               @{item.username}
+                              {item.studentCode && (
+                                <Box component="span" sx={{ color: '#059669', fontWeight: 700 }}>
+                                  {` · ${item.studentCode}`}
+                                </Box>
+                              )}
                             </Typography>
-                            {item.studentCode && (
-                              <Typography variant="caption" sx={{ display: 'block', color: '#059669', fontSize: 11, fontWeight: 700 }}>
-                                MSSV: {item.studentCode}
-                              </Typography>
-                            )}
                           </Box>
                         </Box>
                       </TableCell>
 
                       {/* Cột Email & SĐT */}
-                      <TableCell sx={{ maxWidth: 220 }}>
-                        <Typography variant="body2" sx={{ fontSize: 12.5, color: '#131b2e', overflowWrap: 'anywhere' }}>
-                          {item.email}
-                        </Typography>
+                      <TableCell sx={{ maxWidth: 230 }}>
+                        <Tooltip title={item.email || ''} arrow>
+                          <Typography variant="body2" noWrap sx={{ fontSize: 12.5, color: '#131b2e' }}>
+                            {item.email}
+                          </Typography>
+                        </Tooltip>
                         {item.phoneNumber && (
-                          <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11 }}>
+                          <Typography variant="caption" noWrap sx={{ display: 'block', color: '#6b7280', fontSize: 11.5 }}>
                             {item.phoneNumber}
                           </Typography>
                         )}
@@ -996,102 +1000,48 @@ export default function Users() {
 
                       {/* Cột Thao tác */}
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 0.6 }}>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<EditIcon sx={{ fontSize: 14 }} />}
-                            onClick={() => handleOpenEditDialog(item)}
-                            sx={{
-                              borderRadius: 1.5,
-                              textTransform: 'none',
-                              fontWeight: 700,
-                              fontSize: 11,
-                              px: 1,
-                              py: 0.4,
-                              minWidth: 0,
-                              whiteSpace: 'nowrap',
-                              '& .MuiButton-startIcon': { mr: 0.5 },
-                              borderColor: '#e4e6ef',
-                              color: '#131b2e',
-                              bgcolor: '#fafbff',
-                              '&:hover': { bgcolor: '#f0f4ff', borderColor: '#0058be' },
-                            }}
-                          >
-                            Sửa
-                          </Button>
-                          {item.activationPending && (
-                            <Button
-                              variant="outlined"
+                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5 }}>
+                          <Tooltip title="Sửa thông tin" arrow>
+                            <IconButton
                               size="small"
-                              startIcon={<ActivateIcon sx={{ fontSize: 14 }} />}
-                              onClick={() => openActivateDialog(item)}
-                              sx={{
-                                borderRadius: 1.5,
-                                textTransform: 'none',
-                                fontWeight: 700,
-                                fontSize: 11,
-                                px: 1,
-                                py: 0.4,
-                                minWidth: 0,
-                                whiteSpace: 'nowrap',
-                                '& .MuiButton-startIcon': { mr: 0.5 },
-                                borderColor: '#05966940',
-                                color: '#059669',
-                                bgcolor: '#ecfdf5',
-                                '&:hover': { bgcolor: '#d1fae5', borderColor: '#059669' },
-                              }}
+                              onClick={() => handleOpenEditDialog(item)}
+                              sx={{ color: '#334155', bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 1.5, '&:hover': { bgcolor: '#eff6ff', color: '#0058be', borderColor: '#bfdbfe' } }}
                             >
-                              Kích hoạt
-                            </Button>
+                              <EditIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Tooltip>
+                          {item.activationPending && (
+                            <Tooltip title="Kích hoạt tài khoản" arrow>
+                              <IconButton
+                                size="small"
+                                onClick={() => openActivateDialog(item)}
+                                sx={{ color: '#059669', bgcolor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 1.5, '&:hover': { bgcolor: '#d1fae5', borderColor: '#059669' } }}
+                              >
+                                <ActivateIcon sx={{ fontSize: 16 }} />
+                              </IconButton>
+                            </Tooltip>
                           )}
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<LockResetIcon sx={{ fontSize: 14 }} />}
-                            disabled={resetSubmitting && resetUserTarget?.userId === item.userId}
-                            onClick={() => setResetConfirmUser(item)}
-                            sx={{
-                              borderRadius: 1.5,
-                              textTransform: 'none',
-                              fontWeight: 700,
-                              fontSize: 11,
-                              px: 1,
-                              py: 0.4,
-                              minWidth: 0,
-                              whiteSpace: 'nowrap',
-                              '& .MuiButton-startIcon': { mr: 0.5 },
-                              borderColor: '#f59e0b40',
-                              color: '#b45309',
-                              bgcolor: '#fffbeb',
-                              '&:hover': { bgcolor: '#fef3c7', borderColor: '#d97706' },
-                            }}
-                          >
-                            Đặt lại MK
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<SecurityIcon sx={{ fontSize: 14 }} />}
-                            onClick={() => handleOpenRoleDialog(item)}
-                            sx={{
-                              borderRadius: 1.5,
-                              textTransform: 'none',
-                              fontWeight: 700,
-                              fontSize: 11,
-                              px: 1,
-                              py: 0.4,
-                              minWidth: 0,
-                              whiteSpace: 'nowrap',
-                              '& .MuiButton-startIcon': { mr: 0.5 },
-                              borderColor: '#0058be30',
-                              color: '#0058be',
-                              bgcolor: '#0058be08',
-                              '&:hover': { bgcolor: '#0058be15', borderColor: '#0058be' },
-                            }}
-                          >
-                            Vai trò
-                          </Button>
+                          <Tooltip title="Đặt lại mật khẩu" arrow>
+                            <span>
+                              <IconButton
+                                size="small"
+                                disabled={resetSubmitting && resetUserTarget?.userId === item.userId}
+                                onClick={() => setResetConfirmUser(item)}
+                                sx={{ color: '#b45309', bgcolor: '#fffbeb', border: '1px solid #fde68a', borderRadius: 1.5, '&:hover': { bgcolor: '#fef3c7', borderColor: '#d97706' } }}
+                              >
+                                <LockResetIcon sx={{ fontSize: 16 }} />
+                              </IconButton>
+                            </span>
+                          </Tooltip>
+                          <Tooltip title="Phân vai trò" arrow>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleOpenRoleDialog(item)}
+                              sx={{ color: '#0058be', bgcolor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 1.5, '&:hover': { bgcolor: '#dbeafe', borderColor: '#0058be' } }}
+                            >
+                              <SecurityIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Tooltip>
                         </Box>
                       </TableCell>
                     </TableRow>

@@ -14,7 +14,6 @@ import ReceiptLossReportsTab from './ReceiptLossReportsTab'
 import StockMovementTab from './StockMovementTab'
 import BorrowReportsTab from './BorrowReportsTab'
 import IssueReportsTab from './IssueReportsTab'
-import AnnualAuditReportTab from './AnnualAuditReportTab'
 
 function readLinkedPeriod(params) {
   const fromDate = params.get('fromDate')?.trim()
@@ -32,7 +31,6 @@ export default function Reports() {
 
   const tabs = [
     seesInventory && { value: 'summary', label: 'Tổng kết kỳ' },
-    isAdminOrManager && { value: 'annual-audit', label: 'Kiểm kê năm' },
     isAdminOrManager && { value: 'inventory', label: 'Tồn kho' },
     isAdminOrManager && { value: 'in-out-balance', label: 'Xuất – Nhập – Tồn' },
     isAdminOrManager && { value: 'receipts', label: 'Nhập kho & hao hụt' },
@@ -45,7 +43,7 @@ export default function Reports() {
   const requestedTab = searchParams.get('tab')
   const tab = tabs.some((item) => item.value === requestedTab) ? requestedTab : tabs[0].value
 
-  const usesPeriod = tab !== 'inventory' && tab !== 'annual-audit'
+  const usesPeriod = tab !== 'inventory'
 
   const linkedPeriod = readLinkedPeriod(searchParams)
   const [localPeriod, setLocalPeriod] = useState(defaultPeriod)
@@ -205,15 +203,6 @@ export default function Reports() {
 
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
-        {tab === 'annual-audit' && (
-          <AnnualAuditReportTab
-            filters={filters}
-            roomLabel={(() => {
-              const r = labRooms.find((item) => item.roomId === roomId)
-              return r ? `${r.roomCode} · ${r.roomName}` : ''
-            })()}
-          />
-        )}
         {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
