@@ -28,9 +28,16 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Mượn / Trả linh kiện', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Student'] },
 
   // Giảng viên
-  { label: 'Lớp giảng dạy & nhóm', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/lecturer/classes', roles: ['Lecturer'] },
-  { label: 'Duyệt đề tài', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'], countKey: 'projectApprovals' },
-  { label: 'Duyệt nộp cuối kỳ', icon: <FinalSubmissionIcon fontSize="small" />, path: '/class-setup/lecturer/final-submissions', roles: ['Lecturer'], excludeRoles: ['Admin'], countKey: 'finalSubmissions' },
+  {
+    label: 'Quản lý lớp học',
+    icon: <SchoolIcon fontSize="small" />,
+    path: '#group-lecturer-classes',
+    children: [
+      { label: 'Lớp giảng dạy & nhóm', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/lecturer/classes', roles: ['Lecturer'] },
+      { label: 'Duyệt đề tài', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'], countKey: 'projectApprovals' },
+      { label: 'Duyệt nộp cuối kỳ', icon: <FinalSubmissionIcon fontSize="small" />, path: '/class-setup/lecturer/final-submissions', roles: ['Lecturer'], excludeRoles: ['Admin'], countKey: 'finalSubmissions' },
+    ],
+  },
 
   // Học vụ (Admin)
   { label: 'Kỳ học & Lớp môn', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
@@ -50,7 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    label: 'Linh kiện & Lab',
+    label: 'Quản lý & Lưu trữ',
     icon: <CategoryIcon fontSize="small" />,
     path: '#group-catalog',
     children: [
@@ -70,7 +77,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '#group-lab-ops',
     children: [
       { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
-      { label: 'Sự cố & Biên bản', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
+      { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
     ],
   },
 

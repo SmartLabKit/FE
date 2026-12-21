@@ -4,7 +4,6 @@ import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Tooltip, Typogr
 import {
   AccountCircle as AccountCircleIcon,
   DarkModeOutlined as DarkModeIcon,
-  KeyboardArrowDown as ArrowDownIcon,
   LightModeOutlined as LightModeIcon,
   Logout as LogoutIcon,
   Menu as MenuIcon,
@@ -246,46 +245,36 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
 
         <Divider orientation="vertical" flexItem sx={{ my: 1.5 }} />
 
-        {/* Cụm tài khoản: bấm để xổ menu */}
-        <Box
-          component="button"
-          type="button"
-          onClick={(e) => setAnchor(e.currentTarget)}
-          aria-haspopup="menu"
-          aria-expanded={Boolean(anchor)}
-          aria-label="Menu tài khoản"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            cursor: 'pointer',
-            border: 0,
-            bgcolor: 'transparent',
-            font: 'inherit',
-            textAlign: 'left',
-            borderRadius: '10px',
-            px: 0.75,
-            py: 0.5,
-            '&:hover': { bgcolor: 'action.hover' },
-            '&:focus-visible': { outline: `2px solid ${SHELL_COLORS.focusRing}` },
-          }}
-        >
-          <Avatar
-            src={user.avatarUrl}
-            sx={{ width: 30, height: 30, bgcolor: user.avatarBg || SHELL_COLORS.primary, fontSize: 13, fontWeight: 700 }}
+        {/* Cụm tài khoản: chỉ hiện icon Avatar (rê chuột xem tên + vai trò), bấm để xổ menu */}
+        <Tooltip title={`${user.name} · ${roleText}`} arrow>
+          <Box
+            component="button"
+            type="button"
+            onClick={(e) => setAnchor(e.currentTarget)}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchor)}
+            aria-label="Menu tài khoản"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              cursor: 'pointer',
+              border: 0,
+              bgcolor: 'transparent',
+              font: 'inherit',
+              borderRadius: '999px',
+              p: 0.4,
+              '&:hover': { bgcolor: 'action.hover' },
+              '&:focus-visible': { outline: `2px solid ${SHELL_COLORS.focusRing}` },
+            }}
           >
-            {initial}
-          </Avatar>
-          <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 12, lineHeight: 1.2, color: 'text.primary' }}>
-              {user.name}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontWeight: 600 }}>
-              {roleText}
-            </Typography>
+            <Avatar
+              src={user.avatarUrl}
+              sx={{ width: 32, height: 32, bgcolor: user.avatarBg || SHELL_COLORS.primary, fontSize: 13, fontWeight: 700 }}
+            >
+              {initial}
+            </Avatar>
           </Box>
-          <ArrowDownIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-        </Box>
+        </Tooltip>
       </Box>
 
       <Menu

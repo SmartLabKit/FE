@@ -123,7 +123,7 @@ export default function ReviewSupplementaryBorrow() {
 
   return (
     <PortalLayout
-      headerTitle="Quản lý mượn linh kiện"
+      headerTitle="Xử lý đơn"
       headerSubtitle="Mượn và trả linh kiện"
     >
       <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto' }}>

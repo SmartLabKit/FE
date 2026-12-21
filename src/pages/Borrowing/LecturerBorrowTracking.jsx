@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
+import DotStatus from '../../components/common/DotStatus'
 import { formatVietnamDate } from '../../utils/dateFormatting'
 import { borrowProgressOf } from './borrowHelpers'
 
@@ -275,7 +276,7 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
                     )}
                   </TableCell>
                   <TableCell>
-                    <Chip size="small" label={progress.label} sx={progress.sx} />
+                    <DotStatus color={progress.sx?.color || 'default'} label={progress.label} />
                   </TableCell>
                 </TableRow>
               ))

@@ -19,6 +19,7 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import InventoryAudits from './InventoryAudits'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import FieldGuideToggle from '../../components/common/FieldGuideToggle'
@@ -725,11 +726,9 @@ export default function InventorySetup() {
                                 {row.cabinetCode || '—'}
                               </Typography>
                             </Box>
-                            <Chip
-                              size="small"
-                              label={isActive ? 'Đang hoạt động' : 'Ngừng'}
+                            <DotStatus
                               color={isActive ? 'success' : 'default'}
-                              sx={{ fontSize: 11 }}
+                              label={isActive ? 'Hoạt động' : 'Ngừng'}
                             />
                           </Box>
 
@@ -743,7 +742,7 @@ export default function InventorySetup() {
                           </Box>
 
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mt: 'auto', pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
-                            {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : <Chip size="small" label="Chưa gắn loại" />}
+                            {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : <DotStatus color="default" label="Chưa gắn loại" />}
                             <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: stockCount > 0 ? 'primary.main' : 'text.secondary' }}>
                               {stockCount.toLocaleString('vi-VN')} <Box component="span" sx={{ fontWeight: 500, fontSize: 11.5 }}>{isConsumable ? 'vật tư' : 'món'}</Box>
                             </Typography>
@@ -790,7 +789,9 @@ export default function InventorySetup() {
                   <>
                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 48 }}>#</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Tủ lưu trữ</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Phòng lab</TableCell>
+                    {!(isLabStaff && rooms.length === 1) && (
+                      <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Phòng lab</TableCell>
+                    )}
                     <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Nhóm hàng</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Trạng thái</TableCell>
                     <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Hiện có</TableCell>
@@ -815,7 +816,7 @@ export default function InventorySetup() {
             <TableBody>
               {loading && (
                 <TableSkeletonRows
-                  columns={(kind === 'cabinets' ? 6 : fields[kind].columns.length + 1) + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)}
+                  columns={(kind === 'cabinets' ? (isLabStaff && rooms.length === 1 ? 5 : 6) : fields[kind].columns.length + 1) + ((canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) ? 1 : 0)}
                   rows={6}
                   withIconColumn={1}
                 />
@@ -865,11 +866,9 @@ export default function InventorySetup() {
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>{getName(row, kind) || '—'}</TableCell>
                         <TableCell>
-                          <Chip
-                            size="small"
-                            label={isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+                          <DotStatus
                             color={isActive ? 'success' : 'default'}
-                            sx={{ fontSize: 11 }}
+                            label={isActive ? 'Hoạt động' : 'Ngừng'}
                           />
                         </TableCell>
                         <TableCell>
@@ -912,18 +911,18 @@ export default function InventorySetup() {
                             </Box>
                           </Box>
                         </TableCell>
-                        <TableCell title={labName(row)} sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
-                          {labCode(row)}
+                        {!(isLabStaff && rooms.length === 1) && (
+                          <TableCell title={labName(row)} sx={{ whiteSpace: 'nowrap', fontWeight: 500 }}>
+                            {labCode(row)}
+                          </TableCell>
+                        )}
+                        <TableCell>
+                          {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : <DotStatus color="default" label="Chưa gắn loại" />}
                         </TableCell>
                         <TableCell>
-                          {row.trackingType ? <TrackingTypeBadge type={row.trackingType} /> : 'Chưa gắn loại'}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            size="small"
-                            label={isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+                          <DotStatus
                             color={isActive ? 'success' : 'default'}
-                            sx={{ fontSize: 11 }}
+                            label={isActive ? 'Hoạt động' : 'Ngừng'}
                           />
                         </TableCell>
                         <TableCell>

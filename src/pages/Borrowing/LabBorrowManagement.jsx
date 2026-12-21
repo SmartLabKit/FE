@@ -36,8 +36,12 @@ import {
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
 import SearchIcon from '@mui/icons-material/Search'
 import CloseIcon from '@mui/icons-material/Close'
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
+import OriginDialog, { getClickOrigin } from '../../components/common/OriginDialog'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import IssueBorrowModal from '../../components/borrowing/IssueBorrowModal'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
@@ -45,6 +49,8 @@ import { useLabBorrowRequests } from '../../hooks/useLabBorrowRequests'
 import { useLabTodo } from '../../hooks/useLabTodoCount'
 import { borrowService } from '../../services/borrowService'
 import { academicService } from '../../services/academicService'
+import { inventoryService } from '../../services/inventoryService'
+import { useAuth } from '../../context/AuthContext'
 import { extractErrorMessage } from '../../services/api'
 import { formatVietnamDate, formatVietnamDateTime } from '../../utils/dateFormatting'
 import { getBorrowRequestStatusMeta, getShownPurpose } from './borrowHelpers'
@@ -247,11 +253,13 @@ function TabLabel({ text, count }) {
   )
 }
 
-const STATUS_BY_TAB = { 0: 'Approved', 2: 'Ready', 3: 'Borrowing' }
+const STATUS_BY_TAB = { 0: '', 2: 'Ready', 3: 'Borrowing' }
 
 export default function LabBorrowManagement() {
   const location = useLocation()
   const navigate = useNavigate()
+  const { hasRole } = useAuth()
+  const isLabStaff = hasRole?.('LabStaff') && !hasRole?.('Admin')
   const params = new URLSearchParams(location.search)
   const initialFilter = ORDER_STATUS_FILTERS.find((option) => option.key === params.get('status'))
   const initialTab = LEGACY_TABS[location.state?.tab] ?? location.state?.tab ?? (initialFilter?.key === 'Ready' ? 2 : 0)
@@ -261,8 +269,9 @@ export default function LabBorrowManagement() {
   const [search, setSearch] = useState('')
   const [semesterId, setSemesterId] = useState('')
   const [semesters, setSemesters] = useState([])
+  const [myRooms, setMyRooms] = useState([])
   const [page, setPage] = useState(1)
-  const [tab, setTab] = useState(initialTab)
+  const [showReturnSlipsOnly, setShowReturnSlipsOnly] = useState(initialTab === 3)
 
   useEffect(() => {
     academicService
@@ -270,6 +279,24 @@ export default function LabBorrowManagement() {
       .then((list) => setSemesters(Array.isArray(list) ? list : list?.items || []))
       .catch(() => setSemesters([]))
   }, [])
+
+  useEffect(() => {
+    if (!isLabStaff) return undefined
+    let active = true
+    inventoryService
+      .getLabRooms()
+      .then((rooms) => {
+        if (!active) return
+        const list = Array.isArray(rooms) ? rooms : rooms?.items || []
+        setMyRooms(list.filter((r) => r.isMine))
+      })
+      .catch(() => {
+        if (active) setMyRooms([])
+      })
+    return () => { active = false }
+  }, [isLabStaff])
+
+  const hideLabColumn = isLabStaff && myRooms.length === 1
 
   const {
     requests,
@@ -304,6 +331,7 @@ export default function LabBorrowManagement() {
   }, [search, loading, requests.length])
 
   const [selectedRequestId, setSelectedRequestId] = useState('')
+  const [detailOrigin, setDetailOrigin] = useState(null)
   const [requestDetail, setRequestDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
@@ -379,8 +407,8 @@ export default function LabBorrowManagement() {
   const handleSearch = (event) => {
     event.preventDefault()
     setPage(1)
-    // Tìm theo MSSV / mã đơn thì tìm trên mọi trạng thái của tab Đơn mượn
-    if (tab === 0 && searchInput.trim()) {
+    // Tìm theo MSSV / mã đơn thì tìm trên mọi trạng thái
+    if (searchInput.trim()) {
       setStatus('')
       setOverdueFilter(false)
     }
@@ -408,7 +436,8 @@ export default function LabBorrowManagement() {
     setCardMessage(null)
     try {
       const result = await borrowService.readStudentCard(file)
-      setTab(2)
+      setShowReturnSlipsOnly(false)
+      setOverdueFilter(false)
       setStatus('Ready')
       setPage(1)
       if (result.aiAvailable && result.studentCode) {
@@ -548,11 +577,11 @@ export default function LabBorrowManagement() {
 
   return (
     <PortalLayout
-      headerTitle="Xử lý đơn mượn"
+      headerTitle="Xử lý đơn"
       headerSubtitle="Xử lý đơn đã duyệt: giao linh kiện, nhận trả và theo dõi đơn của lab mình"
       activeMenuKey="handover"
     >
-      <Container maxWidth="xl" sx={{ py: 3 }}>
+      <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
         
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {realtimeUnavailable && (
@@ -564,178 +593,176 @@ export default function LabBorrowManagement() {
 
         <SummaryStatCards
           items={[
-            { label: 'Chờ lab xác nhận', value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'), color: '#245B8E' },
-            { label: 'Chờ giao linh kiện', value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'), color: '#8F5212' },
-            { label: 'Phiếu trả chờ xử lý', value: Number(todo?.slips || 0).toLocaleString('vi-VN'), color: '#1F5E40' },
-            { label: 'Tổng đơn theo bộ lọc', value: Number(totalCount || requests.length || 0).toLocaleString('vi-VN') },
+            {
+              label: 'Chờ lab xác nhận',
+              value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'),
+              color: '#245B8E',
+              active: !showReturnSlipsOnly && !overdueFilter && status === 'Approved',
+              onClick: () => {
+                setShowReturnSlipsOnly(false)
+                setOverdueFilter(false)
+                setStatus('Approved')
+                setPage(1)
+              },
+            },
+            {
+              label: 'Chờ giao linh kiện',
+              value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'),
+              color: '#8F5212',
+              active: !showReturnSlipsOnly && !overdueFilter && status === 'Ready',
+              onClick: () => {
+                setShowReturnSlipsOnly(false)
+                setOverdueFilter(false)
+                setStatus('Ready')
+                setPage(1)
+              },
+            },
+            {
+              label: 'Phiếu trả chờ xử lý',
+              value: Number(todo?.slips || 0).toLocaleString('vi-VN'),
+              color: '#1F5E40',
+              active: showReturnSlipsOnly,
+              onClick: () => {
+                setShowReturnSlipsOnly(true)
+                setPage(1)
+              },
+            },
+            {
+              label: 'Tổng đơn theo bộ lọc',
+              value: Number(totalCount || requests.length || 0).toLocaleString('vi-VN'),
+              active: !showReturnSlipsOnly && !overdueFilter && status === '',
+              onClick: () => {
+                setShowReturnSlipsOnly(false)
+                setOverdueFilter(false)
+                setStatus('')
+                setPage(1)
+              },
+            },
           ]}
         />
 
-        <Paper variant="outlined" sx={{ mb: 2 }}>
-          <Tabs
-            value={tab}
-            variant="scrollable"
-            scrollButtons="auto"
-            onChange={(_, value) => {
-              setTab(value)
-              setPage(1)
-              setOverdueFilter(false)
-              if (value === 2) setStatus('Ready')
-              else if (value === 3) setStatus('Borrowing')
-              else if (value === 0) setStatus('Approved')
-            }}
-            aria-label="Danh sách đơn Lab"
-          >
-            <Tab value={0} label={<TabLabel text="Đơn mượn" count={todo.toAccept} />} />
-            <Tab value={2} label={<TabLabel text="Giao linh kiện" count={todo.toHandOver} />} />
-            <Tab value={3} label={<TabLabel text="Nhận trả" count={todo.slips} />} />
-          </Tabs>
-
-          <>
-          {tab === 3 && (
-            <Box sx={{ borderBottom: '1px solid #eef0f6' }}>
-              <Typography sx={{ fontWeight: 800, px: { xs: 2, sm: 3 }, pt: 2 }}>Phiếu trả</Typography>
-              <LabReturnSlips />
-              <Typography sx={{ fontWeight: 800, px: { xs: 2, sm: 3 }, pb: 0.5 }}>Đơn đang mượn</Typography>
+        {(showReturnSlipsOnly || todo.slips > 0) && (
+          <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden' }}>
+            <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary' }}>
+                Phiếu trả chờ xử lý ({todo.slips})
+              </Typography>
+              {showReturnSlipsOnly && (
+                <Button size="small" onClick={() => setShowReturnSlipsOnly(false)} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                  Xem lại danh sách đơn
+                </Button>
+              )}
             </Box>
-          )}
+            <LabReturnSlips />
+          </Paper>
+        )}
+
+        {!showReturnSlipsOnly && (
+        <Paper variant="outlined" sx={{ mb: 2 }}>
           {/* Thanh tìm kiếm & bộ lọc trạng thái đơn mượn */}
           <Box component="form" onSubmit={handleSearch} sx={{ p: 2 }}>
-            <Grid container spacing={1.5} alignItems="center">
-              <Grid size={{ xs: 12, sm: 7, md: 6 }}>
+            <Box sx={{ display: 'flex', gap: 1.25, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Box sx={{ flex: '1 1 240px', minWidth: 200 }}>
                 <TextField
                   fullWidth
                   size="small"
-                  label={
-                    tab === 2
-                      ? 'Tìm đơn theo MSSV, mã đơn...'
-                      : 'Tìm mã đơn, sinh viên, MSSV, đề tài...'
-                  }
+                  label="Tìm mã đơn, sinh viên, MSSV, đề tài..."
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
-                  slotProps={
-                    tab === 2
-                      ? {
-                          input: {
-                            endAdornment: (
-                              <InputAdornment position="end">
-                                <Tooltip title="Quét thẻ sinh viên bằng AI">
-                                  <IconButton
-                                    aria-label="Chụp thẻ sinh viên"
-                                    onClick={() => cardInputRef.current?.click()}
-                                    disabled={cardLoading}
-                                    edge="end"
-                                  >
-                                    {cardLoading ? <CircularProgress size={20} /> : <PhotoCameraIcon />}
-                                  </IconButton>
-                                </Tooltip>
-                              </InputAdornment>
-                            ),
-                          },
-                        }
-                      : undefined
-                  }
-                />
-                {tab === 2 && (
-                  <input
-                    ref={cardInputRef}
-                    hidden
-                    type="file"
-                    accept={IMAGE_ACCEPT}
-                    capture="environment"
-                    onChange={handleStudentCardPhoto}
-                  />
-                )}
-              </Grid>
-              <Grid size={{ xs: 'auto' }}>
-                <TextField
-                  select
-                  size="small"
-                  label="Học kỳ"
-                  value={semesterId}
-                  onChange={(event) => {
-                    setSemesterId(event.target.value)
-                    setPage(1)
+                  slotProps={{
+                    input: {
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Tooltip title="Quét thẻ sinh viên bằng AI">
+                            <IconButton
+                              aria-label="Chụp thẻ sinh viên"
+                              onClick={() => cardInputRef.current?.click()}
+                              disabled={cardLoading}
+                              edge="end"
+                            >
+                              {cardLoading ? <CircularProgress size={20} /> : <PhotoCameraIcon />}
+                            </IconButton>
+                          </Tooltip>
+                        </InputAdornment>
+                      ),
+                    },
                   }}
-                  slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                  sx={{ minWidth: 185 }}
-                >
-                  <MenuItem value="">Tất cả học kỳ</MenuItem>
-                  {semesters.map((s) => (
-                    <MenuItem key={s.semesterId} value={s.semesterId}>
-                      {s.term} {s.year} ({s.semesterCode})
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
-              <Grid size={{ xs: 'auto' }}>
-                <Button type="submit" variant="contained" startIcon={<SearchIcon />} sx={{ textTransform: 'none', height: 40 }}>
-                  Tìm kiếm
-                </Button>
-              </Grid>
-              {search && (
-                <Grid size={{ xs: 'auto' }}>
-                  <Button
-                    variant="outlined"
-                    onClick={() => {
-                      setSearchInput('')
-                      setSearch('')
+                />
+                <input
+                  ref={cardInputRef}
+                  hidden
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  capture="environment"
+                  onChange={handleStudentCardPhoto}
+                />
+              </Box>
+              <TextField
+                select
+                size="small"
+                label="Học kỳ"
+                value={semesterId}
+                onChange={(event) => {
+                  setSemesterId(event.target.value)
+                  setPage(1)
+                }}
+                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                sx={{ minWidth: 165 }}
+              >
+                <MenuItem value="">Tất cả học kỳ</MenuItem>
+                {semesters.map((s) => (
+                  <MenuItem key={s.semesterId} value={s.semesterId}>
+                    {s.term} {s.year} ({s.semesterCode})
+                  </MenuItem>
+                ))}
+              </TextField>
+              {(() => {
+                const activeOption = ORDER_STATUS_FILTERS.find((opt) => opt.overdue === overdueFilter && opt.status === status) || ORDER_STATUS_FILTERS[0]
+                return (
+                  <TextField
+                    select
+                    size="small"
+                    label="Trạng thái"
+                    value={activeOption?.key || 'all'}
+                    onChange={(event) => {
+                      const chosen = ORDER_STATUS_FILTERS.find((opt) => opt.key === event.target.value)
+                      if (!chosen) return
                       setPage(1)
+                      setStatus(chosen.status)
+                      setOverdueFilter(chosen.overdue)
                     }}
-                    sx={{ textTransform: 'none', height: 40 }}
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={{ minWidth: 175 }}
                   >
-                    Xóa tìm
-                  </Button>
-                </Grid>
-              )}
-            </Grid>
-
-            {/* Dải nút lọc trạng thái 1 chạm */}
-            {(tab === 0 || tab === 3) && (() => {
-              let filterOptions = ORDER_STATUS_FILTERS
-              if (tab === 3) filterOptions = RETURN_DESK_FILTERS
-              return (
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mt: 1.75 }}>
-                  {filterOptions.map((opt) => {
-                    const active = overdueFilter === opt.overdue && status === opt.status
-                    return (
-                      <Button
-                        key={opt.key}
-                        type="button"
-                        size="small"
-                        variant={active ? 'contained' : 'outlined'}
-                        onClick={() => {
-                          setPage(1)
-                          setStatus(opt.status)
-                          setOverdueFilter(opt.overdue)
-                        }}
-                        sx={{
-                          textTransform: 'none',
-                          borderRadius: '999px',
-                          fontWeight: 700,
-                          fontSize: 12,
-                          px: 1.75,
-                          py: 0.35,
-                          boxShadow: 'none',
-                          bgcolor: active ? (opt.overdue ? '#dc2626' : '#0058be') : 'background.paper',
-                          borderColor: active ? (opt.overdue ? '#dc2626' : '#0058be') : 'divider',
-                          color: active ? '#ffffff' : 'text.primary',
-                          '&:hover': {
-                            bgcolor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : 'action.hover',
-                            borderColor: active ? (opt.overdue ? '#b91c1c' : '#0049a3') : 'text.secondary',
-                          },
-                        }}
-                      >
+                    {ORDER_STATUS_FILTERS.map((opt) => (
+                      <MenuItem key={opt.key} value={opt.key}>
                         {opt.label}
                         {opt.key === 'Approved' && newOrderCount > 0 ? ` (${newOrderCount})` : ''}
-                      </Button>
-                    )
-                  })}
-                </Box>
-              )
-            })()}
+                        {opt.key === 'Ready' && todo.toHandOver > 0 ? ` (${todo.toHandOver})` : ''}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )
+              })()}
+              <Button type="submit" variant="contained" startIcon={<SearchIcon />} sx={{ textTransform: 'none', height: 40, whiteSpace: 'nowrap' }}>
+                Tìm kiếm
+              </Button>
+              {search && (
+                <Button
+                  variant="outlined"
+                  onClick={() => {
+                    setSearchInput('')
+                    setSearch('')
+                    setPage(1)
+                  }}
+                  sx={{ textTransform: 'none', height: 40, whiteSpace: 'nowrap' }}
+                >
+                  Xóa tìm
+                </Button>
+              )}
+            </Box>
 
-            {tab === 2 && cardMessage && (
+            {cardMessage && (
               <Alert severity={cardMessage.severity} sx={{ mt: 1.5 }}>{cardMessage.text}</Alert>
             )}
           </Box>
@@ -749,32 +776,45 @@ export default function LabBorrowManagement() {
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
-                    <TableCell sx={{ fontWeight: 700 }}>Mã đơn</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Sinh viên</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Lớp</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Mã đơn</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Sinh viên</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Lớp</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Đề tài</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700 }}>Số món</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Lab nhận</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Hạn trả</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Số ngày trễ</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>SL</TableCell>
+                    {!hideLabColumn && <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Lab</TableCell>}
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hạn trả</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Trạng thái</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {requests.map((request) => (
+                  {[...requests]
+                    .sort((a, b) => {
+                      if (status || overdueFilter) return 0
+                      const rank = (r) => {
+                        if (r.status === 'Approved') return 0
+                        if (isOverdue(r)) return 1
+                        if (r.status === 'Ready') return 2
+                        if (r.status === 'Borrowing') return 3
+                        if (r.status === 'Pending') return 4
+                        return 5
+                      }
+                      return rank(a) - rank(b)
+                    })
+                    .map((request) => (
                     <TableRow
                       hover
                       key={getId(request)}
                       selected={getId(request) === selectedRequestId}
-                      onClick={() => {
+                      onClick={(e) => {
                         const requestId = getId(request)
+                        setDetailOrigin(getClickOrigin(e))
                         setSelectedRequestId(requestId)
                         loadDetail(requestId)
                       }}
                       sx={{ cursor: 'pointer' }}
                     >
-                      <TableCell sx={{ fontWeight: 700, color: 'primary.main', whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ fontWeight: 700, color: 'primary.main', whiteSpace: 'nowrap', fontSize: 13 }}>
                         {request.requestCode || '—'}
                         {request.status === 'Approved' && (
                           <Chip
@@ -791,26 +831,50 @@ export default function LabBorrowManagement() {
                           />
                         )}
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>{request.requesterName || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{request.classCode || '—'}</TableCell>
-                      <TableCell sx={{ minWidth: 180, maxWidth: 260 }}>{request.projectTitle || '—'}</TableCell>
-                      <TableCell align="right">{typeof request.itemCount === 'number' ? request.itemCount : '—'}</TableCell>
-                      <TableCell title={labName(request)} sx={{ whiteSpace: 'nowrap' }}>{labCode(request)}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: isOverdue(request) ? '#dc2626' : 'inherit' }}>
-                        {formatVietnamDate(request.dueDate)}
+                      <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                        {request.requesterName || '—'}
                       </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 700, color: isOverdue(request) && getDaysOverdue(request.dueDate) > 0 ? '#dc2626' : 'text.secondary' }}>
-                        {isOverdue(request) && getDaysOverdue(request.dueDate) > 0
-                          ? `${getDaysOverdue(request.dueDate)} ngày`
-                          : '—'}
+                      <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 13, color: 'text.secondary' }}>
+                        {request.classCode || '—'}
+                      </TableCell>
+                      <TableCell
+                        title={request.projectTitle || ''}
+                        sx={{ maxWidth: 230 }}
+                      >
+                        <Typography
+                          sx={{
+                            fontSize: 13,
+                            color: 'text.primary',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {request.projectTitle || '—'}
+                        </Typography>
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {typeof request.itemCount === 'number' ? request.itemCount : '—'}
+                      </TableCell>
+                      {!hideLabColumn && <TableCell title={labName(request)} sx={{ whiteSpace: 'nowrap' }}>{labCode(request)}</TableCell>}
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        <Typography sx={{ fontSize: 13, fontWeight: 600, color: isOverdue(request) ? '#dc2626' : 'text.primary' }}>
+                          {formatVietnamDate(request.dueDate)}
+                        </Typography>
+                        {isOverdue(request) && getDaysOverdue(request.dueDate) > 0 && (
+                          <Typography variant="caption" sx={{ color: '#dc2626', fontWeight: 700, display: 'block' }}>
+                            Trễ {getDaysOverdue(request.dueDate)} ngày
+                          </Typography>
+                        )}
                       </TableCell>
                       <TableCell>
                         {isOverdue(request) ? (
-                          <Chip size="small" color="error" label="Quá hạn" />
+                          <DotStatus color="error" label="Quá hạn" />
                         ) : (
                           (() => {
                             const meta = getBorrowRequestStatusMeta(request.status, request)
-                            return <Chip size="small" label={meta.label} sx={meta.sx} />
+                            return <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
                           })()
                         )}
                       </TableCell>
@@ -835,6 +899,7 @@ export default function LabBorrowManagement() {
                             onClick={(e) => {
                               e.stopPropagation()
                               const requestId = getId(request)
+                              setDetailOrigin(getClickOrigin(e))
                               setSelectedRequestId(requestId)
                               loadDetail(requestId)
                             }}
@@ -848,14 +913,12 @@ export default function LabBorrowManagement() {
                   ))}
                   {!requests.length && (
                     <TableRow>
-                      <TableCell colSpan={10} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                        {tab === 2
-                          ? 'Không tìm thấy đơn sẵn sàng giao.'
-                          : tab === 3
-                            ? 'Không có đơn đang mượn cần nhận trả.'
-                            : status === 'Approved' && !search
-                              ? 'Không có đơn mới chờ lab xác nhận.'
-                              : 'Không có đơn phù hợp.'}
+                      <TableCell colSpan={hideLabColumn ? 8 : 9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                        {status === 'Ready' && !search
+                          ? 'Không có đơn nào đang chờ giao linh kiện.'
+                          : status === 'Approved' && !search
+                            ? 'Không có đơn mới chờ lab xác nhận.'
+                            : 'Không có đơn phù hợp.'}
                         {otherLabMatches.length > 0 && (
                           <Alert severity="warning" sx={{ mt: 2, textAlign: 'left' }}>
                             {otherLabMatches.map((match) => (
@@ -884,88 +947,214 @@ export default function LabBorrowManagement() {
             rowsPerPageOptions={[PAGE_SIZE]}
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
-          </>
         </Paper>
+        )}
 
-        <Drawer
-          anchor="right"
-          open={(tab === 0 || tab === 2 || tab === 3) && Boolean(selectedRequestId)}
+        <OriginDialog
+          open={Boolean(selectedRequestId)}
           onClose={closeDetail}
+          origin={detailOrigin}
+          maxWidth={740}
         >
-          <Box sx={{ width: { xs: '100vw', sm: 560, md: 720 }, p: { xs: 2, md: 3 } }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-              <Typography sx={{ fontWeight: 800, color: '#64748b', fontSize: 13 }}>Chi tiết đơn mượn</Typography>
-              <IconButton onClick={closeDetail} aria-label="Đóng">
-                <CloseIcon />
-              </IconButton>
+          {(() => {
+            const currentIdx = requests.findIndex((r) => getId(r) === selectedRequestId)
+            const prevReq = currentIdx > 0 ? requests[currentIdx - 1] : null
+            const nextReq = currentIdx >= 0 && currentIdx < requests.length - 1 ? requests[currentIdx + 1] : null
+            const openOrder = (req) => {
+              if (!req) return
+              const nextId = getId(req)
+              setSelectedRequestId(nextId)
+              loadDetail(nextId)
+            }
+            return (
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+            {/* Header kính mờ cố định + điều hướng đơn trước/sau kiểu Linear */}
+            <Box
+              sx={{
+                flexShrink: 0,
+                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(20, 27, 45, 0.86)' : 'rgba(255, 255, 255, 0.88)',
+                backdropFilter: 'blur(12px)',
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                px: { xs: 2, md: 3 },
+                py: 1.75,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1.5,
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                  Chi tiết đơn mượn
+                </Typography>
+                {requestDetail && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 0.25, flexWrap: 'wrap' }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, color: 'text.primary', lineHeight: 1.2 }}>
+                      {requestDetail.requestCode}
+                    </Typography>
+                    {(() => {
+                      const meta = getBorrowRequestStatusMeta(requestDetail.status, requestDetail)
+                      return <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                    })()}
+                  </Box>
+                )}
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
+                {requests.length > 1 && (
+                  <Box
+                    sx={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Tooltip title="Đơn trước">
+                      <span>
+                        <IconButton
+                          size="small"
+                          disabled={!prevReq}
+                          onClick={() => openOrder(prevReq)}
+                          sx={{ borderRadius: 0, p: 0.6 }}
+                        >
+                          <KeyboardArrowUpIcon fontSize="small" />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                    <Divider orientation="vertical" flexItem />
+                    <Tooltip title="Đơn tiếp theo">
+                      <span>
+                        <IconButton
+                          size="small"
+                          disabled={!nextReq}
+                          onClick={() => openOrder(nextReq)}
+                          sx={{ borderRadius: 0, p: 0.6 }}
+                        >
+                          <KeyboardArrowDownIcon fontSize="small" />
+                        </IconButton>
+                      </span>
+                    </Tooltip>
+                  </Box>
+                )}
+                <Tooltip title="Đóng (Esc)">
+                  <IconButton
+                    onClick={closeDetail}
+                    aria-label="Đóng"
+                    size="small"
+                    sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 0.6 }}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
             </Box>
+
+            <Box sx={{ p: { xs: 2, md: 3 }, flex: 1, overflowY: 'auto' }}>
             {detailLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
             ) : detailError ? (
               <Alert severity="error">{detailError}</Alert>
             ) : requestDetail ? (
-              <Stack spacing={2}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                  <Box>
-                    <Typography variant="h6" fontWeight={700}>{requestDetail.requestCode}</Typography>
-                  </Box>
-                  {(() => {
-                    const meta = getBorrowRequestStatusMeta(requestDetail.status, requestDetail)
-                    return <Chip label={meta.label} sx={meta.sx} />
-                  })()}
-                </Box>
-                <Grid container spacing={2}>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Sinh viên</Typography>
-                    <Typography fontWeight={600}>{requestDetail.requesterName || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">MSSV</Typography>
-                    <Typography fontWeight={600}>{requestDetail.studentCode || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Lớp</Typography>
-                    <Typography fontWeight={600}>{requestDetail.classCode || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Đề tài</Typography>
-                    <Typography fontWeight={600}>{requestDetail.projectTitle || '—'}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Lab nhận linh kiện</Typography>
-                    <Typography fontWeight={600}>{labLabel(requestDetail)}</Typography>
-                  </Grid>
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Ngày gửi đơn</Typography>
-                    <Typography fontWeight={600}>{formatVietnamDate(requestDetail.requestDate)}</Typography>
-                  </Grid>
-                  {requestDetail.status === 'Ready' && requestDetail.borrowDate && (
-                    <Grid size={{ xs: 12, sm: 3 }}>
-                      <Typography variant="caption" color="text.secondary">Ngày hẹn nhận</Typography>
-                      <Typography fontWeight={600}>{formatVietnamDate(requestDetail.borrowDate)}</Typography>
-                    </Grid>
-                  )}
-                  <Grid size={{ xs: 12, sm: 3 }}>
-                    <Typography variant="caption" color="text.secondary">Hạn trả</Typography>
-                    <Typography fontWeight={600} color={isOverdue(requestDetail) ? 'error.main' : 'inherit'}>
-                      {formatVietnamDate(requestDetail.dueDate)}
+              <Stack spacing={2.25}>
+                {/* Thẻ thông tin chung gọn gàng */}
+                <Box
+                  sx={{
+                    p: 2,
+                    borderRadius: 2,
+                    bgcolor: 'action.hover',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Box sx={{ pb: 1.5, mb: 1.5, borderBottom: '1px dashed', borderColor: 'divider' }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, display: 'block', mb: 0.25 }}>
+                      Đề tài
                     </Typography>
-                  </Grid>
-                  {lecturerDecision && (
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <Typography variant="caption" color="text.secondary">
-                        {lecturerDecision.rejected ? 'GV từ chối' : 'GV duyệt'}
+                    <Typography sx={{ fontWeight: 700, fontSize: 14.5, color: 'text.primary', lineHeight: 1.45 }}>
+                      {requestDetail.projectTitle || '—'}
+                    </Typography>
+                  </Box>
+
+                  <Grid container spacing={1.75}>
+                    <Grid size={{ xs: 12, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Sinh viên</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                        {requestDetail.requesterName || '—'}
                       </Typography>
-                      <Typography fontWeight={600}>
-                        {lecturerDecision.reviewerName || '—'} · {formatVietnamDateTime(lecturerDecision.reviewedAt)}
+                      {requestDetail.studentCode && (
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
+                          {requestDetail.studentCode}
+                        </Typography>
+                      )}
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Lớp</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                        {requestDetail.classCode || '—'}
                       </Typography>
                     </Grid>
-                  )}
-                </Grid>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Phòng lab</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                        {labLabel(requestDetail)}
+                      </Typography>
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Ngày gửi đơn</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                        {formatVietnamDate(requestDetail.requestDate)}
+                      </Typography>
+                    </Grid>
+                    {requestDetail.status === 'Ready' && requestDetail.borrowDate && (
+                      <Grid size={{ xs: 6, sm: 4 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Ngày hẹn nhận</Typography>
+                        <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                          {formatVietnamDate(requestDetail.borrowDate)}
+                        </Typography>
+                      </Grid>
+                    )}
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>Hạn trả</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: isOverdue(requestDetail) ? 'error.main' : 'text.primary' }}>
+                        {formatVietnamDate(requestDetail.dueDate)}
+                      </Typography>
+                    </Grid>
+                    {lecturerDecision && (
+                      <Grid size={{ xs: 12, sm: 4 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                          {lecturerDecision.rejected ? 'GV từ chối' : 'GV duyệt'}
+                        </Typography>
+                        <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
+                          {lecturerDecision.reviewerName || '—'}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                          {formatVietnamDateTime(lecturerDecision.reviewedAt)}
+                        </Typography>
+                      </Grid>
+                    )}
+                  </Grid>
+                </Box>
+
                 {lecturerDecision?.comment && (
-                  <Alert severity="warning" icon={false}>
-                    <strong>Nhận xét của GV:</strong> {lecturerDecision.comment}
-                  </Alert>
+                  <Box
+                    sx={{
+                      px: 2,
+                      py: 1.25,
+                      borderRadius: 1.5,
+                      borderLeft: '3px solid #d99b26',
+                      bgcolor: 'rgba(217, 155, 38, 0.08)',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: '#92400e', fontWeight: 700, display: 'block', mb: 0.25 }}>
+                      Nhận xét của giảng viên
+                    </Typography>
+                    <Typography sx={{ fontSize: 13.5, color: 'text.primary' }}>
+                      {lecturerDecision.comment}
+                    </Typography>
+                  </Box>
                 )}
                 {requestDetail.rejectReason && (
                   <Alert severity="error" sx={{ py: 0.5 }}>
@@ -985,42 +1174,43 @@ export default function LabBorrowManagement() {
                     </Typography>
                   </Alert>
                 )}
-                <Divider />
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-                  <Typography fontWeight={600}>Danh sách linh kiện yêu cầu ({detailItems.length}):</Typography>
-                  {['Borrowing', 'Overdue'].includes(requestDetail.status) && detailItems.length > 0 && (
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                      <Chip
-                        size="small"
-                        label={`Đã trả: ${detailItems.filter((i) => Boolean(i.returnedAt) || String(i.status || '').toLowerCase() === 'returned').length}/${detailItems.length}`}
-                        sx={{ bgcolor: '#dcfce7', color: '#15803d', fontWeight: 700, fontSize: 11 }}
+
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.25 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary' }}>
+                      Danh sách linh kiện ({detailItems.length})
+                    </Typography>
+                    {['Borrowing', 'Overdue'].includes(requestDetail.status) && detailItems.length > 0 && (
+                      <DotStatus
+                        color="success"
+                        label={`Đã trả ${detailItems.filter((i) => Boolean(i.returnedAt) || String(i.status || '').toLowerCase() === 'returned').length}/${detailItems.length}`}
                       />
-                    </Box>
-                  )}
-                </Box>
-                <TableContainer>
-                  <Table size="small">
-                    <TableHead><TableRow><TableCell>Linh kiện</TableCell><TableCell>Loại quản lý</TableCell><TableCell>Số lượng</TableCell><TableCell>Trạng thái dòng</TableCell>{showLineActions && <TableCell align="right">Thao tác</TableCell>}</TableRow></TableHead>
-                    <TableBody>
-                      {detailItems.map((item) => {
-                        const statusInfo = getItemStatusInfo(item, requestDetail.status)
-                        return (
-                          <TableRow key={item.borrowItemId}>
-                            <TableCell>{item.componentName}</TableCell>
-                            <TableCell><TrackingTypeBadge type={item.trackingType} /></TableCell>
-                            <TableCell>{item.quantity} {item.unit || ''}</TableCell>
-                            <TableCell>
-                              <Chip
-                                size="small"
-                                label={statusInfo.label}
-                                sx={{
-                                  bgcolor: statusInfo.bgcolor,
-                                  color: statusInfo.textColor,
-                                  fontWeight: 700,
-                                  fontSize: 11,
-                                }}
-                              />
-                            </TableCell>
+                    )}
+                  </Box>
+                  <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell>Linh kiện</TableCell>
+                          <TableCell>Loại</TableCell>
+                          <TableCell align="right">SL</TableCell>
+                          <TableCell>Trạng thái</TableCell>
+                          {showLineActions && <TableCell align="right">Thao tác</TableCell>}
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {detailItems.map((item) => {
+                          const statusInfo = getItemStatusInfo(item, requestDetail.status)
+                          return (
+                            <TableRow key={item.borrowItemId} hover>
+                              <TableCell sx={{ fontWeight: 600, fontSize: 13.5 }}>{item.componentName}</TableCell>
+                              <TableCell><TrackingTypeBadge type={item.trackingType} /></TableCell>
+                              <TableCell align="right" sx={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
+                                {item.quantity} {item.unit || ''}
+                              </TableCell>
+                              <TableCell>
+                                <DotStatus color={statusInfo.textColor || 'default'} label={statusInfo.label} />
+                              </TableCell>
                             {showLineActions && (
                             <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                               {isLentUnit(item, requestDetail.status) && (
@@ -1069,6 +1259,7 @@ export default function LabBorrowManagement() {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                </Box>
 
                 {actionError && <Alert severity="error" onClose={() => setActionError('')}>{actionError}</Alert>}
                 <HandoverPhotos
@@ -1163,8 +1354,11 @@ export default function LabBorrowManagement() {
                 </Stack>
               </Stack>
             ) : null}
+            </Box>
           </Box>
-        </Drawer>
+            )
+          })()}
+        </OriginDialog>
       </Container>
 
       {pickupRequest && (

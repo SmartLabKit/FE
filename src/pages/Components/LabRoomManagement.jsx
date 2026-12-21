@@ -7,6 +7,7 @@ import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonA
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import DotStatus from '../../components/common/DotStatus'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { extractErrorMessage } from '../../services/api'
@@ -387,12 +388,9 @@ export default function LabRoomManagement() {
                         {staffLabels.length === 0 && (canManageStaff || !(room.staffCount > 0)) && 'Chưa phân công'}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Chip
-                          size="small"
-                          label={active ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+                        <DotStatus
                           color={active ? 'success' : 'default'}
-                          variant="outlined"
-                          sx={{ fontWeight: 600 }}
+                          label={active ? 'Hoạt động' : 'Ngừng'}
                         />
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>

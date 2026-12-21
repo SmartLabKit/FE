@@ -21,6 +21,7 @@ import {
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import DotStatus from '../../components/common/DotStatus'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { locationLabel } from '../../utils/locationLabel'
@@ -415,15 +416,15 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
   const extraStatusChip = (extra) => {
     switch (extra.resolution) {
       case 'InThisCabinet':
-        return <Chip size="small" color="success" label="Đã xử lý" />
+        return <DotStatus color="success" label="Đã xử lý" />
       case 'Lost':
-        return <Chip size="small" color="warning" label="Thất lạc" />
+        return <DotStatus color="warning" label="Thất lạc" />
       case 'OtherCabinet':
-        return <Chip size="small" color="info" label="Nhầm tủ khác" />
+        return <DotStatus color="info" label="Nhầm tủ khác" />
       case 'Borrowed':
-        return <Chip size="small" color="error" label="Đang mượn" />
+        return <DotStatus color="error" label="Đang mượn" />
       default:
-        return <Chip size="small" variant="outlined" label="Chưa có trong sổ" />
+        return <DotStatus color="default" label="Chưa có trong sổ" />
     }
   }
 

@@ -28,6 +28,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { borrowService } from '../../services/borrowService'
@@ -644,7 +645,7 @@ export default function SupplementaryBorrowList() {
                   <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
                     <TableHead sx={{ bgcolor: '#fafbff' }}>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2, minWidth: 200 }}>ĐỀ TÀI / DỰ ÁN</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>ĐỀ TÀI / DỰ ÁN</TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NHÓM / LỚP</TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NGÀY GỬI</TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>HẠN TRẢ</TableCell>
@@ -678,7 +679,7 @@ export default function SupplementaryBorrowList() {
                           }
                           return (
                             <TableRow key={project.projectId} hover>
-                              <TableCell sx={{ minWidth: 200 }}>
+                              <TableCell sx={{ maxWidth: 240 }}>
                                 <Typography
                                   variant="body2"
                                   onClick={() => setSelectedProject(project)}
@@ -941,7 +942,7 @@ export default function SupplementaryBorrowList() {
                             <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
                               {b.requestCode || '—'}
                             </Typography>
-                            <Chip label={meta.label} size="small" sx={meta.sx} />
+                            <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
                           </Box>
                           <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary', mb: 0.5 }}>
                             {b.projectTitle || '—'}
@@ -1013,7 +1014,7 @@ export default function SupplementaryBorrowList() {
                               {b.dueDate ? formatVietnamDate(b.dueDate) : '—'}
                             </TableCell>
                             <TableCell>
-                              <Chip label={meta.label} size="small" sx={meta.sx} />
+                              <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
                             </TableCell>
                             <TableCell sx={{ textAlign: 'right' }}>
                               <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
@@ -1095,7 +1096,7 @@ export default function SupplementaryBorrowList() {
                         <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
                           {req.requestCode || '—'}
                         </Typography>
-                        <Chip label={meta.label} size="small" sx={meta.sx} />
+                        <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
                       </Box>
                       <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 0.5 }}>
                         {req.projectTitle || '—'}
@@ -1176,7 +1177,7 @@ export default function SupplementaryBorrowList() {
                           {req.dueDate ? formatVietnamDate(req.dueDate) : '—'}
                         </TableCell>
                         <TableCell>
-                          <Chip label={meta.label} size="small" sx={meta.sx} />
+                          <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>

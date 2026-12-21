@@ -11,7 +11,19 @@ export default function SummaryStatCards({ items = [] }) {
     <Grid container spacing={1.5} sx={{ mb: 2 }}>
       {items.map((item) => (
         <Grid key={item.label} size={{ xs: 6, md: 12 / Math.min(items.length, 4) }}>
-          <Card variant="outlined" sx={{ borderColor: 'divider', bgcolor: 'background.paper', height: '100%' }}>
+          <Card
+            variant="outlined"
+            onClick={item.onClick}
+            sx={{
+              borderColor: item.active ? (item.color || 'primary.main') : 'divider',
+              borderWidth: item.active ? 1.5 : 1,
+              bgcolor: item.active ? 'action.hover' : 'background.paper',
+              height: '100%',
+              cursor: item.onClick ? 'pointer' : 'default',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease',
+              ...(item.onClick ? { '&:hover': { borderColor: item.color || 'primary.main' } } : {}),
+            }}
+          >
             <CardContent sx={{ py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
               <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 500 }}>
                 {item.label}

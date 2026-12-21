@@ -24,6 +24,7 @@ import {
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
@@ -126,7 +127,7 @@ export default function IssueReports() {
   }
 
   return (
-    <PortalLayout headerTitle={canCreate ? 'Sự cố & Biên bản' : 'Sự cố linh kiện'} headerSubtitle={canCreate
+    <PortalLayout headerTitle={canCreate ? 'Xử lý sự cố' : 'Sự cố linh kiện'} headerSubtitle={canCreate
         ? 'Tổng hợp sự cố từ đơn mượn, chốt mất quá hạn và thiết bị trong tủ · Xuất biên bản PDF'
         : showFilters
           ? 'Linh kiện hư hỏng hoặc mất do nhân viên lab ghi nhận'
@@ -141,15 +142,15 @@ export default function IssueReports() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng báo cáo sự cố', value: Number(result?.totalCount ?? items.length).toLocaleString('vi-VN') },
+            { label: 'Tổng sự cố', value: Number(result?.totalCount ?? items.length).toLocaleString('vi-VN') },
             {
-              label: 'Chờ xử lý',
-              value: items.filter((r) => r.status === 'Open').length.toLocaleString('vi-VN'),
+              label: 'Chờ xuất hủy',
+              value: items.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy').length.toLocaleString('vi-VN'),
               color: '#8F5212',
             },
             {
-              label: 'Đã xác nhận',
-              value: items.filter((r) => r.status === 'Confirmed').length.toLocaleString('vi-VN'),
+              label: 'Đã xuất hủy',
+              value: items.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
             },
             {
@@ -330,7 +331,7 @@ export default function IssueReports() {
                     <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
                       {issueTypeLabel(report.issueType)} · {report.roomCode || '—'}
                     </Typography>
-                    <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
+                    <DotStatus color={reportStatus.color} label={reportStatus.label} />
                   </Box>
                   <Typography sx={{ color: 'text.primary', fontWeight: 700, fontSize: 13.5, mb: 0.5 }}>
                     {report.componentName || '—'}
@@ -354,20 +355,19 @@ export default function IssueReports() {
           </Box>
 
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
+            <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['#', 'Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', 'Lab', 'Loại', 'Trạng thái'].map((head) => (
+                  {['#', 'Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', ...((isInventoryManager || labRooms.length !== 1) ? ['Lab'] : []), 'Loại', 'Trạng thái'].map((head) => (
                     <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
+                  <TableSkeletonRows columns={(isInventoryManager || labRooms.length !== 1) ? 8 : 7} rows={6} />
                 ) : items.map((report, rowIndex) => {
                   const reportStatus = issueStatusOf(report.status, report)
-                  const iconColor = report.issueType === 'Lost' ? '#b91c1c' : '#d97706'
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
@@ -375,40 +375,20 @@ export default function IssueReports() {
                       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'text.secondary' }}>
                         {report.itemCode || report.componentCode || '—'}
                       </TableCell>
-                      <TableCell sx={{ minWidth: 180 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Box
-                            sx={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 1.5,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              bgcolor: `${iconColor}18`,
-                              color: iconColor,
-                              flexShrink: 0,
-                            }}
-                          >
-                            <ReportIcon sx={{ fontSize: 16 }} />
-                          </Box>
-                          <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
-                            {report.componentName || '—'}
-                          </Typography>
-                        </Box>
+                      <TableCell sx={{ maxWidth: 220 }}>
+                        <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600 }}>
+                          {report.componentName || '—'}
+                        </Typography>
                       </TableCell>
                       <TableCell>{report.reportedBy?.fullName || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{report.roomCode || '—'}</TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Chip
-                          size="small"
-                          color={report.issueType === 'Lost' ? 'error' : 'warning'}
-                          label={issueTypeLabel(report.issueType)}
-                          sx={{ fontSize: 11 }}
-                        />
+                      {(isInventoryManager || labRooms.length !== 1) && (
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{report.roomCode || '—'}</TableCell>
+                      )}
+                      <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 500, color: 'text.primary' }}>
+                        {issueTypeLabel(report.issueType)}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Chip size="small" color={reportStatus.color} label={reportStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} />
+                        <DotStatus color={reportStatus.color} label={reportStatus.label} />
                       </TableCell>
                     </TableRow>
                   )

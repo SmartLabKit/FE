@@ -112,6 +112,8 @@ export function createSmartLabTheme(mode = 'light') {
           borderRadius: UI_TOKENS.radius.subPanel,
           border: `1px solid ${UI_TOKENS.borderColor}`,
           boxShadow: UI_TOKENS.shadow.popover,
+          maxHeight: 280,
+          overflowY: 'auto',
         },
       },
     },
@@ -228,10 +230,14 @@ export function createSmartLabTheme(mode = 'light') {
     },
     MuiTableCell: {
       styleOverrides: {
+        sizeSmall: {
+          padding: '8px 10px',
+        },
         head: {
           backgroundColor: isDark ? '#242F44' : '#F8FAFC',
           color: isDark ? '#AEBBD4' : '#64748B',
           fontWeight: 700,
+          fontSize: '0.8125rem',
           borderBottom: `1px solid ${borderColor}`,
         },
         body: {

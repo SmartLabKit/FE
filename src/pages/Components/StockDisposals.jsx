@@ -38,6 +38,8 @@ import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
+import DotStatus from '../../components/common/DotStatus'
+import OriginDialog from '../../components/common/OriginDialog'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/stockDisposalService'
@@ -55,7 +57,7 @@ const ISSUE_PAGE_SIZE = 5
 
 function statusChip(status) {
   const info = STATUS_MAP[status] || { label: status, color: 'default' }
-  return <Chip size="small" color={info.color} label={info.label} />
+  return <DotStatus color={info.color} label={info.label} />
 }
 
 /**
@@ -840,7 +842,7 @@ export default function StockDisposals() {
                           <TableCell>{issue.reportedBy?.fullName || '—'}</TableCell>
                           <TableCell>{formatDateTime(issue.reportedAt || issue.createdAt)}</TableCell>
                           <TableCell>
-                            <Chip size="small" color="warning" label="Chờ lập phiếu" />
+                            <DotStatus color="warning" label="Chờ lập phiếu" />
                           </TableCell>
                           <TableCell align="right">
                             {(() => {
@@ -1210,7 +1212,7 @@ export default function StockDisposals() {
       </Dialog>
 
       {/* Dialog chi tiết & duyệt phiếu xuất hủy */}
-      <Dialog open={Boolean(detail)} onClose={closeDetail} maxWidth="md" fullWidth>
+      <OriginDialog open={Boolean(detail)} onClose={closeDetail} maxWidth="md">
         <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
             <span>Phiếu xuất hủy {detail?.disposalCode}</span>
@@ -1371,7 +1373,7 @@ export default function StockDisposals() {
           )}
           <Button onClick={closeDetail}>Đóng</Button>
         </DialogActions>
-      </Dialog>
+      </OriginDialog>
     </PortalLayout>
   )
 }

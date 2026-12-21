@@ -4,6 +4,7 @@ import { Alert, Box, Button, Chip, Grid, Stack, Typography } from '@mui/material
 import { alpha } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import DotStatus from '../../components/common/DotStatus'
 import { formatNumber } from './reportFormat'
 import { ReportSection, StatTile } from './reportUi'
 
@@ -44,9 +45,9 @@ export function DashboardWorkRow({ title, details, status, tone, icon: Icon, to 
         </Box>
       )}
       <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography variant="body2" sx={{ fontWeight: 750 }}>{title}</Typography>
-        <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 0.5 }}>
-          {status && <Chip size="small" label={status} color={tone} variant="outlined" />}
+        <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>{title}</Typography>
+        <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 0.4 }}>
+          {status && <DotStatus color={tone || 'default'} label={status} sx={{ '& span:last-of-type': { fontSize: 12.5 } }} />}
           {details && <Typography variant="caption" color="text.secondary">{details}</Typography>}
         </Stack>
       </Box>

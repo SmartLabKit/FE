@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import OriginDialog from '../../components/common/OriginDialog'
 import {
   Box,
   Button,
@@ -896,17 +897,9 @@ export default function Users() {
                             <Typography
                               variant="body2"
                               noWrap
-                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, lineHeight: 1.35 }}
+                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13.5, lineHeight: 1.35 }}
                             >
-                              {item.fullName || 'Chưa cập nhật tên'}
-                            </Typography>
-                            <Typography variant="caption" noWrap sx={{ display: 'block', color: '#6b7280', fontSize: 11.5 }}>
-                              @{item.username}
-                              {item.studentCode && (
-                                <Box component="span" sx={{ color: '#059669', fontWeight: 700 }}>
-                                  {` · ${item.studentCode}`}
-                                </Box>
-                              )}
+                              {item.fullName || item.username || 'Chưa cập nhật tên'}
                             </Typography>
                           </Box>
                         </Box>
@@ -1291,12 +1284,10 @@ export default function Users() {
         </Dialog>
 
         {/* Dialog 2: Chi tiết người dùng & Phân vai trò */}
-        <Dialog
+        <OriginDialog
           open={roleDialogOpen}
           onClose={() => !roleSubmitting && setRoleDialogOpen(false)}
           maxWidth="sm"
-          fullWidth
-          PaperProps={{ sx: { borderRadius: 2.5 } }}
         >
           <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', pb: 1 }}>
             Phân vai trò người dùng
@@ -1435,7 +1426,7 @@ export default function Users() {
               {roleSubmitting ? 'Đang lưu...' : 'Lưu vai trò'}
             </Button>
           </DialogActions>
-        </Dialog>
+        </OriginDialog>
 
         {/* Dialog 3: Sửa thông tin người dùng (PUT /api/users/{id}) */}
         <Dialog

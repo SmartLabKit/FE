@@ -35,6 +35,7 @@ import {
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import DotStatus from '../../components/common/DotStatus'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -72,6 +73,7 @@ export default function Components() {
     user?.roleLabel === 'INVENTORYMANAGER' ||
     hasRole?.('Admin') ||
     hasRole?.('InventoryManager')
+  const isLabStaff = !canManage && (user?.roleLabel === 'LABSTAFF' || hasRole?.('LabStaff'))
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -81,6 +83,7 @@ export default function Components() {
   const [receiptDetail, setReceiptDetail] = useState(null)
   const [components, setComponents] = useState([])
   const [categories, setCategories] = useState([])
+  const [myRooms, setMyRooms] = useState([])
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
@@ -105,11 +108,13 @@ export default function Components() {
     Promise.all([
       inventoryService.getComponents(),
       inventoryService.getCategories().catch(() => []),
+      isLabStaff ? inventoryService.getLabRooms().catch(() => []) : Promise.resolve([]),
     ])
-      .then(([items, catList]) => {
+      .then(([items, catList, labRooms]) => {
         if (active) {
           setComponents(items)
           setCategories(Array.isArray(catList) ? catList : [])
+          setMyRooms(Array.isArray(labRooms) ? labRooms.filter((r) => r.isMine) : [])
           setLoading(false)
         }
       })
@@ -122,7 +127,7 @@ export default function Components() {
     return () => {
       active = false
     }
-  }, [liveKey])
+  }, [liveKey, isLabStaff])
 
   // Ô lọc "Mới nhập" nằm trên đường dẫn để bấm từ phiếu nhập sang và tải lại trang vẫn giữ
   const createdIds = useMemo(() => location.state?.createdIds || [], [location.state])
@@ -132,7 +137,6 @@ export default function Components() {
   const receiptId = receivedFilter === 'receipt' ? searchParams.get('receipt') || '' : ''
   const showsReceipt = ['today', '7', '30', 'receipt'].includes(receivedFilter)
   const showsCreatedAt = ['none', 'created'].includes(receivedFilter)
-  const columnCount = 14 + Number(showsReceipt) + Number(showsCreatedAt)
 
   const setReceivedFilter = (received, receipt = '') => {
     const next = new URLSearchParams(searchParams)
@@ -196,7 +200,21 @@ export default function Components() {
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
   }, [categories, components])
 
+  const assignedRoomCodes = useMemo(
+    () => myRooms.map((r) => r.roomCode).filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi')),
+    [myRooms]
+  )
+  const showRoomColumn = !(isLabStaff && assignedRoomCodes.length === 1)
+  const columnCount = 11 + Number(showRoomColumn) + Number(canManage) + Number(showsReceipt) + Number(showsCreatedAt)
+
+  const scopedComponents = useMemo(() => {
+    if (!isLabStaff) return components
+    if (assignedRoomCodes.length === 0) return []
+    return components.filter((c) => (c.roomCodes || []).some((code) => assignedRoomCodes.includes(code)))
+  }, [components, isLabStaff, assignedRoomCodes])
+
   const roomOptions = useMemo(() => {
+    if (isLabStaff) return assignedRoomCodes
     const codes = new Set()
     if (roomFilter) codes.add(roomFilter)
     components.forEach((c) => {
@@ -205,7 +223,7 @@ export default function Components() {
       })
     })
     return Array.from(codes).sort((a, b) => a.localeCompare(b, 'vi'))
-  }, [components, roomFilter])
+  }, [components, roomFilter, isLabStaff, assignedRoomCodes])
 
   const handleQueryChange = (event) => {
     setQuery(event.target.value)
@@ -242,7 +260,7 @@ export default function Components() {
   const filtered = useMemo(() => {
     const normQuery = normalizeSearchText(query)
     const receiptLines = receiptByComponent(receiptDetail?.receiptId === receiptId ? receiptDetail : null)
-    return applyReceivedFilter(components, receivedFilter, { receiptLines, createdIds }).filter((component) => {
+    return applyReceivedFilter(scopedComponents, receivedFilter, { receiptLines, createdIds }).filter((component) => {
       // 1. Lọc theo Danh mục linh kiện
       if (categoryFilter) {
         const compCatId = component.categoryId || component.CategoryId || ''
@@ -273,7 +291,7 @@ export default function Components() {
 
       return true
     })
-  }, [components, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
+  }, [scopedComponents, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
 
   const paginatedRows = useMemo(() => {
     const start = page * rowsPerPage
@@ -282,9 +300,9 @@ export default function Components() {
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
 
-  const totalQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).total, 0)
-  const reservedQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).reserved, 0)
-  const borrowableQuantity = components.reduce((sum, component) => sum + getComponentStockSummary(component).borrowable, 0)
+  const totalQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).total, 0)
+  const reservedQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).reserved, 0)
+  const borrowableQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).borrowable, 0)
 
   return (
     <PortalLayout
@@ -305,7 +323,7 @@ export default function Components() {
 
         <Grid container spacing={2} sx={{ mb: 2 }}>
           {[
-            ['Tổng linh kiện', components.length, <InventoryIcon />, '#0865ce'],
+            ['Tổng linh kiện', scopedComponents.length, <InventoryIcon />, '#0865ce'],
             ['Tổng tồn kho', totalQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#0865ce'],
             ['Đang giữ chỗ', reservedQuantity.toLocaleString('vi-VN'), <InventoryIcon />, reservedQuantity > 0 ? '#b45309' : '#64748b'],
             ['Có thể mượn', borrowableQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#059669'],
@@ -409,22 +427,31 @@ export default function Components() {
                 </MenuItem>
               ))}
             </TextField>
-            <TextField
-              select
-              size="small"
-              label="Phòng lab"
-              value={roomFilter}
-              onChange={(e) => handleRoomFilterChange(e.target.value)}
-              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-              sx={{ minWidth: 150 }}
-            >
-              <MenuItem value="">Tất cả phòng lab</MenuItem>
-              {roomOptions.map((code) => (
-                <MenuItem key={code} value={code}>
-                  {code}
-                </MenuItem>
-              ))}
-            </TextField>
+            {isLabStaff && assignedRoomCodes.length === 1 ? (
+              <Chip
+                size="small"
+                variant="outlined"
+                label={`Phòng lab: ${assignedRoomCodes[0]}`}
+                sx={{ fontWeight: 700, height: 36, px: 0.75, borderColor: 'divider' }}
+              />
+            ) : (
+              <TextField
+                select
+                size="small"
+                label="Phòng lab"
+                value={roomFilter}
+                onChange={(e) => handleRoomFilterChange(e.target.value)}
+                slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+                sx={{ minWidth: 150 }}
+              >
+                <MenuItem value="">{isLabStaff ? 'Các lab phụ trách' : 'Tất cả phòng lab'}</MenuItem>
+                {roomOptions.map((code) => (
+                  <MenuItem key={code} value={code}>
+                    {code}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
             <TextField
               size="small"
               value={query}
@@ -550,9 +577,6 @@ export default function Components() {
                           ) : (
                             <InventoryIcon sx={{ fontSize: 44, color: 'text.disabled' }} />
                           )}
-                          <Box sx={{ position: 'absolute', top: 8, left: 8 }}>
-                            <TrackingTypeBadge type={component.trackingType} />
-                          </Box>
                         </Box>
                         <CardContent sx={{ p: 1.75, flex: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                           <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
@@ -575,15 +599,8 @@ export default function Components() {
                               Tổng: {stock.total.toLocaleString('vi-VN')}
                             </Typography>
                           </Box>
-                          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, pt: 0.25 }} onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              size="small"
-                              onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
-                              sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1 }}
-                            >
-                              Xem
-                            </Button>
-                            {canManage && (
+                          {canManage && (
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, pt: 0.25 }} onClick={(e) => e.stopPropagation()}>
                               <Button
                                 size="small"
                                 color="inherit"
@@ -592,8 +609,8 @@ export default function Components() {
                               >
                                 Sửa
                               </Button>
-                            )}
-                          </Box>
+                            </Box>
+                          )}
                         </CardContent>
                       </Card>
                     </Grid>
@@ -604,12 +621,11 @@ export default function Components() {
           </Box>
         ) : (
         <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
-          <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1 } }}>
+          <Table size="small" sx={{ '& th, & td': { px: 1, py: 0.9 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44 }}>#</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Tên linh kiện</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Mã</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 40 }}>#</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
                 {showsReceipt && (
                   <TableCell sx={{ fontWeight: 700 }}>
                     {receivedFilter === 'receipt' ? 'Nhập theo phiếu' : 'Nhập gần nhất'}
@@ -617,23 +633,27 @@ export default function Components() {
                 )}
                 {showsCreatedAt && <TableCell sx={{ fontWeight: 700 }}>Ngày khai báo</TableCell>}
                 <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Loại quản lý</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tổng tồn</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Đang mượn</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hư hỏng</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Có thể mượn</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Tồn tối thiểu</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  Thao tác
-                </TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Loại</TableCell>
+                {showRoomColumn && (
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
+                )}
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tồn</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Mượn</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hỏng</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Khả dụng</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tối thiểu</TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Trạng thái</TableCell>
+                {canManage && (
+                  <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    Thao tác
+                  </TableCell>
+                )}
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableSkeletonRows columns={columnCount} rows={8} withIconColumn={1} />
+                <TableSkeletonRows columns={columnCount} rows={8} />
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columnCount} align="center" sx={{ py: 4, color: 'text.secondary' }}>
@@ -644,46 +664,21 @@ export default function Components() {
                 </TableRow>
               ) : (
                 paginatedRows.map((component, rowIndex) => {
-                  const iconColor = component.trackingType === 'HIGH_VALUE'
-                    ? '#7c3aed'
-                    : component.trackingType === 'REUSABLE'
-                      ? '#0284c7'
-                      : '#16a34a'
                   return (
-                    <TableRow key={component.componentId} hover>
+                    <TableRow
+                      key={component.componentId}
+                      hover
+                      onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
+                      sx={{ cursor: 'pointer' }}
+                    >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
                         {page * rowsPerPage + rowIndex + 1}
                       </TableCell>
-                      <TableCell
-                        onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
-                        sx={{
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          '&:hover': { color: 'primary.main', textDecoration: 'underline' },
-                        }}
-                        title="Xem chi tiết linh kiện"
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Box
-                            sx={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: 1.5,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              bgcolor: `${iconColor}18`,
-                              color: iconColor,
-                              flexShrink: 0,
-                            }}
-                          >
-                            <InventoryIcon sx={{ fontSize: 15 }} />
-                          </Box>
-                          <span>{component.componentName}</span>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Typography sx={{ color: 'primary.main', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
+                      <TableCell sx={{ minWidth: 145, maxWidth: 210 }}>
+                        <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
+                          {component.componentName}
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, fontSize: 11.5 }}>
                           {getDisplayCode(component)}
                         </Typography>
                       </TableCell>
@@ -693,151 +688,107 @@ export default function Components() {
                         </TableCell>
                       )}
                       {showsCreatedAt && <TableCell>{formatVietnamDateTime(component.createdAt)}</TableCell>}
-                      <TableCell>{component.categoryName || '—'}</TableCell>
+                      <TableCell
+                        title={component.categoryName || ''}
+                        sx={{ maxWidth: 165, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary', fontSize: 13 }}
+                      >
+                        {component.categoryName || '—'}
+                      </TableCell>
                       <TableCell>
                         <TrackingTypeBadge type={component.trackingType} />
                       </TableCell>
-                      <TableCell>
-                        {component.roomCodes?.length > 0 ? (() => {
-                          const orderedCodes = roomFilter
-                            ? [...component.roomCodes].sort((a, b) => (a === roomFilter ? -1 : b === roomFilter ? 1 : 0))
-                            : component.roomCodes
-                          const visibleCodes = orderedCodes.slice(0, 1)
-                          const extraCount = orderedCodes.length - visibleCodes.length
-                          return (
-                            <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
-                              {visibleCodes.map((code) => (
-                                <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
-                              ))}
-                              {extraCount > 0 && (
-                                <Tooltip title={orderedCodes.join(', ')} arrow>
-                                  <Chip
-                                    label={`+${extraCount}`}
-                                    size="small"
-                                    color="primary"
-                                    variant="outlined"
-                                    sx={{ fontSize: 11, height: 22, fontWeight: 700, cursor: 'default' }}
-                                  />
-                                </Tooltip>
-                              )}
-                            </Stack>
-                          )
-                        })() : '—'}
-                      </TableCell>
+                      {showRoomColumn && (
+                        <TableCell>
+                          {component.roomCodes?.length > 0 ? (() => {
+                            const orderedCodes = roomFilter
+                              ? [...component.roomCodes].sort((a, b) => (a === roomFilter ? -1 : b === roomFilter ? 1 : 0))
+                              : component.roomCodes
+                            const visibleCodes = orderedCodes.slice(0, 1)
+                            const extraCount = orderedCodes.length - visibleCodes.length
+                            return (
+                              <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
+                                {visibleCodes.map((code) => (
+                                  <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
+                                ))}
+                                {extraCount > 0 && (
+                                  <Tooltip title={orderedCodes.join(', ')} arrow>
+                                    <Chip
+                                      label={`+${extraCount}`}
+                                      size="small"
+                                      color="primary"
+                                      variant="outlined"
+                                      sx={{ fontSize: 11, height: 22, fontWeight: 700, cursor: 'default' }}
+                                    />
+                                  </Tooltip>
+                                )}
+                              </Stack>
+                            )
+                          })() : '—'}
+                        </TableCell>
+                      )}
                       {(() => {
                         const stock = getComponentStockSummary(component)
                         return (
                           <>
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                               {stock.total.toLocaleString('vi-VN')}
                               {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
                             </TableCell>
-                            <TableCell sx={{ color: 'text.secondary' }}>
+                            <TableCell align="right" sx={{ color: 'text.secondary' }}>
                               {component.trackingType === 'CONSUMABLE'
                                 ? '—'
                                 : stock.borrowed.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 700, color: stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
                               {component.trackingType === 'CONSUMABLE'
                                 ? '—'
                                 : stock.damaged.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
                               {stock.reserved.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
+                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
                               {stock.borrowable.toLocaleString('vi-VN')}
                             </TableCell>
                           </>
                         )
                       })()}
-                      <TableCell sx={{ color: '#64748b' }}>
+                      <TableCell align="right" sx={{ color: '#64748b' }}>
                         {component.minStock == null ? '—' : Number(component.minStock).toLocaleString('vi-VN')}
                       </TableCell>
                       <TableCell>
                         {(() => {
                           if (component.isActive === false) {
-                            return (
-                              <Chip
-                                size="small"
-                                label="Ngừng hoạt động"
-                                color="default"
-                                sx={{ fontWeight: 600, fontSize: 11 }}
-                              />
-                            )
+                            return <DotStatus color="default" label="Ngừng hoạt động" />
                           }
                           const { total: totalQty, available: availQty, borrowable: borrowQty, reserved: reservedQty } =
                             getComponentStockSummary(component)
                           if (availQty > 0 && borrowQty === 0 && reservedQty > 0) {
-                            return (
-                              <Chip
-                                size="small"
-                                label="Đã giữ chỗ hết"
-                                color="warning"
-                                sx={{ fontWeight: 600, fontSize: 11 }}
-                              />
-                            )
+                            return <DotStatus color="warning" label="Đã giữ chỗ hết" />
                           }
                           if (totalQty > 0 && availQty === 0) {
-                            return (
-                              <Chip
-                                size="small"
-                                label="Cho mượn hết"
-                                color="info"
-                                sx={{ fontWeight: 600, fontSize: 11 }}
-                              />
-                            )
+                            return <DotStatus color="info" label="Cho mượn hết" />
                           }
                           if (availQty === 0) {
-                            return (
-                              <Chip
-                                size="small"
-                                label="Hết hàng"
-                                color="error"
-                                sx={{ fontWeight: 600, fontSize: 11 }}
-                              />
-                            )
+                            return <DotStatus color="error" label="Hết hàng" />
                           }
                           if (component.isLowStock) {
-                            return (
-                              <Chip
-                                size="small"
-                                label="Sắp hết"
-                                color="warning"
-                                sx={{ fontWeight: 600, fontSize: 11 }}
-                              />
-                            )
+                            return <DotStatus color="warning" label="Sắp hết" />
                           }
-                          return (
-                            <Chip
-                              size="small"
-                              label="Còn hàng"
-                              color="success"
-                              sx={{ fontWeight: 600, fontSize: 11 }}
-                            />
-                          )
+                          return <DotStatus color="success" label="Còn hàng" />
                         })()}
                       </TableCell>
-                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', gap: 0.5, whiteSpace: 'nowrap' }}>
+                      {canManage && (
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                           <Button
                             size="small"
-                            onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
-                            sx={{ textTransform: 'none', fontWeight: 600 }}
+                            onClick={() => navigate(`/class-setup/admin/components/${component.componentId}/edit`)}
+                            sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0, px: 1 }}
                           >
-                            Xem
+                            Sửa
                           </Button>
-                          {canManage && (
-                            <Button
-                              size="small"
-                              onClick={() => navigate(`/class-setup/admin/components/${component.componentId}/edit`)}
-                              sx={{ textTransform: 'none', fontWeight: 600 }}
-                            >
-                              Sửa
-                            </Button>
-                          )}
-                        </Box>
-                      </TableCell>
+                        </TableCell>
+                      )}
                     </TableRow>
                   )
                 })

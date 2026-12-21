@@ -155,8 +155,8 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
           key={location.pathname}
           sx={{
             bgcolor: 'background.default',
-            px: { xs: 2, sm: 3 },
-            py: { xs: 2, sm: 3, md: 4 },
+            px: { xs: 1.5, sm: 2.5 },
+            py: { xs: 2, sm: 2.5, md: 3 },
             flexGrow: 1,
             width: '100%',
             minWidth: 0,

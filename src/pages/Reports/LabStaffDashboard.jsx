@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import {
-  AccessTime, AssignmentReturnOutlined, LocalShippingOutlined, MoveToInboxOutlined, NorthEast, SwapHoriz,
+  AccessTime, AssignmentReturnOutlined, LocalShippingOutlined, MoveToInboxOutlined, NorthEast,
 } from '@mui/icons-material'
-import { Alert, Box, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Grid, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
 import { Link, useSearchParams } from 'react-router-dom'
+import DotStatus from '../../components/common/DotStatus'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { borrowService } from '../../services/borrowService'
@@ -45,18 +46,116 @@ function returnTask(slip, message, detail, tone = 'success') {
   }
 }
 
-function ScheduleBucket({ label, color, rows }) {
-  const [limit, setLimit] = useState(2)
+function SchedulePanel({ schedule, today }) {
+  const [bucketKey, setBucketKey] = useState('today')
+  const [limit, setLimit] = useState(4)
+
+  const counts = {
+    today: schedule.filter(({ day }) => day === today).length,
+    late: schedule.filter(({ day }) => day < today).length,
+    future: schedule.filter(({ day }) => day > today).length,
+  }
+
+  const tabs = [
+    { key: 'today', label: 'Hôm nay', count: counts.today, accent: '#2563eb' },
+    { key: 'late', label: 'Trễ hẹn', count: counts.late, accent: '#dc2626' },
+    { key: 'future', label: 'Sắp tới', count: counts.future, accent: '#16a34a' },
+  ]
+
+  const activeBucket = scheduleBuckets.find((b) => b.key === bucketKey) || scheduleBuckets[1]
+  const rows = schedule.filter(({ day }) => activeBucket.includes(day, today))
+
   return (
-    <Box sx={{ px: 2, py: 1.25, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <Typography variant="body2" sx={{ fontWeight: 750 }}>{label}</Typography>
-        <Chip size="small" color={color} variant="outlined" label={formatNumber(rows.length) + ' lịch'} />
-      </Stack>
-      {rows.length === 0 && <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75 }}>Không có lịch.</Typography>}
-      {rows.slice(0, limit).map(({ key, ...row }) => <DashboardWorkRow key={key} {...row} />)}
-      {rows.length > limit && (
-        <Button size="small" onClick={() => setLimit((value) => value + 6)} sx={{ textTransform: 'none' }}>Xem thêm lịch</Button>
+    <Box>
+      <Box sx={{ px: 2, pt: 1.5, pb: 1.25 }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: 0.5,
+            p: 0.5,
+            borderRadius: 2,
+            bgcolor: 'action.hover',
+            border: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          {tabs.map((t) => {
+            const active = bucketKey === t.key
+            return (
+              <Box
+                key={t.key}
+                component="button"
+                type="button"
+                onClick={() => {
+                  setBucketKey(t.key)
+                  setLimit(4)
+                }}
+                sx={{
+                  border: 0,
+                  cursor: 'pointer',
+                  py: 0.75,
+                  px: 1,
+                  borderRadius: 1.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 0.75,
+                  whiteSpace: 'nowrap',
+                  fontFamily: 'inherit',
+                  fontSize: 12.5,
+                  fontWeight: active ? 700 : 600,
+                  color: active ? 'text.primary' : 'text.secondary',
+                  bgcolor: active ? 'background.paper' : 'transparent',
+                  boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                  transition: 'all 0.15s ease',
+                  '&:hover': { color: 'text.primary' },
+                }}
+              >
+                <span>{t.label}</span>
+                <Box
+                  component="span"
+                  sx={{
+                    minWidth: 20,
+                    height: 18,
+                    px: 0.6,
+                    borderRadius: '999px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    bgcolor: t.count > 0 ? `${t.accent}18` : 'action.selected',
+                    color: t.count > 0 ? t.accent : 'text.secondary',
+                  }}
+                >
+                  {formatNumber(t.count)}
+                </Box>
+              </Box>
+            )
+          })}
+        </Box>
+      </Box>
+
+      {rows.length === 0 ? (
+        <Box sx={{ px: 2, py: 3.5, textAlign: 'center' }}>
+          <Typography variant="body2" color="text.secondary">
+            Không có lịch {activeBucket.label.toLowerCase()}.
+          </Typography>
+        </Box>
+      ) : (
+        <>
+          <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />} sx={{ px: 2 }}>
+            {rows.slice(0, limit).map(({ key, ...row }) => <DashboardWorkRow key={key} {...row} />)}
+          </Stack>
+          {rows.length > limit && (
+            <Box sx={{ px: 2, py: 1, bgcolor: 'action.hover', textAlign: 'right' }}>
+              <Button size="small" onClick={() => setLimit((value) => value + 6)} sx={{ textTransform: 'none' }}>
+                Xem thêm ({rows.length - limit})
+              </Button>
+            </Box>
+          )}
+        </>
       )}
     </Box>
   )
@@ -141,16 +240,12 @@ export default function LabStaffDashboard() {
       ],
     },
     {
-      key: 'borrowing', label: 'Đơn đang mượn', hint: 'Gồm cả đơn quá hạn', icon: SwapHoriz, tone: 'primary', report: borrows,
-      rows: active.map((order) => {
-        const details = order.dueDate && 'Hạn trả ' + formatDate(order.dueDate)
-        return order.isOverdue
-          ? borrowTask(order, 'Overdue', 'Quá hạn', details, AccessTime, 'error')
-          : borrowTask(order, 'Borrowing', 'Đang mượn', details, SwapHoriz, 'primary')
-      }),
-    },
-    {
-      key: 'overdue', label: 'Đơn mượn quá hạn', hint: 'Chưa trả sau hạn', icon: AccessTime, tone: 'error', report: borrows,
+      key: 'overdue',
+      label: 'Đơn mượn quá hạn',
+      hint: `Trong ${formatNumber(active.length)} đơn đang mượn`,
+      icon: AccessTime,
+      tone: 'error',
+      report: borrows,
       rows: overdueOrders.map((order) => (
         borrowTask(order, 'Overdue', 'Quá hạn', 'Hạn trả ' + formatDate(order.dueDate), AccessTime, 'error')
       )),
@@ -176,29 +271,35 @@ export default function LabStaffDashboard() {
       title="Tổng quan phòng lab"
       subtitle="Đơn mượn, bàn giao và nhận trả tại các lab phụ trách"
       action={
-        <TextField
-          select
-          size="small"
-          label="Phòng lab"
-          value={room?.roomId ?? ''}
-          disabled={!hasLabs}
-          onChange={(event) => updateRoom(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-          sx={{ minWidth: { sm: 240 }, maxWidth: '100%', bgcolor: 'background.paper' }}
-        >
-          {assigned.length !== 1 && <MenuItem value="">Các lab phụ trách</MenuItem>}
-          {assigned.map((lab) => <MenuItem key={lab.roomId} value={lab.roomId}>{lab.roomCode} · {lab.roomName}</MenuItem>)}
-        </TextField>
+        assigned.length === 1 ? (
+          <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary' }}>
+            {assigned[0].roomCode} · {assigned[0].roomName}
+          </Typography>
+        ) : (
+          <TextField
+            select
+            size="small"
+            label="Phòng lab"
+            value={room?.roomId ?? ''}
+            disabled={!hasLabs}
+            onChange={(event) => updateRoom(event.target.value)}
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+            sx={{ minWidth: { sm: 240 }, maxWidth: '100%', bgcolor: 'background.paper' }}
+          >
+            <MenuItem value="">Các lab phụ trách</MenuItem>
+            {assigned.map((lab) => <MenuItem key={lab.roomId} value={lab.roomId}>{lab.roomCode} · {lab.roomName}</MenuItem>)}
+          </TextField>
+        )
       }
       tiles={tiles}
     >
       {labs.error && <Alert severity="error" sx={{ mb: 2 }}>{labs.error}</Alert>}
       {!labs.loading && !labs.error && !hasLabs && <Alert severity="info" sx={{ mb: 2 }}>Bạn chưa được phân công phòng lab.</Alert>}
-      <Grid container columnSpacing={2}>
+      <Grid container spacing={2.5} alignItems="stretch">
         <Grid size={{ xs: 12, lg: 7 }}>
           <DashboardWork
             key={(room?.roomId ?? '') + ':' + selected}
-            groups={selected ? groups : groups.filter(({ key }) => key !== 'borrowing')}
+            groups={groups}
             selected={selected}
             clear={() => setSelected('')}
           />
@@ -210,9 +311,7 @@ export default function LabStaffDashboard() {
             loading={labs.loading || borrows.loading || slips.loading}
             error={labs.error || borrows.error || slips.error}
           >
-            {scheduleBuckets.map(({ key, label, color, includes }) => (
-              <ScheduleBucket key={(room?.roomId ?? '') + key} label={label} color={color} rows={schedule.filter(({ day }) => includes(day, today))} />
-            ))}
+            <SchedulePanel key={room?.roomId ?? 'all'} schedule={schedule} today={today} />
           </ReportSection>
         </Grid>
         <Grid size={12}>

@@ -21,19 +21,11 @@ export const issueStatusOf = (statusOrReport, extra) => {
 
   if (value === 'Confirmed' && report) {
     const itemStatus = report.itemStatus || report.item?.status
-    if (report.issueType === 'Lost') {
-      if (itemStatus === 'Retired') {
-        return { value, label: 'Đã xuất giảm kho', color: 'success' }
-      }
-      return { value, label: 'Chờ lập phiếu xuất', color: 'error' }
-    }
-    if (report.issueType === 'Damaged' || report.issueType === 'Burnt') {
+    if (report.issueType === 'Lost' || report.issueType === 'Damaged' || report.issueType === 'Burnt') {
       if (itemStatus === 'Retired' || itemStatus === 'Disposed') {
         return { value, label: 'Đã xuất hủy', color: 'success' }
       }
-      if (itemStatus === 'Damaged' || itemStatus === 'Broken') {
-        return { value, label: 'Chờ xuất hủy', color: 'warning' }
-      }
+      return { value, label: 'Chờ xuất hủy', color: 'warning' }
     }
   }
 

@@ -26,6 +26,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
@@ -300,25 +301,21 @@ export default function InventoryAudits({ embedded = false }) {
                       <TableCell>{audit.auditorName}</TableCell>
                       <TableCell>
                         {audit.status === 'InProgress' ? '—' : (
-                          <Chip
-                            size="small"
+                          <DotStatus
                             color={audit.differenceCount > 0 ? 'warning' : 'success'}
                             label={audit.differenceCount > 0 ? `${audit.differenceCount} dòng` : 'Khớp'}
-                            sx={{ fontSize: 11 }}
                           />
                         )}
                       </TableCell>
                       <TableCell sx={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Chip
-                          size="small"
+                        <DotStatus
                           color={audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0 ? 'warning' : auditStatus.color}
                           label={
                             audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0
                               ? `Chờ xử lý thừa (${audit.unresolvedExtrasCount})`
                               : auditStatus.label
                           }
-                          sx={{ fontWeight: 600, fontSize: 11 }}
                         />
                       </TableCell>
                     </TableRow>

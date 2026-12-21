@@ -20,10 +20,12 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
+import DotStatus from '../../components/common/DotStatus'
 import { cabinetAccepts, cabinetLabel, formatDate, itemStatusOf, rowsOf, toDateInput } from './inventoryLabels'
 
 const PAGE_SIZE = 20
@@ -324,13 +326,12 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
                   {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
                   <TableCell>{formatDate(item.warrantyExpiresAt)}</TableCell>
                   <TableCell>{item.condition || '—'}</TableCell>
-                  <TableCell><Chip size="small" color={itemStatus.color} label={itemStatus.label} sx={{ fontWeight: 600, fontSize: 11 }} /></TableCell>
+                  <TableCell>
+                    <DotStatus color={itemStatus.color} label={itemStatus.label} />
+                  </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     {canManage && (
                       <Button size="small" onClick={() => setDialog({ type: 'edit', item })} sx={{ textTransform: 'none' }}>Sửa</Button>
-                    )}
-                    {canMove && item.status === 'Available' && (
-                      <Button size="small" onClick={() => setDialog({ type: 'move', item })} sx={{ textTransform: 'none' }}>Chuyển tủ</Button>
                     )}
                     {canManage && item.status === 'Lost' && (
                       <Button size="small" onClick={() => restoreLostItem(item)} sx={{ textTransform: 'none' }}>Đưa về kho</Button>

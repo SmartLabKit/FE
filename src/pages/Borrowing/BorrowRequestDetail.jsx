@@ -66,7 +66,7 @@ export default function BorrowRequestDetail() {
   const isLecturer = hasRole?.('Lecturer')
   const fromTracking = isLecturer && location.state?.fromLecturerBorrowTracking === true
   const hasMyRequests = isStudent || isLecturer
-  const backLabel = isStaff ? 'Xử lý đơn mượn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại'
+  const backLabel = isStaff ? 'Xử lý đơn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại'
   const returnToAudit = (() => {
     try {
       return window.sessionStorage.getItem('smartlab:returnToAudit') || ''

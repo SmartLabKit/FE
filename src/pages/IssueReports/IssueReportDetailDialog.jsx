@@ -17,6 +17,8 @@ import {
   Typography,
 } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
+import DotStatus from '../../components/common/DotStatus'
+import OriginDialog from '../../components/common/OriginDialog'
 import { issueReportService } from '../../services/issueReportService'
 import { exportLostIncidentDocumentPdf } from '../../utils/officialDocumentPdf'
 import { formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
@@ -113,10 +115,10 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
   }
 
   return (
-    <Dialog open onClose={() => !acting && onClose()} fullWidth maxWidth="md">
+    <OriginDialog open onClose={() => !acting && onClose()} maxWidth="md">
       <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
         Chi tiết sự cố
-        {detail && <Chip size="small" color={status.color} label={status.label} sx={{ fontWeight: 700 }} />}
+        {detail && <DotStatus color={status.color} label={status.label} />}
       </DialogTitle>
       <DialogContent dividers>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -281,6 +283,6 @@ export default function IssueReportDetailDialog({ issueReportId, onClose, onChan
           </Button>
         </DialogActions>
       </Dialog>
-    </Dialog>
+    </OriginDialog>
   )
 }

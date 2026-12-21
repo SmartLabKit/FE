@@ -17,6 +17,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import {
@@ -192,29 +193,28 @@ export default function ComponentCatalog() {
             )}
           </Box>
 
-          <Button
-            variant="outlined"
-            startIcon={viewMode === 'grid' ? <TableViewIcon /> : <GridViewIcon />}
-            onClick={() => setViewMode((current) => (current === 'grid' ? 'table' : 'grid'))}
-            sx={{
-              borderRadius: '9999px',
-              borderColor: 'divider',
-              bgcolor: 'background.paper',
-              color: 'text.secondary',
-              textTransform: 'none',
-              fontWeight: 600,
-              fontSize: 13,
-              px: 2,
-              py: 0.8,
-              whiteSpace: 'nowrap',
-              '&:hover': {
-                bgcolor: 'action.hover',
-                borderColor: 'primary.main',
-              },
-            }}
-          >
-            {viewMode === 'grid' ? 'Dạng bảng' : 'Dạng lưới'}
-          </Button>
+          <Tooltip title={viewMode === 'grid' ? 'Chuyển sang dạng bảng' : 'Chuyển sang dạng lưới'} arrow>
+            <IconButton
+              aria-label={viewMode === 'grid' ? 'Dạng bảng' : 'Dạng lưới'}
+              onClick={() => setViewMode((current) => (current === 'grid' ? 'table' : 'grid'))}
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '50%',
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.paper',
+                color: 'text.secondary',
+                '&:hover': {
+                  bgcolor: 'action.hover',
+                  borderColor: 'primary.main',
+                  color: 'primary.main',
+                },
+              }}
+            >
+              {viewMode === 'grid' ? <TableViewIcon fontSize="small" /> : <GridViewIcon fontSize="small" />}
+            </IconButton>
+          </Tooltip>
         </Box>
 
         {/* Thanh phân loại danh mục (tự xuống dòng để không bị cắt chip trên desktop/mobile) */}
@@ -335,13 +335,28 @@ export default function ComponentCatalog() {
                       <TableCell sx={{ fontSize: 13, color: '#475569', display: { xs: 'none', sm: 'table-cell' } }}>{component.categoryName || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}><TrackingTypeBadge type={component.trackingType} /></TableCell>
                       <TableCell>
-                        {component.roomCodes?.length > 0 ? (
-                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                            {component.roomCodes.map((code) => (
-                              <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
-                            ))}
-                          </Stack>
-                        ) : '—'}
+                        {component.roomCodes?.length > 0 ? (() => {
+                          const visibleCodes = component.roomCodes.slice(0, 1)
+                          const extraCount = component.roomCodes.length - visibleCodes.length
+                          return (
+                            <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
+                              {visibleCodes.map((code) => (
+                                <Chip key={code} label={code} size="small" variant="outlined" sx={{ fontSize: 11, height: 22 }} />
+                              ))}
+                              {extraCount > 0 && (
+                                <Tooltip title={component.roomCodes.join(', ')} arrow>
+                                  <Chip
+                                    label={`+${extraCount}`}
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                    sx={{ fontSize: 11, height: 22, fontWeight: 700, cursor: 'default' }}
+                                  />
+                                </Tooltip>
+                              )}
+                            </Stack>
+                          )
+                        })() : '—'}
                       </TableCell>
                       {!hideStock && (
                         <TableCell align="right" sx={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: borrowableQty > 0 ? '#0f172a' : '#94a3b8' }}>

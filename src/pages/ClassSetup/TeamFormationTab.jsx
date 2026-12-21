@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import DotStatus from '../../components/common/DotStatus'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import {
   Alert,
   Box,
@@ -554,230 +556,125 @@ export default function TeamFormationTab({
   const teams = overview.teams || []
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', minWidth: 0 }}>
-      {/* ======================================================================
-          KHỐI 1: BANNER TRÊN CÙNG
-          ====================================================================== */}
-      <Paper
-        variant="outlined"
+    <Stack spacing={1.75} sx={{ width: '100%', minWidth: 0 }}>
+      {/* KHỐI 1: Dải trạng thái + số liệu tóm tắt gọn 1 khối */}
+      <Box
         sx={{
-          p: { xs: 2, sm: 2.5 },
+          px: 2,
+          py: 1.5,
           borderRadius: 2,
-          borderColor: '#b9d9fe',
-          bgcolor: '#f0f7ff',
+          bgcolor: 'action.hover',
+          border: '1px solid',
+          borderColor: 'divider',
+          borderLeft: '3.5px solid',
+          borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#16a34a',
         }}
       >
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
+          direction={{ xs: 'column', sm: 'row' }}
           justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', md: 'center' }}
-          spacing={2}
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={1.25}
         >
-          {/* Bên trái: Tiêu đề trạng thái hạn chót & mô tả */}
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ fontWeight: 800, color: '#1e3a8a', lineHeight: 1.3 }}>
-              {!isSettingsConfigured
-                ? 'Chưa mở chọn nhóm'
-                : choosing
-                  ? `Sinh viên đang tự chọn nhóm${overview.deadline ? ` tới ${formatDeadlineDisplay(overview.deadline)}` : ''}`
-                  : 'Đã hết hạn chọn nhóm'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.75, lineHeight: 1.5 }}>
-              {!isSettingsConfigured
-                ? 'Đặt số thành viên và hạn chót bên dưới thì sinh viên mới tạo nhóm được.'
-                : choosing
-                  ? 'Hết hạn thì bạn chia nhóm cho các bạn còn lại.'
-                  : needsLecturer
-                    ? 'Còn bạn chưa có nhóm hoặc nhóm thiếu người, bấm Chia nhóm tự động để xem trước.'
-                    : 'Cả lớp đã có nhóm đủ người.'}
+            <DotStatus
+              color={!isSettingsConfigured ? 'default' : choosing ? 'info' : needsLecturer ? 'warning' : 'success'}
+              label={
+                !isSettingsConfigured
+                  ? 'Chưa mở chọn nhóm'
+                  : choosing
+                    ? `Đang mở chọn nhóm${overview.deadline ? ` · đến ${formatDeadlineDisplay(overview.deadline)}` : ''}`
+                    : 'Đã hết hạn chọn nhóm'
+              }
+              sx={{ '& span:last-of-type': { fontWeight: 750, fontSize: 14 } }}
+            />
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35 }}>
+              <strong>{studyingStudentsCount}</strong> SV đang học · <strong>{overview.teamCount ?? 0}</strong> nhóm
+              {' · '}
+              <Box component="span" sx={{ color: unassignedCount > 0 ? '#d97706' : 'inherit', fontWeight: unassignedCount > 0 ? 700 : 400 }}>
+                {unassignedCount} chưa có nhóm
+              </Box>
+              {' · '}
+              <Box component="span" sx={{ color: (overview.underMinTeamCount ?? 0) > 0 ? '#d97706' : 'inherit', fontWeight: (overview.underMinTeamCount ?? 0) > 0 ? 700 : 400 }}>
+                {overview.underMinTeamCount ?? 0} nhóm thiếu người
+              </Box>
             </Typography>
           </Box>
 
           {choosing && (
-            <Button variant="outlined" onClick={confirmClose} sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', flexShrink: 0, alignSelf: 'center', ml: { md: 'auto !important' } }}>
+            <Button variant="outlined" size="small" onClick={confirmClose} sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', flexShrink: 0 }}>
               Kết thúc sớm
             </Button>
           )}
           {isSettingsConfigured && !choosing && needsLecturer && (
             <Button
               variant="contained"
+              size="small"
               onClick={handleAutoAssign}
               disabled={autoAssigning}
               startIcon={autoAssigning ? <CircularProgress size={16} color="inherit" /> : null}
-              sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', boxShadow: 'none', flexShrink: 0, alignSelf: 'center', ml: { md: 'auto !important' } }}
+              sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', boxShadow: 'none', flexShrink: 0 }}
             >
               Chia nhóm tự động
             </Button>
           )}
         </Stack>
         {autoMessage && (
-          <Alert severity={autoMessage.severity} onClose={() => setAutoMessage(null)} sx={{ mt: 2 }}>
+          <Alert severity={autoMessage.severity} onClose={() => setAutoMessage(null)} sx={{ mt: 1.25 }}>
             {autoMessage.text}
           </Alert>
         )}
-      </Paper>
-
-      {/* ======================================================================
-          KHỐI 2: HÀNG 4 THẺ KPI (GRID 4 CỘT)
-          ====================================================================== */}
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-          gap: 2,
-        }}
-      >
-        {/* Thẻ 1: Sinh viên đang học */}
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.25,
-            borderRadius: 2,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.4 }}
-          >
-            Sinh viên đang học
-          </Typography>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 900, color: '#111827', mt: 0.75, lineHeight: 1 }}
-          >
-            {studyingStudentsCount}
-          </Typography>
-        </Paper>
-
-        {/* Thẻ 2: Số nhóm */}
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.25,
-            borderRadius: 2,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.4 }}
-          >
-            Tổng số nhóm
-          </Typography>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 900, color: '#111827', mt: 0.75, lineHeight: 1 }}
-          >
-            {overview.teamCount ?? 0}
-          </Typography>
-        </Paper>
-
-        {/* Thẻ 3: Chưa có nhóm */}
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.25,
-            borderRadius: 2,
-            borderColor: '#fed7aa',
-            bgcolor: '#fffbf5',
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ fontWeight: 700, color: '#c2410c', textTransform: 'uppercase', letterSpacing: 0.4 }}
-          >
-            Chưa có nhóm
-          </Typography>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 900, color: '#ea580c', mt: 0.75, lineHeight: 1 }}
-          >
-            {unassignedCount}
-          </Typography>
-        </Paper>
-
-        {/* Thẻ 4: Nhóm dưới tối thiểu */}
-        <Paper
-          variant="outlined"
-          sx={{
-            p: 2.25,
-            borderRadius: 2,
-            borderColor: '#fed7aa',
-            bgcolor: '#fffbf5',
-          }}
-        >
-          <Typography
-            variant="caption"
-            sx={{ fontWeight: 700, color: '#c2410c', textTransform: 'uppercase', letterSpacing: 0.4 }}
-          >
-            Nhóm thiếu người
-          </Typography>
-          <Typography
-            variant="h4"
-            sx={{ fontWeight: 900, color: '#ea580c', mt: 0.75, lineHeight: 1 }}
-          >
-            {overview.underMinTeamCount ?? 0}
-          </Typography>
-        </Paper>
       </Box>
 
-      {/* ======================================================================
-          KHỐI 3: CARD "CẤU HÌNH NHÓM"
-          ====================================================================== */}
+      {/* KHỐI 2: Cấu hình nhóm gọn 1 hàng */}
       <Paper
         variant="outlined"
         sx={{
-          p: { xs: 2, sm: 2.5 },
+          px: 2,
+          py: 1.5,
           borderRadius: 2,
           borderColor: 'divider',
           bgcolor: 'background.paper',
         }}
       >
-        <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
-          Cấu hình nhóm
-        </Typography>
-        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, mb: 2 }}>
-          Lưu xong, cả lớp được báo và tự chọn nhóm tới hạn chót.
-        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, mb: 1.25 }}>
+          <Typography sx={{ fontWeight: 750, fontSize: 13.5, color: 'text.primary' }}>
+            Cấu hình nhóm
+          </Typography>
+          {Number(minTeamSize) > 0 && Number(maxTeamSize) > 0 && studyingStudentsCount > 0 && (
+            <Typography variant="caption" sx={{ color: sizes?.leftover ? '#b45309' : 'text.secondary', fontWeight: 600 }}>
+              {!sizes
+                ? 'Tối thiểu phải ≤ tối đa'
+                : sizes.sizes.length === 0
+                  ? `${studyingStudentsCount} bạn chưa đủ ${minTeamSize} người`
+                  : `${studyingStudentsCount} bạn → ${sizes.sizes.length} nhóm (${sizes.sizes.join(', ')})` +
+                    (sizes.leftover > 0 ? ` · dư ${sizes.leftover} bạn` : '')}
+            </Typography>
+          )}
+        </Box>
 
         <Box component="form" onSubmit={handleSaveSettings} noValidate>
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-            alignItems={{ xs: 'stretch', md: 'center' }}
-          >
-            {/* Input 1: Tối thiểu mỗi nhóm */}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
             <TextField
               size="small"
-              label="Tối thiểu mỗi nhóm"
+              label="Tối thiểu"
               type="number"
               value={minTeamSize}
               onChange={(e) => setMinTeamSize(e.target.value)}
-              slotProps={{
-                htmlInput: { min: 1 },
-              }}
-              sx={{ width: { xs: '100%', md: 180 } }}
+              slotProps={{ htmlInput: { min: 1 } }}
+              sx={{ width: { xs: 'calc(50% - 4px)', sm: 96 } }}
               required
             />
-
-            {/* Input 2: Tối đa mỗi nhóm */}
             <TextField
               size="small"
-              label="Tối đa mỗi nhóm"
+              label="Tối đa"
               type="number"
               value={maxTeamSize}
               onChange={(e) => setMaxTeamSize(e.target.value)}
-              slotProps={{
-                htmlInput: { min: 1 },
-              }}
-              sx={{ width: { xs: '100%', md: 180 } }}
+              slotProps={{ htmlInput: { min: 1 } }}
+              sx={{ width: { xs: 'calc(50% - 4px)', sm: 96 } }}
               required
             />
-
-            {/* Input 3: Hạn chót */}
             <TextField
               size="small"
               label="Hạn chót"
@@ -785,40 +682,27 @@ export default function TeamFormationTab({
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: { xs: '100%', md: 250 } }}
+              sx={{ flex: '1 1 185px', minWidth: 180 }}
               required
             />
-
-            {/* Nút 4: Lưu cấu hình */}
             <Button
               type="submit"
               variant="contained"
               color="primary"
               disabled={savingSettings}
-              startIcon={savingSettings ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
+              startIcon={savingSettings ? <CircularProgress size={15} color="inherit" /> : <SaveIcon fontSize="small" />}
               sx={{
                 fontWeight: 700,
-                px: 2.5,
-                py: 1,
+                px: 2,
+                height: 40,
                 borderRadius: 1.75,
                 textTransform: 'none',
                 whiteSpace: 'nowrap',
               }}
             >
-              Lưu cấu hình
+              Lưu
             </Button>
-          </Stack>
-
-          {Number(minTeamSize) > 0 && Number(maxTeamSize) > 0 && studyingStudentsCount > 0 && (
-            <Typography variant="body2" sx={{ mt: 1.5, color: sizes?.leftover ? '#b45309' : 'text.secondary' }}>
-              {!sizes
-                ? 'Số tối thiểu phải nhỏ hơn hoặc bằng số tối đa'
-                : sizes.sizes.length === 0
-                  ? `${studyingStudentsCount} bạn chưa đủ ${minTeamSize} người để lập nhóm`
-                  : `${studyingStudentsCount} bạn → ${sizes.sizes.length} nhóm: ${sizes.sizes.join(', ')} người` +
-                    (sizes.leftover > 0 ? ` · ${sizes.leftover} bạn chưa có nhóm, giảng viên tự xếp` : '')}
-            </Typography>
-          )}
+          </Box>
 
           {/* Dòng text lỗi màu đỏ ngay dưới form (HTTP 409 hoặc lỗi cấu hình) */}
           {settingsError && (
@@ -917,43 +801,13 @@ export default function TeamFormationTab({
                       </TableCell>
 
                       {/* Cột 5: TÌNH TRẠNG */}
-                      <TableCell align="center" sx={{ py: 1.3 }}>
+                      <TableCell>
                         {team.isFull ? (
-                          <Chip
-                            label="Đủ người"
-                            size="small"
-                            sx={{
-                              bgcolor: '#ecfdf5',
-                              color: '#047857',
-                              fontWeight: 700,
-                              border: '1px solid #a7f3d0',
-                              fontSize: 11,
-                            }}
-                          />
+                          <DotStatus color="success" label="Đủ người" />
                         ) : team.isUnderMin ? (
-                          <Chip
-                            label={`Thiếu ${missingCount} người`}
-                            size="small"
-                            sx={{
-                              bgcolor: '#fffbeb',
-                              color: '#b45309',
-                              fontWeight: 700,
-                              border: '1px solid #fde68a',
-                              fontSize: 11,
-                            }}
-                          />
+                          <DotStatus color="warning" label={`Thiếu ${missingCount} người`} />
                         ) : (
-                          <Chip
-                            label="Đạt tối thiểu"
-                            size="small"
-                            sx={{
-                              bgcolor: '#f1f5f9',
-                              color: 'text.secondary',
-                              fontWeight: 700,
-                              border: '1px solid #cbd5e1',
-                              fontSize: 11,
-                            }}
-                          />
+                          <DotStatus color="default" label="Đạt tối thiểu" />
                         )}
                       </TableCell>
 

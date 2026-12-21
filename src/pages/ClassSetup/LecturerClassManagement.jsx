@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import DotStatus from '../../components/common/DotStatus'
+import OriginDialog from '../../components/common/OriginDialog'
 import {
   Accordion,
   AccordionDetails,
@@ -15,6 +17,7 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
+  InputAdornment,
   InputLabel,
   MenuItem,
   Paper,
@@ -35,6 +38,7 @@ import {
   ChevronRight as ChevronRightIcon,
   ExpandMore as ExpandMoreIcon,
   Groups as GroupsIcon,
+  Search as SearchIcon,
   Star as LeaderIcon,
   SwapHoriz as TransferIcon,
 } from '@mui/icons-material'
@@ -123,6 +127,7 @@ export default function LecturerClassManagement() {
   const [semesterId, setSemesterId] = useState('')
   const [classes, setClasses] = useState([])
   const [selectedClassId, setSelectedClassId] = useState('')
+  const [teamFilter, setTeamFilter] = useState('')
   const [students, setStudents] = useState([])
   const [selectedTeam, setSelectedTeam] = useState(null)
   const [selectedLeaderId, setSelectedLeaderId] = useState('')
@@ -437,68 +442,95 @@ export default function LecturerClassManagement() {
 
   const handleSelectClass = (classId) => {
     setSelectedClassId(classId)
+    setTeamFilter('')
     loadStudents(classId)
   }
+
+  const flatStudents = useMemo(() => {
+    const list = filteredStudents.filter((student) => {
+      if (!teamFilter) return true
+      if (teamFilter === '__none__') return !isInTeam(student)
+      return student.teamId === teamFilter
+    })
+    return [...list].sort((a, b) => {
+      const ta = isInTeam(a) ? (a.teamName || '') : '\uffff'
+      const tb = isInTeam(b) ? (b.teamName || '') : '\uffff'
+      const byTeam = ta.localeCompare(tb, 'vi', { numeric: true })
+      if (byTeam !== 0) return byTeam
+      const la = (a.isTeamLeader || a.isLeader) ? 0 : 1
+      const lb = (b.isTeamLeader || b.isLeader) ? 0 : 1
+      if (la !== lb) return la - lb
+      return studentName(a).localeCompare(studentName(b), 'vi')
+    })
+  }, [filteredStudents, teamFilter])
 
   if (!isLecturer) {
     return <Alert severity="warning">Chức năng này chỉ dành cho giảng viên.</Alert>
   }
 
   return (
-    <Stack spacing={2.5} sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
-        
-      </Box>
-
+    <Stack spacing={2} sx={{ width: '100%', maxWidth: 1440, minWidth: 0, mx: 'auto' }}>
       {pageError && <Alert severity="error">{pageError}</Alert>}
       {semesterError && <Alert severity="warning">Không tải được danh sách học kỳ: {semesterError}. Danh sách lớp vẫn được tải không lọc.</Alert>}
 
-      <Box sx={{
-        display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: 'minmax(270px, 0.78fr) minmax(0, 2.22fr)' },
-        alignItems: 'start',
-        gap: { xs: 2, lg: 2.5 },
-        minWidth: 0,
-      }}>
-        <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderColor: 'grey.200', borderRadius: 2, minWidth: 0 }}>
-          <Stack spacing={2}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
-              <FormControl fullWidth size="small">
-                <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
-                <Select
-                  labelId="lecturer-semester-label"
-                  label="Học kỳ"
-                  displayEmpty
-                  value={semesterId}
-                  onChange={handleSemesterChange}
-                >
-                  <MenuItem value="">Tất cả học kỳ</MenuItem>
-                  {semesters.map((semester) => (
-                    <MenuItem key={semester.semesterId} value={semester.semesterId}>
-                      {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-            </Box>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: '290px minmax(0, 1fr)' },
+          alignItems: 'stretch',
+          gap: 2.5,
+          minWidth: 0,
+        }}
+      >
+        {/* Cột trái: Học kỳ + Danh sách lớp */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 2,
+            borderColor: 'divider',
+            borderRadius: 2.5,
+            minWidth: 0,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Stack spacing={1.75}>
+            <FormControl fullWidth size="small">
+              <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
+              <Select
+                labelId="lecturer-semester-label"
+                label="Học kỳ"
+                displayEmpty
+                value={semesterId}
+                onChange={(e) => {
+                  setTeamFilter('')
+                  handleSemesterChange(e)
+                }}
+              >
+                <MenuItem value="">Tất cả học kỳ</MenuItem>
+                {semesters.map((semester) => (
+                  <MenuItem key={semester.semesterId} value={semester.semesterId}>
+                    {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
 
             <Box sx={{ px: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.4, color: 'text.primary' }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 14.5, color: 'text.primary' }}>
                 Lớp của tôi
               </Typography>
               <Box
                 component="span"
                 sx={{
                   px: 1,
-                  py: 0.25,
-                  borderRadius: 5,
-                  bgcolor: 'grey.100',
+                  py: 0.2,
+                  borderRadius: '999px',
+                  bgcolor: 'action.hover',
                   color: 'text.secondary',
                   fontSize: 12,
                   fontWeight: 700,
-                  lineHeight: 1.5,
-                  whiteSpace: 'nowrap',
                 }}
               >
                 {classes.length} lớp
@@ -507,108 +539,152 @@ export default function LecturerClassManagement() {
 
             {loadingClasses ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={30} />
+                <CircularProgress size={28} />
               </Box>
             ) : !classes.length ? (
-              <Alert severity="info" sx={{ mt: 1 }}>
-                Không có lớp được phân công trong học kỳ này.
-              </Alert>
+              <Alert severity="info">Không có lớp được phân công trong học kỳ này.</Alert>
             ) : (
-              classes.map((classItem) => (
-                <Box
-                  key={classItem.classId}
-                  component="button"
-                  type="button"
-                  aria-pressed={selectedClassId === classItem.classId}
-                  onClick={() => handleSelectClass(classItem.classId)}
-                  sx={{
-                    p: { xs: 1.5, sm: 1.75 },
-                    cursor: 'pointer',
-                    width: '100%',
-                    minWidth: 0,
-                    textAlign: 'left',
-                    fontFamily: 'inherit',
-                    color: 'inherit',
-                    appearance: 'none',
-                    border: '1px solid',
-                    borderRadius: 2,
-                    borderColor: selectedClassId === classItem.classId ? 'primary.main' : 'divider',
-                    bgcolor: selectedClassId === classItem.classId ? 'primary.50' : 'background.paper',
-                    transition: 'background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease',
-                    '&:hover': {
-                      bgcolor: '#eaf3ff',
-                      borderColor: '#60a5fa',
-                      boxShadow: '0 4px 14px rgba(37, 99, 235, 0.14)',
-                      transform: 'translateY(-1px)',
-                    },
-                    '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
-                  }}
-                >
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
-                  >
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 800, lineHeight: 1.4 }} noWrap>
-                        {classItem.classCode}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        noWrap
-                        title={classItem.courseName || classItem.courseCode || 'Môn học'}
-                        sx={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                      >
-                        {classItem.courseName || classItem.courseCode || 'Môn học'}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                        {classItem.semesterCode || '—'} · {classItem.currentStudents ?? classItem.studentCount ?? 0}
-                        {classItem.maxStudents ? `/${classItem.maxStudents} SV` : ' SV'}
-                      </Typography>
+              <Stack spacing={1}>
+                {classes.map((classItem) => {
+                  const isSelected = selectedClassId === classItem.classId
+                  return (
+                    <Box
+                      key={classItem.classId}
+                      component="button"
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectClass(classItem.classId)}
+                      sx={{
+                        p: 1.5,
+                        cursor: 'pointer',
+                        width: '100%',
+                        minWidth: 0,
+                        textAlign: 'left',
+                        fontFamily: 'inherit',
+                        color: 'inherit',
+                        appearance: 'none',
+                        border: '1px solid',
+                        borderRadius: 2,
+                        borderColor: isSelected ? 'primary.main' : 'divider',
+                        bgcolor: isSelected ? 'rgba(0, 88, 190, 0.06)' : 'background.paper',
+                        transition: 'all 150ms ease',
+                        '&:hover': {
+                          borderColor: 'primary.main',
+                          bgcolor: 'rgba(0, 88, 190, 0.04)',
+                        },
+                      }}
+                    >
+                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography sx={{ fontWeight: 800, fontSize: 13.5, color: isSelected ? 'primary.main' : 'text.primary', lineHeight: 1.35 }} noWrap>
+                            {classItem.classCode}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            noWrap
+                            title={classItem.courseName || classItem.courseCode || 'Môn học'}
+                            sx={{ display: 'block', mt: 0.2 }}
+                          >
+                            {classItem.courseName || classItem.courseCode || 'Môn học'}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
+                            {classItem.semesterCode || '—'} · {classItem.currentStudents ?? classItem.studentCount ?? 0}
+                            {classItem.maxStudents ? `/${classItem.maxStudents} SV` : ' SV'}
+                          </Typography>
+                        </Box>
+                        <ChevronRightIcon fontSize="small" color={isSelected ? 'primary' : 'disabled'} />
+                      </Stack>
                     </Box>
-                    <ChevronRightIcon fontSize="small" color={selectedClassId === classItem.classId ? 'primary' : 'disabled'} />
-                  </Stack>
-                </Box>
-              ))
+                  )
+                })}
+              </Stack>
             )}
           </Stack>
         </Paper>
 
-        <Box sx={{ p: { xs: 1.5, sm: 2.25 }, minWidth: 0 }}>
+        {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2x2 */}
+        <Paper variant="outlined" sx={{ borderColor: 'divider', borderRadius: 2.5, minWidth: 0, overflow: 'hidden', bgcolor: 'background.paper' }}>
           {loadingClasses ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
               <CircularProgress />
             </Box>
           ) : !classes.length ? (
-            <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderColor: 'grey.200', borderRadius: 2 }}>
+            <Box sx={{ p: 5, textAlign: 'center' }}>
               <Typography variant="subtitle1" fontWeight={700} color="text.secondary">
                 Không có lớp học nào trong học kỳ này
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Vui lòng chọn học kỳ khác hoặc bấm &quot;Tất cả&quot; để xem các lớp bạn phụ trách.
+                Vui lòng chọn học kỳ khác hoặc bấm &quot;Tất cả học kỳ&quot; để xem các lớp bạn phụ trách.
               </Typography>
-            </Paper>
+            </Box>
           ) : (
-            <Stack spacing={2}>
-              {classSubTab === 0 && (
-                <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                  {studentSearch && (
-                    <Typography variant="body2" color="text.secondary">
-                      {filteredStudents.length} / {students.length} sinh viên
+            <Box>
+              {/* Header lớp + tìm kiếm */}
+              <Box
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  pt: 2.25,
+                  pb: 1.75,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: { xs: 'stretch', sm: 'center' },
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: 1.5,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, color: 'text.primary', lineHeight: 1.25 }}>
+                      {selectedClass?.classCode || 'Lớp giảng dạy'}
                     </Typography>
-                  )}
+                    {selectedClass?.semesterCode && (
+                      <Box
+                        component="span"
+                        sx={{
+                          px: 1,
+                          py: 0.2,
+                          borderRadius: 1.5,
+                          bgcolor: 'action.hover',
+                          color: 'text.secondary',
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {selectedClass.semesterCode}
+                      </Box>
+                    )}
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
+                    {selectedClass?.courseName || selectedClass?.courseCode || 'Môn học'}
+                    {' · '}
+                    <strong>{students.length}</strong> sinh viên
+                    {visibleTeams.length > 0 ? ` · ${visibleTeams.length} nhóm` : ''}
+                  </Typography>
+                </Box>
+
+                {classSubTab === 0 && (
                   <TextField
                     size="small"
-                    placeholder="Tìm sinh viên hoặc nhóm"
+                    placeholder="Tìm sinh viên hoặc nhóm..."
                     value={studentSearch}
                     onChange={(event) => setStudentSearch(event.target.value)}
-                    sx={{ width: { xs: '100%', sm: 280 } }}
+                    sx={{ width: { xs: '100%', sm: 250 } }}
+                    slotProps={{
+                      input: {
+                        startAdornment: (
+                          <InputAdornment position="start">
+                            <SearchIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                          </InputAdornment>
+                        ),
+                      },
+                    }}
                   />
-                </Box>
-              )}
+                )}
+              </Box>
 
-              <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+              {/* Tabs */}
+              <Box sx={{ px: { xs: 2, sm: 3 }, borderBottom: 1, borderColor: 'divider' }}>
                 <Tabs
                   value={classSubTab}
                   onChange={(e, val) => setClassSubTab(val)}
@@ -616,225 +692,196 @@ export default function LecturerClassManagement() {
                     minHeight: 40,
                     '& .MuiTab-root': {
                       fontWeight: 700,
-                      fontSize: 13,
+                      fontSize: 13.5,
                       textTransform: 'none',
                       minHeight: 40,
                       py: 1,
                     },
                   }}
                 >
-                  <Tab label="Danh sách sinh viên & nhóm" />
+                  <Tab label={`Danh sách nhóm (${visibleTeams.length})`} />
                   <Tab label="Chia nhóm" />
                 </Tabs>
               </Box>
 
-              {classSubTab === 1 ? (
-                <TeamFormationTab classId={selectedClassId} />
-              ) : (
-                <>
-                  {studentError && <Alert severity="error">{studentError}</Alert>}
-                  {loadingStudents ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
-                  ) : (
-                    <Stack spacing={1.25}>
-                      {groupedFilteredStudents.length > 0 && (
-                        <Accordion
-                          defaultExpanded
-                          disableGutters
-                          elevation={0}
-                          sx={{
-                            border: '1px solid',
-                            borderColor: 'grey.200',
-                            borderRadius: '8px !important',
-                            overflow: 'hidden',
-                            '&:before': { display: 'none' },
-                          }}
-                        >
-                          <AccordionSummary
-                            expandIcon={<ExpandMoreIcon />}
-                            sx={{
-                              minHeight: 48,
-                              px: 1.5,
-                              bgcolor: 'grey.50',
-                              '&:hover': { bgcolor: '#eef5ff' },
-                              '& .MuiAccordionSummary-content': { my: 1 },
-                            }}
-                          >
-                            <Typography fontWeight={800}>
-                              Đã vào nhóm <Typography component="span" variant="body2" color="text.secondary">({groupedFilteredStudents.length})</Typography>
-                            </Typography>
-                          </AccordionSummary>
-                          <AccordionDetails sx={{ p: { xs: 1, sm: 1.5 } }}>
-                            <Stack spacing={1.25}>
-                              {visibleTeams.map((group) => {
-                        const isExpanded = expandedTeamIds.has(group.teamId) || Boolean(studentSearch.trim())
-                        return (
-                        <Paper key={group.teamId} variant="outlined" sx={{ overflow: 'hidden', borderColor: 'grey.200', borderRadius: 1.75 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', bgcolor: 'grey.50' }}>
+              <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+                {classSubTab === 1 ? (
+                  <TeamFormationTab classId={selectedClassId} />
+                ) : (
+                  <Stack spacing={2.5}>
+                    {studentError && <Alert severity="error">{studentError}</Alert>}
+                    {loadingStudents ? (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
+                    ) : (
+                      <>
+                        {visibleTeams.length > 0 && (
                           <Box
-                            component="button"
-                            type="button"
-                            onClick={() => toggleTeamExpanded(group.teamId)}
-                            aria-expanded={isExpanded}
-                            aria-label={`${isExpanded ? 'Ẩn' : 'Xem'} thành viên nhóm ${group.teamName}`}
                             sx={{
-                              flex: 1,
-                              width: '100%',
-                              minWidth: 0,
-                              border: 0,
-                              textAlign: 'left',
-                              font: 'inherit',
-                              color: 'inherit',
-                              cursor: 'pointer',
-                              p: 1.5,
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: 1,
-                              bgcolor: 'grey.50',
-                              transition: 'background-color 160ms ease',
-                              '&:hover': {
-                                bgcolor: '#eaf3ff',
-                                boxShadow: 'inset 3px 0 #60a5fa',
-                              },
-                              '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                              display: 'grid',
+                              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                              gap: 1.75,
                             }}
                           >
-                            <Stack direction="row" spacing={1} alignItems="center">
-                              <GroupsIcon color="primary" fontSize="small" />
-                              <Box>
-                                <Typography fontWeight={700}>{group.teamName}</Typography>
-                                <Typography variant="caption" color="text.secondary">
-                                  {group.students.filter(isInTeam).length} thành viên
-                                </Typography>
-                              </Box>
-                            </Stack>
-                            <ExpandMoreIcon
-                              color="action"
-                              sx={{ transition: 'transform 160ms ease', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
-                            />
-                          </Box>
-                          <Button
-                            size="small"
-                            onClick={() => openTeamDetail(group.teamId)}
-                            sx={{ mx: 1, textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-                          >
-                            Chi tiết
-                          </Button>
-                          </Box>
-                          <Collapse in={isExpanded} unmountOnExit>
-                          <TableContainer sx={{ overflowX: 'auto' }}>
-                            <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
-                              <TableHead>
-                                <TableRow sx={{ bgcolor: 'background.default' }}>
-                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>SINH VIÊN</TableCell>
-                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>MSSV</TableCell>
-                                  <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap', display: { xs: 'none', sm: 'table-cell' } }}>EMAIL</TableCell>
-                                  <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
-                                </TableRow>
-                              </TableHead>
-                              <TableBody>
-                                {group.students.filter((student) => filteredStudents.includes(student)).map((student) => (
-                                  <TableRow key={student.studentProfileId || student.studentCode} sx={{ '&:last-child td': { borderBottom: 0 } }}>
-                                    <TableCell sx={{ py: 1.2, fontWeight: 600 }}>
-                                      <Stack direction="row" spacing={0.5} alignItems="center">
-                                        <span>{studentName(student)}</span>
-                                        {(student.isTeamLeader || student.isLeader) && (
-                                          <LeaderIcon
-                                            titleAccess="Trưởng nhóm"
-                                            sx={{ fontSize: 16, color: 'warning.main' }}
-                                          />
-                                        )}
-                                      </Stack>
-                                      {student.email && (
-                                        <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'block', sm: 'none' }, overflowWrap: 'anywhere' }}>
-                                          {student.email}
+                            {visibleTeams.map((group) => {
+                              const members = group.students.filter(isInTeam)
+                              const leader = members.find((m) => m.isTeamLeader || m.isLeader)
+                              const palette = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2']
+                              return (
+                                <Paper
+                                  key={group.teamId}
+                                  variant="outlined"
+                                  onClick={() => openTeamDetail(group.teamId)}
+                                  sx={{
+                                    p: 2,
+                                    borderRadius: 2,
+                                    borderColor: 'divider',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 1.25,
+                                    transition: 'border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
+                                    '&:hover': {
+                                      borderColor: 'primary.main',
+                                      boxShadow: '0 6px 18px rgba(15, 23, 42, 0.06)',
+                                      transform: 'translateY(-1px)',
+                                    },
+                                  }}
+                                >
+                                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                                      <Box
+                                        sx={{
+                                          width: 30,
+                                          height: 30,
+                                          borderRadius: 1.5,
+                                          bgcolor: 'rgba(0, 88, 190, 0.08)',
+                                          color: 'primary.main',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          flexShrink: 0,
+                                        }}
+                                      >
+                                        <GroupsIcon sx={{ fontSize: 17 }} />
+                                      </Box>
+                                      <Typography sx={{ fontWeight: 750, fontSize: 14.5, color: 'text.primary' }} noWrap>
+                                        {group.teamName}
+                                      </Typography>
+                                    </Box>
+                                    <Box
+                                      component="span"
+                                      sx={{
+                                        px: 1,
+                                        py: 0.25,
+                                        borderRadius: '999px',
+                                        bgcolor: 'action.hover',
+                                        color: 'text.secondary',
+                                        fontSize: 11.5,
+                                        fontWeight: 700,
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                    >
+                                      {members.length} thành viên
+                                    </Box>
+                                  </Box>
+
+                                  {leader && (
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
+                                      <LeaderIcon sx={{ fontSize: 15, color: '#d99b26', flexShrink: 0 }} />
+                                      <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }} noWrap>
+                                        {studentName(leader)}
+                                      </Typography>
+                                      {leader.studentCode && (
+                                        <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                                          · {leader.studentCode}
                                         </Typography>
                                       )}
-                                    </TableCell>
-                                    <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{student.studentCode || '—'}</TableCell>
-                                    <TableCell sx={{ py: 1.2, display: { xs: 'none', sm: 'table-cell' }, overflowWrap: 'anywhere' }}>{student.email || '—'}</TableCell>
-                                    <TableCell align="center" sx={{ py: 1.2, whiteSpace: 'nowrap' }}>{statusLabel(student.status || student.memberStatus)}</TableCell>
-                                  </TableRow>
-                                ))}
-                              </TableBody>
-                            </Table>
-                          </TableContainer>
-                          </Collapse>
-                        </Paper>
-                        )
-                              })}
-                            </Stack>
-                          </AccordionDetails>
-                        </Accordion>
-                      )}
+                                    </Box>
+                                  )}
 
-                      {ungroupedFilteredStudents.length > 0 && (
-                        <Accordion
-                          defaultExpanded
-                          disableGutters
-                          elevation={0}
-                          sx={{
-                            border: '1px solid',
-                            borderColor: 'grey.200',
-                            borderRadius: '8px !important',
-                            overflow: 'hidden',
-                            '&:before': { display: 'none' },
-                          }}
-                        >
-                          <AccordionSummary
-                            expandIcon={<ExpandMoreIcon />}
-                            sx={{
-                              minHeight: 48,
-                              px: 1.5,
-                              bgcolor: 'grey.50',
-                              '&:hover': { bgcolor: '#eef5ff' },
-                              '& .MuiAccordionSummary-content': { my: 1 },
-                            }}
-                          >
-                            <Typography fontWeight={800}>
-                              Chưa vào nhóm <Typography component="span" variant="body2" color="text.secondary">({ungroupedFilteredStudents.length})</Typography>
+                                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: '1px dashed', borderColor: 'divider', mt: 'auto' }}>
+                                    <Stack direction="row" spacing={-0.75} alignItems="center">
+                                      {members.slice(0, 5).map((member, idx) => {
+                                        const name = studentName(member)
+                                        const initial = name.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperCase() || '?'
+                                        return (
+                                          <Avatar
+                                            key={member.studentProfileId || member.studentCode || idx}
+                                            title={`${name}${member.studentCode ? ` (${member.studentCode})` : ''}`}
+                                            sx={{
+                                              width: 26,
+                                              height: 26,
+                                              fontSize: 11,
+                                              fontWeight: 700,
+                                              bgcolor: palette[idx % palette.length],
+                                              border: '2px solid',
+                                              borderColor: 'background.paper',
+                                            }}
+                                          >
+                                            {initial}
+                                          </Avatar>
+                                        )
+                                      })}
+                                      {members.length > 5 && (
+                                        <Typography variant="caption" color="text.secondary" sx={{ pl: 1.5, fontWeight: 600 }}>
+                                          +{members.length - 5}
+                                        </Typography>
+                                      )}
+                                    </Stack>
+                                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'primary.main' }}>
+                                      Chi tiết →
+                                    </Typography>
+                                  </Box>
+                                </Paper>
+                              )
+                            })}
+                          </Box>
+                        )}
+
+                        {ungroupedFilteredStudents.length > 0 && (
+                          <Box>
+                            <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.secondary', mb: 1 }}>
+                              Chưa vào nhóm ({ungroupedFilteredStudents.length})
                             </Typography>
-                          </AccordionSummary>
-                          <AccordionDetails sx={{ p: { xs: 1, sm: 1.5 } }}>
-                            <Paper variant="outlined" sx={{ overflow: 'hidden', borderColor: 'grey.200', borderRadius: 1.75 }}>
-                              <TableContainer sx={{ overflowX: 'auto' }}>
-                                <Table size="small" sx={{ minWidth: 540 }}>
-                                  <TableHead>
-                                    <TableRow sx={{ bgcolor: 'background.default' }}>
-                                      <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>SINH VIÊN</TableCell>
-                                      <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>MSSV</TableCell>
-                                      <TableCell sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>EMAIL</TableCell>
-                                      <TableCell align="center" sx={{ py: 1.1, fontSize: 11, fontWeight: 800, color: 'text.secondary' }}>TRẠNG THÁI</TableCell>
+                            <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                              <Table size="small">
+                                <TableHead>
+                                  <TableRow sx={{ bgcolor: 'action.hover' }}>
+                                    <TableCell sx={{ fontWeight: 700 }}>Sinh viên</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>MSSV</TableCell>
+                                    <TableCell sx={{ fontWeight: 700, display: { xs: 'none', sm: 'table-cell' } }}>Email</TableCell>
+                                    <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                                  </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                  {ungroupedFilteredStudents.map((student) => (
+                                    <TableRow key={student.studentProfileId || student.studentCode} hover>
+                                      <TableCell sx={{ fontWeight: 600 }}>{studentName(student)}</TableCell>
+                                      <TableCell sx={{ color: 'primary.main', fontWeight: 600 }}>{student.studentCode || '—'}</TableCell>
+                                      <TableCell sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'table-cell' } }}>{student.email || '—'}</TableCell>
+                                      <TableCell><DotStatus color="default" label="Chưa vào nhóm" /></TableCell>
                                     </TableRow>
-                                  </TableHead>
-                                  <TableBody>
-                                    {ungroupedFilteredStudents.map((student) => (
-                                      <TableRow key={student.studentProfileId || student.studentCode} sx={{ '&:last-child td': { borderBottom: 0 } }}>
-                                        <TableCell sx={{ py: 1.2, fontWeight: 600 }}>{studentName(student)}</TableCell>
-                                        <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace' }}>{student.studentCode || '—'}</TableCell>
-                                        <TableCell>{student.email || '—'}</TableCell>
-                                        <TableCell align="center">{statusLabel(student.status)}</TableCell>
-                                      </TableRow>
-                                    ))}
-                                  </TableBody>
-                                </Table>
-                              </TableContainer>
-                            </Paper>
-                          </AccordionDetails>
-                        </Accordion>
-                      )}
-                      {!filteredStudents.length && <Alert severity="info">Không tìm thấy sinh viên phù hợp.</Alert>}
-                    </Stack>
-                  )}
-                </>
-              )}
-            </Stack>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </TableContainer>
+                          </Box>
+                        )}
+
+                        {!filteredStudents.length && (
+                          <Alert severity="info">Không tìm thấy sinh viên hoặc nhóm phù hợp.</Alert>
+                        )}
+                      </>
+                    )}
+                  </Stack>
+                )}
+              </Box>
+            </Box>
           )}
-        </Box>
+        </Paper>
       </Box>
 
-      <Dialog
+      <OriginDialog
         open={loadingTeam || Boolean(selectedTeam) || Boolean(teamError)}
         onClose={() => {
           if (!transferring) {
@@ -843,7 +890,6 @@ export default function LecturerClassManagement() {
             setTransferError(null)
           }
         }}
-        fullWidth
         maxWidth="md"
       >
         <DialogTitle>Chi tiết nhóm{selectedTeam?.teamName ? ` · ${selectedTeam.teamName}` : ''}</DialogTitle>
@@ -961,7 +1007,7 @@ export default function LecturerClassManagement() {
             Đóng
           </Button>
         </DialogActions>
-      </Dialog>
+      </OriginDialog>
     </Stack>
   )
 }

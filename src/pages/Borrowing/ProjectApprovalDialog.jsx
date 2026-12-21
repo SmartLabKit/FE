@@ -19,6 +19,7 @@ import {
 import { ArrowForward as ArrowForwardIcon } from '@mui/icons-material'
 import { useNavigate } from 'react-router-dom'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
+import OriginDialog from '../../components/common/OriginDialog'
 import { projectService } from '../../services/projectService'
 import { borrowService } from '../../services/borrowService'
 import { issueReportService } from '../../services/issueReportService'
@@ -219,7 +220,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
     ''
 
   return (
-    <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="md">
+    <OriginDialog open={open} onClose={() => !busy && onClose()} maxWidth="md">
       <DialogTitle>
         <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1.5} flexWrap="wrap" useFlexGap>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0, fontWeight: 800, overflowWrap: 'anywhere' }}>
@@ -627,6 +628,6 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
           </>
         )}
       </DialogActions>
-    </Dialog>
+    </OriginDialog>
   )
 }

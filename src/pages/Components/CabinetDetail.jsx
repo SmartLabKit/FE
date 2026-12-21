@@ -8,8 +8,8 @@ import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import DotStatus from '../../components/common/DotStatus'
 import CabinetItemsTab from './CabinetItemsTab'
-import CabinetConsumablesTab from './CabinetConsumablesTab'
 import { rowsOf } from './inventoryLabels'
 import { labName } from '../../utils/labLabel'
 
@@ -32,8 +32,6 @@ export default function CabinetDetail() {
   const isManager = hasRole('Admin') || hasRole('InventoryManager')
   const canManageItems = isManager || hasPermission('COMPONENT_MANAGE')
   const ownLab = rooms.some((room) => room.isMine && room.roomId === cabinet?.roomId)
-  // Chuyển tủ: chỉ nhân viên phụ trách lab chứa tủ (hoặc Admin); quản lý kho vẫn sửa, đưa về kho và thanh lý
-  const canMove = hasRole('Admin') || (ownLab && hasPermission('BORROW_ISSUE'))
   const canAudit = ownLab && hasRole('LabStaff')
   // Tủ trống thì không có gì để kiểm
   const cabinetEmpty = Number(cabinet?.unitCount ?? 1) === 0 && Number(cabinet?.consumableQuantity ?? 1) === 0
@@ -41,7 +39,6 @@ export default function CabinetDetail() {
   if (cabinetEmpty) auditLabel = 'Tủ trống'
   const canReport = ownLab && hasRole('LabStaff')
   const showsItems = cabinet?.trackingType !== 'CONSUMABLE'
-  const showsConsumables = !cabinet?.trackingType || cabinet.trackingType === 'CONSUMABLE'
   const targetCabinets = cabinets.filter((item) => item.roomId === cabinet?.roomId)
 
   useEffect(() => {
@@ -95,7 +92,7 @@ export default function CabinetDetail() {
                 <Typography color="text.secondary">{labName(cabinet)}</Typography>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
-                <Chip label={isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'} color={isActive ? 'success' : 'default'} />
+                <DotStatus color={isActive ? 'success' : 'default'} label={isActive ? 'Hoạt động' : 'Ngừng'} />
                 {canAudit && (
                   <Button
                     variant="outlined"
@@ -113,32 +110,23 @@ export default function CabinetDetail() {
             </CardContent>
           </Card>
           <Card variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
-            <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" sx={{ px: 1, borderBottom: '1px solid #eef0f6' }}>
-              <Tab value="overview" label="Tổng quan" sx={{ textTransform: 'none', fontWeight: 600 }} />
-              {showsItems && <Tab value="items" label="Từng thiết bị" sx={{ textTransform: 'none', fontWeight: 600 }} />}
-              {showsConsumables && <Tab value="consumables" label="Vật tư tiêu hao" sx={{ textTransform: 'none', fontWeight: 600 }} />}
-            </Tabs>
+            {showsItems && (
+              <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" sx={{ px: 1, borderBottom: '1px solid #eef0f6' }}>
+                <Tab value="overview" label="Tổng quan" sx={{ textTransform: 'none', fontWeight: 600 }} />
+                <Tab value="items" label="Từng thiết bị" sx={{ textTransform: 'none', fontWeight: 600 }} />
+              </Tabs>
+            )}
             {tab === 'items' && showsItems && (
               <CabinetItemsTab
                 cabinet={cabinet}
                 cabinets={targetCabinets}
                 canManage={canManageItems}
-                canMove={canMove}
                 canReport={canReport}
                 onChanged={() => setReloadKey((key) => key + 1)}
                 showToast={showToast}
               />
             )}
-            {tab === 'consumables' && showsConsumables && (
-              <CabinetConsumablesTab
-                cabinet={cabinet}
-                cabinets={targetCabinets}
-                canMove={canMove}
-                onChanged={() => setReloadKey((key) => key + 1)}
-                showToast={showToast}
-              />
-            )}
-            {tab === 'overview' && (
+            {(!showsItems || tab === 'overview') && (
             <CardContent>
               <Typography sx={{ mb: 1.5, fontWeight: 800 }}>Hàng trong tủ ({contents.length} loại linh kiện)</Typography>
               <TableContainer>

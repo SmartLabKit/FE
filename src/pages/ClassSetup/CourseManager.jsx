@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import DotStatus from '../../components/common/DotStatus'
 import {
   Alert,
   Box,
@@ -380,16 +381,9 @@ export default function CourseManager() {
                       {c.description || 'Chưa có mô tả'}
                     </TableCell>
                     <TableCell>
-                      <Chip
+                      <DotStatus
+                        color={c.isActive ? 'success' : 'default'}
                         label={c.isActive ? 'Đang mở' : 'Tạm khóa'}
-                        size="small"
-                        sx={{
-                          height: 20,
-                          fontSize: 11,
-                          fontWeight: 800,
-                          bgcolor: c.isActive ? '#ecfdf5' : '#f1f5f9',
-                          color: c.isActive ? '#059669' : '#64748b',
-                        }}
                       />
                     </TableCell>
                     <TableCell align="right">

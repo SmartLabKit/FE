@@ -5,6 +5,7 @@ import {
 } from '@mui/material'
 import { Close as RemoveIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import OriginDialog from '../../components/common/OriginDialog'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
 import { filterComponentsByText, getDisplayCode } from './componentHelpers'
@@ -101,7 +102,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
   }
 
   return (
-    <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="md">
+    <OriginDialog open onClose={() => !saving && onClose()} maxWidth="md">
       <DialogTitle sx={{ fontWeight: 800 }}>
         Linh kiện của lab · {room.roomCode} {room.roomName}
       </DialogTitle>
@@ -214,6 +215,6 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
           </Button>
         )}
       </DialogActions>
-    </Dialog>
+    </OriginDialog>
   )
 }

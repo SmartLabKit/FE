@@ -31,6 +31,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
@@ -402,7 +403,7 @@ export default function StockReceipts() {
                     <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
                       {receipt.receiptCode || receipt.receiptId}
                     </Typography>
-                    <Chip size="small" label={receiptStatusOf(receipt.status).label} color={receiptStatusOf(receipt.status).color} />
+                    <DotStatus color={receiptStatusOf(receipt.status).color} label={receiptStatusOf(receipt.status).label} />
                   </Box>
                   <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', mb: 0.5 }}>
                     {receipt.supplierName || '—'}
@@ -498,11 +499,9 @@ export default function StockReceipts() {
                       {qty !== null ? <Chip size="small" color="info" label={`${Number(qty).toLocaleString('vi-VN')} món`} sx={{ fontSize: 11 }} /> : '—'}
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                      <Chip
-                        size="small"
-                        label={receiptStatusOf(receipt.status).label}
+                      <DotStatus
                         color={receiptStatusOf(receipt.status).color}
-                        sx={{ fontSize: 11 }}
+                        label={receiptStatusOf(receipt.status).label}
                       />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>

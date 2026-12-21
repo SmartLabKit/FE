@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import DotStatus from '../../components/common/DotStatus'
 import {
   Alert,
   Box,
@@ -560,16 +561,9 @@ export default function SemesterClassManager({ onNext }) {
                       >
                         {sem.semesterCode} ({sem.term} {sem.year})
                       </Typography>
-                      <Chip
+                      <DotStatus
+                        color={ended ? 'default' : 'success'}
                         label={ended ? 'Đã kết thúc' : 'Đang mở'}
-                        size="small"
-                        sx={{
-                          height: 18,
-                          fontSize: 11,
-                          fontWeight: 800,
-                          bgcolor: ended ? '#f1f5f9' : '#ecfdf5',
-                          color: ended ? '#64748b' : '#059669',
-                        }}
                       />
                     </Box>
 
