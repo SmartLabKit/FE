@@ -1,19 +1,21 @@
 import { useState } from 'react'
-import { AccessTime, AssignmentReturnOutlined, LocalShippingOutlined, NorthEast, MoveToInboxOutlined } from '@mui/icons-material'
+import {
+  AccessTime, AssignmentReturnOutlined, LocalShippingOutlined, MoveToInboxOutlined, NorthEast, SwapHoriz,
+} from '@mui/icons-material'
 import { Alert, Box, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { borrowService } from '../../services/borrowService'
 import { inventoryService } from '../../services/inventoryService'
-import { reportService } from '../../services/reportService'
 import { returnSlipService } from '../../services/returnSlipService'
 import { formatVietnamDateTime, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { DashboardFrame, DashboardReportLinks, DashboardWork, DashboardWorkRow } from './OperationsDashboardUi'
 import { getAllPages } from '../../utils/pagination'
+import LabStockSection from './LabStockSection'
 import { reportValue } from './operationsDashboardData'
 import { formatDate, formatNumber } from './reportFormat'
-import { ReportSection, ReportTable } from './reportUi'
+import { ReportSection } from './reportUi'
 
 const reports = [['summary', 'Tổng kết kỳ'], ['borrowing', 'Mượn trả'], ['issues', 'Sự cố']]
 const borrowStatuses = ['Approved', 'Ready', 'Borrowing', 'Overdue']
@@ -60,26 +62,27 @@ function ScheduleBucket({ label, color, rows }) {
   )
 }
 
-const labColumns = [
-  {
-    key: 'room',
-    label: 'Lab',
-    render: ({ roomCode, roomName }) => (
-      <Stack>
-        <b>{roomCode}</b>
-        <Typography variant="caption" color="text.secondary">{roomName}</Typography>
-      </Stack>
-    ),
-  },
-  { key: 'available', label: 'SL có thể mượn', align: 'right' },
-  { key: 'out', label: 'Mã hết hàng', align: 'right', render: (row) => (
-    <Typography variant="body2" color={row.hasOut ? 'error.main' : 'text.primary'} sx={{ fontWeight: row.hasOut ? 700 : 400 }}>
-      {row.out}
-    </Typography>
-  ) },
-  { key: 'below', label: 'Mã dưới mức', align: 'right' },
-  { key: 'borrowing', label: 'Đơn đang mượn', align: 'right' },
-]
+async function loadAssignedStock(roomId) {
+  const [assignments, components, availableItems] = await Promise.all([
+    inventoryService.getLabRoomComponents(roomId),
+    getAllPages(inventoryService.getComponentPage, { roomId, isActive: true }),
+    getAllPages(inventoryService.getComponentItems, { roomId, status: 'Available' }),
+  ])
+  const minimumById = new Map(components.map(({ componentId, minStock }) => [componentId, minStock]))
+  const availableById = new Map()
+  for (const { componentId } of availableItems) {
+    availableById.set(componentId, (availableById.get(componentId) ?? 0) + 1)
+  }
+  // quantityInLab gồm cả thiết bị đang mượn, nên chỉ dùng trực tiếp cho vật tư tiêu hao.
+  return assignments.filter(({ isActive }) => isActive !== false).map((component) => ({
+    componentId: component.componentId,
+    componentName: component.componentName,
+    componentCode: component.shortCode || component.componentCode || component.componentId,
+    unit: component.unit,
+    available: component.trackingType === 'CONSUMABLE' ? component.quantityInLab : availableById.get(component.componentId) ?? 0,
+    minStock: minimumById.get(component.componentId),
+  }))
+}
 
 export default function LabStaffDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -90,7 +93,7 @@ export default function LabStaffDashboard() {
   const labs = useReport(() => inventoryService.getLabRooms(), [revision])
   const assigned = (labs.data ?? []).filter(({ isMine }) => isMine)
   const requestedRoom = searchParams.get('roomId')
-  const room = assigned.find(({ roomId }) => roomId === requestedRoom)
+  const room = assigned.find(({ roomId }) => roomId === requestedRoom) ?? (assigned.length === 1 ? assigned[0] : undefined)
   const shownLabs = room ? [room] : assigned
   const activeRoomIds = new Set(shownLabs.map(({ roomId }) => roomId))
   const hasLabs = assigned.length > 0
@@ -99,26 +102,12 @@ export default function LabStaffDashboard() {
     getAllPages(borrowService.getLabBorrowRequests, { status })
   ))), [revision], hasLabs)
   const slips = useReport(() => Promise.all(['Pending', 'Approved'].map((status) => returnSlipService.getAll({ status }))), [revision], hasLabs)
-  const stock = useReport(() => Promise.all(assigned.map(async ({ roomId }) => {
-    try {
-      const rows = await getAllPages(reportService.getStockSummary, { roomId })
-      const totals = { available: 0, out: 0, below: 0 }
-      for (const row of rows) {
-        totals.available += row.available
-        if (row.available === 0) totals.out += 1
-        if (row.available > 0 && row.minStock != null && row.available < row.minStock) totals.below += 1
-      }
-      return [roomId, totals]
-    } catch {
-      return [roomId, null]
-    }
-  })).then((result) => new Map(result)), [revision, assigned.map(({ roomId }) => roomId)], hasLabs)
-
   const [approved = [], ready = [], borrowing = [], overdue = []] = borrows.data ?? []
   const [pendingSlips = [], approvedSlips = []] = slips.data ?? []
   const inScope = (row) => activeRoomIds.has(row.roomId)
   const activeById = new Map([...borrowing, ...overdue].filter(inScope).map((row) => [row.borrowRequestId, row]))
   const active = [...activeById.values()]
+  const overdueOrders = active.filter((row) => row.isOverdue).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))
 
   const pickupSchedule = ready.filter(inScope).flatMap((order) => {
     const day = getVietnamDateInputValue(order.borrowDate ?? '')
@@ -152,8 +141,17 @@ export default function LabStaffDashboard() {
       ],
     },
     {
+      key: 'borrowing', label: 'Đơn đang mượn', hint: 'Gồm cả đơn quá hạn', icon: SwapHoriz, tone: 'primary', report: borrows,
+      rows: active.map((order) => {
+        const details = order.dueDate && 'Hạn trả ' + formatDate(order.dueDate)
+        return order.isOverdue
+          ? borrowTask(order, 'Overdue', 'Quá hạn', details, AccessTime, 'error')
+          : borrowTask(order, 'Borrowing', 'Đang mượn', details, SwapHoriz, 'primary')
+      }),
+    },
+    {
       key: 'overdue', label: 'Đơn mượn quá hạn', hint: 'Chưa trả sau hạn', icon: AccessTime, tone: 'error', report: borrows,
-      rows: active.filter((row) => row.isOverdue).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map((order) => (
+      rows: overdueOrders.map((order) => (
         borrowTask(order, 'Overdue', 'Quá hạn', 'Hạn trả ' + formatDate(order.dueDate), AccessTime, 'error')
       )),
     },
@@ -164,18 +162,6 @@ export default function LabStaffDashboard() {
     selected: selected === key,
     onClick: () => setSelected((current) => current === key ? '' : key),
   }))
-
-  const stockRows = shownLabs.map((lab) => {
-    const totals = stock.data?.get(lab.roomId)
-    return {
-      ...lab,
-      available: reportValue(stock, totals?.available),
-      out: reportValue(stock, totals?.out),
-      hasOut: !stock.loading && totals?.out > 0,
-      below: reportValue(stock, totals?.below),
-      borrowing: reportValue(borrows, active.filter(({ roomId }) => roomId === lab.roomId).length),
-    }
-  })
 
   const updateRoom = (id) => {
     const params = new URLSearchParams(searchParams)
@@ -200,7 +186,7 @@ export default function LabStaffDashboard() {
           slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
           sx={{ minWidth: { sm: 240 }, maxWidth: '100%', bgcolor: 'background.paper' }}
         >
-          <MenuItem value="">Các lab phụ trách</MenuItem>
+          {assigned.length !== 1 && <MenuItem value="">Các lab phụ trách</MenuItem>}
           {assigned.map((lab) => <MenuItem key={lab.roomId} value={lab.roomId}>{lab.roomCode} · {lab.roomName}</MenuItem>)}
         </TextField>
       }
@@ -210,7 +196,12 @@ export default function LabStaffDashboard() {
       {!labs.loading && !labs.error && !hasLabs && <Alert severity="info" sx={{ mb: 2 }}>Bạn chưa được phân công phòng lab.</Alert>}
       <Grid container columnSpacing={2}>
         <Grid size={{ xs: 12, lg: 7 }}>
-          <DashboardWork key={(room?.roomId ?? '') + ':' + selected} groups={groups} selected={selected} clear={() => setSelected('')} />
+          <DashboardWork
+            key={(room?.roomId ?? '') + ':' + selected}
+            groups={selected ? groups : groups.filter(({ key }) => key !== 'borrowing')}
+            selected={selected}
+            clear={() => setSelected('')}
+          />
         </Grid>
         <Grid size={{ xs: 12, lg: 5 }}>
           <ReportSection
@@ -224,10 +215,14 @@ export default function LabStaffDashboard() {
             ))}
           </ReportSection>
         </Grid>
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <ReportSection
-            title="Tồn và mượn tại lab phụ trách"
-            subtitle="So sánh số lượng sẵn sàng tại từng lab với mức tối thiểu của linh kiện"
+        <Grid size={12}>
+          <LabStockSection
+            title="Tồn kho tại lab phụ trách"
+            labs={shownLabs}
+            loadRoomStock={loadAssignedStock}
+            revision={revision}
+            roomsLoading={labs.loading}
+            roomsError={labs.error}
             action={
               <Button
                 component={Link}
@@ -239,17 +234,10 @@ export default function LabStaffDashboard() {
                 Xem linh kiện
               </Button>
             }
-            loading={labs.loading}
-            error={labs.error}
-          >
-            {(shownLabs.some(({ roomId }) => stock.data?.get(roomId) === null) || borrows.error) && (
-              <Alert severity="warning" sx={{ m: 2 }}>Một số số liệu tồn hoặc mượn chưa tải được.</Alert>
-            )}
-            <ReportTable columns={labColumns} rows={stockRows} rowKey={(row) => row.roomId} emptyText="Chưa có lab được phân công." />
-          </ReportSection>
+          />
         </Grid>
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <DashboardReportLinks reports={reports} roomId={room?.roomId} />
+        <Grid size={12}>
+          <DashboardReportLinks reports={reports} roomId={room?.roomId} columns={3} />
         </Grid>
       </Grid>
     </DashboardFrame>

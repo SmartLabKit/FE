@@ -18,9 +18,9 @@ export function DashboardFrame({ title, subtitle, action, tiles, children }) {
           </Box>
           {action}
         </Stack>
-        <Grid container spacing={2} sx={{ mb: 2.5 }}>
+        <Grid container columns={{ xs: 1, sm: 2, lg: tiles.length }} spacing={2} sx={{ mb: 2.5 }}>
           {tiles.map(({ key, ...tile }) => (
-            <Grid key={key} size={{ xs: 12, sm: 6, lg: 3 }}>
+            <Grid key={key} size={1}>
               <StatTile {...tile} />
             </Grid>
           ))}

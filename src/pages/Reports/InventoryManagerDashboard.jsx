@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Apartment, FactCheckOutlined, Inventory2Outlined, NorthEast, PostAddOutlined, WarningAmber } from '@mui/icons-material'
-import { Alert, Box, Button, Chip, Grid, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -12,6 +12,7 @@ import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/sto
 import { getAllPages } from '../../utils/pagination'
 import { issueTypeLabel } from '../IssueReports/issueReportLabels'
 import { DashboardFrame, DashboardReportLinks, DashboardWork } from './OperationsDashboardUi'
+import LabStockSection from './LabStockSection'
 import { reportValue } from './operationsDashboardData'
 import { BarChart } from './reportCharts'
 import { defaultPeriod, formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, lowStockReportPath, stockCardPath } from './reportFormat'
@@ -80,6 +81,26 @@ async function loadStockAlerts() {
   ].sort((a, b) => (b.shortage ?? 0) - (a.shortage ?? 0) || a.componentCode.localeCompare(b.componentCode))
 }
 
+async function loadRoomStock(roomId) {
+  const [assignments, stockRows] = await Promise.all([
+    inventoryService.getLabRoomComponents(roomId),
+    getAllPages(reportService.getStockSummary, { roomId }),
+  ])
+  const stockById = new Map(stockRows.map((row) => [row.componentId, row]))
+  return assignments.filter(({ isActive }) => isActive !== false).map((assignment) => {
+    const row = stockById.get(assignment.componentId)
+    if (!row && assignment.quantityInLab !== 0) throw new Error('Thiếu số liệu tồn của linh kiện được phân công.')
+    return {
+      componentId: assignment.componentId,
+      componentCode: assignment.shortCode || assignment.componentCode || assignment.componentId,
+      componentName: assignment.componentName,
+      unit: assignment.unit,
+      available: row?.available ?? 0,
+      minStock: row?.minStock,
+    }
+  })
+}
+
 function auditTask(audit) {
   return {
     key: audit.auditId,
@@ -128,6 +149,7 @@ function TextLink({ to, children }) {
 
 export default function InventoryManagerDashboard() {
   const [selected, setSelected] = useState('')
+  const [stockRoomId, setStockRoomId] = useState('')
   const [revision, setRevision] = useState(0)
   useEntityChanged(() => setRevision((value) => value + 1))
   const { fromDate, toDate } = defaultPeriod(30)
@@ -139,6 +161,9 @@ export default function InventoryManagerDashboard() {
   const stockAlerts = useReport(loadStockAlerts, [revision])
   const issues = useReport(() => issueReportService.getIssueReports({ status: 'Open', page: 1, size: 1 }), [revision])
   const monthly = useMonthlyStock(counts.data, { revision })
+  const labs = useReport(() => inventoryService.getLabRooms(), [revision])
+  const allLabs = labs.data ?? []
+  const stockRoom = allLabs.find(({ roomId }) => roomId === stockRoomId)
   const topBorrowed = useReport(
     () => reportService.getTopComponents({ fromDate, toDate, top: PREVIEW_SIZE }),
     [fromDate, toDate, revision],
@@ -308,6 +333,36 @@ export default function InventoryManagerDashboard() {
           </ReportSection>
         </Grid>
         <Grid size={12} sx={{ mt: 2 }}>
+          <LabStockSection
+            title="Tồn kho theo phòng lab"
+            labs={stockRoom ? [stockRoom] : allLabs}
+            loadRoomStock={loadRoomStock}
+            revision={revision}
+            roomsLoading={labs.loading}
+            roomsError={labs.error}
+            showLabColumn
+            action={
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+                <TextField
+                  select size="small" label="Phòng lab" value={stockRoom?.roomId ?? ''}
+                  disabled={labs.loading || allLabs.length === 0}
+                  onChange={(event) => setStockRoomId(event.target.value)}
+                  slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                  sx={{ minWidth: { sm: 240 }, maxWidth: '100%' }}
+                >
+                  <MenuItem value="">Tất cả phòng lab</MenuItem>
+                  {allLabs.map(({ roomId, roomCode, roomName }) => (
+                    <MenuItem key={roomId} value={roomId}>{roomCode} · {roomName}</MenuItem>
+                  ))}
+                </TextField>
+                <TextLink to={stockRoom ? inventoryTo + '&' + new URLSearchParams({ roomId: stockRoom.roomId }) : inventoryTo}>
+                  Xem tồn kho
+                </TextLink>
+              </Stack>
+            }
+          />
+        </Grid>
+        <Grid size={12}>
           <DashboardReportLinks reports={reports} columns={5} />
         </Grid>
       </Grid>
