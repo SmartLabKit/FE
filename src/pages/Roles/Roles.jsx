@@ -17,16 +17,15 @@ import {
 import {
   Search as SearchIcon,
   Shield as ShieldIcon,
-  CheckCircle as CheckIcon,
+  LockOutlined as LockIcon,
   Group as GroupIcon,
-  ViewModule as ModuleIcon,
   Key as KeyIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { rolePermissionService } from '../../services/rolePermissionService'
 
-// Màu nhận diện cho các vai trò
+// Màu & tên tiếng Việt cho các vai trò
 const ROLE_COLORS = {
   Admin: '#0058be',
   LabStaff: '#7c3aed',
@@ -34,6 +33,16 @@ const ROLE_COLORS = {
   Lecturer: '#0284c7',
   Student: '#059669',
 }
+
+const ROLE_LABELS = {
+  Admin: 'Quản trị viên',
+  LabStaff: 'Nhân viên Lab',
+  InventoryManager: 'Quản lý kho',
+  Lecturer: 'Giảng viên',
+  Student: 'Sinh viên',
+}
+
+const getRoleLabel = (name) => ROLE_LABELS[name] || name
 
 // Nhãn tiếng Việt cho từng phân hệ quyền hạn
 const MODULE_LABELS = {
@@ -221,343 +230,342 @@ export default function Roles() {
           ]}
         />
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '340px 1fr' }, gap: 3 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '290px 1fr' }, gap: 2.5, alignItems: 'start' }}>
           {/* CỘT BÊN TRÁI: DANH SÁCH CÁC VAI TRÒ */}
-          <Box>
-            <Paper
-              elevation={0}
-              sx={{
-                p: 2.5,
-                bgcolor: 'background.paper',
-                border: '1px solid #e4e6ef',
-                borderRadius: 2,
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <ShieldIcon sx={{ color: '#0058be', fontSize: 22 }} />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e' }}>
-                    Nhóm vai trò ({roles.length})
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', mb: 2 }}>
-                Chọn một vai trò để xem và điều chỉnh các quyền hạn tương ứng
+          <Paper
+            elevation={0}
+            sx={{
+              p: 2,
+              bgcolor: 'background.paper',
+              border: '1px solid #e2e8f0',
+              borderRadius: 2,
+              position: { lg: 'sticky' },
+              top: { lg: 80 },
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+              <ShieldIcon sx={{ color: '#0058be', fontSize: 20 }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: 15 }}>
+                Nhóm vai trò ({roles.length})
               </Typography>
+            </Box>
+            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 2 }}>
+              Chọn vai trò để xem và bật/tắt quyền hạn
+            </Typography>
 
-              {loadingRoles ? (
-                <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
-                  <CircularProgress size={28} />
-                </Box>
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  {roles.map((role) => {
-                    const isSelected = role.roleId === selectedRoleId
-                    const color = ROLE_COLORS[role.roleName] || '#0058be'
-                    const rawCount = role.permissionCount ?? (role.permissions ? role.permissions.length : 0)
-                    const displayCount = rawCount
+            {loadingRoles ? (
+              <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+                <CircularProgress size={26} />
+              </Box>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {roles.map((role) => {
+                  const isSelected = role.roleId === selectedRoleId
+                  const color = ROLE_COLORS[role.roleName] || '#0058be'
+                  const displayCount = role.permissionCount ?? (role.permissions ? role.permissions.length : 0)
 
-                    return (
-                      <Paper
-                        key={role.roleId}
-                        elevation={0}
-                        onClick={() => setSelectedRoleId(role.roleId)}
-                        sx={{
-                          p: 2,
-                          cursor: 'pointer',
-                          borderRadius: 2,
-                          border: `1.5px solid ${isSelected ? color : '#e4e6ef'}`,
-                          bgcolor: isSelected ? `${color}08` : '#ffffff',
-                          transition: 'all 0.18s ease',
-                          '&:hover': {
-                            borderColor: color,
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                          },
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.8 }}>
-                          <Typography
-                            variant="subtitle2"
-                            sx={{
-                              fontWeight: 800,
-                              color: isSelected ? color : '#131b2e',
-                              fontSize: 14,
-                            }}
-                          >
-                            {role.roleName}
-                          </Typography>
-                          <Chip
-                            label={role.roleName}
-                            size="small"
-                            sx={{
-                              height: 18,
-                              fontSize: 11,
-                              fontWeight: 800,
-                              bgcolor: `${color}18`,
-                              color: color,
-                            }}
-                          />
-                        </Box>
-
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: '#6b7280',
-                            fontSize: 11,
-                            lineHeight: 1.4,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            mb: 1.2,
-                          }}
-                        >
-                          {role.description || 'Chưa có mô tả chi tiết'}
-                        </Typography>
-
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pt: 0.5 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <GroupIcon sx={{ fontSize: 14, color: '#81899a' }} />
-                            <Typography variant="caption" sx={{ color: '#424754', fontWeight: 600 }}>
-                              {role.userCount || 0} người dùng
-                            </Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <KeyIcon sx={{ fontSize: 14, color: color }} />
-                            <Typography variant="caption" sx={{ color: color, fontWeight: 700 }}>
-                              {displayCount} quyền
-                            </Typography>
-                          </Box>
-                        </Box>
-                      </Paper>
-                    )
-                  })}
-                </Box>
-              )}
-            </Paper>
-          </Box>
-
-          {/* CỘT BÊN PHẢI: MA TRẬN QUYỀN HẠN CỦA VAI TRÒ ĐƯỢC CHỌN */}
-          <Box>
-            <Paper
-              elevation={0}
-              sx={{
-                p: 3,
-                bgcolor: 'background.paper',
-                border: '1px solid #e4e6ef',
-                borderRadius: 2,
-                minHeight: 520,
-              }}
-            >
-              {/* Header của vai trò đang cấu hình */}
-              {selectedRole && (
-                <Box
-                  sx={{
-                    pb: 2.5,
-                    mb: 2.5,
-                    borderBottom: '1px solid #f0f2f5',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 2,
-                  }}
-                >
-                  <Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-                      <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 20 }}>
-                        Vai trò: {selectedRole.roleName}
-                      </Typography>
-                      <Chip
-                        label={`${assignedCodes.size} quyền kích hoạt`}
-                        size="small"
-                        sx={{
-                          fontWeight: 700,
-                          fontSize: 11,
-                          bgcolor: `${activeColor}15`,
-                          color: activeColor,
-                        }}
-                      />
-                    </Box>
-                    <Typography variant="body2" sx={{ color: '#6b7280', fontSize: 12, mt: 0.4 }}>
-                      {selectedRole.description}
-                    </Typography>
-                  </Box>
-
-                  {/* Thanh tìm kiếm quyền */}
-                  <TextField
-                    size="small"
-                    placeholder="Tìm mã hoặc tên quyền..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    sx={{
-                      width: { xs: '100%', sm: 260 },
-                      '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12 },
-                    }}
-                    slotProps={{
-                      input: {
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchIcon sx={{ color: '#81899a', fontSize: 18 }} />
-                          </InputAdornment>
-                        ),
-                      },
-                    }}
-                  />
-                </Box>
-              )}
-
-              {/* Bộ lọc Module Pills */}
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mb: 3 }}>
-                {modules.map((mod) => {
-                  const isModActive = selectedModule === mod
                   return (
-                    <Chip
-                      key={mod}
-                      label={mod === 'ALL' ? 'Tất cả phân hệ' : getModuleLabel(mod)}
-                      onClick={() => setSelectedModule(mod)}
-                      clickable
+                    <Box
+                      key={role.roleId}
+                      onClick={() => setSelectedRoleId(role.roleId)}
                       sx={{
-                        fontSize: 11,
-                        fontWeight: isModActive ? 700 : 500,
-                        bgcolor: isModActive ? activeColor : '#f4f6fa',
-                        color: isModActive ? '#ffffff' : '#424754',
+                        p: 1.5,
+                        cursor: 'pointer',
+                        borderRadius: 1.75,
+                        border: `1.5px solid ${isSelected ? color : '#e2e8f0'}`,
+                        bgcolor: isSelected ? `${color}08` : '#ffffff',
+                        transition: 'all 0.15s ease',
                         '&:hover': {
-                          bgcolor: isModActive ? activeColor : '#eaedff',
+                          borderColor: color,
+                          bgcolor: isSelected ? `${color}0c` : '#f8fafc',
                         },
                       }}
-                    />
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
+                          <Typography
+                            variant="subtitle2"
+                            noWrap
+                            sx={{ fontWeight: 700, color: isSelected ? color : '#0f172a', fontSize: 13.5 }}
+                          >
+                            {getRoleLabel(role.roleName)}
+                          </Typography>
+                        </Box>
+                        {role.roleName === 'Admin' && (
+                          <LockIcon sx={{ fontSize: 14, color: '#94a3b8', flexShrink: 0 }} />
+                        )}
+                      </Box>
+
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: '#64748b',
+                          fontSize: 11.5,
+                          lineHeight: 1.4,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          mb: 1,
+                        }}
+                      >
+                        {role.description || 'Chưa có mô tả chi tiết'}
+                      </Typography>
+
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5, borderTop: '1px dashed #e2e8f0' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <GroupIcon sx={{ fontSize: 13, color: '#94a3b8' }} />
+                          <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600, fontSize: 11.5 }}>
+                            {role.userCount || 0} tài khoản
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <KeyIcon sx={{ fontSize: 13, color }} />
+                          <Typography variant="caption" sx={{ color, fontWeight: 700, fontSize: 11.5 }}>
+                            {displayCount} quyền
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Box>
                   )
                 })}
               </Box>
+            )}
+          </Paper>
 
-              {/* Danh sách quyền theo từng Module */}
-              {loadingDetail ? (
-                <Box sx={{ py: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <CircularProgress size={32} sx={{ color: activeColor }} />
-                  <Typography variant="body2" sx={{ mt: 1.5, color: '#6b7280' }}>
-                    Đang tải danh sách quyền của vai trò...
+          {/* CỘT BÊN PHẢI: MA TRẬN QUYỀN HẠN CỦA VAI TRÒ ĐƯỢC CHỌN */}
+          <Paper
+            elevation={0}
+            sx={{
+              p: 2.5,
+              bgcolor: 'background.paper',
+              border: '1px solid #e2e8f0',
+              borderRadius: 2,
+              minHeight: 520,
+            }}
+          >
+            {selectedRole && (
+              <Box
+                sx={{
+                  pb: 2,
+                  mb: 2,
+                  borderBottom: '1px solid #f1f5f9',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                }}
+              >
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', fontSize: 18 }}>
+                      {getRoleLabel(selectedRole.roleName)}
+                    </Typography>
+                    <Chip
+                      label={`${assignedCodes.size}/${permissions.length} quyền đang bật`}
+                      size="small"
+                      sx={{
+                        fontWeight: 700,
+                        fontSize: 11.5,
+                        height: 22,
+                        bgcolor: `${activeColor}14`,
+                        color: activeColor,
+                      }}
+                    />
+                    {selectedRole.roleName === 'Admin' && (
+                      <Chip
+                        icon={<LockIcon sx={{ fontSize: 13 }} />}
+                        label="Mặc định toàn quyền"
+                        size="small"
+                        variant="outlined"
+                        sx={{ fontSize: 11, height: 22, color: '#64748b', borderColor: '#cbd5e1' }}
+                      />
+                    )}
+                  </Box>
+                  <Typography variant="body2" sx={{ color: '#64748b', fontSize: 12.5, mt: 0.4 }}>
+                    {selectedRole.description}
                   </Typography>
                 </Box>
-              ) : Object.keys(groupedPermissions).length === 0 ? (
-                <Box sx={{ py: 8, textAlign: 'center' }}>
-                  <Typography variant="subtitle2" sx={{ color: '#131b2e', fontWeight: 700 }}>
-                    Không tìm thấy quyền nào phù hợp với bộ lọc
-                  </Typography>
-                </Box>
-              ) : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  {Object.entries(groupedPermissions).map(([modName, perms]) => (
-                    <Box key={modName}>
-                      {/* Tiêu đề nhóm Module */}
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-                        <ModuleIcon sx={{ color: '#6b7280', fontSize: 18 }} />
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            fontWeight: 800,
-                            color: '#424754',
-                            textTransform: 'uppercase',
-                            letterSpacing: 0.8,
-                            fontSize: 11,
-                          }}
-                        >
-                          Phân hệ {getModuleLabel(modName)} ({perms.length})
+
+                <TextField
+                  size="small"
+                  placeholder="Tìm tên hoặc mã quyền..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  sx={{
+                    width: { xs: '100%', sm: 240 },
+                    '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12.5 },
+                  }}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon sx={{ color: '#94a3b8', fontSize: 18 }} />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              </Box>
+            )}
+
+            {/* Bộ lọc phân hệ gọn 1 hàng cuộn ngang */}
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 0.75,
+                mb: 2.5,
+                pb: 0.5,
+                overflowX: 'auto',
+                '&::-webkit-scrollbar': { height: 4 },
+              }}
+            >
+              {modules.map((mod) => {
+                const isModActive = selectedModule === mod
+                const count = mod === 'ALL' ? permissions.length : permissions.filter((p) => (p.module || 'Khác') === mod).length
+                return (
+                  <Chip
+                    key={mod}
+                    size="small"
+                    label={`${mod === 'ALL' ? 'Tất cả' : getModuleLabel(mod)} (${count})`}
+                    onClick={() => setSelectedModule(mod)}
+                    clickable
+                    sx={{
+                      flexShrink: 0,
+                      fontSize: 12,
+                      fontWeight: isModActive ? 700 : 500,
+                      bgcolor: isModActive ? activeColor : '#f1f5f9',
+                      color: isModActive ? '#ffffff' : '#475569',
+                      '&:hover': {
+                        bgcolor: isModActive ? activeColor : '#e2e8f0',
+                      },
+                    }}
+                  />
+                )
+              })}
+            </Box>
+
+            {/* Danh sách quyền gom nhóm gọn gàng theo phân hệ */}
+            {loadingDetail ? (
+              <Box sx={{ py: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <CircularProgress size={30} sx={{ color: activeColor }} />
+                <Typography variant="body2" sx={{ mt: 1.5, color: '#64748b' }}>
+                  Đang tải danh sách quyền...
+                </Typography>
+              </Box>
+            ) : Object.keys(groupedPermissions).length === 0 ? (
+              <Box sx={{ py: 8, textAlign: 'center' }}>
+                <Typography variant="subtitle2" sx={{ color: '#0f172a', fontWeight: 700 }}>
+                  Không tìm thấy quyền nào phù hợp
+                </Typography>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                {Object.entries(groupedPermissions).map(([modName, perms]) => {
+                  const enabledInModule = perms.filter((p) => assignedCodes.has(p.permissionCode)).length
+                  return (
+                    <Paper
+                      key={modName}
+                      elevation={0}
+                      sx={{
+                        border: '1px solid #e2e8f0',
+                        borderRadius: 2,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          px: 2,
+                          py: 1.1,
+                          bgcolor: '#f8fafc',
+                          borderBottom: '1px solid #e2e8f0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: '#334155' }}>
+                          {getModuleLabel(modName)}
                         </Typography>
-                        <Divider sx={{ flexGrow: 1, ml: 1 }} />
+                        <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: enabledInModule > 0 ? activeColor : '#94a3b8' }}>
+                          {enabledInModule}/{perms.length} đang bật
+                        </Typography>
                       </Box>
 
-                      {/* Lưới các quyền trong module */}
-                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 1.5 }}>
-                        {perms.map((p) => {
+                      <Box>
+                        {perms.map((p, idx) => {
                           const isAssigned = assignedCodes.has(p.permissionCode)
                           const isProcessing = togglingCode === p.permissionCode
+                          const isAdminRole = selectedRole?.roleName === 'Admin'
 
                           return (
-                            <Paper
-                              key={p.permissionId || p.permissionCode}
-                              elevation={0}
-                              sx={{
-                                p: 1.8,
-                                borderRadius: 1.8,
-                                border: `1px solid ${isAssigned ? `${activeColor}40` : '#e4e6ef'}`,
-                                bgcolor: isAssigned ? `${activeColor}05` : '#fafbff',
-                                display: 'flex',
-                                alignItems: 'flex-start',
-                                justifyContent: 'space-between',
-                                gap: 1.5,
-                                transition: 'all 0.15s ease',
-                                '&:hover': {
-                                  borderColor: activeColor,
-                                },
-                              }}
-                            >
-                              <Box sx={{ flexGrow: 1 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mb: 0.5 }}>
-                                  <Typography
-                                    variant="subtitle2"
-                                    sx={{
-                                      fontFamily: 'monospace',
-                                      fontWeight: 800,
-                                      fontSize: 12,
-                                      color: isAssigned ? activeColor : '#131b2e',
-                                    }}
-                                  >
+                            <Box key={p.permissionId || p.permissionCode}>
+                              {idx > 0 && <Divider />}
+                              <Box
+                                onClick={() => {
+                                  if (!isAdminRole && !togglingCode) {
+                                    handleTogglePermission(p.permissionCode, isAssigned)
+                                  }
+                                }}
+                                sx={{
+                                  px: 2,
+                                  py: 1.25,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: 2,
+                                  cursor: isAdminRole ? 'default' : 'pointer',
+                                  bgcolor: isAssigned ? `${activeColor}04` : '#ffffff',
+                                  transition: 'background-color 0.12s ease',
+                                  '&:hover': isAdminRole ? {} : { bgcolor: '#f8fafc' },
+                                }}
+                              >
+                                <Box sx={{ minWidth: 0 }}>
+                                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: '#0f172a' }}>
+                                    {p.permissionName}
+                                  </Typography>
+                                  <Typography sx={{ fontFamily: 'monospace', fontSize: 11, color: '#94a3b8', mt: 0.15 }}>
                                     {p.permissionCode}
                                   </Typography>
-                                  {isAssigned && (
-                                    <CheckIcon sx={{ fontSize: 14, color: activeColor }} />
+                                </Box>
+
+                                <Box sx={{ flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                                  {isProcessing ? (
+                                    <CircularProgress size={18} sx={{ color: activeColor }} />
+                                  ) : (
+                                    <Tooltip title={isAdminRole ? 'Vai trò Admin mặc định toàn quyền' : (isAssigned ? 'Nhấn để tắt quyền' : 'Nhấn để bật quyền')}>
+                                      <span>
+                                        <Switch
+                                          size="small"
+                                          checked={isAssigned}
+                                          disabled={isAdminRole || Boolean(togglingCode)}
+                                          onChange={() => handleTogglePermission(p.permissionCode, isAssigned)}
+                                          sx={{
+                                            '& .MuiSwitch-switchBase.Mui-checked': {
+                                              color: activeColor,
+                                            },
+                                            '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                                              backgroundColor: activeColor,
+                                            },
+                                          }}
+                                        />
+                                      </span>
+                                    </Tooltip>
                                   )}
                                 </Box>
-                                <Typography
-                                  variant="caption"
-                                  sx={{
-                                    color: '#424754',
-                                    fontSize: 11,
-                                    lineHeight: 1.4,
-                                    display: 'block',
-                                  }}
-                                >
-                                  {p.permissionName}
-                                </Typography>
                               </Box>
-
-                              {/* Công tắc Bật/Tắt quyền */}
-                              <Box sx={{ display: 'flex', alignItems: 'center', pt: 0.2 }}>
-                                {isProcessing ? (
-                                  <CircularProgress size={20} sx={{ color: activeColor }} />
-                                ) : (
-                                  <Tooltip title={selectedRole?.roleName === 'Admin' ? 'Vai trò Admin được khóa cố định' : (isAssigned ? 'Gỡ bỏ quyền này' : 'Cấp quyền này')}>
-                                    <span>
-                                      <Switch
-                                        size="small"
-                                        checked={isAssigned}
-                                        disabled={selectedRole?.roleName === 'Admin' || Boolean(togglingCode)}
-                                        onChange={() => handleTogglePermission(p.permissionCode, isAssigned)}
-                                        sx={{
-                                          '& .MuiSwitch-switchBase.Mui-checked': {
-                                            color: activeColor,
-                                          },
-                                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
-                                            backgroundColor: activeColor,
-                                          },
-                                        }}
-                                      />
-                                    </span>
-                                  </Tooltip>
-                                )}
-                              </Box>
-                            </Paper>
+                            </Box>
                           )
                         })}
                       </Box>
-                    </Box>
-                  ))}
-                </Box>
-              )}
-            </Paper>
-          </Box>
+                    </Paper>
+                  )
+                })}
+              </Box>
+            )}
+          </Paper>
         </Box>
 
         {/* Thông báo Toast */}

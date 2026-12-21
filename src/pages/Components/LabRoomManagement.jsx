@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
+  IconButton, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -387,32 +387,28 @@ export default function LabRoomManagement() {
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
                           {canEditRooms && (
-                            <Button
-                              size="small"
-                              startIcon={<EditIcon fontSize="small" />}
-                              onClick={() => openEditRoom(room)}
-                              sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
-                            >
-                              Sửa
-                            </Button>
+                            <Tooltip title="Sửa phòng lab" arrow>
+                              <IconButton size="small" color="primary" onClick={() => openEditRoom(room)} aria-label="Sửa">
+                                <EditIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                           )}
-                          <Button
-                            size="small"
-                            startIcon={<ComponentsIcon fontSize="small" />}
-                            onClick={() => setComponentsRoom({ roomId: getRoomId(room), roomCode: getRoomCode(room), roomName: getRoomName(room) })}
-                            sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
-                          >
-                            Linh kiện
-                          </Button>
-                          {canManageStaff && (
-                            <Button
+                          <Tooltip title="Xem linh kiện trong lab" arrow>
+                            <IconButton
                               size="small"
-                              startIcon={<PersonAddIcon fontSize="small" />}
-                              onClick={() => openAssignmentDialog(room)}
-                              sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
+                              color="primary"
+                              onClick={() => setComponentsRoom({ roomId: getRoomId(room), roomCode: getRoomCode(room), roomName: getRoomName(room) })}
+                              aria-label="Linh kiện"
                             >
-                              Phân công
-                            </Button>
+                              <ComponentsIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          {canManageStaff && (
+                            <Tooltip title="Phân công nhân viên" arrow>
+                              <IconButton size="small" color="primary" onClick={() => openAssignmentDialog(room)} aria-label="Phân công">
+                                <PersonAddIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                           )}
                         </Box>
                       </TableCell>

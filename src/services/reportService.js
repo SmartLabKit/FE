@@ -118,15 +118,6 @@ export const reportService = {
   },
 
   /**
-   * Báo cáo kiểm kê năm theo kho: 4 chỉ số đánh giá, kết luận, biểu đồ theo đợt và top linh kiện lệch
-   * GET /api/reports/inventory/annual-audit
-   * Query: { year?, roomId? }
-   */
-  async getAnnualAuditReport(params) {
-    return getReport('/api/reports/inventory/annual-audit', params, 'Không thể tải báo cáo kiểm kê năm')
-  },
-
-  /**
    * Thiết bị giá trị cao sắp hết bảo hành
    * GET /api/reports/inventory/warranty-expiring
    * Query: { days? (mặc định 30), roomId?, page?, size? }
