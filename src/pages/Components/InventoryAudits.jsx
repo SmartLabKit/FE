@@ -146,6 +146,7 @@ export default function InventoryAudits({ embedded = false }) {
   const navigate = useNavigate()
   const { hasRole, hasPermission } = useAuth()
   const canCount = hasRole('LabStaff')
+  const isLabStaffOnly = hasRole('LabStaff') && !hasRole('Admin') && !hasRole('InventoryManager')
   const canApprove = hasPermission('INVENTORY_AUDIT_APPROVE')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
@@ -184,6 +185,11 @@ export default function InventoryAudits({ embedded = false }) {
   }, [status, page, reloadKey])
 
   const audits = useMemo(() => rowsOf(result), [result])
+  const distinctRoomCount = useMemo(
+    () => new Set(audits.map((a) => a.roomCode).filter(Boolean)).size,
+    [audits]
+  )
+  const showLabColumn = !isLabStaffOnly || distinctRoomCount > 1
   const auditSortAccessors = useMemo(() => ({
     auditDate: { get: (a) => a.auditDate, type: 'date' },
     roomCode: (a) => a.roomCode || '',
@@ -261,9 +267,11 @@ export default function InventoryAudits({ embedded = false }) {
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 96 }}>
                     <TableSortLabel {...getAuditSortProps('auditDate', 'desc')}>Ngày kiểm</TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 76 }}>
-                    <TableSortLabel {...getAuditSortProps('roomCode')}>Lab</TableSortLabel>
-                  </TableCell>
+                  {showLabColumn && (
+                    <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 76 }}>
+                      <TableSortLabel {...getAuditSortProps('roomCode')}>Lab</TableSortLabel>
+                    </TableCell>
+                  )}
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getAuditSortProps('scope')}>Phạm vi / Nhóm hàng</TableSortLabel>
                   </TableCell>
@@ -281,7 +289,7 @@ export default function InventoryAudits({ embedded = false }) {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
+                  <TableSkeletonRows columns={showLabColumn ? 8 : 7} rows={6} withIconColumn={showLabColumn ? 3 : 2} />
                 ) : sortedAudits.map((audit, rowIndex) => {
                   const auditStatus = auditStatusOf(audit.status)
                   const iconColor = audit.status === 'Completed' ? '#16a34a' : audit.status === 'Submitted' ? '#d97706' : '#2563eb'
@@ -294,7 +302,7 @@ export default function InventoryAudits({ embedded = false }) {
                     >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
                       <TableCell sx={{ fontSize: 12.5, lineHeight: 1.35 }}>{formatDateTime(audit.auditDate)}</TableCell>
-                      <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{audit.roomCode}</TableCell>
+                      {showLabColumn && <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{audit.roomCode}</TableCell>}
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
                           <Box
