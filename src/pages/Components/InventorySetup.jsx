@@ -3,8 +3,9 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   Grid, InputAdornment, MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  TablePagination, TableRow, TableSortLabel, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Add as AddIcon,
   Delete as DeleteIcon,
@@ -526,9 +527,26 @@ export default function InventorySetup() {
     })
   }, [rows, kind, cabinetSearch, cabinetTypeFilter, cabinetSort])
 
+  const cabinetColAccessors = useMemo(() => ({
+    name: (r) => `${r.cabinetCode || ''} ${getName(r, 'cabinets')}`.trim(),
+    room: (r) => labCode(r, ''),
+    trackingType: (r) => r.trackingType || '',
+    status: (r) => (r.isActive === false ? '0' : '1'),
+    stock: {
+      get: (r) => (r.trackingType === 'CONSUMABLE' ? Number(r.consumableQuantity || 0) : Number(r.unitCount || 0)),
+      type: 'number',
+    },
+  }), [])
+
+  const { sortedRows: sortedFilteredRows, getSortProps: getCabinetSortProps } = useTableSort(
+    filteredRows,
+    cabinetColAccessors,
+    { defaultBy: null, onSortChange: () => setPage(0) }
+  )
+
   const pagedRows = useMemo(
-    () => filteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
-    [filteredRows, page, rowsPerPage],
+    () => sortedFilteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+    [sortedFilteredRows, page, rowsPerPage],
   )
 
   return (
@@ -788,13 +806,23 @@ export default function InventorySetup() {
                 {kind === 'cabinets' ? (
                   <>
                     <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 48 }}>#</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Tủ lưu trữ</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      <TableSortLabel {...getCabinetSortProps('name')}>Tủ lưu trữ</TableSortLabel>
+                    </TableCell>
                     {!(isLabStaff && rooms.length === 1) && (
-                      <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Phòng lab</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        <TableSortLabel {...getCabinetSortProps('room')}>Phòng lab</TableSortLabel>
+                      </TableCell>
                     )}
-                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Nhóm hàng</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Trạng thái</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>Hiện có</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      <TableSortLabel {...getCabinetSortProps('trackingType')}>Nhóm hàng</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      <TableSortLabel {...getCabinetSortProps('status')}>Trạng thái</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'text.primary' }}>
+                      <TableSortLabel {...getCabinetSortProps('stock', 'desc')}>Hiện có</TableSortLabel>
+                    </TableCell>
                   </>
                 ) : (
                   <>

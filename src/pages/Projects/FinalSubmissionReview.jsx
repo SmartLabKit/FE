@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
@@ -30,6 +30,7 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useAuth } from '../../context/AuthContext'
 import { academicService } from '../../services/academicService'
 import { projectService } from '../../services/projectService'
@@ -72,6 +73,7 @@ export default function FinalSubmissionReview() {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [sortOrder, setSortOrder] = useState('oldest')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -119,7 +121,21 @@ export default function FinalSubmissionReview() {
     }
   }, [search, classId, page, reloadKey])
 
-  const items = Array.isArray(result) ? result : result?.items || []
+  const items = useMemo(() => {
+    const raw = Array.isArray(result) ? result : result?.items || []
+    return [...raw].sort((a, b) => {
+      if (sortOrder === 'newest') {
+        return new Date(b.finalSubmittedAt || 0).getTime() - new Date(a.finalSubmittedAt || 0).getTime()
+      }
+      if (sortOrder === 'title') {
+        return String(a.title || '').localeCompare(String(b.title || ''), 'vi', { numeric: true, sensitivity: 'base' })
+      }
+      if (sortOrder === 'class') {
+        return String(a.classCode || '').localeCompare(String(b.classCode || ''), 'vi', { numeric: true, sensitivity: 'base' })
+      }
+      return new Date(a.finalSubmittedAt || 0).getTime() - new Date(b.finalSubmittedAt || 0).getTime()
+    })
+  }, [result, sortOrder])
 
   useEffect(() => {
     if (!projectToOpen) return undefined
@@ -184,6 +200,66 @@ export default function FinalSubmissionReview() {
             Chỉ giảng viên của lớp được xác nhận hoặc từ chối. Bạn đang xem ở chế độ theo dõi.
           </Alert>
         )}
+
+        {(() => {
+          const totalPending = Number(result?.totalCount ?? items.length)
+          const countByClass = new Map()
+          for (const item of items) {
+            const key = item.classId || item.classCode
+            if (!key) continue
+            const current = countByClass.get(key) || { classId: item.classId, classCode: item.classCode || 'Lớp', count: 0 }
+            current.count += 1
+            countByClass.set(key, current)
+          }
+          const topClass = [...countByClass.values()].sort((a, b) => b.count - a.count)[0] || null
+          const oldestSubmission = items[0] || null
+
+          return (
+            <SummaryStatCards
+              items={[
+                {
+                  label: 'Bài chờ xác nhận',
+                  value: totalPending.toLocaleString('vi-VN'),
+                  hint: classId ? 'Đang lọc theo lớp · bấm để xem tất cả' : 'Tổng số bài đang chờ duyệt',
+                  color: totalPending > 0 ? '#8F5212' : 'text.primary',
+                  active: !classId && totalPending > 0,
+                  onClick: classId
+                    ? () => {
+                        const next = new URLSearchParams(params)
+                        next.delete('classId')
+                        setParams(next, { replace: true })
+                        setPage(1)
+                      }
+                    : undefined,
+                },
+                {
+                  label: 'Lớp nhiều bài chờ nhất',
+                  value: topClass ? topClass.classCode : 'Không có',
+                  hint: topClass ? `${topClass.count} bài chờ · bấm để lọc nhanh` : 'Hiện không có lớp nào tồn bài',
+                  color: topClass ? '#245B8E' : 'text.secondary',
+                  active: Boolean(topClass && topClass.classId && classId === topClass.classId),
+                  onClick: topClass?.classId
+                    ? () => {
+                        const next = new URLSearchParams(params)
+                        next.set('classId', topClass.classId)
+                        setParams(next, { replace: true })
+                        setPage(1)
+                      }
+                    : undefined,
+                },
+                {
+                  label: 'Bài nộp sớm nhất cần duyệt',
+                  value: oldestSubmission ? (oldestSubmission.teamName || oldestSubmission.title || '—') : 'Không có',
+                  hint: oldestSubmission
+                    ? `${oldestSubmission.classCode ? `${oldestSubmission.classCode} · ` : ''}Nộp ${formatDateTime(oldestSubmission.finalSubmittedAt)}`
+                    : 'Chưa có bài nộp mới',
+                  color: oldestSubmission ? '#1F5E40' : 'text.secondary',
+                  onClick: oldestSubmission ? () => openDetail(oldestSubmission) : undefined,
+                },
+              ]}
+            />
+          )
+        })()}
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'divider', display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
           <Box
             component="form"
@@ -229,6 +305,19 @@ export default function FinalSubmissionReview() {
                 {classItem.classCode}{classItem.courseName ? ` · ${classItem.courseName}` : ''}
               </MenuItem>
             ))}
+          </TextField>
+          <TextField
+            select
+            size="small"
+            label="Sắp xếp"
+            value={sortOrder}
+            onChange={(event) => setSortOrder(event.target.value)}
+            sx={{ minWidth: 175 }}
+          >
+            <MenuItem value="oldest">Nộp sớm nhất</MenuItem>
+            <MenuItem value="newest">Nộp mới nhất</MenuItem>
+            <MenuItem value="title">Tên đề tài (A–Z)</MenuItem>
+            <MenuItem value="class">Lớp (A–Z)</MenuItem>
           </TextField>
         </Paper>
 

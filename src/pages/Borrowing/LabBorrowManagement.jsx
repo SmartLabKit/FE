@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Alert,
@@ -28,6 +28,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   Tabs,
   TextField,
   Tooltip,
@@ -43,6 +44,7 @@ import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import OriginDialog, { getClickOrigin } from '../../components/common/OriginDialog'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import { useTableSort } from '../../hooks/useTableSort'
 import IssueBorrowModal from '../../components/borrowing/IssueBorrowModal'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
 import { useLabBorrowRequests } from '../../hooks/useLabBorrowRequests'
@@ -575,6 +577,37 @@ export default function LabBorrowManagement() {
   }
 
 
+  const actionSortedRequests = useMemo(() => {
+    return [...requests].sort((a, b) => {
+      if (status || overdueFilter) return 0
+      const rank = (r) => {
+        if (r.status === 'Approved') return 0
+        if (isOverdue(r)) return 1
+        if (r.status === 'Ready') return 2
+        if (r.status === 'Borrowing') return 3
+        if (r.status === 'Pending') return 4
+        return 5
+      }
+      return rank(a) - rank(b)
+    })
+  }, [requests, status, overdueFilter])
+
+  const borrowSortAccessors = useMemo(() => ({
+    requestCode: (r) => r.requestCode || '',
+    requesterName: (r) => r.requesterName || '',
+    classCode: (r) => r.classCode || '',
+    projectTitle: (r) => r.projectTitle || '',
+    itemCount: { get: (r) => r.itemCount ?? r.totalQuantity ?? 0, type: 'number' },
+    lab: (r) => labCode(r, ''),
+    dueDate: { get: (r) => r.dueDate, type: 'date' },
+    status: (r) => (isOverdue(r) ? 'Overdue' : r.status || ''),
+  }), [])
+
+  const {
+    sortedRows: sortedRequests,
+    getSortProps: getRequestSortProps,
+  } = useTableSort(actionSortedRequests, borrowSortAccessors, { defaultBy: null })
+
   return (
     <PortalLayout
       headerTitle="Xử lý đơn"
@@ -776,32 +809,37 @@ export default function LabBorrowManagement() {
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Mã đơn</TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Sinh viên</TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Lớp</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Đề tài</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>SL</TableCell>
-                    {!hideLabColumn && <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Lab</TableCell>}
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hạn trả</TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Trạng thái</TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('requestCode')}>Mã đơn</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('requesterName')}>Sinh viên</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('classCode')}>Lớp</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>
+                      <TableSortLabel {...getRequestSortProps('projectTitle')}>Đề tài</TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('itemCount', 'desc')}>SL</TableSortLabel>
+                    </TableCell>
+                    {!hideLabColumn && (
+                      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                        <TableSortLabel {...getRequestSortProps('lab')}>Lab</TableSortLabel>
+                      </TableCell>
+                    )}
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('dueDate', 'asc')}>Hạn trả</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getRequestSortProps('status')}>Trạng thái</TableSortLabel>
+                    </TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {[...requests]
-                    .sort((a, b) => {
-                      if (status || overdueFilter) return 0
-                      const rank = (r) => {
-                        if (r.status === 'Approved') return 0
-                        if (isOverdue(r)) return 1
-                        if (r.status === 'Ready') return 2
-                        if (r.status === 'Borrowing') return 3
-                        if (r.status === 'Pending') return 4
-                        return 5
-                      }
-                      return rank(a) - rank(b)
-                    })
-                    .map((request) => (
+                  {sortedRequests.map((request) => (
                     <TableRow
                       hover
                       key={getId(request)}

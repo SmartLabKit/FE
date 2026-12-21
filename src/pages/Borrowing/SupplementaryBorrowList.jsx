@@ -17,7 +17,9 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -33,6 +35,7 @@ import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { borrowService } from '../../services/borrowService'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import { projectService } from '../../services/projectService'
 import { useAuth } from '../../context/AuthContext'
 import { formatVietnamDate } from '../../utils/dateFormatting'
@@ -70,8 +73,10 @@ export default function SupplementaryBorrowList() {
   const [classRequests, setClassRequests] = useState([])
   const [loadingLecturerProjects, setLoadingLecturerProjects] = useState(false)
   const [lecturerProjectsError, setLecturerProjectsError] = useState('')
-  const [projectStatusFilter, setProjectStatusFilter] = useState('all') // 'all' | 'Submitted' | 'Approved' | 'Rejected'
+  const [projectStatusFilter, setProjectStatusFilter] = useState('all') // 'all' | 'Submitted' | 'Approved' | 'Rejected' | 'borrow:*'
   const [projectSearch, setProjectSearch] = useState('')
+  const [projectPage, setProjectPage] = useState(0)
+  const PROJECT_PAGE_SIZE = 10
   const [selectedProject, setSelectedProject] = useState(null)
   // Bấm thông báo "Project chờ duyệt": ?project=<projectId> mở luôn hộp thoại duyệt của đề tài đó
   const [searchParams, setSearchParams] = useSearchParams()
@@ -118,8 +123,27 @@ export default function SupplementaryBorrowList() {
           projectService.getLecturerProjects(),
           borrowService.getTeachingBorrowRequests().catch(() => []),
         ])
-        setLecturerProjects(Array.isArray(projects) ? projects : [])
-        setClassRequests(Array.isArray(requests) ? requests : [])
+        const reqList = Array.isArray(requests) ? requests : []
+        const projMap = new Map()
+        ;(Array.isArray(projects) ? projects : []).forEach((p) => {
+          if (p?.projectId) projMap.set(p.projectId, p)
+        })
+        reqList.forEach((req) => {
+          if (req?.projectId && !projMap.has(req.projectId)) {
+            projMap.set(req.projectId, {
+              projectId: req.projectId,
+              title: req.projectTitle || req.requestCode || 'Đề tài',
+              teamName: req.teamName || req.requesterName || '—',
+              classCode: req.classCode || '',
+              classId: req.classId || '',
+              status: 'Approved',
+              dueDate: req.dueDate || null,
+              submittedAt: req.requestDate || null,
+            })
+          }
+        })
+        setLecturerProjects([...projMap.values()])
+        setClassRequests(reqList)
         setLecturerProjectsError('')
       } catch (err) {
         setLecturerProjectsError(err.message || 'Không thể tải danh sách đề tài của sinh viên.')
@@ -191,58 +215,131 @@ export default function SupplementaryBorrowList() {
     [classScopedRequests]
   )
 
-  // Thống kê số lượng project theo trạng thái cho Giảng viên (bao gồm cả đề tài đã Approved nhưng có đơn mượn thêm Pending)
-  const pendingCount = useMemo(
-    () =>
-      classProjects.filter(
-        (p) =>
-          ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(p.status) ||
-          Boolean(p.hasPendingApproval) ||
-          Boolean(p.isSupplementary)
-      ).length,
-    [classProjects]
-  )
-
-  const approvedCount = useMemo(
-    () => classProjects.filter((p) => p.status === 'Approved').length,
-    [classProjects]
-  )
-
-  const rejectedCount = useMemo(
-    () => classProjects.filter((p) => p.status === 'Rejected').length,
-    [classProjects]
-  )
-
-  // Danh sách project đã lọc
-  const filteredLecturerProjects = useMemo(() => {
-    return classProjects.filter((project) => {
-      // Lọc trạng thái
-      if (projectStatusFilter === 'Submitted') {
-        const isPendingItem =
-          ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(project.status) ||
-          Boolean(project.hasPendingApproval) ||
-          Boolean(project.isSupplementary)
-        if (!isPendingItem) return false
-      } else if (projectStatusFilter === 'Approved') {
-        if (project.status !== 'Approved') return false
-      } else if (projectStatusFilter === 'Rejected') {
-        if (project.status !== 'Rejected') return false
+  // Xác định 1 trạng thái hiển thị duy nhất cho mỗi đề tài để bộ lọc và cột "Trạng thái" khớp nhau 1-1
+  const getUnifiedProjectStatusKey = useCallback(
+    (project) => {
+      const isSupplementaryPending =
+        Boolean(project.isSupplementary) ||
+        (Boolean(project.hasPendingApproval) && project.status === 'Approved')
+      if (
+        isSupplementaryPending ||
+        ['Submitted', 'PendingApproval', 'PendingLecturer', 'Pending'].includes(project.status) ||
+        Boolean(project.hasPendingApproval)
+      ) {
+        return 'pending'
       }
-
-      // Tìm kiếm từ khóa
-      if (projectSearch.trim()) {
-        const q = projectSearch.toLowerCase().trim()
-        const matchTitle = project.title?.toLowerCase().includes(q)
-        const matchTeam = project.teamName?.toLowerCase().includes(q)
-        const matchClass = project.classCode?.toLowerCase().includes(q)
-        if (!matchTitle && !matchTeam && !matchClass) {
-          return false
-        }
+      if (project.status === 'Approved') {
+        const progressKey = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))?.key
+        if (progressKey) return progressKey // 'preparing' | 'ready' | 'borrowing' | 'overdue' | 'returned'
+        return 'approved'
       }
+      if (project.status === 'Rejected') return 'rejected'
+      return 'other'
+    },
+    [classRequests]
+  )
 
-      return true
+  const statusCounts = useMemo(() => {
+    const counts = {
+      pending: 0,
+      preparing: 0,
+      ready: 0,
+      borrowing: 0,
+      overdue: 0,
+      returned: 0,
+      approved: 0,
+      rejected: 0,
+    }
+    classProjects.forEach((p) => {
+      const key = getUnifiedProjectStatusKey(p)
+      if (counts[key] !== undefined) counts[key] += 1
     })
-  }, [classProjects, projectStatusFilter, projectSearch])
+    return counts
+  }, [classProjects, getUnifiedProjectStatusKey])
+
+  // Danh sách project đã lọc + sắp xếp ưu tiên việc cần xử lý lên đầu
+  const filteredLecturerProjects = useMemo(() => {
+    const priorityOf = (key) => {
+      switch (key) {
+        case 'pending': return 0
+        case 'overdue': return 1
+        case 'ready': return 2
+        case 'preparing': return 3
+        case 'borrowing': return 4
+        case 'approved': return 5
+        case 'returned': return 6
+        case 'rejected': return 7
+        default: return 8
+      }
+    }
+
+    return classProjects
+      .filter((project) => {
+        if (projectStatusFilter !== 'all') {
+          const statusKey = getUnifiedProjectStatusKey(project)
+          if (projectStatusFilter === 'Submitted' && statusKey !== 'pending') return false
+          if (projectStatusFilter === 'Approved' && statusKey !== 'approved') return false
+          if (projectStatusFilter === 'Rejected' && statusKey !== 'rejected') return false
+          if (projectStatusFilter === 'borrow:preparing' && statusKey !== 'preparing') return false
+          if (projectStatusFilter === 'borrow:ready' && statusKey !== 'ready') return false
+          if (projectStatusFilter === 'borrow:borrowing' && statusKey !== 'borrowing') return false
+          if (projectStatusFilter === 'borrow:overdue' && statusKey !== 'overdue') return false
+          if (projectStatusFilter === 'borrow:returned' && statusKey !== 'returned') return false
+        }
+
+        // Tìm kiếm từ khóa
+        if (projectSearch.trim()) {
+          const q = projectSearch.toLowerCase().trim()
+          const matchTitle = project.title?.toLowerCase().includes(q)
+          const matchTeam = project.teamName?.toLowerCase().includes(q)
+          const matchClass = project.classCode?.toLowerCase().includes(q)
+          if (!matchTitle && !matchTeam && !matchClass) {
+            return false
+          }
+        }
+
+        return true
+      })
+      .sort((a, b) => {
+        const pa = priorityOf(getUnifiedProjectStatusKey(a))
+        const pb = priorityOf(getUnifiedProjectStatusKey(b))
+        if (pa !== pb) return pa - pb
+        const ta = new Date(a.submittedAt || 0).getTime()
+        const tb = new Date(b.submittedAt || 0).getTime()
+        return tb - ta
+      })
+  }, [classProjects, getUnifiedProjectStatusKey, projectStatusFilter, projectSearch])
+
+  const lecturerSortAccessors = useMemo(() => ({
+    title: (p) => p.title || '',
+    team: (p) => `${p.teamName || ''} ${p.classCode || ''}`.trim(),
+    submittedAt: { get: (p) => p.submittedAt, type: 'date' },
+    dueDate: { get: (p) => p.dueDate, type: 'date' },
+    status: (p) => getUnifiedProjectStatusKey(p),
+  }), [getUnifiedProjectStatusKey])
+
+  const {
+    sortBy: lecturerSortBy,
+    sortDir: lecturerSortDir,
+    setSort: setLecturerSort,
+    sortedRows: sortedLecturerProjects,
+    getSortProps: getLecturerSortProps,
+  } = useTableSort(filteredLecturerProjects, lecturerSortAccessors, {
+    defaultBy: null,
+    onSortChange: () => setProjectPage(0),
+  })
+
+  const rawLecturerSort = lecturerSortBy ? `${lecturerSortBy}:${lecturerSortDir}` : 'default'
+  const lecturerSortValue = [
+    'default',
+    'submittedAt:desc',
+    'submittedAt:asc',
+    'dueDate:asc',
+    'dueDate:desc',
+    'title:asc',
+  ].includes(rawLecturerSort)
+    ? rawLecturerSort
+    : 'default'
 
   // Thống kê đơn mượn của sinh viên theo nhóm trạng thái (đồng bộ với Mobile: Đang xử lý / Quá hạn / Lịch sử)
   const studentBorrowCounts = useMemo(() => {
@@ -281,6 +378,19 @@ export default function SupplementaryBorrowList() {
       return true
     })
   }, [borrowRequests, borrowStatusFilter, borrowSearch])
+
+  const studentSortAccessors = useMemo(() => ({
+    requestCode: (b) => b.requestCode || '',
+    projectTitle: (b) => b.projectTitle || '',
+    classCode: (b) => b.classCode || '',
+    dueDate: { get: (b) => b.dueDate, type: 'date' },
+    status: (b) => (isRequestOverdue(b) ? 'Overdue' : b.status || ''),
+  }), [])
+
+  const {
+    sortedRows: sortedBorrowRequests,
+    getSortProps: getStudentSortProps,
+  } = useTableSort(filteredBorrowRequests, studentSortAccessors, { defaultBy: null })
 
   const getProjectStatusChip = (status) => <ProjectStatusChip status={status} />
 
@@ -333,21 +443,32 @@ export default function SupplementaryBorrowList() {
         {isLecturer ? (
           <SummaryStatCards
             items={[
-              { label: 'Tổng đề tài', value: lecturerProjects.length.toLocaleString('vi-VN') },
               {
-                label: 'Đề tài chờ duyệt',
-                value: lecturerProjects.filter((p) => String(p.status || '').toLowerCase() === 'submitted').length.toLocaleString('vi-VN'),
-                color: '#8F5212',
+                label: 'Tổng đề tài',
+                value: classProjects.length.toLocaleString('vi-VN'),
+                active: projectStatusFilter === 'all',
+                onClick: () => { setProjectStatusFilter('all'); setProjectPage(0) },
               },
               {
-                label: 'Đề tài đã duyệt',
-                value: lecturerProjects.filter((p) => String(p.status || '').toLowerCase() === 'approved').length.toLocaleString('vi-VN'),
-                color: '#1F5E40',
+                label: 'Chờ GV duyệt',
+                value: statusCounts.pending.toLocaleString('vi-VN'),
+                color: statusCounts.pending > 0 ? '#8F5212' : 'text.primary',
+                active: projectStatusFilter === 'Submitted',
+                onClick: () => { setProjectStatusFilter('Submitted'); setProjectPage(0) },
               },
               {
-                label: 'Đơn lớp đang theo dõi',
-                value: classRequests.length.toLocaleString('vi-VN'),
+                label: 'Đang mượn',
+                value: statusCounts.borrowing.toLocaleString('vi-VN'),
                 color: '#245B8E',
+                active: projectStatusFilter === 'borrow:borrowing',
+                onClick: () => { setProjectStatusFilter('borrow:borrowing'); setProjectPage(0) },
+              },
+              {
+                label: 'Quá hạn',
+                value: statusCounts.overdue.toLocaleString('vi-VN'),
+                color: statusCounts.overdue > 0 ? '#dc2626' : 'text.primary',
+                active: projectStatusFilter === 'borrow:overdue',
+                onClick: () => { setProjectStatusFilter('borrow:overdue'); setProjectPage(0) },
               },
             ]}
           />
@@ -380,24 +501,42 @@ export default function SupplementaryBorrowList() {
         {isLecturer && (
           <Paper
             elevation={0}
-            sx={{ p: 3, mb: 4, borderRadius: 2, border: '1px solid #e4e6ef', bgcolor: 'background.paper' }}
+            sx={{ p: { xs: 2, sm: 2.5 }, mb: 4, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 2, rowGap: 1, mb: 2.5, borderBottom: '1px solid #eef0f6' }}>
-              <Tabs
-                value={lecturerTab}
-                onChange={(_, value) => setLecturerTab(value)}
-                sx={{ '& .MuiTab-root': { textTransform: 'none', fontWeight: 700, fontSize: 14 } }}
-              >
-                <Tab value="projects" label="Đề tài" />
-                <Tab value="borrows" label={overdueClassRequests > 0 ? `Theo dõi mượn (${overdueClassRequests} quá hạn)` : 'Theo dõi mượn'} />
-              </Tabs>
+            {/* Thanh lọc duy nhất: Tìm kiếm + Lớp + Trạng thái (gộp Đề tài & Theo dõi mượn) */}
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 1.25,
+                mb: 2,
+              }}
+            >
+              <TextField
+                placeholder="Tìm theo đề tài, nhóm, lớp..."
+                size="small"
+                value={projectSearch}
+                onChange={(e) => { setProjectSearch(e.target.value); setProjectPage(0) }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon sx={{ color: 'text.secondary', fontSize: 18 }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                sx={{ minWidth: 220, flex: '1 1 240px', maxWidth: 320 }}
+              />
               <TextField
                 select
                 size="small"
                 label="Lớp"
                 value={classFilter}
-                onChange={(event) => setLecturerFilter('class', event.target.value)}
-                sx={{ minWidth: 180, my: 0.75, '& .MuiInputBase-root': { height: 34, fontSize: 13 } }}
+                onChange={(event) => { setLecturerFilter('class', event.target.value); setProjectPage(0) }}
+                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                sx={{ minWidth: 185 }}
               >
                 <MenuItem value="">Tất cả lớp</MenuItem>
                 {classFilter && !classOptions.includes(classFilter) && <MenuItem value={classFilter}>{classFilter}</MenuItem>}
@@ -405,144 +544,49 @@ export default function SupplementaryBorrowList() {
                   <MenuItem key={code} value={code}>{code}</MenuItem>
                 ))}
               </TextField>
-            </Box>
-
-            {lecturerTab === 'borrows' && (
-              <LecturerBorrowTracking
-                requests={classScopedRequests}
-                status={searchParams.get('borrowStatus')}
-                search={searchParams.get('borrowSearch') || ''}
-                onStatusChange={(value) => setLecturerFilter('borrowStatus', value === 'all' ? '' : value)}
-                onSearchChange={(value) => setLecturerFilter('borrowSearch', value)}
-              />
-            )}
-
-            {lecturerTab === 'projects' && (
-            <>
-
-            {/* Thanh lọc trạng thái và ô tìm kiếm */}
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 1.5,
-                mb: 2.5,
-              }}
-            >
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button
-                  size="small"
-                  variant={projectStatusFilter === 'all' ? 'contained' : 'outlined'}
-                  onClick={() => setProjectStatusFilter('all')}
-                  sx={{
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    px: 1.8,
-                    py: 0.6,
-                    bgcolor: projectStatusFilter === 'all' ? '#0058be' : 'transparent',
-                    borderColor: projectStatusFilter === 'all' ? '#0058be' : '#e2e8f0',
-                    color: projectStatusFilter === 'all' ? '#fff' : '#475569',
-                    boxShadow: 'none',
-                    '&:hover': {
-                      bgcolor: projectStatusFilter === 'all' ? '#004ca6' : '#f8fafc',
-                    },
-                  }}
-                >
-                  Tất cả ({classProjects.length})
-                </Button>
-                <Button
-                  size="small"
-                  variant={projectStatusFilter === 'Submitted' ? 'contained' : 'outlined'}
-                  onClick={() => setProjectStatusFilter('Submitted')}
-                  sx={{
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    px: 1.8,
-                    py: 0.6,
-                    bgcolor: projectStatusFilter === 'Submitted' ? '#b45309' : '#fffbeb',
-                    borderColor: projectStatusFilter === 'Submitted' ? '#b45309' : '#fde68a',
-                    color: projectStatusFilter === 'Submitted' ? '#fff' : '#b45309',
-                    boxShadow: 'none',
-                    '&:hover': {
-                      bgcolor: projectStatusFilter === 'Submitted' ? '#92400e' : '#fef3c7',
-                    },
-                  }}
-                >
-                  Chờ GV duyệt ({pendingCount})
-                </Button>
-                <Button
-                  size="small"
-                  variant={projectStatusFilter === 'Approved' ? 'contained' : 'outlined'}
-                  onClick={() => setProjectStatusFilter('Approved')}
-                  sx={{
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    px: 1.8,
-                    py: 0.6,
-                    bgcolor: projectStatusFilter === 'Approved' ? '#15803d' : '#f0fdf4',
-                    borderColor: projectStatusFilter === 'Approved' ? '#15803d' : '#bbf7d0',
-                    color: projectStatusFilter === 'Approved' ? '#fff' : '#15803d',
-                    boxShadow: 'none',
-                    '&:hover': {
-                      bgcolor: projectStatusFilter === 'Approved' ? '#166534' : '#dcfce7',
-                    },
-                  }}
-                >
-                  Đã duyệt ({approvedCount})
-                </Button>
-                <Button
-                  size="small"
-                  variant={projectStatusFilter === 'Rejected' ? 'contained' : 'outlined'}
-                  onClick={() => setProjectStatusFilter('Rejected')}
-                  sx={{
-                    borderRadius: 2,
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    px: 1.8,
-                    py: 0.6,
-                    bgcolor: projectStatusFilter === 'Rejected' ? '#dc2626' : '#fef2f2',
-                    borderColor: projectStatusFilter === 'Rejected' ? '#dc2626' : '#fecaca',
-                    color: projectStatusFilter === 'Rejected' ? '#fff' : '#dc2626',
-                    boxShadow: 'none',
-                    '&:hover': {
-                      bgcolor: projectStatusFilter === 'Rejected' ? '#b91c1c' : '#fee2e2',
-                    },
-                  }}
-                >
-                  Bị từ chối ({rejectedCount})
-                </Button>
-              </Box>
-
               <TextField
-                placeholder="Tìm theo đề tài, nhóm, lớp..."
+                select
                 size="small"
-                value={projectSearch}
-                onChange={(e) => setProjectSearch(e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon sx={{ color: '#94a3b8', fontSize: 19 }} />
-                    </InputAdornment>
-                  ),
+                label="Trạng thái"
+                value={projectStatusFilter}
+                onChange={(e) => { setProjectStatusFilter(e.target.value); setProjectPage(0) }}
+                slotProps={{ inputLabel: { shrink: true } }}
+                sx={{ minWidth: 215 }}
+              >
+                <MenuItem value="all">Tất cả ({classProjects.length})</MenuItem>
+                <MenuItem value="Submitted">Chờ GV duyệt ({statusCounts.pending})</MenuItem>
+                <MenuItem value="borrow:preparing">Lab đang chuẩn bị ({statusCounts.preparing})</MenuItem>
+                <MenuItem value="borrow:ready">Chờ nhận linh kiện ({statusCounts.ready})</MenuItem>
+                <MenuItem value="borrow:borrowing">Đang mượn ({statusCounts.borrowing})</MenuItem>
+                <MenuItem value="borrow:overdue">Quá hạn ({statusCounts.overdue})</MenuItem>
+                <MenuItem value="borrow:returned">Đã trả ({statusCounts.returned})</MenuItem>
+                <MenuItem value="Approved">Đã duyệt ({statusCounts.approved})</MenuItem>
+                <MenuItem value="Rejected">Bị từ chối ({statusCounts.rejected})</MenuItem>
+              </TextField>
+              <TextField
+                select
+                size="small"
+                label="Sắp xếp"
+                value={lecturerSortValue}
+                onChange={(e) => {
+                  const val = e.target.value
+                  if (val === 'default') {
+                    setLecturerSort(null, 'asc')
+                  } else {
+                    const [field, dir] = val.split(':')
+                    setLecturerSort(field, dir)
+                  }
                 }}
-                sx={{
-                  width: { xs: '100%', sm: 300 },
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                    fontSize: 12,
-                    bgcolor: 'action.hover',
-                  },
-                }}
-              />
+                slotProps={{ inputLabel: { shrink: true } }}
+                sx={{ minWidth: 195 }}
+              >
+                <MenuItem value="default">Ưu tiên cần xử lý</MenuItem>
+                <MenuItem value="submittedAt:desc">Ngày gửi mới nhất</MenuItem>
+                <MenuItem value="submittedAt:asc">Ngày gửi cũ nhất</MenuItem>
+                <MenuItem value="dueDate:asc">Hạn trả gần nhất</MenuItem>
+                <MenuItem value="dueDate:desc">Hạn trả xa nhất</MenuItem>
+                <MenuItem value="title:asc">Tên đề tài (A–Z)</MenuItem>
+              </TextField>
             </Box>
 
             {lecturerProjectsError && <Alert severity="error" sx={{ mb: 2 }}>{lecturerProjectsError}</Alert>}
@@ -603,21 +647,15 @@ export default function SupplementaryBorrowList() {
                             <span>Hạn trả: {formatVietnamDate(project.dueDate)}</span>
                           </Box>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mb: 1.5 }}>
-                            {getProjectStatusChip(project.status)}
-                            {isSupplementaryPending && (
-                              <Chip
-                                label="Mượn thêm · Chờ GV duyệt"
-                                size="small"
-                                sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 11 }}
+                            {isSupplementaryPending ? (
+                              <DotStatus color="warning" label="Mượn thêm · Chờ duyệt" />
+                            ) : project.status === 'Approved' && borrowProgress ? (
+                              <DotStatus
+                                color={borrowProgress.sx?.color || 'default'}
+                                label={String(borrowProgress.label || '').split(' - ')[0]}
                               />
-                            )}
-                            {borrowProgress && (
-                              <Chip
-                                size="small"
-                                label={borrowProgress.label}
-                                sx={{ ...borrowProgress.sx, cursor: 'pointer' }}
-                                onClick={() => setLecturerTab('borrows')}
-                              />
+                            ) : (
+                              getProjectStatusChip(project.status)
                             )}
                           </Box>
                           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -641,30 +679,43 @@ export default function SupplementaryBorrowList() {
                   )}
                 </Box>
 
-                <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                  <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
-                    <TableHead sx={{ bgcolor: '#fafbff' }}>
-                      <TableRow>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>ĐỀ TÀI / DỰ ÁN</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NHÓM / LỚP</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>NGÀY GỬI</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>HẠN TRẢ</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>MƯỢN LINH KIỆN</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap' }}>THAO TÁC</TableCell>
+                <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow sx={{ bgcolor: 'action.hover' }}>
+                        <TableCell sx={{ fontWeight: 700 }}>
+                          <TableSortLabel {...getLecturerSortProps('title')}>Đề tài</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel {...getLecturerSortProps('team')}>Nhóm / Lớp</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel {...getLecturerSortProps('submittedAt', 'desc')}>Ngày gửi</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel {...getLecturerSortProps('dueDate', 'asc')}>Hạn trả</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel {...getLecturerSortProps('status')}>Trạng thái</TableSortLabel>
+                        </TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {filteredLecturerProjects.length === 0 ? (
+                      {sortedLecturerProjects.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                          <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                             {projectSearch
                               ? 'Không tìm thấy đề tài nào phù hợp với từ khóa.'
                               : 'Không có đề tài nào trong danh mục này.'}
                           </TableCell>
                         </TableRow>
                       ) : (
-                        filteredLecturerProjects.map((project) => {
+                        (() => {
+                          const maxPage = Math.max(0, Math.ceil(sortedLecturerProjects.length / PROJECT_PAGE_SIZE) - 1)
+                          const safePage = Math.min(projectPage, maxPage)
+                          return sortedLecturerProjects.slice(safePage * PROJECT_PAGE_SIZE, (safePage + 1) * PROJECT_PAGE_SIZE)
+                        })().map((project) => {
                           const isSupplementaryPending =
                             Boolean(project.isSupplementary) ||
                             (Boolean(project.hasPendingApproval) && project.status === 'Approved')
@@ -678,16 +729,31 @@ export default function SupplementaryBorrowList() {
                             borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
                           }
                           return (
-                            <TableRow key={project.projectId} hover>
-                              <TableCell sx={{ maxWidth: 240 }}>
+                            <TableRow
+                              key={project.projectId}
+                              hover
+                              onClick={() => setSelectedProject(project)}
+                              sx={{
+                                cursor: 'pointer',
+                                ...(isPending && {
+                                  bgcolor: 'rgba(245, 158, 11, 0.05)',
+                                  '& td:first-of-type': {
+                                    borderLeft: '3px solid #d97706',
+                                  },
+                                }),
+                              }}
+                            >
+                              <TableCell title={project.title} sx={{ minWidth: 220, maxWidth: 340 }}>
                                 <Typography
                                   variant="body2"
-                                  onClick={() => setSelectedProject(project)}
                                   sx={{
-                                    fontWeight: 800,
+                                    fontWeight: 700,
                                     color: 'text.primary',
-                                    cursor: 'pointer',
-                                    '&:hover': { color: '#0058be', textDecoration: 'underline' },
+                                    display: '-webkit-box',
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: 'vertical',
+                                    overflow: 'hidden',
+                                    lineHeight: 1.4,
                                   }}
                                 >
                                   {project.title}
@@ -699,44 +765,32 @@ export default function SupplementaryBorrowList() {
                                 )}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                <Typography variant="body2" sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 700 }}>
+                                <Typography variant="body2" sx={{ fontSize: 13, color: 'text.primary', fontWeight: 600 }}>
                                   {project.teamName || '—'}
                                 </Typography>
-                                <Typography variant="caption" sx={{ fontSize: 11, color: 'text.secondary', display: 'block' }}>
+                                <Typography variant="caption" sx={{ fontSize: 11.5, color: 'text.secondary', display: 'block' }}>
                                   {project.classCode || '—'}
                                 </Typography>
                               </TableCell>
-                              <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                                 {formatVietnamDate(project.submittedAt)}
                               </TableCell>
-                              <TableCell sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 13, color: borrowProgress?.key === 'overdue' ? 'error.main' : 'text.primary', fontWeight: borrowProgress?.key === 'overdue' ? 700 : 500, whiteSpace: 'nowrap' }}>
                                 {formatVietnamDate(project.dueDate)}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-                                  {getProjectStatusChip(project.status)}
-                                  {isSupplementaryPending && (
-                                    <Chip
-                                      label="Mượn thêm · Chờ GV duyệt"
-                                      size="small"
-                                      sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 800, fontSize: 11 }}
-                                    />
-                                  )}
-                                </Box>
-                              </TableCell>
-                              <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                                {borrowProgress ? (
-                                  <Chip
-                                    size="small"
-                                    label={borrowProgress.label}
-                                    sx={{ ...borrowProgress.sx, cursor: 'pointer' }}
-                                    onClick={() => setLecturerTab('borrows')}
+                                {isSupplementaryPending ? (
+                                  <DotStatus color="warning" label="Mượn thêm · Chờ duyệt" />
+                                ) : project.status === 'Approved' && borrowProgress ? (
+                                  <DotStatus
+                                    color={borrowProgress.sx?.color || 'default'}
+                                    label={String(borrowProgress.label || '').split(' - ')[0]}
                                   />
                                 ) : (
-                                  <Typography variant="body2" sx={{ color: '#94a3b8', fontSize: 12 }}>—</Typography>
+                                  getProjectStatusChip(project.status)
                                 )}
                               </TableCell>
-                              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                                 {isPending ? (
                                   <Button
                                     size="small"
@@ -782,9 +836,18 @@ export default function SupplementaryBorrowList() {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                {filteredLecturerProjects.length > PROJECT_PAGE_SIZE && (
+                  <TablePagination
+                    component="div"
+                    count={filteredLecturerProjects.length}
+                    page={Math.min(projectPage, Math.max(0, Math.ceil(filteredLecturerProjects.length / PROJECT_PAGE_SIZE) - 1))}
+                    onPageChange={(_, next) => setProjectPage(next)}
+                    rowsPerPage={PROJECT_PAGE_SIZE}
+                    rowsPerPageOptions={[PROJECT_PAGE_SIZE]}
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                  />
+                )}
               </>
-            )}
-            </>
             )}
           </Paper>
         )}
@@ -974,16 +1037,26 @@ export default function SupplementaryBorrowList() {
                   <Table size="small">
                     <TableHead sx={{ bgcolor: '#fafbff' }}>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>MÃ ĐƠN</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>ĐỀ TÀI / DỰ ÁN</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>LỚP MÔN HỌC</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>HẠN TRẢ</TableCell>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>TRẠNG THÁI</TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>
+                          <TableSortLabel {...getStudentSortProps('requestCode')}>MÃ ĐƠN</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                          <TableSortLabel {...getStudentSortProps('projectTitle')}>ĐỀ TÀI / DỰ ÁN</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                          <TableSortLabel {...getStudentSortProps('classCode')}>LỚP MÔN HỌC</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                          <TableSortLabel {...getStudentSortProps('dueDate', 'asc')}>HẠN TRẢ</TableSortLabel>
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                          <TableSortLabel {...getStudentSortProps('status')}>TRẠNG THÁI</TableSortLabel>
+                        </TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', textAlign: 'right' }}>THAO TÁC</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {filteredBorrowRequests.map((b) => {
+                      {sortedBorrowRequests.map((b) => {
                         const overdue = isRequestOverdue(b)
                         const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status)
                         return (

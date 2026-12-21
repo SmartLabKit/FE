@@ -1,10 +1,12 @@
+import { useMemo } from 'react'
 import {
   Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
-  TableContainer, TableHead, TablePagination, TableRow, Typography,
+  TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography,
 } from '@mui/material'
 import { ArrowForward } from '@mui/icons-material'
 import { Link } from 'react-router-dom'
 import { formatNumber, toLabel } from './reportFormat'
+import { useTableSort } from '../../hooks/useTableSort'
 
 
 const headCellSx = { fontWeight: 700, color: 'text.primary' }
@@ -98,19 +100,48 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
  * onRowClick (tùy chọn): bấm vào dòng để mở trang chi tiết
  */
 export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, onRowClick }) {
+  const accessors = useMemo(() => {
+    const map = {}
+    const safeRows = Array.isArray(rows) ? rows : []
+    columns.forEach((col) => {
+      if (col.sortable === false || col.key === 'action' || col.key === 'actions') return
+      const sample = safeRows.find((r) => r?.[col.key] !== null && r?.[col.key] !== undefined)?.[col.key]
+      const isDate = typeof sample === 'string' && /^\d{4}-\d{2}-\d{2}/.test(sample)
+      const isNum = typeof sample === 'number' || col.align === 'right'
+      map[col.key] = {
+        get: (row) => (col.sortValue ? col.sortValue(row) : row?.[col.key]),
+        type: col.sortType || (isDate ? 'date' : isNum ? 'number' : 'string'),
+      }
+    })
+    return map
+  }, [columns, rows])
+
+  const { sortedRows, getSortProps } = useTableSort(rows, accessors, { defaultBy: null })
+
   return (
     <>
       <TableContainer>
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: 'action.hover' }}>
-              {columns.map((column) => (
-                <TableCell key={column.key} align={column.align} sx={headCellSx}>{column.label}</TableCell>
-              ))}
+              {columns.map((column) => {
+                const canSort = Boolean(accessors[column.key])
+                return (
+                  <TableCell key={column.key} align={column.align} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    {canSort ? (
+                      <TableSortLabel {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}>
+                        {column.label}
+                      </TableSortLabel>
+                    ) : (
+                      column.label
+                    )}
+                  </TableCell>
+                )
+              })}
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row, index) => (
+            {sortedRows.map((row, index) => (
               <TableRow
                 key={rowKey ? rowKey(row) : index}
                 hover

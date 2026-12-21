@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Add as AddIcon,
   ArrowBack as BackIcon,
@@ -25,6 +26,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -159,11 +161,29 @@ export default function StockReceipts() {
     })
   }, [receipts, keyword, statusFilter, supplierFilter, fromDate, toDate])
 
+  const receiptSortAccessors = useMemo(() => ({
+    receiptCode: (r) => r.receiptCode || r.receiptId || '',
+    supplierName: (r) => r.supplierName || '',
+    receivedAt: { get: (r) => r.receivedAt || r.createdAt, type: 'date' },
+    totalAmount: { get: (r) => r.totalAmount ?? r.totalValue ?? 0, type: 'number' },
+    totalQuantity: {
+      get: (r) => r.totalQuantity ?? (r.items ? r.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : 0),
+      type: 'number',
+    },
+    status: (r) => r.status || '',
+  }), [])
+
+  const { sortedRows: sortedReceipts, getSortProps: getReceiptSortProps } = useTableSort(
+    filteredReceipts,
+    receiptSortAccessors,
+    { defaultBy: 'receivedAt', defaultDir: 'desc', onSortChange: () => setPage(0) }
+  )
+
   // Dữ liệu cắt theo trang hiện tại
   const paginatedReceipts = useMemo(() => {
     const start = page * rowsPerPage
-    return filteredReceipts.slice(start, start + rowsPerPage)
-  }, [filteredReceipts, page, rowsPerPage])
+    return sortedReceipts.slice(start, start + rowsPerPage)
+  }, [sortedReceipts, page, rowsPerPage])
 
   // Xử lý chuyển trang
   const handleChangePage = (_, newPage) => {
@@ -447,11 +467,26 @@ export default function StockReceipts() {
           <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                {['#', 'Mã phiếu', 'Nhà cung cấp', 'Ngày nhập kho', 'Giá trị đơn', 'Số lượng nhập', 'Trạng thái', ''].map((head) => (
-                  <TableCell key={head} sx={{ fontWeight: 700, color: head === '#' ? 'text.secondary' : 'text.primary', whiteSpace: 'nowrap', ...(head === '#' ? { width: 44 } : {}) }}>
-                    {head}
-                  </TableCell>
-                ))}
+                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44, whiteSpace: 'nowrap' }}>#</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('receiptCode')}>Mã phiếu</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('supplierName')}>Nhà cung cấp</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('receivedAt', 'desc')}>Ngày nhập kho</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('totalAmount', 'desc')}>Giá trị đơn</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('totalQuantity', 'desc')}>Số lượng nhập</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getReceiptSortProps('status')}>Trạng thái</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.primary', whiteSpace: 'nowrap' }} />
               </TableRow>
             </TableHead>
             <TableBody>

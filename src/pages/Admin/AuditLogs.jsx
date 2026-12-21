@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow,
+  MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel,
   TextField, Typography,
 } from '@mui/material'
+import { useTableSort } from '../../hooks/useTableSort'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
@@ -300,7 +301,15 @@ export default function AuditLogs() {
     ...periodRange(applied),
   }
   const logs = useReport(() => auditLogService.getAuditLogs({ ...query, page, size: PAGE_SIZE }), [query, page])
-  const rows = logs.data?.items || []
+  const rows = useMemo(() => logs.data?.items || [], [logs.data])
+  const auditLogSortAccessors = useMemo(() => ({
+    createdAt: { get: (l) => l.createdAt, type: 'date' },
+    ipAddress: (l) => formatIp(l.ipAddress),
+    actor: (l) => l.fullName || l.username || '',
+    entityName: (l) => SECTION_LABELS[l.entityName] || l.entityName || '',
+    action: (l) => describe(l),
+  }), [])
+  const { sortedRows: sortedLogRows, getSortProps: getLogSortProps } = useTableSort(rows, auditLogSortAccessors)
 
   const setField = (field) => (event) => setDraft((prev) => ({ ...prev, [field]: event.target.value }))
   const runFilter = () => {
@@ -432,13 +441,29 @@ export default function AuditLogs() {
                 <Table size="small" sx={{ '& th, & td': { px: 1.5, py: 1 } }}>
                   <TableHead>
                     <TableRow sx={{ bgcolor: HEADER_BG }}>
-                      {['Thời gian', 'Địa chỉ IP', 'Người thực hiện', 'Nhóm', 'Hành động'].map((label) => (
-                        <TableCell key={label} sx={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>{label}</TableCell>
+                      {[
+                        { key: 'createdAt', label: 'Thời gian', dir: 'desc' },
+                        { key: 'ipAddress', label: 'Địa chỉ IP', dir: 'asc' },
+                        { key: 'actor', label: 'Người thực hiện', dir: 'asc' },
+                        { key: 'entityName', label: 'Nhóm', dir: 'asc' },
+                        { key: 'action', label: 'Hành động', dir: 'asc' },
+                      ].map((col) => (
+                        <TableCell key={col.key} sx={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel
+                            {...getLogSortProps(col.key, col.dir)}
+                            sx={{
+                              color: '#fff !important',
+                              '& .MuiTableSortLabel-icon': { color: 'rgba(255,255,255,0.75) !important' },
+                            }}
+                          >
+                            {col.label}
+                          </TableSortLabel>
+                        </TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {rows.map((log) => (
+                    {sortedLogRows.map((log) => (
                       <TableRow key={log.auditLogId} hover onClick={() => setSelected(log)} sx={{ cursor: 'pointer', '&:nth-of-type(even)': { bgcolor: '#f7f9fc' } }}>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>{formatDay(log.createdAt)}</Box>

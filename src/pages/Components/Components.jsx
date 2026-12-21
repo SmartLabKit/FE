@@ -26,6 +26,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -33,6 +34,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useTableSort } from '../../hooks/useTableSort'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import DotStatus from '../../components/common/DotStatus'
@@ -293,10 +295,30 @@ export default function Components() {
     })
   }, [scopedComponents, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
 
+  const componentSortAccessors = useMemo(() => ({
+    name: (c) => c.componentName || '',
+    category: (c) => c.categoryName || '',
+    trackingType: (c) => c.trackingType || '',
+    room: (c) => (Array.isArray(c.roomCodes) && c.roomCodes[0]) || c.roomCode || '',
+    total: { get: (c) => getComponentStockSummary(c).total, type: 'number' },
+    borrowed: { get: (c) => getComponentStockSummary(c).borrowed, type: 'number' },
+    damaged: { get: (c) => getComponentStockSummary(c).damaged, type: 'number' },
+    reserved: { get: (c) => getComponentStockSummary(c).reserved, type: 'number' },
+    borrowable: { get: (c) => getComponentStockSummary(c).borrowable, type: 'number' },
+    minStock: { get: (c) => c.minStockLevel ?? c.minStock ?? 0, type: 'number' },
+    status: (c) => (getComponentStockSummary(c).borrowable > 0 ? 'available' : 'out'),
+  }), [])
+
+  const { sortedRows: sortedFiltered, getSortProps } = useTableSort(
+    filtered,
+    componentSortAccessors,
+    { defaultBy: null, onSortChange: () => setPage(0) }
+  )
+
   const paginatedRows = useMemo(() => {
     const start = page * rowsPerPage
-    return filtered.slice(start, start + rowsPerPage)
-  }, [filtered, page, rowsPerPage])
+    return sortedFiltered.slice(start, start + rowsPerPage)
+  }, [sortedFiltered, page, rowsPerPage])
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
 
@@ -625,25 +647,47 @@ export default function Components() {
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
                 <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 40 }}>#</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  <TableSortLabel {...getSortProps('name')}>Linh kiện</TableSortLabel>
+                </TableCell>
                 {showsReceipt && (
                   <TableCell sx={{ fontWeight: 700 }}>
                     {receivedFilter === 'receipt' ? 'Nhập theo phiếu' : 'Nhập gần nhất'}
                   </TableCell>
                 )}
                 {showsCreatedAt && <TableCell sx={{ fontWeight: 700 }}>Ngày khai báo</TableCell>}
-                <TableCell sx={{ fontWeight: 700 }}>Danh mục</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Loại</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  <TableSortLabel {...getSortProps('category')}>Danh mục</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('trackingType')}>Loại</TableSortLabel>
+                </TableCell>
                 {showRoomColumn && (
-                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Phòng lab</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getSortProps('room')}>Phòng lab</TableSortLabel>
+                  </TableCell>
                 )}
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tồn</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Mượn</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Hỏng</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Giữ chỗ</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Khả dụng</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tối thiểu</TableCell>
-                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Trạng thái</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('total', 'desc')}>Tồn</TableSortLabel>
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('borrowed', 'desc')}>Mượn</TableSortLabel>
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('damaged', 'desc')}>Hỏng</TableSortLabel>
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('reserved', 'desc')}>Giữ chỗ</TableSortLabel>
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('borrowable', 'desc')}>Khả dụng</TableSortLabel>
+                </TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('minStock', 'desc')}>Tối thiểu</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <TableSortLabel {...getSortProps('status')}>Trạng thái</TableSortLabel>
+                </TableCell>
                 {canManage && (
                   <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                     Thao tác

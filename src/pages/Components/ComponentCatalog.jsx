@@ -9,6 +9,7 @@ import {
   CircularProgress,
   IconButton,
   InputBase,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -16,7 +17,9 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -57,6 +60,9 @@ export default function ComponentCatalog() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [viewMode, setViewMode] = useState('grid')
+  const [sortOption, setSortOption] = useState('name:asc')
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(12)
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
@@ -138,25 +144,47 @@ export default function ComponentCatalog() {
     })
   }, [components, selectedCategory, search])
 
+  const sortedComponents = useMemo(() => {
+    const [field, dir] = sortOption.split(':')
+    const sign = dir === 'desc' ? -1 : 1
+    return [...filteredComponents].sort((a, b) => {
+      if (field === 'available') {
+        return (getComponentStockSummary(a).borrowable - getComponentStockSummary(b).borrowable) * sign
+      }
+      if (field === 'category') {
+        const cmp = String(a.categoryName || '').localeCompare(String(b.categoryName || ''), 'vi', { sensitivity: 'base' })
+        if (cmp !== 0) return cmp * sign
+      }
+      return String(a.componentName || '').localeCompare(String(b.componentName || ''), 'vi', { numeric: true, sensitivity: 'base' }) * sign
+    })
+  }, [filteredComponents, sortOption])
+
+  const pagedComponents = useMemo(() => {
+    const maxPage = Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1)
+    const safePage = Math.min(page, maxPage)
+    return sortedComponents.slice(safePage * rowsPerPage, (safePage + 1) * rowsPerPage)
+  }, [sortedComponents, page, rowsPerPage])
+
   return (
     <PortalLayout
       headerTitle="Tra cứu linh kiện"
       headerSubtitle="Khám phá danh mục linh kiện, thông số và tồn kho thực tế"
     >
       <Box sx={{ maxWidth: 1440, mx: 'auto', pb: 6 }}>
-        {/* Thanh tìm kiếm và chuyển đổi chế độ xem (Thiết kế đúng theo hình 2) */}
+        {/* Thanh tìm kiếm, lọc danh mục và chuyển đổi chế độ xem trên 1 hàng gọn */}
         <Box
           sx={{
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 1.5,
+            gap: 1.25,
             mb: 2,
           }}
         >
-          {/* Ô tìm kiếm viên thuốc */}
+          {/* Ô tìm kiếm */}
           <Box
             sx={{
-              flex: 1,
+              flex: '1 1 260px',
               display: 'flex',
               alignItems: 'center',
               bgcolor: 'background.paper',
@@ -165,6 +193,7 @@ export default function ComponentCatalog() {
               borderColor: 'divider',
               px: 2,
               py: 0.6,
+              height: 40,
               boxShadow: '0 1px 2px rgba(0, 0, 0, 0.03)',
               '&:focus-within': {
                 borderColor: 'primary.main',
@@ -176,7 +205,7 @@ export default function ComponentCatalog() {
               fullWidth
               placeholder="Tìm theo tên hoặc mã"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(0) }}
               sx={{
                 fontSize: 14,
                 color: 'text.primary',
@@ -187,11 +216,51 @@ export default function ComponentCatalog() {
               }}
             />
             {search && (
-              <IconButton size="small" onClick={() => setSearch('')} sx={{ p: 0.25, color: 'text.secondary' }}>
+              <IconButton size="small" onClick={() => { setSearch(''); setPage(0) }} sx={{ p: 0.25, color: 'text.secondary' }}>
                 <ClearIcon sx={{ fontSize: 18 }} />
               </IconButton>
             )}
           </Box>
+
+          <TextField
+            select
+            size="small"
+            label="Danh mục"
+            value={selectedCategory}
+            onChange={(e) => { setSelectedCategory(e.target.value); setPage(0) }}
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+            sx={{
+              minWidth: { xs: '100%', sm: 210 },
+              bgcolor: 'background.paper',
+              '& .MuiOutlinedInput-root': { borderRadius: 2.5 },
+            }}
+          >
+            {categoryChips.map((chip) => (
+              <MenuItem key={chip.id || 'all'} value={chip.id === '' ? '' : chip.name}>
+                {chip.id === '' ? 'Tất cả danh mục' : chip.name}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            size="small"
+            label="Sắp xếp"
+            value={sortOption}
+            onChange={(e) => { setSortOption(e.target.value); setPage(0) }}
+            slotProps={{ inputLabel: { shrink: true } }}
+            sx={{
+              minWidth: { xs: 'calc(100% - 52px)', sm: 175 },
+              bgcolor: 'background.paper',
+              '& .MuiOutlinedInput-root': { borderRadius: 2.5 },
+            }}
+          >
+            <MenuItem value="name:asc">Tên A–Z</MenuItem>
+            <MenuItem value="name:desc">Tên Z–A</MenuItem>
+            {!hideStock && <MenuItem value="available:desc">Còn nhiều nhất</MenuItem>}
+            {!hideStock && <MenuItem value="available:asc">Còn ít nhất</MenuItem>}
+            <MenuItem value="category:asc">Theo danh mục</MenuItem>
+          </TextField>
 
           <Tooltip title={viewMode === 'grid' ? 'Chuyển sang dạng bảng' : 'Chuyển sang dạng lưới'} arrow>
             <IconButton
@@ -217,44 +286,6 @@ export default function ComponentCatalog() {
           </Tooltip>
         </Box>
 
-        {/* Thanh phân loại danh mục (tự xuống dòng để không bị cắt chip trên desktop/mobile) */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 1,
-            py: 0.5,
-            mb: 2,
-          }}
-        >
-          {categoryChips.map((chip) => {
-            const isSelected = selectedCategory === chip.name || (chip.id === '' && selectedCategory === '')
-            return (
-              <Chip
-                key={chip.id || 'all'}
-                label={chip.name}
-                clickable
-                onClick={() => setSelectedCategory(chip.id === '' ? '' : chip.name)}
-                sx={{
-                  borderRadius: '9999px',
-                  fontWeight: isSelected ? 700 : 500,
-                  fontSize: 13,
-                  px: 1.25,
-                  py: 2,
-                  bgcolor: isSelected ? 'primary.main' : 'background.paper',
-                  color: isSelected ? '#ffffff' : 'text.secondary',
-                  border: isSelected ? 'none' : '1px solid',
-                  borderColor: 'divider',
-                  boxShadow: isSelected ? '0 2px 4px rgba(0, 88, 190, 0.25)' : 'none',
-                  '&:hover': {
-                    bgcolor: isSelected ? 'primary.dark' : 'action.hover',
-                  },
-                }}
-              />
-            )
-          })}
-        </Box>
-
         {/* Trạng thái đang tải */}
         {loading && (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 8 }}>
@@ -273,8 +304,9 @@ export default function ComponentCatalog() {
         )}
 
         {/* Danh sách linh kiện dạng lưới (E-commerce Grid Cards - Đúng theo Hình 2) */}
-        {!loading && !error && viewMode === 'table' && filteredComponents.length > 0 && (
-          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3, borderColor: '#e2e8f0' }}>
+        {!loading && !error && viewMode === 'table' && sortedComponents.length > 0 && (
+          <Paper variant="outlined" sx={{ borderRadius: 3, borderColor: '#e2e8f0', overflow: 'hidden' }}>
+          <TableContainer>
             <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
               <TableHead>
                 <TableRow sx={{ '& th': { fontWeight: 700, color: 'text.secondary', bgcolor: 'action.hover', whiteSpace: 'nowrap' } }}>
@@ -287,7 +319,7 @@ export default function ComponentCatalog() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filteredComponents.map((component) => {
+                {pagedComponents.map((component) => {
                   const imgUrl = getComponentImage(component)
                   const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
                   const unit = String(component.unit || 'cái').trim().toLowerCase()
@@ -374,9 +406,22 @@ export default function ComponentCatalog() {
               </TableBody>
             </Table>
           </TableContainer>
+          <TablePagination
+            component="div"
+            count={sortedComponents.length}
+            page={Math.min(page, Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1))}
+            onPageChange={(_, nextPage) => setPage(nextPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0) }}
+            rowsPerPageOptions={[12, 24, 48]}
+            labelRowsPerPage="Số dòng:"
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+          />
+          </Paper>
         )}
 
         {!loading && !error && viewMode === 'grid' && (
+          <>
           <Box
             sx={{
               display: 'grid',
@@ -389,7 +434,7 @@ export default function ComponentCatalog() {
               gap: { xs: 1.5, sm: 2.25 },
             }}
           >
-            {filteredComponents.map((component) => {
+            {pagedComponents.map((component) => {
               const imgUrl = getComponentImage(component)
               const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
               const isAvailable = borrowableQty > 0
@@ -529,6 +574,22 @@ export default function ComponentCatalog() {
               )
             })}
           </Box>
+          {sortedComponents.length > rowsPerPage && (
+            <Paper variant="outlined" sx={{ mt: 2, borderRadius: 2.5, borderColor: 'divider' }}>
+              <TablePagination
+                component="div"
+                count={sortedComponents.length}
+                page={Math.min(page, Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1))}
+                onPageChange={(_, nextPage) => setPage(nextPage)}
+                rowsPerPage={rowsPerPage}
+                onRowsPerPageChange={(e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0) }}
+                rowsPerPageOptions={[12, 24, 48]}
+                labelRowsPerPage="Hiển thị:"
+                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+              />
+            </Paper>
+          )}
+          </>
         )}
 
         {/* Trạng thái không tìm thấy kết quả */}

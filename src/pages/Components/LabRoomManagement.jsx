@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  IconButton, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
+  IconButton, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material'
+import { useTableSort } from '../../hooks/useTableSort'
 import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -58,7 +59,18 @@ export default function LabRoomManagement() {
   const roomFilter = params.get('roomId')
 
   const [rooms, setRooms] = useState([])
-  const visibleRooms = roomFilter ? rooms.filter((room) => String(getRoomId(room)) === roomFilter) : rooms
+  const visibleRooms = useMemo(
+    () => (roomFilter ? rooms.filter((room) => String(getRoomId(room)) === roomFilter) : rooms),
+    [rooms, roomFilter]
+  )
+  const roomSortAccessors = useMemo(() => ({
+    code: (r) => getRoomCode(r),
+    name: (r) => getRoomName(r),
+    cabinets: { get: (r) => r.cabinetCount ?? r.activeCabinetCount ?? r.cabinetsCount ?? 0, type: 'number' },
+    components: { get: (r) => r.componentCount ?? 0, type: 'number' },
+    status: (r) => (isLabRoomActive(r) ? '1' : '0'),
+  }), [])
+  const { sortedRows: sortedRooms, getSortProps: getRoomSortProps } = useTableSort(visibleRooms, roomSortAccessors)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -354,9 +366,23 @@ export default function LabRoomManagement() {
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['Mã phòng', 'Tên phòng', 'Số tủ', 'Linh kiện', 'Nhân viên phụ trách', 'Trạng thái', 'Thao tác'].map((column) => (
-                    <TableCell key={column} sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>{column}</TableCell>
-                  ))}
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getRoomSortProps('code')}>Mã phòng</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getRoomSortProps('name')}>Tên phòng</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getRoomSortProps('cabinets', 'desc')}>Số tủ</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getRoomSortProps('components', 'desc')}>Linh kiện</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Nhân viên phụ trách</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getRoomSortProps('status')}>Trạng thái</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -368,7 +394,7 @@ export default function LabRoomManagement() {
                     </TableCell>
                   </TableRow>
                 )}
-                {!loading && visibleRooms.map((room) => {
+                {!loading && sortedRooms.map((room) => {
                   const active = isLabRoomActive(room)
                   const assignedStaffList = Array.isArray(room.assignedStaff)
                     ? room.assignedStaff

@@ -245,6 +245,14 @@ export function createSmartLabTheme(mode = 'light') {
         },
       },
     },
+    MuiTableSortLabel: {
+      styleOverrides: {
+        icon: {
+          opacity: 0.4,
+          fontSize: 16,
+        },
+      },
+    },
     MuiAutocomplete: {
       defaultProps: {
         openText: 'Mở danh sách',

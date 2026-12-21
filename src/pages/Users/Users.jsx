@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import OriginDialog from '../../components/common/OriginDialog'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Box,
   Button,
@@ -26,6 +27,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Tooltip,
   Typography,
@@ -528,6 +530,15 @@ export default function Users() {
     return found ? found.color : '#0058be'
   }
 
+  const userSortAccessors = useMemo(() => ({
+    fullName: (u) => u.fullName || u.username || '',
+    email: (u) => u.email || '',
+    role: (u) => (Array.isArray(u.roles) ? u.roles[0] : u.role) || '',
+    status: (u) => (u.isActive ? '1' : '0'),
+    lastLoginAt: { get: (u) => u.lastLoginAt || u.lastLogin, type: 'date' },
+  }), [])
+  const { sortedRows: sortedUsers, getSortProps: getUserSortProps } = useTableSort(users, userSortAccessors)
+
   return (
     <PortalLayout
       headerTitle="Quản lý Người dùng & Tài khoản"
@@ -844,11 +855,21 @@ export default function Users() {
               <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', width: 44 }}>#</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>NGƯỜI DÙNG</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>EMAIL & LIÊN HỆ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>VAI TRÒ</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>TRẠNG THÁI</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>ĐĂNG NHẬP CUỐI</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getUserSortProps('fullName')}>NGƯỜI DÙNG</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getUserSortProps('email')}>EMAIL & LIÊN HỆ</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getUserSortProps('role')}>VAI TRÒ</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getUserSortProps('status')}>TRẠNG THÁI</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getUserSortProps('lastLoginAt', 'desc')}>ĐĂNG NHẬP CUỐI</TableSortLabel>
+                  </TableCell>
                   <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     THAO TÁC
                   </TableCell>
@@ -857,7 +878,7 @@ export default function Users() {
               <TableBody>
                 {loading ? (
                   <TableSkeletonRows columns={7} rows={6} withIconColumn={1} />
-                ) : users.length === 0 ? (
+                ) : sortedUsers.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                       <PersonIcon sx={{ fontSize: 44, color: 'text.disabled', mb: 1 }} />
@@ -870,7 +891,7 @@ export default function Users() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  users.map((item, rowIndex) => (
+                  sortedUsers.map((item, rowIndex) => (
                     <TableRow
                       key={item.userId}
                       hover

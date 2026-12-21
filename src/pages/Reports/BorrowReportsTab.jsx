@@ -8,8 +8,10 @@ import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 
 const CHART_MAX_CLASSES = 6
+const CLASS_PAGE_SIZE = 8
 const TOP_COMPONENTS = 5
 const brokenOf = (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0)
 const sumOf = (rows, pick) => rows.reduce((total, row) => total + Number(pick(row) || 0), 0)
@@ -37,6 +39,7 @@ export default function BorrowReportsTab({ filters }) {
   const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId])
   const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId], !isLecturerOnly)
 
+  const [classPage, setClassPage] = useState(1)
   const [overduePage, setOverduePage] = useState(1)
   const overdue = useReport(
     () => reportService.getOverdueBorrows({ roomId, page: overduePage, size: PAGE_SIZE }),
@@ -53,17 +56,55 @@ export default function BorrowReportsTab({ filters }) {
   const chartClasses = classRows.slice(0, CHART_MAX_CLASSES)
   const classTotal = (pick) => (byClass.data ? formatNumber(sumOf(classRows, pick)) : '—')
   const brokenTotal = sumOf(classRows, brokenOf)
+  const issuedTotal = sumOf(classRows, (row) => row.issuedQuantity)
+  const returnedTotal = sumOf(classRows, (row) => row.returnedQuantity)
+  const holdingTotal = sumOf(classRows, (row) => row.holdingQuantity)
+  const overdueTotal = Number(overdue.data?.totalCount ?? getRows(overdue.data).length ?? 0)
+  const returnedGoodTotal = Math.max(0, returnedTotal - brokenTotal)
+  const safeClassPage = Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE)))
+  const pagedClassRows = classRows.slice((safeClassPage - 1) * CLASS_PAGE_SIZE, safeClassPage * CLASS_PAGE_SIZE)
 
   const filterKey = `${fromDate}|${toDate}|${roomId}`
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey)
   if (prevFilterKey !== filterKey) {
     setPrevFilterKey(filterKey)
+    setClassPage(1)
     setOverduePage(1)
     setDamagePage(1)
   }
 
   return (
     <>
+      {isLecturerOnly && (
+        <SummaryStatCards
+          items={[
+            {
+              label: 'Đơn đã giao trong kỳ',
+              value: classTotal((row) => row.requestCount),
+              hint: `${formatNumber(classRows.length)} lớp có phát sinh mượn`,
+            },
+            {
+              label: 'Linh kiện đang giữ',
+              value: formatNumber(holdingTotal),
+              hint: `Trong tổng ${formatNumber(issuedTotal)} món đã giao`,
+              color: '#245B8E',
+            },
+            {
+              label: 'Đơn đang quá hạn',
+              value: overdue.loading ? '…' : formatNumber(overdueTotal),
+              hint: 'Tính tại thời điểm hiện tại',
+              color: overdueTotal > 0 ? '#dc2626' : 'text.primary',
+            },
+            {
+              label: 'Trả hỏng / mất',
+              value: byClass.data ? formatNumber(brokenTotal) : '—',
+              hint: 'Ghi nhận trong kỳ đang xem',
+              color: brokenTotal > 0 ? '#d97706' : '#15803d',
+            },
+          ]}
+        />
+      )}
+
       {!isLecturerOnly && (
         <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
           {summary.data && (
@@ -131,7 +172,7 @@ export default function BorrowReportsTab({ filters }) {
       )}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: isLecturerOnly ? 12 : 7 }}>
+        <Grid size={{ xs: 12, lg: 7 }}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
             subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
@@ -155,9 +196,15 @@ export default function BorrowReportsTab({ filters }) {
               />
             )}
             <ReportTable
-              rows={classRows}
+              rows={pagedClassRows}
               rowKey={(row) => row.classId}
               emptyText="Không lớp nào mượn linh kiện trong kỳ."
+              pagination={classRows.length > CLASS_PAGE_SIZE ? {
+                page: safeClassPage,
+                size: CLASS_PAGE_SIZE,
+                totalCount: classRows.length,
+                onPageChange: setClassPage,
+              } : undefined}
               columns={[
                 { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
                 { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
@@ -171,7 +218,27 @@ export default function BorrowReportsTab({ filters }) {
             />
           </ReportSection>
         </Grid>
-        {!isLecturerOnly && (
+        {isLecturerOnly ? (
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <ReportSection
+              title="Tình trạng linh kiện các lớp phụ trách"
+              subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
+              loading={byClass.loading}
+              error={byClass.error}
+            >
+              <ShareDonut
+                title="Tỉ lệ tình trạng linh kiện"
+                parts={[
+                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
+                  { name: 'Đang giữ', value: holdingTotal, color: '#0058be' },
+                  { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
+                ].filter((part) => part.value > 0)}
+                format={(value) => `${formatNumber(value)} món`}
+                emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
+              />
+            </ReportSection>
+          </Grid>
+        ) : (
           <Grid size={{ xs: 12, lg: 5 }}>
             <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
               {(() => {

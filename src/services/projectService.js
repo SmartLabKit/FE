@@ -54,7 +54,7 @@ export const projectService = {
 
     let directList = []
     try {
-      const direct = await projectService.getAllProjects()
+      const direct = await projectService.getMyProjects()
       if (Array.isArray(direct)) {
         directList = direct
       }

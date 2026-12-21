@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTableSort } from '../../hooks/useTableSort'
 import { FactCheck as AuditIcon } from '@mui/icons-material'
 import {
   Alert,
@@ -20,6 +21,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -181,7 +183,16 @@ export default function InventoryAudits({ embedded = false }) {
     }
   }, [status, page, reloadKey])
 
-  const audits = rowsOf(result)
+  const audits = useMemo(() => rowsOf(result), [result])
+  const auditSortAccessors = useMemo(() => ({
+    auditDate: { get: (a) => a.auditDate, type: 'date' },
+    roomCode: (a) => a.roomCode || '',
+    scope: (a) => a.cabinetName || a.scope || a.trackingType || '',
+    auditor: (a) => a.createdByName || a.auditorName || '',
+    discrepancy: { get: (a) => a.discrepancyCount ?? a.discrepancies ?? 0, type: 'number' },
+    status: (a) => a.status || '',
+  }), [])
+  const { sortedRows: sortedAudits, getSortProps: getAuditSortProps } = useTableSort(audits, auditSortAccessors)
 
   const content = (
     <>
@@ -246,24 +257,32 @@ export default function InventoryAudits({ embedded = false }) {
             <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {[
-                    { label: '#', sx: { width: 36, color: 'text.secondary' } },
-                    { label: 'Ngày kiểm', sx: { width: 96 } },
-                    { label: 'Lab', sx: { width: 76 } },
-                    { label: 'Phạm vi / Nhóm hàng' },
-                    { label: 'Người kiểm', sx: { width: 130 } },
-                    { label: 'Chênh lệch', sx: { width: 90 } },
-                    { label: 'Ghi chú', sx: { width: 110 } },
-                    { label: 'Trạng thái', sx: { width: 145 } },
-                  ].map((col) => (
-                    <TableCell key={col.label} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(col.sx || {}) }}>{col.label}</TableCell>
-                  ))}
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 36, color: 'text.secondary' }}>#</TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 96 }}>
+                    <TableSortLabel {...getAuditSortProps('auditDate', 'desc')}>Ngày kiểm</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 76 }}>
+                    <TableSortLabel {...getAuditSortProps('roomCode')}>Lab</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getAuditSortProps('scope')}>Phạm vi / Nhóm hàng</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 130 }}>
+                    <TableSortLabel {...getAuditSortProps('auditor')}>Người kiểm</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 90 }}>
+                    <TableSortLabel {...getAuditSortProps('discrepancy', 'desc')}>Chênh lệch</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 110 }}>Ghi chú</TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 145 }}>
+                    <TableSortLabel {...getAuditSortProps('status')}>Trạng thái</TableSortLabel>
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
                   <TableSkeletonRows columns={8} rows={6} withIconColumn={3} />
-                ) : audits.map((audit, rowIndex) => {
+                ) : sortedAudits.map((audit, rowIndex) => {
                   const auditStatus = auditStatusOf(audit.status)
                   const iconColor = audit.status === 'Completed' ? '#16a34a' : audit.status === 'Submitted' ? '#d97706' : '#2563eb'
                   return (

@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import { ReportProblem as ReportIcon, Search as SearchIcon } from '@mui/icons-material'
 import {
   Alert,
@@ -19,6 +20,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -116,7 +118,17 @@ export default function IssueReports() {
     }
   }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, reloadKey])
 
-  const items = Array.isArray(result) ? result : result?.items || []
+  const items = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
+  const issueSortAccessors = useMemo(() => ({
+    createdAt: { get: (r) => r.createdAt, type: 'date' },
+    code: (r) => r.itemCode || r.componentCode || '',
+    componentName: (r) => r.componentName || '',
+    reporter: (r) => r.reportedBy?.fullName || '',
+    roomCode: (r) => r.roomCode || '',
+    issueType: (r) => issueTypeLabel(r.issueType),
+    status: (r) => issueStatusOf(r.status, r).label,
+  }), [])
+  const { sortedRows: sortedItems, getSortProps: getIssueSortProps } = useTableSort(items, issueSortAccessors)
   const reload = () => setReloadKey((key) => key + 1)
   const showToast = (message, severity = 'success') => setToast({ open: true, message, severity })
 
@@ -358,15 +370,36 @@ export default function IssueReports() {
             <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {['#', 'Thời gian', 'Mã linh kiện', 'Linh kiện', 'Người ghi nhận', ...((isInventoryManager || labRooms.length !== 1) ? ['Lab'] : []), 'Loại', 'Trạng thái'].map((head) => (
-                    <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap', ...(head === '#' ? { width: 44, color: 'text.secondary' } : {}) }}>{head}</TableCell>
-                  ))}
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 44, color: 'text.secondary' }}>#</TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('createdAt', 'desc')}>Thời gian</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('code')}>Mã linh kiện</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('componentName')}>Linh kiện</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('reporter')}>Người ghi nhận</TableSortLabel>
+                  </TableCell>
+                  {(isInventoryManager || labRooms.length !== 1) && (
+                    <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                      <TableSortLabel {...getIssueSortProps('roomCode')}>Lab</TableSortLabel>
+                    </TableCell>
+                  )}
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('issueType')}>Loại</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getIssueSortProps('status')}>Trạng thái</TableSortLabel>
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
                   <TableSkeletonRows columns={(isInventoryManager || labRooms.length !== 1) ? 8 : 7} rows={6} />
-                ) : items.map((report, rowIndex) => {
+                ) : sortedItems.map((report, rowIndex) => {
                   const reportStatus = issueStatusOf(report.status, report)
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>

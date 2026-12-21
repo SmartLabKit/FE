@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
   Autocomplete,
@@ -15,6 +16,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -117,7 +119,16 @@ export default function InventoryLedger() {
     setPage(1)
   }
 
-  const rows = rowsOf(result)
+  const rows = useMemo(() => rowsOf(result), [result])
+  const ledgerSortAccessors = useMemo(() => ({
+    createdAt: { get: (r) => r.createdAt, type: 'date' },
+    type: (r) => TRANSACTION_TYPES[r.type] || r.type || '',
+    componentName: (r) => r.componentName || '',
+    roomCode: (r) => r.roomCode || '',
+    quantityChange: { get: (r) => r.quantityChange ?? 0, type: 'number' },
+    createdByName: (r) => r.createdByName || '',
+  }), [])
+  const { sortedRows: sortedLedgerRows, getSortProps: getLedgerSortProps } = useTableSort(rows, ledgerSortAccessors)
 
   return (
     <PortalLayout headerTitle="Sổ kho" headerSubtitle="Từng lần nhập, mượn, trả, chuyển tủ, điều chỉnh và thanh lý">
@@ -224,13 +235,19 @@ export default function InventoryLedger() {
             <Table size="small" sx={{ '& th, & td': { px: 1.1, py: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  {COLUMNS.map((head) => <TableCell key={head} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>{head}</TableCell>)}
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('createdAt', 'desc')}>Thời gian</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('type')}>Loại</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('componentName')}>Linh kiện</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('roomCode')}>Lab</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('quantityChange', 'desc')}>Số lượng</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('createdByName')}>Người thực hiện</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>Lý do / Phiếu</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
                   <TableRow><TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell></TableRow>
-                ) : rows.map((row) => (
+                ) : sortedLedgerRows.map((row) => (
                   <TableRow key={row.transactionId} hover>
                     <TableCell sx={{ fontSize: 12.5 }}>{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>

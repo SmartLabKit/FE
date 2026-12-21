@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import DotStatus from '../../components/common/DotStatus'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
   Box,
@@ -19,6 +20,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   MenuItem,
   TextField,
   Typography,
@@ -246,14 +248,23 @@ export default function CourseManager() {
   }
 
   // Lọc theo từ khóa tìm kiếm
-  const filteredCourses = courses.filter((c) => {
+  const filteredCourses = useMemo(() => {
     const q = search.toLowerCase()
-    return (
+    return courses.filter((c) => (
       c.courseCode?.toLowerCase().includes(q) ||
       c.courseName?.toLowerCase().includes(q) ||
       c.description?.toLowerCase().includes(q)
-    )
-  })
+    ))
+  }, [courses, search])
+
+  const courseSortAccessors = useMemo(() => ({
+    courseCode: (c) => c.courseCode || '',
+    courseName: (c) => c.courseName || '',
+    credits: { get: (c) => c.credits ?? 0, type: 'number' },
+    lab: (c) => (c.roomId ? labLabel(c.roomId) || '' : ''),
+    status: (c) => (c.isActive === false ? '0' : '1'),
+  }), [labLabel])
+  const { sortedRows: sortedCourses, getSortProps: getCourseSortProps } = useTableSort(filteredCourses, courseSortAccessors)
 
   return (
     <Box>
@@ -329,12 +340,22 @@ export default function CourseManager() {
           <Table sx={{ minWidth: 650 }}>
             <TableHead sx={{ bgcolor: '#fafbff' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>MÃ MÔN</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>TÊN MÔN HỌC</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>TÍN CHỈ</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>LAB</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                  <TableSortLabel {...getCourseSortProps('courseCode')}>MÃ MÔN</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                  <TableSortLabel {...getCourseSortProps('courseName')}>TÊN MÔN HỌC</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                  <TableSortLabel {...getCourseSortProps('credits', 'desc')}>TÍN CHỈ</TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                  <TableSortLabel {...getCourseSortProps('lab')}>LAB</TableSortLabel>
+                </TableCell>
                 <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>MÔ TẢ CHI TIẾT</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>TRẠNG THÁI</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                  <TableSortLabel {...getCourseSortProps('status')}>TRẠNG THÁI</TableSortLabel>
+                </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
                   THAO TÁC
                 </TableCell>
@@ -363,7 +384,7 @@ export default function CourseManager() {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredCourses.map((c) => (
+                sortedCourses.map((c) => (
                   <TableRow key={c.courseId || c.courseCode} hover>
                     <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be' }}>
                       {c.courseCode}

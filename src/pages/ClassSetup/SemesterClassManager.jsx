@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import DotStatus from '../../components/common/DotStatus'
 import {
   Alert,
@@ -25,6 +26,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
   Tooltip,
@@ -423,14 +425,22 @@ export default function SemesterClassManager({ onNext }) {
   }
 
   // Lọc lớp theo từ khóa tìm kiếm
-  const filteredClasses = classes.filter((c) => {
+  const filteredClasses = useMemo(() => {
     const q = classSearch.toLowerCase()
-    return (
+    return classes.filter((c) => (
       c.classCode?.toLowerCase().includes(q) ||
       c.courseName?.toLowerCase().includes(q) ||
       c.instructorName?.toLowerCase().includes(q)
-    )
-  })
+    ))
+  }, [classes, classSearch])
+
+  const classSortAccessors = useMemo(() => ({
+    classCode: (c) => c.classCode || '',
+    course: (c) => `${c.courseCode || ''} ${c.courseName || ''}`.trim(),
+    instructorName: (c) => c.instructorName || '',
+    students: { get: (c) => c.currentStudents ?? 0, type: 'number' },
+  }), [])
+  const { sortedRows: sortedClasses, getSortProps: getClassSortProps } = useTableSort(filteredClasses, classSortAccessors)
 
   const currentSemester = semesters.find((s) => s.semesterId === selectedSemesterId)
   const todayVn = getVietnamDateInputValue()
@@ -691,17 +701,25 @@ export default function SemesterClassManager({ onNext }) {
               <Table size="small">
                 <TableHead sx={{ bgcolor: '#fafbff' }}>
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>MÃ LỚP</TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>MÔN HỌC</TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>GIẢNG VIÊN</TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>SĨ SỐ</TableCell>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                      <TableSortLabel {...getClassSortProps('classCode')}>MÃ LỚP</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                      <TableSortLabel {...getClassSortProps('course')}>MÔN HỌC</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                      <TableSortLabel {...getClassSortProps('instructorName')}>GIẢNG VIÊN</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
+                      <TableSortLabel {...getClassSortProps('students', 'desc')}>SĨ SỐ</TableSortLabel>
+                    </TableCell>
                     <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
                       THAO TÁC
                     </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filteredClasses.length === 0 ? (
+                  {sortedClasses.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} align="center" sx={{ py: 5 }}>
                         <ClassIcon sx={{ fontSize: 36, color: '#c2c6d6', mb: 1 }} />
@@ -714,7 +732,7 @@ export default function SemesterClassManager({ onNext }) {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredClasses.map((cls) => (
+                    sortedClasses.map((cls) => (
                       <TableRow key={cls.classId || cls.classCode} hover>
                         <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be', whiteSpace: 'nowrap' }}>
                           {cls.classCode}

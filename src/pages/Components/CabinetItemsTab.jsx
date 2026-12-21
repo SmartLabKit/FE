@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
   Box,
@@ -19,6 +20,7 @@ import {
   TableHead,
   TablePagination,
   TableRow,
+  TableSortLabel,
   TextField,
   Typography,
 } from '@mui/material'
@@ -260,8 +262,17 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
     }
   }, [cabinet.cabinetId, status, page, reloadKey])
 
-  const items = rowsOf(result)
+  const items = useMemo(() => rowsOf(result), [result])
   const hasSerial = items.some((item) => item.serialNumber)
+  const itemSortAccessors = useMemo(() => ({
+    itemCode: (i) => i.itemCode || '',
+    componentName: (i) => i.componentName || '',
+    serialNumber: (i) => i.serialNumber || '',
+    warranty: { get: (i) => i.warrantyExpiresAt, type: 'date' },
+    condition: (i) => i.condition || '',
+    status: (i) => i.status || '',
+  }), [])
+  const { sortedRows: sortedItems, getSortProps: getItemSortProps } = useTableSort(items, itemSortAccessors)
 
   const handleSaved = (message, severity = 'success') => {
     setDialog(null)
@@ -309,15 +320,19 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: '#faf9ff' }}>
-              {['Mã thiết bị', 'Linh kiện', ...(hasSerial ? ['Số sê-ri'] : []), 'Bảo hành đến', 'Tình trạng', 'Trạng thái', ''].map((head) => (
-                <TableCell key={head} sx={headCellSx}>{head}</TableCell>
-              ))}
+              <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('itemCode')}>Mã thiết bị</TableSortLabel></TableCell>
+              <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('componentName')}>Linh kiện</TableSortLabel></TableCell>
+              {hasSerial && <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('serialNumber')}>Số sê-ri</TableSortLabel></TableCell>}
+              <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('warranty', 'asc')}>Bảo hành đến</TableSortLabel></TableCell>
+              <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('condition')}>Tình trạng</TableSortLabel></TableCell>
+              <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('status')}>Trạng thái</TableSortLabel></TableCell>
+              <TableCell sx={headCellSx} />
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={hasSerial ? 7 : 6} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
-            ) : items.map((item) => {
+            ) : sortedItems.map((item) => {
               const itemStatus = itemStatusOf(item.status)
               return (
                 <TableRow key={item.itemId} hover>

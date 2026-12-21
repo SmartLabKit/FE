@@ -12,6 +12,7 @@ import {
 import { alpha } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import DotStatus from '../../components/common/DotStatus'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { academicService } from '../../services/academicService'
@@ -24,7 +25,8 @@ import { formatDate, formatNumber, getRows } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 
 const PAGE_SIZE = 100
-const PREVIEW_SIZE = 4
+const PREVIEW_SIZE = 2
+const CLASS_PAGE_SIZE = 5
 const BORROW_REPORT = '/reports?tab=borrowing'
 const FINAL_REVIEW = '/class-setup/lecturer/final-submissions'
 const WORK_TYPES = [
@@ -139,8 +141,8 @@ function TaskRow({ task, onOpenProject }) {
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
         <Typography variant="body2" sx={{ fontWeight: 750 }}>{title}</Typography>
-        <Stack direction="row" sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-          <Chip label={type.label} color={type.tone} size="small" variant="outlined" />
+        <Stack direction="row" sx={{ mt: 0.4, flexWrap: 'wrap', gap: 1.25, alignItems: 'center' }}>
+          <DotStatus color={type.tone} label={type.label} sx={{ '& span:last-of-type': { fontSize: 12.5 } }} />
           <Typography variant="caption" color="text.secondary">{meta}</Typography>
         </Stack>
       </Box>
@@ -155,6 +157,7 @@ export default function LecturerDashboard() {
   const [params, setParams] = useSearchParams()
   const [category, setCategory] = useState('')
   const [limit, setLimit] = useState(PREVIEW_SIZE)
+  const [classPage, setClassPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [approval, setApproval] = useState(null)
   const [message, setMessage] = useState('')
@@ -418,9 +421,15 @@ export default function LecturerDashboard() {
           }
         >
           <ReportTable
-            rows={classRows}
+            rows={classRows.slice((Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) - 1) * CLASS_PAGE_SIZE, Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) * CLASS_PAGE_SIZE)}
             rowKey={(row) => row.classId}
             emptyText="Chưa có lớp được phân công."
+            pagination={classRows.length > CLASS_PAGE_SIZE ? {
+              page: Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))),
+              size: CLASS_PAGE_SIZE,
+              totalCount: classRows.length,
+              onPageChange: setClassPage,
+            } : undefined}
             columns={[
               {
                 key: 'classCode', label: 'Lớp',
@@ -444,7 +453,11 @@ export default function LecturerDashboard() {
                   </Typography>
                 ),
               },
-              { key: 'damage', label: 'Hỏng / mất', align: 'right', render: (row) => formatNumber(row.damagedUnits) + ' / ' + formatNumber(row.lostUnits) },
+              {
+                key: 'damage', label: 'Hỏng / mất', align: 'right',
+                sortValue: (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0),
+                render: (row) => formatNumber(row.damagedUnits) + ' / ' + formatNumber(row.lostUnits),
+              },
               {
                 key: 'action', label: 'Chi tiết', align: 'right',
                 render: (row) => (

@@ -95,26 +95,28 @@ export default function Reports() {
     <PortalLayout headerTitle="Báo cáo" headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Paper variant="outlined" sx={{ mb: 2, borderColor: '#d8dced' }}>
-          <Tabs
-            value={tab}
-            onChange={(_, value) => {
-              const params = new URLSearchParams({ tab: value })
-              if (roomId) params.set('roomId', roomId)
-              if (linkedPeriod) {
-                params.set('fromDate', linkedPeriod.fromDate)
-                params.set('toDate', linkedPeriod.toDate)
-              }
-              setSearchParams(params, { replace: true })
-            }}
-            variant="scrollable"
-            allowScrollButtonsMobile
-            aria-label="Nhóm báo cáo"
-          >
-            {tabs.map((item) => (
-              <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
-            ))}
-          </Tabs>
-          <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', borderTop: '1px solid #eef0f6' }}>
+          {tabs.length > 1 && (
+            <Tabs
+              value={tab}
+              onChange={(_, value) => {
+                const params = new URLSearchParams({ tab: value })
+                if (roomId) params.set('roomId', roomId)
+                if (linkedPeriod) {
+                  params.set('fromDate', linkedPeriod.fromDate)
+                  params.set('toDate', linkedPeriod.toDate)
+                }
+                setSearchParams(params, { replace: true })
+              }}
+              variant="scrollable"
+              allowScrollButtonsMobile
+              aria-label="Nhóm báo cáo"
+            >
+              {tabs.map((item) => (
+                <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
+              ))}
+            </Tabs>
+          )}
+          <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', ...(tabs.length > 1 ? { borderTop: '1px solid #eef0f6' } : {}) }}>
             {usesPeriod && <ToggleButtonGroup
               size="small"
               exclusive

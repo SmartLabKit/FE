@@ -29,6 +29,8 @@ export default function SummaryStatCards({ items = [] }) {
                 {item.label}
               </Typography>
               <Typography
+                noWrap
+                title={typeof item.value === 'string' ? item.value : undefined}
                 sx={{
                   fontSize: 20,
                   fontWeight: 700,
