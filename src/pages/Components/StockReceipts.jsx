@@ -28,14 +28,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
-import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
+import { formatVietnamDate, getVietnamDateInputValue, isValidYmdDate } from '../../utils/dateFormatting'
 import { receiptStatusOf } from './inventoryLabels'
 
 // Format hiển thị ngày theo chuẩn vi-VN: dd/mm/yyyy
@@ -48,6 +48,10 @@ const formatMoney = (value) => Number(value || 0).toLocaleString('vi-VN')
 
 export default function StockReceipts() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const requestedFrom = params.get('fromDate')?.trim()
+  const requestedTo = params.get('toDate')?.trim()
+  const hasDateRange = isValidYmdDate(requestedFrom) && isValidYmdDate(requestedTo) && requestedFrom <= requestedTo
   const [receipts, setReceipts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -56,8 +60,8 @@ export default function StockReceipts() {
   const [keyword, setKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [supplierFilter, setSupplierFilter] = useState('')
-  const [fromDate, setFromDate] = useState('')
-  const [toDate, setToDate] = useState('')
+  const [fromDate, setFromDate] = useState(hasDateRange ? requestedFrom : '')
+  const [toDate, setToDate] = useState(hasDateRange ? requestedTo : '')
 
   // State phân trang: mặc định 10 phiếu 1 trang, cho phép đổi 10, 20, 30
   const [page, setPage] = useState(0)
@@ -65,12 +69,14 @@ export default function StockReceipts() {
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
-  const bumpLive = useCallback(() => setLiveKey((key) => key + 1), [])
+  const bumpLive = useCallback(() => {
+    setLoading(true)
+    setLiveKey((key) => key + 1)
+  }, [])
   useEntityChanged(bumpLive)
 
   useEffect(() => {
     let active = true
-    setLoading(true)
     inventoryService
       .getStockReceipts()
       .then((items) => {

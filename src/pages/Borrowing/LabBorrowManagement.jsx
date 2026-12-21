@@ -252,9 +252,11 @@ const STATUS_BY_TAB = { 0: 'Approved', 2: 'Ready', 3: 'Borrowing' }
 export default function LabBorrowManagement() {
   const location = useLocation()
   const navigate = useNavigate()
-  const initialTab = LEGACY_TABS[location.state?.tab] ?? location.state?.tab ?? 0
-  const [status, setStatus] = useState(STATUS_BY_TAB[initialTab] ?? '')
-  const [overdueFilter, setOverdueFilter] = useState(false)
+  const params = new URLSearchParams(location.search)
+  const initialFilter = ORDER_STATUS_FILTERS.find((option) => option.key === params.get('status'))
+  const initialTab = LEGACY_TABS[location.state?.tab] ?? location.state?.tab ?? (initialFilter?.key === 'Ready' ? 2 : 0)
+  const [status, setStatus] = useState(initialFilter?.status ?? STATUS_BY_TAB[initialTab] ?? '')
+  const [overdueFilter, setOverdueFilter] = useState(initialFilter?.overdue ?? false)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [semesterId, setSemesterId] = useState('')
@@ -352,11 +354,14 @@ export default function LabBorrowManagement() {
   const closeDetail = () => {
     setSelectedRequestId('')
     setRequestDetail(null)
-    if (location.search) navigate(location.pathname, { replace: true })
+    if (params.has('open')) {
+      params.delete('open')
+      navigate({ pathname: location.pathname, search: params.toString() }, { replace: true })
+    }
   }
 
   // Mở từ thông báo (?open=<id>): hiện ngay chi tiết đơn đó
-  const openFromLink = new URLSearchParams(location.search).get('open')
+  const openFromLink = params.get('open')
   useEffect(() => {
     if (!openFromLink) return undefined
     const timer = window.setTimeout(() => {

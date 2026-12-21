@@ -2,6 +2,8 @@ import {
   Alert, Box, Card, CardActionArea, CardContent, Paper, Skeleton, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, Typography,
 } from '@mui/material'
+import { ArrowForward } from '@mui/icons-material'
+import { Link } from 'react-router-dom'
 import { formatNumber, toLabel } from './reportFormat'
 
 
@@ -48,7 +50,8 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
 
 /** Ô số liệu (dùng cho Tổng quan và phần tóm tắt từng báo cáo). */
 /** Ô số liệu; có onClick thì bấm được (dẫn tới danh sách chi tiết). */
-export function StatTile({ label, value, icon, color = '#0865ce', valueColor = 'text.primary', hint, onClick }) {
+export function StatTile({ label, value, icon, color = '#0865ce', valueColor = 'text.primary', hint, onClick, selected, to }) {
+  const action = to ? { component: Link, to } : onClick ? { onClick } : null
   const content = (
     <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
       {icon && <Box sx={{ color, display: 'flex' }}>{icon}</Box>}
@@ -57,20 +60,24 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
         <Typography sx={{ fontWeight: 800, fontSize: 20, color: valueColor }}>{value}</Typography>
         {hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{hint}</Typography>}
       </Box>
+      {to && <ArrowForward fontSize="small" sx={{ ml: 'auto', flexShrink: 0, color }} />}
     </CardContent>
   )
   return (
     <Card
       variant="outlined"
       sx={{
-        borderColor: 'divider',
+        borderColor: selected ? color : 'divider',
+        bgcolor: selected ? 'action.selected' : undefined,
         boxShadow: 'none',
         height: '100%',
         transition: 'border-color 0.15s',
-        ...(onClick ? { '&:hover': { borderColor: color } } : {}),
+        ...(action ? { '&:hover': { borderColor: color } } : {}),
       }}
     >
-      {onClick ? <CardActionArea onClick={onClick} sx={{ height: '100%' }}>{content}</CardActionArea> : content}
+      {action
+        ? <CardActionArea {...action} aria-pressed={selected} sx={{ height: '100%' }}>{content}</CardActionArea>
+        : content}
     </Card>
   )
 }

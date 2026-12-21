@@ -5,6 +5,7 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
+import { isValidYmdDate } from '../../utils/dateFormatting'
 import { PERIOD_PRESETS, defaultPeriod, formatDayString } from './reportFormat'
 import InventoryReportsTab from './InventoryReportsTab'
 import InOutBalanceTab from './InOutBalanceTab'
@@ -14,6 +15,14 @@ import StockMovementTab from './StockMovementTab'
 import BorrowReportsTab from './BorrowReportsTab'
 import IssueReportsTab from './IssueReportsTab'
 import AnnualAuditReportTab from './AnnualAuditReportTab'
+
+function readLinkedPeriod(params) {
+  const fromDate = params.get('fromDate')?.trim()
+  const toDate = params.get('toDate')?.trim()
+  if (!isValidYmdDate(fromDate) || !isValidYmdDate(toDate) || fromDate > toDate) return null
+  const days = (Date.parse(toDate) - Date.parse(fromDate)) / 86400000 + 1
+  return days <= 366 ? { fromDate, toDate, days: null } : null
+}
 
 export default function Reports() {
   const { hasRole } = useAuth()
@@ -38,11 +47,22 @@ export default function Reports() {
 
   const usesPeriod = tab !== 'inventory' && tab !== 'annual-audit'
 
-  const [period, setPeriod] = useState(defaultPeriod)
+  const linkedPeriod = readLinkedPeriod(searchParams)
+  const [localPeriod, setLocalPeriod] = useState(defaultPeriod)
+  const period = linkedPeriod || localPeriod
   const [semesterId, setSemesterId] = useState('')
   const [semesters, setSemesters] = useState([])
   const [roomId, setRoomId] = useState('')
   const [labRooms, setLabRooms] = useState([])
+  const changePeriod = (nextPeriod) => {
+    setLocalPeriod(nextPeriod)
+    if (searchParams.has('fromDate') || searchParams.has('toDate')) {
+      const params = new URLSearchParams(searchParams)
+      params.delete('fromDate')
+      params.delete('toDate')
+      setSearchParams(params, { replace: true })
+    }
+  }
 
   useEffect(() => {
     academicService
@@ -72,7 +92,14 @@ export default function Reports() {
         <Paper variant="outlined" sx={{ mb: 2, borderColor: '#d8dced' }}>
           <Tabs
             value={tab}
-            onChange={(_, value) => setSearchParams({ tab: value }, { replace: true })}
+            onChange={(_, value) => {
+              const params = new URLSearchParams({ tab: value })
+              if (linkedPeriod) {
+                params.set('fromDate', linkedPeriod.fromDate)
+                params.set('toDate', linkedPeriod.toDate)
+              }
+              setSearchParams(params, { replace: true })
+            }}
             variant="scrollable"
             allowScrollButtonsMobile
             aria-label="Nhóm báo cáo"
@@ -89,7 +116,7 @@ export default function Reports() {
               onChange={(_, days) => {
                 if (days) {
                   setSemesterId('')
-                  setPeriod(defaultPeriod(days))
+                  changePeriod(defaultPeriod(days))
                 }
               }}
               aria-label="Kỳ báo cáo"
@@ -105,15 +132,15 @@ export default function Reports() {
                 select
                 size="small"
                 label="Học kỳ"
-                value={semesterId}
+                value={linkedPeriod ? '' : semesterId}
                 onChange={(event) => {
                   const id = event.target.value
                   setSemesterId(id)
                   const sem = semesters.find((s) => s.semesterId === id)
                   if (sem) {
-                    setPeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
+                    changePeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
                   } else {
-                    setPeriod(defaultPeriod())
+                    changePeriod(defaultPeriod())
                   }
                 }}
                 slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
@@ -134,7 +161,7 @@ export default function Reports() {
               value={period.fromDate}
               onChange={(event) => {
                 setSemesterId('')
-                setPeriod((prev) => ({ ...prev, fromDate: event.target.value, days: null }))
+                changePeriod({ ...period, fromDate: event.target.value, days: null })
               }}
               slotProps={{ inputLabel: { shrink: true } }}
             />}
@@ -145,7 +172,7 @@ export default function Reports() {
               value={period.toDate}
               onChange={(event) => {
                 setSemesterId('')
-                setPeriod((prev) => ({ ...prev, toDate: event.target.value, days: null }))
+                changePeriod({ ...period, toDate: event.target.value, days: null })
               }}
               slotProps={{ inputLabel: { shrink: true } }}
             />}

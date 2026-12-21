@@ -20,16 +20,12 @@ import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
 import { projectService } from '../../services/projectService'
-import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, stockCardPath } from './reportFormat'
 import { BarChart, ShareDonut } from './reportCharts'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
-
-/** Tháng hiện tại theo giờ Việt Nam, dạng 11/2026. */
-function currentMonthLabel() {
-  const today = getVietnamDateInputValue()
-  return `${today.slice(5, 7)}/${today.slice(0, 4)}`
-}
+import { useMonthlyStock } from './useMonthlyStock'
+import AdminDashboard from './AdminDashboard'
+import LecturerDashboard from './LecturerDashboard'
 
 function TileGroup({ title, tiles }) {
   if (tiles.length === 0) return null
@@ -43,8 +39,8 @@ function TileGroup({ title, tiles }) {
         {title}
       </Typography>
       <Grid container spacing={2}>
-        {tiles.map((tile) => (
-          <Grid key={tile.key} size={{ xs: 12, sm: smCols, md: mdCols, lg: lgCols }}>
+        {tiles.map(({ key, ...tile }) => (
+          <Grid key={key} size={{ xs: 12, sm: smCols, md: mdCols, lg: lgCols }}>
             <StatTile {...tile} />
           </Grid>
         ))}
@@ -54,16 +50,22 @@ function TileGroup({ title, tiles }) {
 }
 
 export default function Dashboard() {
+  const { hasRole } = useAuth()
+  if (hasRole('Admin')) return <AdminDashboard />
+  const isLecturerOnly = hasRole('Lecturer') && !['InventoryManager', 'LabStaff'].some((role) => hasRole(role))
+
+  return isLecturerOnly ? <LecturerDashboard /> : <OperationsDashboard />
+}
+
+function OperationsDashboard() {
   const navigate = useNavigate()
   const { hasRole } = useAuth()
   const isLabStaff = hasRole?.('LabStaff')
   const isLecturer = hasRole?.('Lecturer')
   const managesInventory = hasRole?.('InventoryManager')
-  const isAdmin = hasRole?.('Admin')
-  const onlyWatchesInventory = isAdmin && !managesInventory
-  const canViewLowStockReport = managesInventory || onlyWatchesInventory
+  const canViewLowStockReport = managesInventory
   // Quản lý kho thuần túy chỉ xem nghiệp vụ kho, không xem các thẻ vận hành mượn/giao của LabStaff/GV
-  const showBorrowSection = !managesInventory || isAdmin
+  const showBorrowSection = !managesInventory
 
   const dashboard = useReport(() => reportService.getDashboard(), [])
   const lowStock = useReport(() => reportService.getLowStock({ page: 1, size: 5 }), [], canViewLowStockReport)
@@ -75,18 +77,16 @@ export default function Dashboard() {
   const issues = useReport(() => issueReportService.getIssueReports({ page: 1, size: 20 }), [], managesInventory)
   const topBorrowed = useReport(() => reportService.getTopComponents({ limit: 6 }), [], canViewLowStockReport)
   const warrantyExpiring = useReport(() => reportService.getWarrantyExpiring({ days: 30, page: 1, size: 5 }), [], canViewLowStockReport)
-  const monthInOut = useReport(() => {
-    const today = getVietnamDateInputValue()
-    const monthStart = `${today.slice(0, 7)}-01`
-    return reportService.getInOutBalance({ fromDate: monthStart, toDate: today, onlyWithActivity: false, page: 1, size: 1 })
-  }, [], managesInventory || isAdmin)
-  const stockValueReport = useReport(() => reportService.getStockValue({}), [], managesInventory || isAdmin)
+  const { balance: monthInOut, tiles: monthlyStockTiles, monthLabel, receiptsTo } = useMonthlyStock(dashboard.data, {
+    enabled: managesInventory,
+  })
+  const stockValueReport = useReport(() => reportService.getStockValue({}), [], managesInventory)
   const monthlyReceipts = useReport(() => {
     const now = new Date()
     const from = new Date(now.getFullYear(), now.getMonth() - 5, 1)
     const toYmd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     return reportService.getReceiptReport({ fromDate: toYmd(from), toDate: toYmd(now), groupBy: 'month' })
-  }, [], managesInventory || isAdmin)
+  }, [], managesInventory)
 
   const pendingAuditCount = getRows(audits.data).filter(
     (a) => a.status === 'Submitted' || (a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0),
@@ -100,7 +100,6 @@ export default function Dashboard() {
   if (isLabStaff) borrowLink = '/borrow/lab-orders'
   let pendingLink = borrowLink
   if (isLecturer) pendingLink = '/borrow/my-requests'
-  const receiptLink = managesInventory ? '/class-setup/admin/stock-receipts' : '/reports?tab=receipts'
 
   const actionTiles = [
     showBorrowSection && has('pendingApprovals') && {
@@ -160,14 +159,15 @@ export default function Dashboard() {
   const lowStockLink = canViewLowStockReport ? '/reports?tab=inventory&status=LowStock' : '/class-setup/admin/components'
 
   const lowStockTotal = (data.outOfStockCount || 0) + (data.belowMinStockCount || 0)
-  const useWarehouseKpis = (managesInventory || isAdmin) && has('stockValue')
+  const useWarehouseKpis = managesInventory && has('stockValue')
 
   const stockTiles = useWarehouseKpis
     ? [
         {
           key: 'totalClosingQty',
           label: 'Tồn kho hiện tại',
-          value: monthInOut.loading ? '…' : formatNumber(monthInOut.data?.totalClosingQty ?? 0),
+          value: monthInOut.loading ? '…' : monthInOut.error || monthInOut.data?.totalClosingQty == null
+            ? '—' : formatNumber(monthInOut.data.totalClosingQty),
           hint: 'tổng số lượng đang có trong kho',
           icon: <AuditIcon />,
           color: '#0058be',
@@ -181,28 +181,7 @@ export default function Dashboard() {
           color: '#1F5E40',
           onClick: () => navigate(inventoryLink),
         },
-        {
-          key: 'inThisMonth',
-          label: `Nhập tháng ${currentMonthLabel()}`,
-          value: monthInOut.loading ? '…' : `+${formatNumber(monthInOut.data?.totalInQty ?? 0)}`,
-          hint: has('receiptsThisMonth')
-            ? `${formatNumber(data.receiptsThisMonth)} phiếu · ${formatMoney(data.receiptAmountThisMonth)}`
-            : formatMoney(data.receiptAmountThisMonth),
-          icon: <ReceiptIcon />,
-          color: '#2B6E50',
-          valueColor: '#2B6E50',
-          onClick: () => navigate(receiptLink),
-        },
-        {
-          key: 'outThisMonth',
-          label: `Xuất tháng ${currentMonthLabel()}`,
-          value: monthInOut.loading ? '…' : `−${formatNumber(monthInOut.data?.totalOutQty ?? 0)}`,
-          hint: 'mượn, xuất hủy, mất mát',
-          icon: <BorrowIcon />,
-          color: '#9C3434',
-          valueColor: (monthInOut.data?.totalOutQty || 0) > 0 ? '#9C3434' : undefined,
-          onClick: () => navigate('/reports?tab=in-out-balance'),
-        },
+        ...monthlyStockTiles,
         has('stockedComponents') && {
           key: 'stockedComponents',
           label: 'Mã hàng còn tồn',
@@ -268,13 +247,14 @@ export default function Dashboard() {
           icon: <MoneyIcon />,
           onClick: () => navigate(inventoryLink),
         },
-        has('receiptAmountThisMonth') && {
+        ...(managesInventory ? monthlyStockTiles : []),
+        !managesInventory && has('receiptAmountThisMonth') && {
           key: 'receiptAmountThisMonth',
-          label: `Nhập kho tháng ${currentMonthLabel()}`,
+          label: `Nhập kho tháng ${monthLabel}`,
           value: formatMoney(data.receiptAmountThisMonth),
           hint: has('receiptsThisMonth') ? `${formatNumber(data.receiptsThisMonth)} phiếu nhập` : undefined,
           icon: <ReceiptIcon />,
-          onClick: () => navigate(receiptLink),
+          to: receiptsTo,
         },
       ].filter(Boolean)
 
@@ -325,7 +305,7 @@ export default function Dashboard() {
         <TileGroup title="Việc cần xử lý" tiles={actionTiles} />
         <TileGroup title="Kho" tiles={stockTiles} />
 
-        {(managesInventory || isAdmin) && (() => {
+        {managesInventory && (() => {
           const receiptGroups = [...(monthlyReceipts.data?.groups || [])].sort((a, b) =>
             String(a.key || '').localeCompare(String(b.key || '')),
           )

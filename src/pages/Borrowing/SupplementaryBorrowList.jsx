@@ -76,6 +76,7 @@ export default function SupplementaryBorrowList() {
   const [searchParams, setSearchParams] = useSearchParams()
   const lecturerTab = searchParams.get('tab') === 'borrows' ? 'borrows' : 'projects'
   const classFilter = searchParams.get('class') || ''
+  const trackingClassId = searchParams.get('classId')
   const projectToOpen = searchParams.get('project')
   const requestToOpen = searchParams.get('request')
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
@@ -83,6 +84,7 @@ export default function SupplementaryBorrowList() {
   const setLecturerFilter = (name, value) => {
     // BrowserRouter can still be rendering the previous URL when the next input event fires.
     const params = new URLSearchParams(window.location.search)
+    if (name === 'class') params.delete('classId')
     if (value) params.set(name, value)
     else params.delete(name)
     setSearchParams(params, { replace: true })
@@ -176,8 +178,10 @@ export default function SupplementaryBorrowList() {
     [lecturerProjects, classFilter]
   )
   const classScopedRequests = useMemo(
-    () => classRequests.filter((request) => !classFilter || request.classCode === classFilter),
-    [classRequests, classFilter]
+    () => classRequests.filter((request) => trackingClassId
+      ? request.classId === trackingClassId
+      : !classFilter || request.classCode === classFilter),
+    [classRequests, classFilter, trackingClassId]
   )
 
   // Số đơn quá hạn của các lớp giảng viên dạy, hiện trên tab Theo dõi mượn

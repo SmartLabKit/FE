@@ -8,3 +8,9 @@ export const labLabel = (lab, fallback = '—') => [codeOf(lab), nameOf(lab)].fi
 export const labCode = (lab, fallback = '—') => codeOf(lab) || nameOf(lab) || fallback
 
 export const labName = (lab) => nameOf(lab) || codeOf(lab)
+
+export function isLabRoomActive(room) {
+  if (room?.isActive !== undefined) return Boolean(room.isActive)
+  if (room?.active !== undefined) return Boolean(room.active)
+  return String(room?.status || 'Active').toLowerCase() === 'active'
+}

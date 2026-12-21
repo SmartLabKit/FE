@@ -4,6 +4,7 @@ import {
   MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
+import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
@@ -11,6 +12,7 @@ import { useAuth } from '../../context/AuthContext'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
 import { userService } from '../../services/userService'
+import { isLabRoomActive } from '../../utils/labLabel'
 import LabComponentsDialog from './LabComponentsDialog'
 
 const getRoomId = (room) => room?.roomId || room?.labRoomId || room?.id || room?.RoomId || room?.LabRoomId || ''
@@ -46,19 +48,16 @@ const getAllActiveLabStaff = async () => {
   )
   return firstUsers.concat(...remaining)
 }
-const isRoomActive = (room) => {
-  if (room?.isActive !== undefined) return Boolean(room.isActive)
-  if (room?.active !== undefined) return Boolean(room.active)
-  return String(room?.status || 'Active').toLowerCase() === 'active'
-}
-
 export default function LabRoomManagement() {
   const { hasRole, hasPermission } = useAuth()
   const canManageRooms = hasRole('Admin') || hasPermission('COMPONENT_MANAGE') || hasPermission('USER_MANAGE')
   const canEditRooms = hasRole('Admin') || hasPermission('COMPONENT_MANAGE')
   const canManageStaff = hasRole('Admin') || hasPermission('USER_MANAGE')
+  const [params, setParams] = useSearchParams()
+  const roomFilter = params.get('roomId')
 
   const [rooms, setRooms] = useState([])
+  const visibleRooms = roomFilter ? rooms.filter((room) => String(getRoomId(room)) === roomFilter) : rooms
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -166,7 +165,7 @@ export default function LabRoomManagement() {
   const openEditRoom = (room) => {
     setEditingRoom(room)
     setRoomName(getRoomName(room))
-    setRoomActive(isRoomActive(room))
+    setRoomActive(isLabRoomActive(room))
     setError('')
     setRoomDialogOpen(true)
   }
@@ -304,7 +303,7 @@ export default function LabRoomManagement() {
             { label: 'Tổng phòng lab', value: rooms.length.toLocaleString('vi-VN') },
             {
               label: 'Đang hoạt động',
-              value: rooms.filter((r) => isRoomActive(r)).length.toLocaleString('vi-VN'),
+              value: rooms.filter(isLabRoomActive).length.toLocaleString('vi-VN'),
               color: '#1F5E40',
             },
             {
@@ -325,6 +324,18 @@ export default function LabRoomManagement() {
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
             <Box>
               <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>Danh sách phòng lab</Typography>
+              {roomFilter && (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    const next = new URLSearchParams(params)
+                    next.delete('roomId')
+                    setParams(next, { replace: true })
+                  }}
+                >
+                  Xem tất cả phòng lab
+                </Button>
+              )}
             </Box>
             {canEditRooms && (
               <Button
@@ -356,8 +367,8 @@ export default function LabRoomManagement() {
                     </TableCell>
                   </TableRow>
                 )}
-                {!loading && rooms.map((room) => {
-                  const active = isRoomActive(room)
+                {!loading && visibleRooms.map((room) => {
+                  const active = isLabRoomActive(room)
                   const assignedStaffList = Array.isArray(room.assignedStaff)
                     ? room.assignedStaff
                     : (Array.isArray(room.staff) ? room.staff : [])
@@ -419,10 +430,10 @@ export default function LabRoomManagement() {
                     </TableRow>
                   )
                 })}
-                {!loading && rooms.length === 0 && (
+                {!loading && visibleRooms.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} align="center" sx={{ py: 5, color: 'text.secondary' }}>
-                      Chưa có phòng lab.
+                      {roomFilter ? 'Không tìm thấy phòng lab.' : 'Chưa có phòng lab.'}
                     </TableCell>
                   </TableRow>
                 )}

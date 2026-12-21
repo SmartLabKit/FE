@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   CheckCircle as ApproveIcon,
@@ -64,8 +65,10 @@ export default function FinalSubmissionReview() {
   const { hasRole } = useAuth()
   const isLecturer = hasRole?.('Lecturer')
 
+  const [params, setParams] = useSearchParams()
+  const classId = params.get('classId') || ''
+  const projectToOpen = params.get('project')
   const [classes, setClasses] = useState([])
-  const [classId, setClassId] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -117,6 +120,33 @@ export default function FinalSubmissionReview() {
   }, [search, classId, page, reloadKey])
 
   const items = Array.isArray(result) ? result : result?.items || []
+
+  useEffect(() => {
+    if (!projectToOpen) return undefined
+    let active = true
+    projectService.getProject(projectToOpen)
+      .then((submission) => {
+        if (!active) return
+        if (submission?.finalStatus === 'Pending') {
+          setComment('')
+          setDialog({ submission })
+        } else {
+          setToast({ open: true, message: 'Bài nộp này đã được xử lý hoặc chưa gửi xác nhận.', severity: 'info' })
+        }
+      })
+      .catch((detailError) => {
+        if (active) setToast({ open: true, message: detailError.message, severity: 'error' })
+      })
+      .finally(() => {
+        if (!active) return
+        setParams((current) => {
+          const next = new URLSearchParams(current)
+          next.delete('project')
+          return next
+        }, { replace: true })
+      })
+    return () => { active = false }
+  }, [projectToOpen, setParams])
 
   const openDetail = (submission) => {
     setDialog({ submission })
@@ -183,9 +213,12 @@ export default function FinalSubmissionReview() {
             select
             size="small"
             label="Lớp"
-            value={classId}
+            value={classes.some((row) => row.classId === classId) ? classId : ''}
             onChange={(event) => {
-              setClassId(event.target.value)
+              const next = new URLSearchParams(params)
+              if (event.target.value) next.set('classId', event.target.value)
+              else next.delete('classId')
+              setParams(next, { replace: true })
               setPage(1)
             }}
             sx={{ minWidth: 200 }}

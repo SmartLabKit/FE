@@ -1,0 +1,329 @@
+import { useState } from 'react'
+import {
+  ArrowForward as ArrowIcon,
+  GroupsOutlined as StaffIcon,
+  LocationCityOutlined as SystemIcon,
+  Schedule as OverdueIcon,
+  SchoolOutlined as ClassIcon,
+} from '@mui/icons-material'
+import { Alert, Box, Button, Chip, Grid, Stack, TablePagination, Typography } from '@mui/material'
+import { Link } from 'react-router-dom'
+import PortalLayout from '../../components/layout/PortalLayout'
+import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useReport } from '../../hooks/useReport'
+import { academicService } from '../../services/academicService'
+import { inventoryService } from '../../services/inventoryService'
+import { issueReportService } from '../../services/issueReportService'
+import { reportService } from '../../services/reportService'
+import { getVietnamDateInputValue } from '../../utils/dateFormatting'
+import { isLabRoomActive, labLabel } from '../../utils/labLabel'
+import { formatDate, formatMoney, formatNumber, getRows } from './reportFormat'
+import { ReportSection, StatTile } from './reportUi'
+import { useMonthlyStock } from './useMonthlyStock'
+
+const PAGE_SIZE = 4
+const ROSTER = '/class-setup/admin/roster'
+const LAB_ROOMS = '/class-setup/admin/lab-room-management'
+const BORROW_ORDERS = '/borrow/lab-orders'
+const REPORTS = [
+  { label: 'Tổng kết kỳ', to: '/reports?tab=summary' },
+  { label: 'Kiểm kê năm', to: '/reports?tab=annual-audit' },
+  { label: 'Mượn trả', to: '/reports?tab=borrowing' },
+]
+
+function borrowPath(status, requestId) {
+  const params = new URLSearchParams({ status })
+  if (requestId) params.set('open', requestId)
+  return BORROW_ORDERS + '?' + params
+}
+
+function metricValue(reading, value, format = formatNumber) {
+  if (reading.loading) return '…'
+  if (reading.error || value == null) return '—'
+  return format(value)
+}
+
+function pageOf(rows, page) {
+  return rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+}
+
+function MetricRows({ rows }) {
+  return (
+    <Box component="dl" sx={{ m: 0, px: 2 }}>
+      {rows.map(({ label, value, to, color }) => (
+        <Stack
+          key={label}
+          direction="row"
+          sx={{
+            minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 1,
+            py: 0.75, borderBottom: '1px solid', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 },
+          }}
+        >
+          <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
+          <Box component="dd" sx={{ m: 0, flexShrink: 0 }}>
+            {to && !['…', '—'].includes(value) ? (
+              <Button
+                component={Link} to={to} size="small" endIcon={<ArrowIcon fontSize="small" />}
+                aria-label={label + ', ' + value}
+                sx={{ fontWeight: 800, color: color || 'primary.main' }}
+              >
+                {value}
+              </Button>
+            ) : (
+              <Typography sx={{ fontWeight: 800, color: color || 'text.primary' }}>{value}</Typography>
+            )}
+          </Box>
+        </Stack>
+      ))}
+    </Box>
+  )
+}
+
+export default function AdminDashboard() {
+  const [filter, setFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [revision, setRevision] = useState(0)
+  useEntityChanged(() => setRevision((current) => current + 1))
+
+  const today = getVietnamDateInputValue()
+  const overduePage = filter === 'overdue' ? page : 1
+  const semesters = useReport(() => academicService.getSemesters(), [revision])
+  const classes = useReport(() => academicService.getClasses(), [revision])
+  const rooms = useReport(() => inventoryService.getLabRooms(), [revision])
+  const dashboard = useReport(() => reportService.getDashboard(), [revision])
+  const { balance: inventory, balanceTo, tiles: monthlyStockTiles, receiptsTo } = useMonthlyStock(dashboard.data, { revision })
+  const incidents = useReport(() => issueReportService.getIssueReports({
+    status: 'Open', page: 1, size: 1,
+  }), [revision])
+  const overdue = useReport(() => reportService.getOverdueBorrows({
+    page: overduePage, size: PAGE_SIZE,
+  }), [overduePage, revision])
+
+  const openSemesters = getRows(semesters.data).filter((semester) =>
+    semester.isActive && getVietnamDateInputValue(semester.endDate) >= today,
+  )
+  const openSemesterIds = new Set(openSemesters.map((semester) => semester.semesterId))
+  const openClasses = getRows(classes.data).filter((row) => openSemesterIds.has(row.semesterId))
+  const unassigned = openClasses.filter((row) => !row.instructorId)
+  const activeRooms = getRows(rooms.data).filter(isLabRoomActive)
+  const unstaffed = activeRooms.filter((row) => row.staffCount === 0)
+  const classReading = { loading: semesters.loading || classes.loading, error: semesters.error || classes.error }
+
+  const groups = [
+    {
+      key: 'classes', label: 'Lớp chưa có giảng viên', hint: 'Kỳ học đang mở', icon: ClassIcon, tone: 'warning',
+      ...classReading, count: unassigned.length,
+      rows: pageOf(unassigned, filter === 'classes' ? page : 1)
+        .map((row) => ({
+          id: row.classId, title: row.classCode,
+          meta: [row.courseName, row.semesterCode].filter(Boolean).join(' · '),
+          status: 'Chưa phân công',
+          to: ROSTER + '?' + new URLSearchParams({ classId: row.classId, semester: row.semesterCode }),
+        })),
+    },
+    {
+      key: 'staff', label: 'Lab chưa có nhân viên', hint: 'Phòng đang hoạt động', icon: StaffIcon, tone: 'secondary',
+      ...rooms, count: unstaffed.length,
+      rows: pageOf(unstaffed, filter === 'staff' ? page : 1)
+        .map((row) => ({
+          id: row.roomId, title: labLabel(row), meta: 'Phòng đang hoạt động', status: 'Chưa phân công',
+          to: LAB_ROOMS + '?' + new URLSearchParams({ roomId: row.roomId }),
+        })),
+    },
+    {
+      key: 'overdue', label: 'Đơn mượn quá hạn', hint: 'Chưa trả sau hạn', icon: OverdueIcon, tone: 'error',
+      ...overdue, count: overdue.data?.totalCount ?? getRows(overdue.data).length,
+      rows: getRows(overdue.data).map((row) => ({
+        id: row.borrowRequestId, title: [row.requestCode, row.projectTitle].filter(Boolean).join(' · '),
+        meta: [row.requesterName, row.roomCode, row.dueDate && 'Hạn trả ' + formatDate(row.dueDate)].filter(Boolean).join(' · '),
+        status: row.daysOverdue > 0 ? 'Quá hạn ' + formatNumber(row.daysOverdue) + ' ngày' : 'Quá hạn',
+        to: borrowPath('Overdue', row.borrowRequestId),
+      })),
+    },
+  ]
+
+  const selected = groups.find((group) => group.key === filter)
+  if (selected && !selected.loading && !selected.error && page > 1) {
+    const lastPage = Math.max(1, Math.ceil(selected.count / PAGE_SIZE))
+    if (page > lastPage) setPage(lastPage)
+  }
+  const shownGroups = selected ? [selected] : groups
+  const readyGroups = shownGroups.filter((group) => !group.loading && !group.error)
+  const rowStart = (page - 1) * PAGE_SIZE
+  const tasks = [
+    ...readyGroups.flatMap((group) => group.rows.slice(0, 1).map((row) => ({ row, group }))),
+    ...readyGroups.flatMap((group) => group.rows.slice(1).map((row) => ({ row, group }))),
+  ].slice(0, PAGE_SIZE)
+  const taskTotal = readyGroups.reduce((sum, group) => sum + group.count, 0)
+  const taskErrors = [...new Set(shownGroups.map((group) => group.error).filter(Boolean))]
+  const loadingTasks = shownGroups.some((group) => group.loading)
+  const chooseFilter = (next) => {
+    setFilter(next)
+    setPage(1)
+  }
+
+  const current = dashboard.data
+  const activeCount = current?.borrowingCount
+  const overdueCount = !overdue.error && overdue.data?.totalCount != null ? overdue.data.totalCount : current?.overdueCount
+  const withinDueDate = activeCount != null && overdueCount != null && activeCount >= overdueCount
+    ? activeCount - overdueCount : null
+  const loanStats = [
+    { label: 'Chờ giảng viên duyệt', value: metricValue(dashboard, current?.pendingApprovals), to: borrowPath('Pending') },
+    { label: 'Sẵn sàng giao', value: metricValue(dashboard, current?.readyToIssue), to: borrowPath('Ready') },
+    { label: 'Đang mượn', value: metricValue(dashboard, activeCount), to: borrowPath('Borrowing') },
+    { label: 'Trong đó đã quá hạn', value: metricValue(dashboard, overdueCount), to: borrowPath('Overdue'), color: 'error.main' },
+  ]
+  const inventoryStats = [
+    { label: 'Mã linh kiện đã có trong kho', value: metricValue(dashboard, current?.stockedComponents), to: '/reports?tab=inventory&status=Stocked' },
+    { label: 'Tổng tồn (linh kiện)', value: metricValue(inventory, inventory.data?.totalClosingQty), to: balanceTo },
+    { label: 'Giá trị tồn kho', value: metricValue(dashboard, current?.stockValue, formatMoney), to: '/reports?tab=inventory', color: 'success.main' },
+    { label: 'Sự cố đang mở', value: metricValue(incidents, incidents.data?.totalCount), to: '/reports?tab=issues', color: 'warning.main' },
+  ]
+
+  return (
+    <PortalLayout>
+      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+        <Stack direction="row" sx={{ mb: 2.5, justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
+          <Box>
+            <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}>Tổng quan quản trị</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Học vụ, phòng lab, tồn kho và tình hình mượn trả
+            </Typography>
+          </Box>
+          <Chip icon={<SystemIcon />} label="Toàn hệ thống" variant="outlined" />
+        </Stack>
+
+        <Grid container spacing={1.5} sx={{ mb: 2 }}>
+          {groups.map((group) => {
+            const Icon = group.icon
+            return (
+              <Grid key={group.key} size={{ xs: 12, sm: 4 }}>
+                <StatTile
+                  icon={<Icon fontSize="small" />} color={group.tone + '.main'} label={group.label}
+                  value={metricValue(group, group.count)}
+                  hint={group.hint}
+                  selected={filter === group.key}
+                  onClick={() => chooseFilter(filter === group.key ? '' : group.key)}
+                />
+              </Grid>
+            )
+          })}
+        </Grid>
+
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, lg: 7 }}>
+            <ReportSection
+              title="Việc cần xử lý"
+              subtitle={selected?.label || 'Các việc nổi bật trên toàn hệ thống'}
+              action={filter && <Button size="small" onClick={() => chooseFilter('')}>Bỏ lọc</Button>}
+            >
+              <Box aria-live="polite">
+                {taskErrors.map((error) => <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>)}
+                {tasks.length > 0 && (
+                  <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+                    {tasks.map(({ row, group }) => (
+                      <Stack
+                        key={group.key + ':' + row.id} component="li" direction="row"
+                        sx={{
+                          px: 2, py: 1.25, gap: 1, alignItems: 'center',
+                          borderBottom: '1px solid', borderColor: 'divider', '&:last-of-type': { borderBottom: 0 },
+                        }}
+                      >
+                        <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 750 }}>{row.title}</Typography>
+                          <Stack direction="row" sx={{ mt: 0.5, gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
+                            <Chip size="small" color={group.tone} variant="outlined" label={row.status} />
+                            <Typography variant="caption" color="text.secondary">{row.meta}</Typography>
+                          </Stack>
+                        </Box>
+                        <Button component={Link} to={row.to} size="small" endIcon={<ArrowIcon />} aria-label={'Xem ' + row.title}>
+                          Xem
+                        </Button>
+                      </Stack>
+                    ))}
+                  </Box>
+                )}
+                {loadingTasks && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Đang tải công việc…</Typography>}
+                {!loadingTasks && !taskErrors.length && !tasks.length && (
+                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Không có việc cần xử lý.</Typography>
+                )}
+              </Box>
+              {selected && !loadingTasks && !taskErrors.length && taskTotal > PAGE_SIZE ? (
+                <TablePagination
+                  component="div" count={taskTotal} page={page - 1}
+                  rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[PAGE_SIZE]}
+                  onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+                  labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count} việc`}
+                />
+              ) : tasks.length > 0 && !loadingTasks && !taskErrors.length && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 1.25, bgcolor: 'action.hover' }}>
+                  Hiển thị {formatNumber(Math.min(rowStart + tasks.length, taskTotal))} / {formatNumber(taskTotal)} việc
+                </Typography>
+              )}
+            </ReportSection>
+          </Grid>
+
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <ReportSection title="Mượn trả toàn hệ thống" subtitle="Tại thời điểm hiện tại" loading={dashboard.loading} error={dashboard.error}>
+              <MetricRows rows={loanStats} />
+              {withinDueDate != null && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 1.25, bgcolor: 'action.hover' }}>
+                  {formatNumber(withinDueDate)} đơn đang mượn còn trong hạn trả.
+                </Typography>
+              )}
+            </ReportSection>
+          </Grid>
+          <Grid size={12}>
+            <ReportSection
+              title="Nhập – xuất kho trong tháng"
+              subtitle="Từ đầu tháng đến hôm nay"
+              action={<Button component={Link} to={receiptsTo} size="small" endIcon={<ArrowIcon />}>Nhập kho & hao hụt</Button>}
+            >
+              <Grid container spacing={1.5} sx={{ p: 2 }}>
+                {monthlyStockTiles.map(({ key, ...tile }) => (
+                  <Grid key={key} size={{ xs: 12, sm: 6 }}>
+                    <StatTile {...tile} />
+                  </Grid>
+                ))}
+              </Grid>
+            </ReportSection>
+          </Grid>
+          <Grid size={{ xs: 12, lg: 7 }}>
+            <ReportSection title="Quy mô đang vận hành" subtitle="Lớp thuộc kỳ mở, phòng lab và linh kiện đang hoạt động">
+              {[...new Set([classReading.error, rooms.error, dashboard.error].filter(Boolean))].map((error) => (
+                <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>
+              ))}
+              <MetricRows rows={[
+                { label: 'Lớp đang mở', value: metricValue(classReading, openClasses.length), to: '/class-setup/admin/semesters' },
+                { label: 'Phòng lab đang hoạt động', value: metricValue(rooms, activeRooms.length), to: LAB_ROOMS },
+                { label: 'Mã linh kiện đang hoạt động', value: metricValue(dashboard, current?.totalComponents), to: '/reports?tab=inventory&status=All' },
+              ]} />
+            </ReportSection>
+          </Grid>
+          <Grid size={{ xs: 12, lg: 5 }}>
+            <ReportSection title="Tồn kho và sự cố" subtitle="Số liệu hiện tại · Tất cả phòng lab">
+              {[...new Set([dashboard.error, inventory.error, incidents.error].filter(Boolean))].map((error) => (
+                <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>
+              ))}
+              <MetricRows rows={inventoryStats} />
+            </ReportSection>
+          </Grid>
+          <Grid size={12}>
+            <ReportSection title="Báo cáo liên quan">
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ p: 2 }}>
+                {REPORTS.map(({ to, label }) => (
+                  <Button
+                    key={to} component={Link} to={to} variant="outlined" size="small" endIcon={<ArrowIcon />}
+                    sx={{ justifyContent: 'space-between' }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </Stack>
+            </ReportSection>
+          </Grid>
+        </Grid>
+      </Box>
+    </PortalLayout>
+  )
+}

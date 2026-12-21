@@ -55,6 +55,15 @@ export const borrowService = {
     }
   },
 
+  async getTeachingBorrowRequestPage(params) {
+    try {
+      const response = await api.get('/api/borrow-requests/teaching', { params })
+      return response.data?.data ?? response.data
+    } catch (error) {
+      throw new Error(extractErrorMessage(error, 'Không thể tải đơn mượn của lớp'), { cause: error })
+    }
+  },
+
   /**
    * Tổng hợp đầy đủ dữ liệu đơn mượn và phiếu mượn bổ sung cho sinh viên.
    */
