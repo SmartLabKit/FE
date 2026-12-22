@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { keyframes } from '@mui/system'
 import {
   ArrowForward,
   HelpOutlined,
@@ -28,6 +29,19 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import BrandLogo from '../../components/common/BrandLogo'
 import loginHeroVideo from '../../assets/login-hero.mp4'
+
+const laserReveal = keyframes`
+  0% { clip-path: inset(0 100% 0 0); opacity: 0.4; }
+  15% { opacity: 1; }
+  100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+`;
+
+const laserScan = keyframes`
+  0% { left: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+`;
 
 function Login() {
   const [identifier, setIdentifier] = useState('')
@@ -164,33 +178,89 @@ function Login() {
             </Box>
           </Box>
 
-          <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 420, mt: 'auto', pb: 2 }}>
-            <Typography
+          <Box
+            sx={{
+              position: 'relative',
+              zIndex: 1,
+              maxWidth: 420,
+              mt: 'auto',
+              pb: 2,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <Box
               sx={{
-                fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-                fontSize: { lg: 30, xl: 36 },
-                fontWeight: 400,
-                lineHeight: 1.2,
-                letterSpacing: '-0.02em',
-                color: '#FFFFFF',
-                textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
+                position: 'relative',
+                display: 'inline-block',
+                width: 'fit-content',
+                '&::after': {
+                  content: '""',
+                  position: 'absolute',
+                  top: '8%',
+                  bottom: '8%',
+                  width: '2px',
+                  borderRadius: '1px',
+                  background: 'linear-gradient(180deg, transparent 0%, #38BDF8 50%, transparent 100%)',
+                  boxShadow: '0 0 10px 1.5px rgba(56, 189, 248, 0.85)',
+                  pointerEvents: 'none',
+                  animation: `${laserScan} 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both`,
+                  
+                },
               }}
             >
-              Mượn nhanh,
-            </Typography>
-            <Typography
+              <Typography
+                sx={{
+                  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+                  fontSize: { lg: 30, xl: 36 },
+                  fontWeight: 400,
+                  lineHeight: 1.2,
+                  letterSpacing: '-0.02em',
+                  color: '#FFFFFF',
+                  textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
+                  animation: `${laserReveal} 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both`,
+                  
+                }}
+              >
+                Mượn nhanh,
+              </Typography>
+            </Box>
+            <Box
               sx={{
-                fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-                fontSize: { lg: 30, xl: 36 },
-                fontWeight: 400,
-                lineHeight: 1.2,
-                letterSpacing: '-0.02em',
-                color: '#5CB3FF',
-                textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
+                position: 'relative',
+                display: 'inline-block',
+                width: 'fit-content',
+                '&::after': {
+                  content: '""',
+                  position: 'absolute',
+                  top: '8%',
+                  bottom: '8%',
+                  width: '2px',
+                  borderRadius: '1px',
+                  background: 'linear-gradient(180deg, transparent 0%, #38BDF8 50%, transparent 100%)',
+                  boxShadow: '0 0 10px 1.5px rgba(56, 189, 248, 0.85)',
+                  pointerEvents: 'none',
+                  animation: `${laserScan} 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both`,
+                  
+                },
               }}
             >
-              Trả gọn
-            </Typography>
+              <Typography
+                sx={{
+                  fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+                  fontSize: { lg: 30, xl: 36 },
+                  fontWeight: 400,
+                  lineHeight: 1.2,
+                  letterSpacing: '-0.02em',
+                  color: '#5CB3FF',
+                  textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
+                  animation: `${laserReveal} 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both`,
+                  
+                }}
+              >
+                Trả gọn
+              </Typography>
+            </Box>
           </Box>
         </Box>
       )}
