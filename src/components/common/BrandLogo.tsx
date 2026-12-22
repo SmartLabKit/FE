@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import logoUrl from '../../assets/logo.svg'
+import logoWhiteUrl from '../../assets/logo-white.svg'
 
 interface BrandLogoProps {
   /** true: chỉ hiển thị icon logo vuông; false: logo + tên "SmartLabKit". */
@@ -10,15 +11,25 @@ interface BrandLogoProps {
   subtitle?: string
   /** Màu chữ tên thương hiệu. */
   color?: string
+  /** Biến thể logo: 'default' cho nền sáng, 'white' cho nền tối. */
+  variant?: 'default' | 'white'
 }
 
 /** Logo SmartLabKit dùng chung (Sidebar, Đăng nhập, Quên mật khẩu...). */
-export default function BrandLogo({ collapsed = false, size = 36, subtitle, color = '#0B4F96' }: BrandLogoProps) {
+export default function BrandLogo({
+  collapsed = false,
+  size = 36,
+  subtitle,
+  color = '#0B4F96',
+  variant = 'default',
+}: BrandLogoProps) {
+  const src = variant === 'white' ? logoWhiteUrl : logoUrl
+
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
       <Box
         component="img"
-        src={logoUrl}
+        src={src}
         alt="SmartLabKit"
         draggable={false}
         sx={{ width: size, height: size, flexShrink: 0, display: 'block', objectFit: 'contain' }}

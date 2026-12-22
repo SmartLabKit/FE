@@ -154,9 +154,7 @@ function Login() {
               position: 'relative',
             }}
           >
-            <Box sx={{ bgcolor: '#ffffff', borderRadius: 2, p: 0.55, display: 'flex', boxShadow: '0 4px 12px rgba(0,0,0,0.2)' }}>
-              <BrandLogo collapsed size={34} />
-            </Box>
+            <BrandLogo collapsed size={34} variant="white" />
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2 }}>
                 SmartLabKit

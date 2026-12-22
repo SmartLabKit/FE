@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import landingHeroVideo from '../assets/landing-hero.mp4'
+import logoWhiteUrl from '../assets/logo-white.svg'
 
 const formatCount = (value) => (typeof value === 'number' ? value.toLocaleString('vi-VN') : '—')
 
@@ -117,14 +118,12 @@ export default function HomePage() {
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer shrink-0"
           >
-            <div className="w-7 h-7 rounded-md bg-white/95 flex items-center justify-center shrink-0">
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
-                <rect x="4" y="4" width="7" height="7" rx="1" fill="#051126" />
-                <rect x="13" y="4" width="7" height="7" rx="1" fill="#051126" />
-                <rect x="4" y="13" width="7" height="7" rx="1" fill="#051126" />
-                <rect x="13" y="13" width="7" height="7" rx="1" fill="#4DA6FF" />
-              </svg>
-            </div>
+            <img
+              src={logoWhiteUrl}
+              alt="SmartLabKit"
+              draggable={false}
+              className="w-7 h-7 object-contain shrink-0 block"
+            />
             <span className="text-[16px] font-medium tracking-tight text-white">SmartLabKit</span>
           </button>
 

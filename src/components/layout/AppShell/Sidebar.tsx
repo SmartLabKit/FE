@@ -164,7 +164,7 @@ export default function Sidebar({
               }}
             >
               <Box className="sk-logo" sx={{ display: 'flex' }}>
-                <BrandLogo collapsed />
+                <BrandLogo collapsed variant="white" />
               </Box>
               <OpenSidebarIcon className="sk-open" />
             </IconButton>
@@ -190,7 +190,7 @@ export default function Sidebar({
                 '&:focus-visible': focusRing,
               }}
             >
-              <BrandLogo color={SIDEBAR_THEME.textActive} />
+              <BrandLogo color={SIDEBAR_THEME.textActive} variant="white" />
             </Box>
             {variant === 'desktop' ? (
               <Tooltip title="Thu gọn thanh bên" arrow slotProps={navTooltipSlotProps}>
