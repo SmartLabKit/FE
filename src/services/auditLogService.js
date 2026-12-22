@@ -9,7 +9,7 @@ export const auditLogService = {
    * isSuccess, fromDate / toDate (ngày lịch Việt Nam yyyy-MM-dd, tính cả 2 đầu)
    * Trả về (200): PagedResult<AuditLogResponse> { items, pageNumber, pageSize, totalCount }
    */
-  async getAuditLogs({ userId, action, entityName, isSuccess, fromDate, toDate, page = 1, size = 20 } = {}) {
+  async getAuditLogs({ userId, action, entityName, isSuccess, fromDate, toDate, page = 1, size = 20, sortBy, sortOrder } = {}) {
     try {
       const params = { page, size }
       if (userId) params.userId = userId
@@ -18,6 +18,8 @@ export const auditLogService = {
       if (isSuccess !== undefined && isSuccess !== '') params.isSuccess = isSuccess
       if (fromDate) params.fromDate = fromDate
       if (toDate) params.toDate = toDate
+      if (sortBy) params.sortBy = sortBy
+      if (sortOrder) params.sortOrder = sortOrder
 
       const response = await api.get('/api/audit-logs', { params })
       return response.data?.data ?? response.data

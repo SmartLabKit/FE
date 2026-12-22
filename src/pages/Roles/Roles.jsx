@@ -230,7 +230,7 @@ export default function Roles() {
           ]}
         />
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '290px 1fr' }, gap: 2.5, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '290px minmax(0, 1fr)' }, gap: 2.5, alignItems: 'start' }}>
           {/* CỘT BÊN TRÁI: DANH SÁCH CÁC VAI TRÒ */}
           <Paper
             elevation={0}
@@ -245,7 +245,7 @@ export default function Roles() {
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
               <ShieldIcon sx={{ color: '#0058be', fontSize: 20 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: '#0f172a', fontSize: 15 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 15 }}>
                 Nhóm vai trò ({roles.length})
               </Typography>
             </Box>
@@ -272,12 +272,13 @@ export default function Roles() {
                         p: 1.5,
                         cursor: 'pointer',
                         borderRadius: 1.75,
-                        border: `1.5px solid ${isSelected ? color : '#e2e8f0'}`,
-                        bgcolor: isSelected ? `${color}08` : '#ffffff',
+                        border: '1.5px solid',
+                        borderColor: isSelected ? color : 'divider',
+                        bgcolor: isSelected ? `${color}14` : 'background.paper',
                         transition: 'all 0.15s ease',
                         '&:hover': {
                           borderColor: color,
-                          bgcolor: isSelected ? `${color}0c` : '#f8fafc',
+                          bgcolor: isSelected ? `${color}1c` : 'action.hover',
                         },
                       }}
                     >
@@ -287,7 +288,7 @@ export default function Roles() {
                           <Typography
                             variant="subtitle2"
                             noWrap
-                            sx={{ fontWeight: 700, color: isSelected ? color : '#0f172a', fontSize: 13.5 }}
+                            sx={{ fontWeight: 700, color: isSelected ? color : 'text.primary', fontSize: 13.5 }}
                           >
                             {getRoleLabel(role.roleName)}
                           </Typography>
@@ -340,9 +341,11 @@ export default function Roles() {
             sx={{
               p: 2.5,
               bgcolor: 'background.paper',
-              border: '1px solid #e2e8f0',
+              border: '1px solid',
+              borderColor: 'divider',
               borderRadius: 2,
               minHeight: 520,
+              minWidth: 0,
             }}
           >
             {selectedRole && (
@@ -360,7 +363,7 @@ export default function Roles() {
               >
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', fontSize: 18 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 18 }}>
                       {getRoleLabel(selectedRole.roleName)}
                     </Typography>
                     <Chip
@@ -457,7 +460,7 @@ export default function Roles() {
               </Box>
             ) : Object.keys(groupedPermissions).length === 0 ? (
               <Box sx={{ py: 8, textAlign: 'center' }}>
-                <Typography variant="subtitle2" sx={{ color: '#0f172a', fontWeight: 700 }}>
+                <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 700 }}>
                   Không tìm thấy quyền nào phù hợp
                 </Typography>
               </Box>
@@ -523,7 +526,7 @@ export default function Roles() {
                                 }}
                               >
                                 <Box sx={{ minWidth: 0 }}>
-                                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: '#0f172a' }}>
+                                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary' }}>
                                     {p.permissionName}
                                   </Typography>
                                   <Typography sx={{ fontFamily: 'monospace', fontSize: 11, color: '#94a3b8', mt: 0.15 }}>

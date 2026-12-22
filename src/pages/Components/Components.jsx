@@ -334,7 +334,7 @@ export default function Components() {
     room: (c) => (Array.isArray(c.roomCodes) && c.roomCodes[0]) || c.roomCode || '',
     total: { get: (c) => getComponentStockSummary(c).total, type: 'number' },
     borrowed: { get: (c) => getComponentStockSummary(c).borrowed, type: 'number' },
-    damaged: { get: (c) => getComponentStockSummary(c).damaged, type: 'number' },
+    damaged: { get: (c) => getComponentStockSummary(c).damaged + getComponentStockSummary(c).lost, type: 'number' },
     reserved: { get: (c) => getComponentStockSummary(c).reserved, type: 'number' },
     borrowable: { get: (c) => getComponentStockSummary(c).borrowable, type: 'number' },
     minStock: { get: (c) => c.minStockLevel ?? c.minStock ?? 0, type: 'number' },
@@ -712,7 +712,7 @@ export default function Components() {
                   <TableSortLabel {...getSortProps('borrowed', 'desc')}>Mượn</TableSortLabel>
                 </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  <TableSortLabel {...getSortProps('damaged', 'desc')}>Hỏng</TableSortLabel>
+                  <TableSortLabel {...getSortProps('damaged', 'desc')}>Hỏng / Mất</TableSortLabel>
                 </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('reserved', 'desc')}>Giữ chỗ</TableSortLabel>
@@ -821,10 +821,18 @@ export default function Components() {
                                 ? '—'
                                 : stock.borrowed.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
-                              {component.trackingType === 'CONSUMABLE'
-                                ? '—'
-                                : stock.damaged.toLocaleString('vi-VN')}
+                            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: stock.lost > 0 ? 'error.main' : stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
+                              {component.trackingType === 'CONSUMABLE' ? (
+                                '—'
+                              ) : stock.lost > 0 ? (
+                                <Tooltip title={`Hỏng: ${stock.damaged.toLocaleString('vi-VN')} · Mất (chờ xuất hủy): ${stock.lost.toLocaleString('vi-VN')}`} arrow>
+                                  <span>
+                                    {stock.damaged.toLocaleString('vi-VN')} / <Box component="span" sx={{ color: 'error.main' }}>{stock.lost.toLocaleString('vi-VN')}</Box>
+                                  </span>
+                                </Tooltip>
+                              ) : (
+                                stock.damaged.toLocaleString('vi-VN')
+                              )}
                             </TableCell>
                             <TableCell align="right" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
                               {stock.reserved.toLocaleString('vi-VN')}

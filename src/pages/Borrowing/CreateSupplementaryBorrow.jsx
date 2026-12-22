@@ -98,14 +98,24 @@ export default function CreateSupplementaryBorrow() {
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [withdrawing, setWithdrawing] = useState(false)
+  const [myOverdueBorrows, setMyOverdueBorrows] = useState([])
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
 
   const loadApprovedProjects = useCallback(async () => {
     setLoadingProjects(true)
     setProjectsError('')
     try {
-      const list = await borrowService.getStudentApprovedProjects()
+      const [list, myBorrows] = await Promise.all([
+        borrowService.getStudentApprovedProjects(),
+        borrowService.getMyBorrowRequests().catch(() => []),
+      ])
       setApprovedProjects(list)
+      const overdueList = (Array.isArray(myBorrows) ? myBorrows : []).filter((b) => {
+        if (!b || ['Returned', 'Cancelled', 'Rejected'].includes(b.status)) return false
+        if (b.status === 'Overdue' || b.isOverdue) return true
+        return b.dueDate ? new Date(b.dueDate).getTime() < Date.now() : false
+      })
+      setMyOverdueBorrows(overdueList)
       if (list.length > 0) {
         setSelectedProjectId((prev) => {
           if (prev && list.some((p) => p.projectId === prev)) return prev
@@ -210,6 +220,27 @@ export default function CreateSupplementaryBorrow() {
     return borrows.find((b) => b.status === 'Pending') || null
   }, [selectedProject])
 
+  // Kiểm tra xem đề tài hoặc sinh viên có đơn mượn quá hạn hay không (nếu có -> khóa form ngay từ đầu)
+  const overdueBorrows = useMemo(() => {
+    const projectBorrows = Array.isArray(selectedProject?.borrowRequests) ? selectedProject.borrowRequests : []
+    const projectOverdue = projectBorrows.filter((b) => {
+      if (!b || ['Returned', 'Cancelled', 'Rejected'].includes(b.status)) return false
+      if (b.status === 'Overdue' || b.isOverdue) return true
+      return b.dueDate ? new Date(b.dueDate).getTime() < Date.now() : false
+    })
+    const seen = new Set(projectOverdue.map((b) => b.borrowRequestId || b.requestCode))
+    const merged = [...projectOverdue]
+    myOverdueBorrows.forEach((b) => {
+      const key = b.borrowRequestId || b.requestCode
+      if (!seen.has(key)) {
+        seen.add(key)
+        merged.push(b)
+      }
+    })
+    return merged
+  }, [selectedProject, myOverdueBorrows])
+  const hasOverdueBorrow = overdueBorrows.length > 0
+
   // Kiểm tra đề tài đã nộp bài cuối hay chưa (Pending / Accepted -> không được mượn thêm)
   const isFinalSubmitted = ['Pending', 'Accepted'].includes(selectedProject?.finalStatus)
   const supplementaryMaxTimes = deadline?.supplementaryMaxTimes
@@ -221,6 +252,7 @@ export default function CreateSupplementaryBorrow() {
   const canSubmitForProject =
     Boolean(selectedProject) &&
     !leaderForbidden &&
+    !hasOverdueBorrow &&
     !pendingSupplementary &&
     !isFinalSubmitted &&
     deadline?.canBorrow !== false &&
@@ -556,6 +588,29 @@ export default function CreateSupplementaryBorrow() {
         {!loadingProjects && approvedProjects.length === 0 && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
             Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
+          </Alert>
+        )}
+
+        {hasOverdueBorrow && (
+          <Alert
+            severity="error"
+            sx={{ mb: 3, borderRadius: 2 }}
+            action={
+              overdueBorrows[0]?.borrowRequestId ? (
+                <Button
+                  size="small"
+                  color="error"
+                  variant="outlined"
+                  onClick={() => navigate(`/borrow/requests/${overdueBorrows[0].borrowRequestId}`)}
+                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  Xem đơn quá hạn
+                </Button>
+              ) : null
+            }
+          >
+            Bạn/nhóm đang có <strong>{overdueBorrows.length} đơn mượn quá hạn</strong> (
+            <strong>{overdueBorrows.map((b) => b.requestCode).filter(Boolean).join(', ')}</strong>). Vui lòng hoàn trả linh kiện quá hạn trước khi gửi phiếu mượn thêm.
           </Alert>
         )}
 

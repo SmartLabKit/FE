@@ -4,7 +4,6 @@ import {
   MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel,
   TextField, Typography,
 } from '@mui/material'
-import { useTableSort } from '../../hooks/useTableSort'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
@@ -39,8 +38,13 @@ const ACTIONS = [
   { value: 'ISSUE_BORROW', label: 'Bàn giao linh kiện' },
   { value: 'RETURN_BORROW', label: 'Thu hồi linh kiện' },
   { value: 'CANCEL_BORROW', label: 'Hủy đơn mượn' },
+  { value: 'CLOSE_LOST_BORROW', label: 'Chốt mất đơn quá hạn' },
   { value: 'CREATE_STOCK_RECEIPT', label: 'Tạo phiếu nhập kho' },
   { value: 'CANCEL_STOCK_RECEIPT', label: 'Hủy phiếu nhập kho' },
+  { value: 'CREATE_STOCK_DISPOSAL', label: 'Tạo phiếu xuất hủy' },
+  { value: 'APPROVE_STOCK_DISPOSAL', label: 'Duyệt phiếu xuất hủy' },
+  { value: 'REJECT_STOCK_DISPOSAL', label: 'Từ chối phiếu xuất hủy' },
+  { value: 'CANCEL_STOCK_DISPOSAL', label: 'Hủy phiếu xuất hủy' },
   { value: 'SUBMIT_AUDIT', label: 'Gửi kiểm kê' },
   { value: 'APPROVE_AUDIT', label: 'Duyệt kiểm kê' },
   { value: 'RECOUNT_AUDIT', label: 'Yêu cầu đếm lại' },
@@ -58,6 +62,7 @@ const SECTIONS = [
   { value: 'Project', label: 'Đề tài & bài cuối' },
   { value: 'BorrowRequest', label: 'Mượn & trả' },
   { value: 'StockReceipt', label: 'Nhập kho' },
+  { value: 'StockDisposal', label: 'Xuất hủy' },
   { value: 'InventoryAudit', label: 'Kiểm kê' },
   { value: 'IssueReport', label: 'Sự cố' },
 ]
@@ -199,7 +204,7 @@ const formatTime = (value) => new Date(value).toLocaleTimeString('vi-VN', { hour
 const formatIp = (ip) => (ip ? String(ip).replace(/^::ffff:/i, '') : '—')
 
 function FilterLabel({ children }) {
-  return <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#334155', mb: 0.5, mt: 1.5 }}>{children}</Typography>
+  return <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'text.primary', mb: 0.5, mt: 1.5 }}>{children}</Typography>
 }
 
 /** Ô chọn người thực hiện, tìm theo tên / username (gọi GET /api/users, debounce 300ms). */
@@ -280,7 +285,7 @@ function DetailRow({ label, children }) {
   return (
     <Box sx={{ display: 'flex', gap: 2, py: 0.75, borderBottom: '1px solid #eef0f6' }}>
       <Typography sx={{ width: 130, flexShrink: 0, fontSize: 13, color: '#697386' }}>{label}</Typography>
-      <Typography component="div" sx={{ fontSize: 13, color: '#131b2e', wordBreak: 'break-word', minWidth: 0 }}>{children}</Typography>
+      <Typography component="div" sx={{ fontSize: 13, color: 'text.primary', wordBreak: 'break-word', minWidth: 0 }}>{children}</Typography>
     </Box>
   )
 }
@@ -291,6 +296,8 @@ export default function AuditLogs() {
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState('createdAt')
+  const [sortOrder, setSortOrder] = useState('desc')
   const [selected, setSelected] = useState(null)
 
   const query = {
@@ -300,16 +307,25 @@ export default function AuditLogs() {
     isSuccess: applied.result === '' ? undefined : applied.result === 'success',
     ...periodRange(applied),
   }
-  const logs = useReport(() => auditLogService.getAuditLogs({ ...query, page, size: PAGE_SIZE }), [query, page])
+  const logs = useReport(
+    () => auditLogService.getAuditLogs({ ...query, page, size: PAGE_SIZE, sortBy, sortOrder }),
+    [query, page, sortBy, sortOrder]
+  )
   const rows = useMemo(() => logs.data?.items || [], [logs.data])
-  const auditLogSortAccessors = useMemo(() => ({
-    createdAt: { get: (l) => l.createdAt, type: 'date' },
-    ipAddress: (l) => formatIp(l.ipAddress),
-    actor: (l) => l.fullName || l.username || '',
-    entityName: (l) => SECTION_LABELS[l.entityName] || l.entityName || '',
-    action: (l) => describe(l),
-  }), [])
-  const { sortedRows: sortedLogRows, getSortProps: getLogSortProps } = useTableSort(rows, auditLogSortAccessors)
+  const handleLogSort = (field, defaultDir = 'asc') => {
+    if (sortBy === field) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortBy(field)
+      setSortOrder(defaultDir)
+    }
+    setPage(1)
+  }
+  const getLogSortProps = (field, defaultDir = 'asc') => ({
+    active: sortBy === field,
+    direction: sortBy === field ? sortOrder : defaultDir,
+    onClick: () => handleLogSort(field, defaultDir),
+  })
 
   const setField = (field) => (event) => setDraft((prev) => ({ ...prev, [field]: event.target.value }))
   const runFilter = () => {
@@ -442,23 +458,27 @@ export default function AuditLogs() {
                   <TableHead>
                     <TableRow sx={{ bgcolor: 'action.hover' }}>
                       {[
-                        { key: 'createdAt', label: 'Thời gian', dir: 'desc' },
-                        { key: 'ipAddress', label: 'Địa chỉ IP', dir: 'asc' },
-                        { key: 'actor', label: 'Người thực hiện', dir: 'asc' },
-                        { key: 'entityName', label: 'Nhóm', dir: 'asc' },
-                        { key: 'action', label: 'Hành động', dir: 'asc' },
+                        { key: 'createdAt', label: 'Thời gian', dir: 'desc', sortable: true },
+                        { key: 'ipAddress', label: 'Địa chỉ IP', dir: 'asc', sortable: false },
+                        { key: 'fullName', label: 'Người thực hiện', dir: 'asc', sortable: true },
+                        { key: 'entityName', label: 'Nhóm', dir: 'asc', sortable: true },
+                        { key: 'action', label: 'Hành động', dir: 'asc', sortable: true },
                       ].map((col) => (
                         <TableCell key={col.key} sx={{ color: 'text.primary', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                          <TableSortLabel {...getLogSortProps(col.key, col.dir)}>
-                            {col.label}
-                          </TableSortLabel>
+                          {col.sortable ? (
+                            <TableSortLabel {...getLogSortProps(col.key, col.dir)}>
+                              {col.label}
+                            </TableSortLabel>
+                          ) : (
+                            col.label
+                          )}
                         </TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {sortedLogRows.map((log) => (
-                      <TableRow key={log.auditLogId} hover onClick={() => setSelected(log)} sx={{ cursor: 'pointer', '&:nth-of-type(even)': { bgcolor: '#f7f9fc' } }}>
+                    {rows.map((log) => (
+                      <TableRow key={log.auditLogId} hover onClick={() => setSelected(log)} sx={{ cursor: 'pointer', '&:nth-of-type(even)': { bgcolor: 'action.hover' } }}>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Box component="span" sx={{ display: 'block', fontWeight: 600 }}>{formatDay(log.createdAt)}</Box>
                           <Box component="span" sx={{ display: 'block', color: '#697386', fontSize: 12 }}>{formatTime(log.createdAt)}</Box>

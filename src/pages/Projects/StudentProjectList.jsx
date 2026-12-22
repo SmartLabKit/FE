@@ -337,7 +337,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
             variant="subtitle1"
             sx={{
               fontWeight: 800,
-              color: '#131b2e',
+              color: 'text.primary',
               fontSize: { xs: 15.5, sm: 16.5 },
               lineHeight: 1.35,
               overflowWrap: 'anywhere',
@@ -360,7 +360,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
               <GroupsIcon sx={{ fontSize: 16, color: '#64748b', flexShrink: 0 }} />
               <Typography variant="body2" sx={{ color: '#475569', fontSize: 13 }}>
                 Nhóm:{' '}
-                <Box component="strong" sx={{ color: '#131b2e', fontWeight: 700 }}>
+                <Box component="strong" sx={{ color: 'text.primary', fontWeight: 700 }}>
                   {team.teamName || 'Nhóm dự án'}
                 </Box>
               </Typography>
@@ -495,7 +495,7 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
       >
         <ProjectIcon sx={{ fontSize: 30 }} />
       </Box>
-      <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e', fontSize: 16, mb: 0.75 }}>
+      <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16, mb: 0.75 }}>
         {title}
       </Typography>
       <Typography variant="body2" sx={{ color: '#64748b', fontSize: 14, maxWidth: 480, mx: 'auto', mb: 2.5 }}>
@@ -969,7 +969,7 @@ export default function StudentProjectList() {
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }} aria-live="polite">
                       <Typography variant="body2" sx={{ color: '#475569', fontSize: 13, fontWeight: 600 }}>
-                        Hiển thị <Box component="strong" sx={{ color: '#131b2e' }}>{rows.length}</Box> / {summaryCounts.total} nhóm
+                        Hiển thị <Box component="strong" sx={{ color: 'text.primary' }}>{rows.length}</Box> / {summaryCounts.total} nhóm
                       </Typography>
                       {overview.projectsByTeam && (
                         <>

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
-import { useTableSort } from '../../hooks/useTableSort'
 import { ReportProblem as ReportIcon, Search as SearchIcon } from '@mui/icons-material'
 import {
   Alert,
@@ -59,6 +58,8 @@ export default function IssueReports() {
   const [itemCodeInput, setItemCodeInput] = useState('')
   const [itemCode, setItemCode] = useState('')
   const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState('createdAt')
+  const [sortOrder, setSortOrder] = useState('desc')
   const [result, setResult] = useState(null)
   const [summaryItems, setSummaryItems] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -105,6 +106,8 @@ export default function IssueReports() {
           itemCode: itemCode || undefined,
           page,
           size: PAGE_SIZE,
+          sortBy,
+          sortOrder,
         })
         if (active) setResult(data)
       } catch (loadError) {
@@ -117,7 +120,7 @@ export default function IssueReports() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, reloadKey])
+  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, sortBy, sortOrder, reloadKey])
 
   // Tải toàn bộ danh sách theo bộ lọc (không phụ thuộc trang hiện tại) để thẻ thống kê luôn đúng tổng số
   useEffect(() => {
@@ -146,16 +149,20 @@ export default function IssueReports() {
 
   const items = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
   const statSource = summaryItems ?? items
-  const issueSortAccessors = useMemo(() => ({
-    createdAt: { get: (r) => r.createdAt, type: 'date' },
-    code: (r) => r.itemCode || r.componentCode || '',
-    componentName: (r) => r.componentName || '',
-    reporter: (r) => r.reportedBy?.fullName || '',
-    roomCode: (r) => r.roomCode || '',
-    issueType: (r) => issueTypeLabel(r.issueType),
-    status: (r) => issueStatusOf(r.status, r).label,
-  }), [])
-  const { sortedRows: sortedItems, getSortProps: getIssueSortProps } = useTableSort(items, issueSortAccessors)
+  const handleIssueSort = (field, defaultDir = 'asc') => {
+    if (sortBy === field) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortBy(field)
+      setSortOrder(defaultDir)
+    }
+    setPage(1)
+  }
+  const getIssueSortProps = (field, defaultDir = 'asc') => ({
+    active: sortBy === field,
+    direction: sortBy === field ? sortOrder : defaultDir,
+    onClick: () => handleIssueSort(field, defaultDir),
+  })
   const reload = () => setReloadKey((key) => key + 1)
   const showToast = (message, severity = 'success') => setToast({ open: true, message, severity })
 
@@ -402,13 +409,13 @@ export default function IssueReports() {
                     <TableSortLabel {...getIssueSortProps('createdAt', 'desc')}>Thời gian</TableSortLabel>
                   </TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
-                    <TableSortLabel {...getIssueSortProps('code')}>Mã linh kiện</TableSortLabel>
+                    <TableSortLabel {...getIssueSortProps('itemCode')}>Mã linh kiện</TableSortLabel>
                   </TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getIssueSortProps('componentName')}>Linh kiện</TableSortLabel>
                   </TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
-                    <TableSortLabel {...getIssueSortProps('reporter')}>Người ghi nhận</TableSortLabel>
+                    <TableSortLabel {...getIssueSortProps('reportedByName')}>Người ghi nhận</TableSortLabel>
                   </TableCell>
                   {(isInventoryManager || labRooms.length !== 1) && (
                     <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
@@ -426,7 +433,7 @@ export default function IssueReports() {
               <TableBody>
                 {loading ? (
                   <TableSkeletonRows columns={(isInventoryManager || labRooms.length !== 1) ? 8 : 7} rows={6} />
-                ) : sortedItems.map((report, rowIndex) => {
+                ) : items.map((report, rowIndex) => {
                   const reportStatus = issueStatusOf(report.status, report)
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>

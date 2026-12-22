@@ -1641,21 +1641,17 @@ export default function StockInwards() {
                               <TextField
                                 required
                                 fullWidth
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 size="small"
                                 label="SL"
                                 disabled={Boolean(fromAudit)}
                                 value={line.quantity}
                                 error={qtyInvalid}
                                 helperText={qtyInvalid ? 'Số nguyên ≥ 1' : ''}
-                                onKeyDown={blockNonIntegerKey}
                                 onChange={(event) => {
-                                  const raw = event.target.value
-                                  if (raw === '' || /^\d+$/.test(raw)) {
-                                    updateLine(line.key, { quantity: raw })
-                                  }
+                                  updateLine(line.key, { quantity: event.target.value })
                                 }}
-                                slotProps={{ htmlInput: { min: 1, step: 1 } }}
                               />
                             </TableCell>
                             <TableCell>

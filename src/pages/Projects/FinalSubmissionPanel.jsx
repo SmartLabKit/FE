@@ -83,6 +83,9 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
   const finalStatus = project.finalStatus
   const locked = finalStatus === 'Pending' || finalStatus === 'Accepted'
   const canEdit = isLeader && !locked
+  const unreturnedBorrows = (Array.isArray(project?.borrowRequests) ? project.borrowRequests : []).filter((b) =>
+    ['Borrowing', 'Overdue', 'Ready', 'Approved'].includes(b?.status)
+  )
   const linksChanged = LINK_FIELDS.some(({ key }) => links[key].trim() !== projectLinks[key])
   const invalidLink = LINK_FIELDS.find(({ key }) => links[key].trim() && !isValidUrl(links[key]))
   const missing = [
@@ -245,6 +248,12 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
       </Typography>
 
       <Stack spacing={2}>
+        {unreturnedBorrows.length > 0 && finalStatus !== 'Accepted' && (
+          <Alert severity="warning">
+            Nhóm hiện còn <strong>{unreturnedBorrows.length} đơn mượn linh kiện chưa hoàn tất trả</strong> (
+            <strong>{unreturnedBorrows.map((b) => b.requestCode).filter(Boolean).join(', ')}</strong>). Giảng viên sẽ không thể xác nhận hoàn thành bài cuối cho tới khi nhóm trả đủ linh kiện cho phòng lab.
+          </Alert>
+        )}
         {finalStatus === 'Returned' && project.finalComment && (
           <Alert severity="error">
             <b>Giảng viên trả bài{project.finalReviewedByName ? ` (${project.finalReviewedByName})` : ''}:</b> {project.finalComment}

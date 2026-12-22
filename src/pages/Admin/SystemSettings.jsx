@@ -186,7 +186,7 @@ function StatCard({ icon, color, bg, caption, value }) {
           <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
             {caption}
           </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
             {value}
           </Typography>
         </Box>
@@ -233,7 +233,7 @@ function SettingSection({ section, items, onEdit, last }) {
             {section.icon}
           </Box>
           <Box>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#0f172a' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
               {section.title}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -265,7 +265,7 @@ function SettingSection({ section, items, onEdit, last }) {
             {items.map((item) => (
               <TableRow key={item.key} hover>
                 <TableCell sx={{ py: 2 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#0f172a' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {item.name}
                   </Typography>
                   {!HIDDEN_SETTING_KEY_BADGES.has(item.key) && (
@@ -287,7 +287,7 @@ function SettingSection({ section, items, onEdit, last }) {
                 </TableCell>
                 <TableCell sx={{ py: 2 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: '#0f172a' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 800, color: 'text.primary' }}>
                       {effectiveValue(item) ?? '—'}
                     </Typography>
                     {item.unit && (

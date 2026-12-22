@@ -991,7 +991,7 @@ export default function SupplementaryBorrowList() {
                   ) : (
                     filteredBorrowRequests.map((b) => {
                       const overdue = isRequestOverdue(b)
-                      const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status)
+                      const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status, b)
                       return (
                         <Paper key={b.borrowRequestId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
@@ -1051,7 +1051,7 @@ export default function SupplementaryBorrowList() {
                     <TableBody>
                       {sortedBorrowRequests.map((b) => {
                         const overdue = isRequestOverdue(b)
-                        const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status)
+                        const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status, b)
                         return (
                           <TableRow key={b.borrowRequestId} hover>
                             <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>
@@ -1155,7 +1155,7 @@ export default function SupplementaryBorrowList() {
                 </Paper>
               ) : (
                 supplementaryRequests.map((req) => {
-                  const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status)
+                  const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status, req)
                   return (
                     <Paper key={req.borrowRequestId || req.requestCode} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
@@ -1218,7 +1218,7 @@ export default function SupplementaryBorrowList() {
                 </TableHead>
                 <TableBody>
                   {supplementaryRequests.map((req) => {
-                    const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status)
+                    const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status, req)
                     return (
                       <TableRow key={req.borrowRequestId || req.requestCode} hover>
                         <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>

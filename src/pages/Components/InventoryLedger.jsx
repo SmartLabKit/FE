@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
-import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
   Autocomplete,
@@ -52,6 +51,8 @@ export default function InventoryLedger() {
   const [rooms, setRooms] = useState([])
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState('createdAt')
+  const [sortOrder, setSortOrder] = useState('desc')
   const [result, setResult] = useState(null)
   const [summary, setSummary] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -95,7 +96,7 @@ export default function InventoryLedger() {
           toDate: toDate || undefined,
         }
         const [data, summaryData] = await Promise.all([
-          inventoryService.getInventoryTransactions({ ...filterParams, page, size: PAGE_SIZE }),
+          inventoryService.getInventoryTransactions({ ...filterParams, page, size: PAGE_SIZE, sortBy, sortOrder }),
           inventoryService.getInventoryTransactionsSummary(filterParams).catch(() => null),
         ])
         if (active) {
@@ -112,7 +113,7 @@ export default function InventoryLedger() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [componentId, roomId, type, fromDate, toDate, page, invalidRange, liveKey])
+  }, [componentId, roomId, type, fromDate, toDate, page, sortBy, sortOrder, invalidRange, liveKey])
 
   const update = (patch) => {
     setFilters((current) => ({ ...current, ...patch }))
@@ -120,15 +121,20 @@ export default function InventoryLedger() {
   }
 
   const rows = useMemo(() => rowsOf(result), [result])
-  const ledgerSortAccessors = useMemo(() => ({
-    createdAt: { get: (r) => r.createdAt, type: 'date' },
-    type: (r) => TRANSACTION_TYPES[r.type] || r.type || '',
-    componentName: (r) => r.componentName || '',
-    roomCode: (r) => r.roomCode || '',
-    quantityChange: { get: (r) => r.quantityChange ?? 0, type: 'number' },
-    createdByName: (r) => r.createdByName || '',
-  }), [])
-  const { sortedRows: sortedLedgerRows, getSortProps: getLedgerSortProps } = useTableSort(rows, ledgerSortAccessors)
+  const handleSort = (field, defaultDir = 'asc') => {
+    if (sortBy === field) {
+      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortBy(field)
+      setSortOrder(defaultDir)
+    }
+    setPage(1)
+  }
+  const getLedgerSortProps = (field, defaultDir = 'asc') => ({
+    active: sortBy === field,
+    direction: sortBy === field ? sortOrder : defaultDir,
+    onClick: () => handleSort(field, defaultDir),
+  })
 
   return (
     <PortalLayout headerTitle="Sổ kho" headerSubtitle="Từng lần nhập, mượn, trả, chuyển tủ, điều chỉnh và thanh lý">
@@ -241,7 +247,7 @@ export default function InventoryLedger() {
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('createdAt', 'desc')}>Thời gian</TableSortLabel></TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('type')}>Loại</TableSortLabel></TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('componentName')}>Linh kiện</TableSortLabel></TableCell>
-                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('roomCode')}>Lab</TableSortLabel></TableCell>
+                  <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('location')}>Lab</TableSortLabel></TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('quantityChange', 'desc')}>Số lượng</TableSortLabel></TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('createdByName')}>Người thực hiện</TableSortLabel></TableCell>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>Lý do / Phiếu</TableCell>
@@ -250,7 +256,7 @@ export default function InventoryLedger() {
               <TableBody>
                 {loading ? (
                   <TableRow><TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell></TableRow>
-                ) : sortedLedgerRows.map((row) => (
+                ) : rows.map((row) => (
                   <TableRow key={row.transactionId} hover>
                     <TableCell sx={{ fontSize: 12.5 }}>{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>

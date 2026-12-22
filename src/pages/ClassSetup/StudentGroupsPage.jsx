@@ -1482,9 +1482,13 @@ export default function StudentGroupsPage() {
                     )}
 
                     {/* Tiêu đề bảng thành viên */}
+                    {(() => {
+                      const visibleMembers = (currentTeam.members || []).filter((m) => m.status !== 'Rejected')
+                      return (
+                        <>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
                       <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary' }}>
-                        Thành viên nhóm ({currentTeam.members?.length || 0})
+                        Thành viên nhóm ({visibleMembers.length})
                       </Typography>
                     </Box>
 
@@ -1510,7 +1514,7 @@ export default function StudentGroupsPage() {
                           </TableRow>
                         </TableHead>
                         <TableBody>
-                          {currentTeam.members?.map((m) => {
+                          {visibleMembers.map((m) => {
                             const memberIsLeader = isMemberLeader(m)
                             const isAccepted = m.status === 'Accepted'
                             const isSelf =
@@ -1643,6 +1647,9 @@ export default function StudentGroupsPage() {
                         </TableBody>
                       </Table>
                     </TableContainer>
+                        </>
+                      )
+                    })()}
                   </Paper>
                 </Grid>
 

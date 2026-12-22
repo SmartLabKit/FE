@@ -90,7 +90,7 @@ const DYNAMIC_ROUTES: Array<{ pattern: string; config: RouteConfig }> = [
   },
   {
     pattern: '/class-setup/admin/inventory-audits/:auditId',
-    config: { label: 'Chi tiết kiểm kê', parentPath: '/class-setup/admin/cabinets' },
+    config: { label: 'Chi tiết kiểm kê', parentPath: '/class-setup/admin/inventory-audits' },
   },
   {
     pattern: '/class-setup/student/project/:teamId',

@@ -725,7 +725,7 @@ export default function Users() {
             ) : users.length === 0 ? (
               <Box sx={{ py: 6, textAlign: 'center', px: 2 }}>
                 <PersonIcon sx={{ fontSize: 44, color: '#c2c6d6', mb: 1 }} />
-                <Typography variant="subtitle2" sx={{ color: '#131b2e', fontWeight: 700 }}>
+                <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 700 }}>
                   Không tìm thấy người dùng phù hợp
                 </Typography>
                 <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -760,7 +760,7 @@ export default function Users() {
                           {(item.fullName || item.username || 'U').charAt(0).toUpperCase()}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13, wordBreak: 'break-word' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, wordBreak: 'break-word' }}>
                             {item.fullName || 'Chưa cập nhật tên'}
                           </Typography>
                           <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11, display: 'block' }}>
@@ -787,7 +787,7 @@ export default function Users() {
                     </Box>
 
                     <Box sx={{ fontSize: 12, color: '#424754', overflowWrap: 'anywhere' }}>
-                      <Typography variant="body2" sx={{ fontSize: 12.5, color: '#131b2e', overflowWrap: 'anywhere' }}>
+                      <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary', overflowWrap: 'anywhere' }}>
                         {item.email}
                       </Typography>
                       {item.phoneNumber && (
@@ -824,7 +824,7 @@ export default function Users() {
                         size="small"
                         startIcon={<EditIcon sx={{ fontSize: 14 }} />}
                         onClick={() => handleOpenEditDialog(item)}
-                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#e4e6ef', color: '#131b2e' }}
+                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#e4e6ef', color: 'text.primary' }}
                       >
                         Sửa
                       </Button>
@@ -933,7 +933,7 @@ export default function Users() {
                             <Typography
                               variant="body2"
                               noWrap
-                              sx={{ fontWeight: 700, color: '#131b2e', fontSize: 13.5, lineHeight: 1.35 }}
+                              sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13.5, lineHeight: 1.35 }}
                             >
                               {item.fullName || item.username || 'Chưa cập nhật tên'}
                             </Typography>
@@ -944,7 +944,7 @@ export default function Users() {
                       {/* Cột Email & SĐT */}
                       <TableCell sx={{ maxWidth: 230 }}>
                         <Tooltip title={item.email || ''} arrow>
-                          <Typography variant="body2" noWrap sx={{ fontSize: 12.5, color: '#131b2e' }}>
+                          <Typography variant="body2" noWrap sx={{ fontSize: 12.5, color: 'text.primary' }}>
                             {item.email}
                           </Typography>
                         </Tooltip>
@@ -1103,7 +1103,7 @@ export default function Users() {
           fullWidth
           PaperProps={{ sx: { borderRadius: 2.5 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', pb: 1 }}>
+          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary', pb: 1 }}>
             Tạo tài khoản người dùng mới
           </DialogTitle>
           <Divider />
@@ -1325,7 +1325,7 @@ export default function Users() {
           onClose={() => !roleSubmitting && setRoleDialogOpen(false)}
           maxWidth="sm"
         >
-          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', pb: 1 }}>
+          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary', pb: 1 }}>
             Phân vai trò người dùng
           </DialogTitle>
           <Divider />
@@ -1357,7 +1357,7 @@ export default function Users() {
                     {(selectedUser.fullName || selectedUser.username || 'U').charAt(0).toUpperCase()}
                   </Avatar>
                   <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#131b2e' }}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                       {selectedUser.fullName || selectedUser.username}
                     </Typography>
                     <Typography variant="body2" sx={{ color: '#6b7280', fontSize: 12 }}>
@@ -1412,7 +1412,7 @@ export default function Users() {
                               sx={{
                                 fontWeight: 700,
                                 fontSize: 13,
-                                color: isChecked ? role.color : '#131b2e',
+                                color: isChecked ? role.color : 'text.primary',
                               }}
                             >
                               {role.label}
@@ -1472,9 +1472,9 @@ export default function Users() {
           fullWidth
           PaperProps={{ sx: { borderRadius: 2.5 } }}
         >
-          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: '#131b2e', pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <DialogTitle sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary', pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e' }}>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                 Cập nhật thông tin người dùng
               </Typography>
               <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -1569,7 +1569,7 @@ export default function Users() {
                   }}
                 >
                   <Box>
-                    <Typography variant="body2" sx={{ fontWeight: 700, color: '#131b2e' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                       Trạng thái hoạt động
                     </Typography>
                     <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -1619,7 +1619,7 @@ export default function Users() {
           <DialogTitle sx={{ px: 3, pt: 3, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <LockResetIcon sx={{ color: '#f59e0b', fontSize: 24 }} />
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#131b2e' }}>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
                 Mật khẩu tạm thời
               </Typography>
             </Box>
