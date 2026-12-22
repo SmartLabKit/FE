@@ -164,16 +164,32 @@ function Login() {
             </Box>
           </Box>
 
-          <Box sx={{ position: 'relative', maxWidth: 420, mt: 'auto', pb: 2 }}>
+          <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 420, mt: 'auto', pb: 2 }}>
             <Typography
               sx={{
-                color: 'rgba(241, 245, 249, 0.9)',
-                fontSize: 13.5,
-                lineHeight: 1.6,
-                textShadow: '0 1px 8px rgba(0, 0, 0, 0.45)',
+                fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+                fontSize: { lg: 30, xl: 36 },
+                fontWeight: 400,
+                lineHeight: 1.2,
+                letterSpacing: '-0.02em',
+                color: '#FFFFFF',
+                textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
               }}
             >
-              Quản lý kho linh kiện, mượn trả thiết bị và kiểm kê phòng lab.
+              Mượn nhanh,
+            </Typography>
+            <Typography
+              sx={{
+                fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+                fontSize: { lg: 30, xl: 36 },
+                fontWeight: 400,
+                lineHeight: 1.2,
+                letterSpacing: '-0.02em',
+                color: '#5CB3FF',
+                textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)',
+              }}
+            >
+              Trả gọn
             </Typography>
           </Box>
         </Box>
@@ -202,7 +218,7 @@ function Login() {
             left: 0,
             width: 96,
             pointerEvents: 'none',
-            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(#94A3B8 1.5px, transparent 1.5px)',
             backgroundSize: '16px 16px',
             maskImage: 'linear-gradient(to right, rgba(0,0,0,0.45), transparent)',
             WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0.45), transparent)',
@@ -530,7 +546,7 @@ function Login() {
             alignItems: 'center',
             gap: 1,
             pt: 2,
-            borderTop: '1px solid #F1F5F9',
+            borderTop: '1px solid #E2E8F0',
             color: '#475569',
             fontSize: 12,
           }}
