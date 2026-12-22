@@ -21,6 +21,7 @@ import {
   DialogTitle,
   IconButton,
   MenuItem,
+  Paper,
   Stack,
   Table,
   TableBody,
@@ -618,6 +619,32 @@ export default function StockDisposals() {
 
   const pendingIssueCount = pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : openDamagedIssues.length.toLocaleString('vi-VN')
 
+  const combinedEntries = useMemo(() => {
+    const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
+    const showDisposals = statusFilter !== PENDING_DISPOSAL_ISSUE
+    return [
+      ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
+      ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
+    ].sort((a, b) => {
+      const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
+      const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
+      const valOf = (e) => (e.kind === 'pending' ? Number(e.data.purchasePrice ?? -1) : Number(e.data.totalValue ?? -1))
+      const timeOf = (e) => new Date((e.kind === 'pending' ? (e.data.reportedAt || e.data.createdAt) : e.data.createdAt) || 0).getTime()
+      let cmp = 0
+      if (sortBy === 'disposalCode') cmp = String(codeOf(a)).localeCompare(String(codeOf(b)))
+      else if (sortBy === 'itemCount') cmp = qtyOf(a) - qtyOf(b)
+      else if (sortBy === 'totalValue') cmp = valOf(a) - valOf(b)
+      else cmp = timeOf(a) - timeOf(b)
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }, [statusFilter, filteredPendingIssues, displayedDisposals, sortBy, sortDir])
+
+  const safeCombinedPage = Math.min(page, Math.max(1, Math.ceil(combinedEntries.length / rowsPerPage)))
+  const pagedCombinedEntries = useMemo(() => {
+    const startIdx = (safeCombinedPage - 1) * rowsPerPage
+    return combinedEntries.slice(startIdx, startIdx + rowsPerPage)
+  }, [combinedEntries, safeCombinedPage, rowsPerPage])
+
   return (
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
@@ -700,13 +727,77 @@ export default function StockDisposals() {
               sx={{ minWidth: 200 }}
             />
           </Stack>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}>
             Lập phiếu xuất hủy
           </Button>
         </Stack>
 
         <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
-          <TableContainer>
+          {/* Dạng thẻ gọn cho mobile */}
+          <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
+            {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} /></Box>
+            ) : pagedCombinedEntries.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+                {statusFilter === PENDING_DISPOSAL_ISSUE
+                  ? pendingIssuesError || 'Không có sự cố nào chờ lập phiếu xuất hủy.'
+                  : 'Chưa có phiếu xuất hủy nào.'}
+              </Typography>
+            ) : (
+              pagedCombinedEntries.map((entry) => {
+                if (entry.kind === 'pending') {
+                  const issue = entry.data
+                  return (
+                    <Paper key={`m-pending-${issue.issueReportId}`} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
+                          {issue.itemCode || '—'}
+                        </Typography>
+                        <DotStatus color="warning" label="Chờ lập phiếu" />
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                        {issue.componentName || '—'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                        {[issue.roomCode, issue.reportedBy?.fullName, formatDateTime(issue.reportedAt || issue.createdAt)].filter(Boolean).join(' · ')}
+                      </Typography>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                          {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
+                        </Typography>
+                        <Button size="small" variant="outlined" color="warning" onClick={() => openCreateFromIssue(issue)} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                          Lập phiếu
+                        </Button>
+                      </Box>
+                    </Paper>
+                  )
+                }
+                const row = entry.data
+                return (
+                  <Paper
+                    key={`m-disposal-${row.disposalId}`}
+                    variant="outlined"
+                    onClick={() => openDetail(row.disposalId)}
+                    sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer' }}
+                  >
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'primary.main' }}>
+                        {row.disposalCode}
+                      </Typography>
+                      {statusChip(row.status)}
+                    </Box>
+                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25 }}>
+                      {row.componentSummary ? (row.itemCount > 1 ? `${row.componentSummary} (+${row.itemCount - 1})` : row.componentSummary) : (row.reason || '—')}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      {[row.roomCode, `SL: ${row.totalQuantity ?? row.itemCount ?? 0}`, row.totalValue != null ? `${Number(row.totalValue).toLocaleString('vi-VN')} ₫` : null, formatDateTime(row.createdAt)].filter(Boolean).join(' · ')}
+                    </Typography>
+                  </Paper>
+                )
+              })
+            )}
+          </Box>
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
@@ -1204,7 +1295,7 @@ export default function StockDisposals() {
             variant="contained"
             onClick={handleCreateSubmit}
             disabled={submitting || !createRoomId || !createReason.trim()}
-            sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, fontWeight: 700 }}
+            sx={{ bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' }, fontWeight: 700 }}
           >
             {submitting ? 'Đang lưu...' : 'Tạo phiếu'}
           </Button>

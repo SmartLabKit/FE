@@ -139,22 +139,25 @@ export default function InventoryLedger() {
         <SummaryStatCards
           items={(() => {
             const totalTx = summary?.totalTransactions ?? result?.totalCount ?? rows.length
-            const totalInc = summary?.totalIncrease ?? rows.filter((r) => Number(r.quantityChange || 0) > 0).reduce((s, r) => s + Number(r.quantityChange || 0), 0)
-            const totalDec = summary?.totalDecrease ?? rows.filter((r) => Number(r.quantityChange || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.quantityChange || 0)), 0)
-            const net = summary?.netChange ?? (totalInc - totalDec)
-            const netFormatted = net > 0
-              ? `+${net.toLocaleString('vi-VN')}`
-              : net < 0
-                ? `−${Math.abs(net).toLocaleString('vi-VN')}`
-                : '0'
+            const hasFullRows = totalTx <= rows.length
+            const totalInc = summary?.totalIncrease ?? (hasFullRows ? rows.filter((r) => Number(r.quantityChange || 0) > 0).reduce((s, r) => s + Number(r.quantityChange || 0), 0) : null)
+            const totalDec = summary?.totalDecrease ?? (hasFullRows ? rows.filter((r) => Number(r.quantityChange || 0) < 0).reduce((s, r) => s + Math.abs(Number(r.quantityChange || 0)), 0) : null)
+            const net = summary?.netChange ?? (totalInc != null && totalDec != null ? totalInc - totalDec : null)
+            const netFormatted = net == null
+              ? '—'
+              : net > 0
+                ? `+${net.toLocaleString('vi-VN')}`
+                : net < 0
+                  ? `−${Math.abs(net).toLocaleString('vi-VN')}`
+                  : '0'
             return [
               { label: 'Tổng giao dịch', value: totalTx.toLocaleString('vi-VN') },
-              { label: 'Tổng tăng kho', value: `+${totalInc.toLocaleString('vi-VN')}`, color: '#1F5E40' },
-              { label: 'Tổng giảm kho', value: `−${totalDec.toLocaleString('vi-VN')}`, color: '#9C3434' },
+              { label: 'Tổng tăng kho', value: totalInc != null ? `+${totalInc.toLocaleString('vi-VN')}` : '—', color: '#1F5E40' },
+              { label: 'Tổng giảm kho', value: totalDec != null ? `−${totalDec.toLocaleString('vi-VN')}` : '—', color: '#9C3434' },
               {
                 label: 'Biến động ròng',
                 value: netFormatted,
-                color: net > 0 ? '#1F5E40' : net < 0 ? '#9C3434' : undefined,
+                color: net != null && net > 0 ? '#1F5E40' : net != null && net < 0 ? '#9C3434' : undefined,
               },
             ]
           })()}

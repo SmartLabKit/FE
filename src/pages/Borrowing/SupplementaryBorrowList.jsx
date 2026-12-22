@@ -21,6 +21,7 @@ import {
   TableRow,
   TableSortLabel,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
 import {
@@ -314,9 +315,15 @@ export default function SupplementaryBorrowList() {
     title: (p) => p.title || '',
     team: (p) => `${p.teamName || ''} ${p.classCode || ''}`.trim(),
     submittedAt: { get: (p) => p.submittedAt, type: 'date' },
-    dueDate: { get: (p) => p.dueDate, type: 'date' },
+    dueDate: {
+      get: (p) => {
+        const req = p.status === 'Approved' ? currentRequestOfProject(classRequests, p.projectId) : null
+        return req?.dueDate || p.dueDate
+      },
+      type: 'date',
+    },
     status: (p) => getUnifiedProjectStatusKey(p),
-  }), [getUnifiedProjectStatusKey])
+  }), [getUnifiedProjectStatusKey, classRequests])
 
   const {
     sortBy: lecturerSortBy,
@@ -408,7 +415,7 @@ export default function SupplementaryBorrowList() {
 
   return (
     <PortalLayout
-      headerTitle={isLecturer ? 'Duyệt đề tài' : 'Mượn / Trả linh kiện'}
+      headerTitle={isLecturer ? 'Đề tài & đơn mượn' : 'Mượn / Trả linh kiện'}
       headerSubtitle={
         isLecturer
           ? 'Duyệt đề tài và mượn bổ sung của sinh viên'
@@ -420,27 +427,35 @@ export default function SupplementaryBorrowList() {
         <Box sx={{ mb: isLecturer ? 0 : 3, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
           {!isLecturer && (
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={() => navigate('/borrow/supplementary/create')}
-                sx={{
-                  bgcolor: '#0058be',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: 13,
-                  borderRadius: 1.5,
-                  boxShadow: 'none',
-                  '&:hover': { bgcolor: '#0049a3' },
-                }}
+              <Tooltip
+                title={studentBorrowCounts.overdue > 0 ? 'Đang có đơn quá hạn nên tạm khóa tạo phiếu mượn bổ sung' : ''}
+                arrow
               >
-                Tạo phiếu mượn bổ sung
-              </Button>
+                <span>
+                  <Button
+                    variant="contained"
+                    startIcon={<AddIcon />}
+                    disabled={studentBorrowCounts.overdue > 0}
+                    onClick={() => navigate('/borrow/supplementary/create')}
+                    sx={{
+                      bgcolor: '#0058be',
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      borderRadius: 1.5,
+                      boxShadow: 'none',
+                      '&:hover': { bgcolor: '#0049a3' },
+                    }}
+                  >
+                    Tạo phiếu mượn bổ sung
+                  </Button>
+                </span>
+              </Tooltip>
             </Box>
           )}
         </Box>
 
-        {isLecturer ? (
+        {isLecturer && (
           <SummaryStatCards
             items={[
               {
@@ -469,30 +484,6 @@ export default function SupplementaryBorrowList() {
                 color: statusCounts.overdue > 0 ? '#dc2626' : 'text.primary',
                 active: projectStatusFilter === 'borrow:overdue',
                 onClick: () => { setProjectStatusFilter('borrow:overdue'); setProjectPage(0) },
-              },
-            ]}
-          />
-        ) : (
-          <SummaryStatCards
-            items={[
-              { label: 'Tổng đơn mượn', value: borrowRequests.length.toLocaleString('vi-VN') },
-              {
-                label: 'Đang mượn / Chờ nhận',
-                value: borrowRequests
-                  .filter((r) => ['pending', 'approved', 'ready', 'borrowing'].includes(String(r.status || '').toLowerCase()))
-                  .length.toLocaleString('vi-VN'),
-                color: '#245B8E',
-              },
-              {
-                label: 'Quá hạn',
-                value: borrowRequests
-                  .filter((r) => Boolean(r.isOverdue) || String(r.status || '').toLowerCase() === 'overdue')
-                  .length.toLocaleString('vi-VN'),
-                color: '#9C3434',
-              },
-              {
-                label: 'Phiếu mượn bổ sung',
-                value: supplementaryRequests.length.toLocaleString('vi-VN'),
               },
             ]}
           />
@@ -615,10 +606,11 @@ export default function SupplementaryBorrowList() {
                         isSupplementaryPending ||
                         Boolean(project.hasPendingApproval)
                       const pendingRequests = Array.isArray(project.pendingRequests) ? project.pendingRequests : []
-                      let borrowProgress = null
-                      if (project.status === 'Approved') {
-                        borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
-                      }
+                      const activeRequest = project.status === 'Approved'
+                        ? currentRequestOfProject(classRequests, project.projectId)
+                        : null
+                      const borrowProgress = activeRequest ? borrowProgressOf(activeRequest) : null
+                      const displayDueDate = activeRequest?.dueDate || project.dueDate
                       return (
                         <Paper key={project.projectId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
                           <Typography
@@ -644,7 +636,7 @@ export default function SupplementaryBorrowList() {
                           )}
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: 12, color: 'text.secondary', mb: 1.25 }}>
                             <span>Gửi: {formatVietnamDate(project.submittedAt)}</span>
-                            <span>Hạn trả: {formatVietnamDate(project.dueDate)}</span>
+                            <span>Hạn trả: {formatVietnamDate(displayDueDate)}</span>
                           </Box>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mb: 1.5 }}>
                             {isSupplementaryPending ? (
@@ -724,10 +716,11 @@ export default function SupplementaryBorrowList() {
                             isSupplementaryPending ||
                             Boolean(project.hasPendingApproval)
                           const pendingRequests = Array.isArray(project.pendingRequests) ? project.pendingRequests : []
-                          let borrowProgress = null
-                          if (project.status === 'Approved') {
-                            borrowProgress = borrowProgressOf(currentRequestOfProject(classRequests, project.projectId))
-                          }
+                          const activeRequest = project.status === 'Approved'
+                            ? currentRequestOfProject(classRequests, project.projectId)
+                            : null
+                          const borrowProgress = activeRequest ? borrowProgressOf(activeRequest) : null
+                          const displayDueDate = activeRequest?.dueDate || project.dueDate
                           return (
                             <TableRow
                               key={project.projectId}
@@ -776,7 +769,7 @@ export default function SupplementaryBorrowList() {
                                 {formatVietnamDate(project.submittedAt)}
                               </TableCell>
                               <TableCell sx={{ fontSize: 13, color: borrowProgress?.key === 'overdue' ? 'error.main' : 'text.primary', fontWeight: borrowProgress?.key === 'overdue' ? 700 : 500, whiteSpace: 'nowrap' }}>
-                                {formatVietnamDate(project.dueDate)}
+                                {formatVietnamDate(displayDueDate)}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                                 {isSupplementaryPending ? (

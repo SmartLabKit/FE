@@ -231,8 +231,7 @@ export default function ComponentCatalog() {
             slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{
               minWidth: { xs: '100%', sm: 210 },
-              bgcolor: 'background.paper',
-              '& .MuiOutlinedInput-root': { borderRadius: 2.5 },
+              '& .MuiOutlinedInput-root': { borderRadius: 2.5, bgcolor: 'background.paper' },
             }}
           >
             {categoryChips.map((chip) => (
@@ -251,8 +250,7 @@ export default function ComponentCatalog() {
             slotProps={{ inputLabel: { shrink: true } }}
             sx={{
               minWidth: { xs: 'calc(100% - 52px)', sm: 175 },
-              bgcolor: 'background.paper',
-              '& .MuiOutlinedInput-root': { borderRadius: 2.5 },
+              '& .MuiOutlinedInput-root': { borderRadius: 2.5, bgcolor: 'background.paper' },
             }}
           >
             <MenuItem value="name:asc">Tên A–Z</MenuItem>

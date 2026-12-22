@@ -87,7 +87,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
           edge="start"
           onClick={onOpenMobileMenu}
           aria-label="Mở menu"
-          sx={{ display: { md: 'none' }, width: 36, height: 36, borderRadius: '50%', color: SHELL_COLORS.text, flexShrink: 0 }}
+          sx={{ display: { md: 'none' }, width: 36, height: 36, borderRadius: '50%', color: 'text.primary', flexShrink: 0 }}
         >
           <MenuIcon />
         </IconButton>
@@ -122,14 +122,14 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
                     font: 'inherit',
                     fontSize: { xs: 14, sm: 16 },
                     fontWeight: 500,
-                    color: '#64748B',
+                    color: 'text.secondary',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     flexShrink: 1,
                     minWidth: 0,
                     cursor: breadcrumb.parent.path !== location.pathname ? 'pointer' : 'default',
-                    '&:hover': breadcrumb.parent.path !== location.pathname ? { color: SHELL_COLORS.primary } : undefined,
+                    '&:hover': breadcrumb.parent.path !== location.pathname ? { color: 'primary.main' } : undefined,
                   }}
                 >
                   {breadcrumb.parent.label}
@@ -137,7 +137,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
                 <Typography
                   component="span"
                   aria-hidden="true"
-                  sx={{ mx: 0.75, color: '#CBD5E1', fontSize: { xs: 14, sm: 16 }, flexShrink: 0, userSelect: 'none' }}
+                  sx={{ mx: 0.75, color: 'text.disabled', fontSize: { xs: 14, sm: 16 }, flexShrink: 0, userSelect: 'none' }}
                 >
                   /
                 </Typography>
@@ -149,7 +149,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               sx={{
                 fontSize: { xs: 15, sm: 17 },
                 fontWeight: 600,
-                color: SHELL_COLORS.primary,
+                color: 'primary.main',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',

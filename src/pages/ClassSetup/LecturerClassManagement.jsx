@@ -269,8 +269,14 @@ export default function LecturerClassManagement() {
         setSemesters(semList)
         semestersRef.current = semList
 
-        // Kiểm tra xem kỳ đang active có lớp của giảng viên không
-        const activeSem = semList.find((s) => s.isActive)
+        // Ưu tiên chọn học kỳ đang diễn ra theo ngày hiện tại; nếu không có mới lấy kỳ isActive
+        const nowMs = Date.now()
+        const currentByDate = semList.find((s) => {
+          const start = s.startDate ? new Date(s.startDate).getTime() : NaN
+          const end = s.endDate ? new Date(s.endDate).getTime() : NaN
+          return Number.isFinite(start) && Number.isFinite(end) && nowMs >= start && nowMs <= end
+        })
+        const activeSem = currentByDate || semList.find((s) => s.isActive)
         const hasClassesInActiveSem = activeSem && myClassesList.some(
           (c) => c.semesterId === activeSem.semesterId || (activeSem.semesterCode && c.semesterCode === activeSem.semesterCode)
         )

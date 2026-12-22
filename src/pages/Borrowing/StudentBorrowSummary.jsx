@@ -54,7 +54,8 @@ export default function StudentBorrowSummary({ borrowRequests, isOverdueFn, onSe
       }
     })
 
-    const onTimeRate = returnedRequests > 0 ? Math.round((returnedOnTime / returnedRequests) * 100) : null
+    const rateDenominator = returnedRequests + overdueRequests
+    const onTimeRate = rateDenominator > 0 ? Math.round((returnedOnTime / rateDenominator) * 100) : null
     return {
       holdingRequests,
       holdingItems,
@@ -101,7 +102,11 @@ export default function StudentBorrowSummary({ borrowRequests, isOverdueFn, onSe
       key: 'returned',
       label: 'Đã hoàn tất',
       value: `${stats.returnedRequests} đơn`,
-      hint: stats.onTimeRate !== null ? `Trả đúng hạn ${stats.onTimeRate}%` : 'Chưa có đơn hoàn tất',
+      hint: stats.overdueRequests > 0
+        ? `Còn ${stats.overdueRequests} đơn quá hạn chưa trả`
+        : stats.onTimeRate !== null
+          ? `Trả đúng hạn ${stats.onTimeRate}%`
+          : 'Chưa có đơn hoàn tất',
       color: '#15803d',
       bg: '#f8fafc',
       border: '#e2e8f0',
@@ -151,7 +156,7 @@ export default function StudentBorrowSummary({ borrowRequests, isOverdueFn, onSe
               color="inherit"
               size="small"
               onClick={() => onSelectFilter('overdue')}
-              sx={{ textTransform: 'none', fontWeight: 700 }}
+              sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               Xem đơn quá hạn
             </Button>

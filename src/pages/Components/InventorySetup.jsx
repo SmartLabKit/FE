@@ -681,7 +681,7 @@ export default function InventorySetup() {
                   startIcon={<AddIcon />}
                   variant="contained"
                   onClick={openCreate}
-                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}
+                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}
                 >
                   Thêm
                 </Button>

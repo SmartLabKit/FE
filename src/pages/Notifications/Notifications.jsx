@@ -122,10 +122,13 @@ export default function Notifications() {
                 >
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: notification.isRead ? 'transparent' : '#0058be' }} />
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: 14, color: '#131b2e', fontWeight: notification.isRead ? 400 : 700 }}>
-                      {notification.title}
+                    <Typography sx={{ fontSize: 14, color: 'text.primary', fontWeight: notification.isRead ? 400 : 700 }}>
+                      {String(notification.title || '')
+                        .replace(/\bREUSABLE\b/g, 'Tái sử dụng')
+                        .replace(/\bHIGH_VALUE\b/g, 'Giá trị cao')
+                        .replace(/\bCONSUMABLE\b/g, 'Tiêu hao')}
                     </Typography>
-                    <Typography sx={{ fontSize: 12, color: '#81899a', mt: 0.25 }}>
+                    <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>
                       {formatRelativeTime(notification.createdAt)}
                     </Typography>
                   </Box>

@@ -38,7 +38,7 @@ function notificationMeta(notification) {
 export default function NotificationMenu() {
   const navigate = useNavigate()
   const { hasRole } = useAuth()
-  const { unreadCount, items, loading, error, loadPreview, markAsRead, markAllAsRead } = useNotifications()
+  const { unreadCount, totalCount, items, loading, error, loadPreview, markAsRead, markAllAsRead } = useNotifications()
   const [anchorEl, setAnchorEl] = useState(null)
   const [actionError, setActionError] = useState('')
   const [filter, setFilter] = useState('all')
@@ -146,7 +146,7 @@ export default function NotificationMenu() {
             }}
           >
             {[
-              { key: 'all', label: 'Tất cả', count: items.length },
+              { key: 'all', label: 'Tất cả', count: Math.max(totalCount, items.length, unreadCount) },
               { key: 'unread', label: 'Chưa đọc', count: unreadCount },
             ].map((tabItem) => {
               const active = filter === tabItem.key
@@ -268,7 +268,10 @@ export default function NotificationMenu() {
                           lineHeight: 1.4,
                         }}
                       >
-                        {notification.title}
+                        {String(notification.title || '')
+                          .replace(/\bREUSABLE\b/g, 'Tái sử dụng')
+                          .replace(/\bHIGH_VALUE\b/g, 'Giá trị cao')
+                          .replace(/\bCONSUMABLE\b/g, 'Tiêu hao')}
                       </Typography>
                       {!notification.isRead && (
                         <Box
@@ -284,14 +287,9 @@ export default function NotificationMenu() {
                       )}
                     </Box>
 
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: 0.6 }}>
-                      <Typography sx={{ fontSize: 11.5, color: '#64748B' }}>
-                        {timeStr}
-                      </Typography>
-                      <Typography sx={{ fontSize: 11.5, color: '#94A3B8', flexShrink: 0 }}>
-                        {formatRelativeTime(notification.createdAt)}
-                      </Typography>
-                    </Box>
+                    <Typography title={timeStr} sx={{ fontSize: 11.5, color: '#64748B', mt: 0.5 }}>
+                      {formatRelativeTime(notification.createdAt) || timeStr}
+                    </Typography>
                   </Box>
                 </ListItemButton>
               )

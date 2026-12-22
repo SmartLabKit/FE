@@ -899,7 +899,7 @@ export default function StudentGroupsPage() {
               gap: 2,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5, flex: '1 1 520px', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5, flex: { xs: '1 1 100%', sm: '1 1 520px' }, width: '100%', minWidth: 0, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
               {/* Học kỳ */}
               <Box sx={{ width: { xs: '100%', sm: 180 }, flexShrink: 0 }}>
                 <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, mb: 0.5 }}>

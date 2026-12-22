@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowForward, NorthEast } from '@mui/icons-material'
-import { Alert, Box, Button, Chip, Grid, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, Grid, Stack, TablePagination, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -58,13 +58,17 @@ export function DashboardWorkRow({ title, details, status, tone, icon: Icon, to 
   )
 }
 
+const WORK_PAGE_SIZE = 4
+
 export function DashboardWork({ groups, selected, clear }) {
-  const [limit, setLimit] = useState(4)
+  const [page, setPage] = useState(0)
   const shownGroups = selected ? groups.filter((group) => group.key === selected) : groups
   const loadedGroups = shownGroups.filter((group) => !group.report.error)
-  const rows = loadedGroups.flatMap((group) => group.rows)
   const firstOfEach = loadedGroups.flatMap((group) => group.rows.slice(0, 1))
-  const preview = [...firstOfEach, ...loadedGroups.flatMap((group) => group.rows.slice(1))].slice(0, limit)
+  const orderedRows = [...firstOfEach, ...loadedGroups.flatMap((group) => group.rows.slice(1))]
+  const maxPage = Math.max(0, Math.ceil(orderedRows.length / WORK_PAGE_SIZE) - 1)
+  const safePage = Math.min(page, maxPage)
+  const pageRows = orderedRows.slice(safePage * WORK_PAGE_SIZE, (safePage + 1) * WORK_PAGE_SIZE)
   const loading = shownGroups.some((group) => group.report.loading)
   const error = shownGroups.find((group) => group.report.error)?.report.error
 
@@ -77,17 +81,21 @@ export function DashboardWork({ groups, selected, clear }) {
       error={loadedGroups.length === 0 ? error : undefined}
     >
       {error && <Alert severity="warning" sx={{ m: 2 }}>Một số nhóm việc chưa tải được.</Alert>}
-      {rows.length ? (
+      {orderedRows.length ? (
         <>
           <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />} sx={{ px: 2 }}>
-            {preview.map(({ key, ...row }) => <DashboardWorkRow key={key} {...row} />)}
+            {pageRows.map(({ key, ...row }) => <DashboardWorkRow key={key} {...row} />)}
           </Stack>
-          <Stack direction="row" sx={{ px: 2, py: 1, gap: 1, alignItems: 'center', justifyContent: 'space-between', bgcolor: 'action.hover' }}>
-            <Typography variant="caption" color="text.secondary">{formatNumber(rows.length)} {error ? 'việc đã tải' : 'việc trong phạm vi'}</Typography>
-            {preview.length < rows.length && (
-              <Button size="small" onClick={() => setLimit((current) => current + 8)} sx={{ textTransform: 'none' }}>Xem thêm</Button>
-            )}
-          </Stack>
+          <TablePagination
+            component="div"
+            count={orderedRows.length}
+            page={safePage}
+            onPageChange={(_, nextPage) => setPage(nextPage)}
+            rowsPerPage={WORK_PAGE_SIZE}
+            rowsPerPageOptions={[WORK_PAGE_SIZE]}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${formatNumber(count)} việc`}
+            sx={{ bgcolor: 'action.hover', borderTop: '1px solid', borderColor: 'divider' }}
+          />
         </>
       ) : !error && <Typography color="text.secondary" variant="body2" sx={{ p: 2 }}>Không có việc cần xử lý.</Typography>}
     </ReportSection>

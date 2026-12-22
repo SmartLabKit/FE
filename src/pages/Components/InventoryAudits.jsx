@@ -253,7 +253,7 @@ export default function InventoryAudits({ embedded = false }) {
             {Object.entries(AUDIT_STATUSES).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
           </TextField>
           {canCount && (
-            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' } }}>
+            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}>
               Bắt đầu kiểm kê
             </Button>
           )}

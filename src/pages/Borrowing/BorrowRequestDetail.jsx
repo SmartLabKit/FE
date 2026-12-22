@@ -208,6 +208,14 @@ export default function BorrowRequestDetail() {
               </Alert>
             )}
 
+            {borrowed && !canReturn && (
+              <Alert severity={request.status === 'Overdue' || Boolean(request.isOverdue) ? 'error' : 'info'} sx={{ borderRadius: 2 }}>
+                {request.status === 'Overdue' || Boolean(request.isOverdue)
+                  ? `Đơn này đã quá hạn trả. Chỉ người tạo đơn (${request.requesterName || 'trưởng nhóm'}) mới tạo được phiếu trả — vui lòng liên hệ trưởng nhóm hoặc mang thiết bị tới phòng Lab để hoàn trả.`
+                  : `Chỉ người tạo đơn (${request.requesterName || 'trưởng nhóm'}) mới có thể tạo phiếu trả linh kiện cho đơn này.`}
+              </Alert>
+            )}
+
             <Box
               sx={{
                 display: 'grid',

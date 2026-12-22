@@ -242,7 +242,12 @@ export default function InventoryManagerDashboard() {
     { label: 'Hàng sắp hết', value: reportValue(counts, replenishmentCount), to: lowStockReportPath, color: replenishmentCount > 0 ? 'warning.main' : undefined },
     { label: 'Tổng tồn (linh kiện)', value: reportValue(monthly.balance, monthly.balance.data?.totalClosingQty), to: monthly.balanceTo },
     { label: 'Giá trị tồn kho', value: reportValue(counts, counts.data?.stockValue, formatMoney), to: inventoryTo, color: 'success.main' },
-    { label: 'Sự cố đang mở', value: reportValue(issues, issues.data?.totalCount), to: '/issue-reports?status=Open', color: 'warning.main' },
+    {
+      label: 'Sự cố chờ xuất hủy',
+      value: reportValue(pendingDisposalIssues, (pendingDisposalIssues.data ?? []).length),
+      to: '/issue-reports?status=Confirmed',
+      color: (pendingDisposalIssues.data ?? []).length > 0 ? 'warning.main' : undefined,
+    },
   ]
   const topShortages = (stockAlerts.data ?? []).filter(({ shortage }) => shortage > 0).slice(0, 5)
 

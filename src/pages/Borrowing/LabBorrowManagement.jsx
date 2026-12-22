@@ -805,7 +805,82 @@ export default function LabBorrowManagement() {
           {loading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
           ) : (
-            <TableContainer>
+            <>
+            {/* Dạng thẻ gọn cho mobile để thấy ngay trạng thái và nút thao tác */}
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
+              {sortedRequests.length === 0 ? (
+                <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+                  Không có đơn mượn nào phù hợp.
+                </Typography>
+              ) : (
+                sortedRequests.map((request) => {
+                  const overdueRow = isOverdue(request)
+                  const meta = overdueRow ? null : getBorrowRequestStatusMeta(request.status, request)
+                  return (
+                    <Paper
+                      key={`m-${getId(request)}`}
+                      variant="outlined"
+                      onClick={(e) => {
+                        const requestId = getId(request)
+                        setDetailOrigin(getClickOrigin(e))
+                        setSelectedRequestId(requestId)
+                        loadDetail(requestId)
+                      }}
+                      sx={{ p: 1.5, borderRadius: 2, cursor: 'pointer' }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'primary.main' }}>
+                          {request.requestCode || '—'}
+                        </Typography>
+                        {overdueRow ? (
+                          <DotStatus color="error" label="Quá hạn" />
+                        ) : (
+                          <DotStatus color={meta?.sx?.color || 'default'} label={meta?.label || request.status} />
+                        )}
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25 }}>
+                        {request.projectTitle || '—'}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+                        {[request.requesterName, request.classCode, `Hạn: ${formatDate(request.dueDate)}`].filter(Boolean).join(' · ')}
+                      </Typography>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                        {overdueRow ? (
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openCloseLost({ id: getId(request), requestCode: request.requestCode })
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 700 }}
+                          >
+                            Chốt mất
+                          </Button>
+                        ) : (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const requestId = getId(request)
+                              setDetailOrigin(getClickOrigin(e))
+                              setSelectedRequestId(requestId)
+                              loadDetail(requestId)
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 600 }}
+                          >
+                            Chi tiết
+                          </Button>
+                        )}
+                      </Box>
+                    </Paper>
+                  )
+                })
+              )}
+            </Box>
+            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
@@ -975,6 +1050,7 @@ export default function LabBorrowManagement() {
                 </TableBody>
               </Table>
             </TableContainer>
+            </>
           )}
           <TablePagination
             component="div"
@@ -1218,12 +1294,15 @@ export default function LabBorrowManagement() {
                     <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary' }}>
                       Danh sách linh kiện ({detailItems.length})
                     </Typography>
-                    {['Borrowing', 'Overdue'].includes(requestDetail.status) && detailItems.length > 0 && (
-                      <DotStatus
-                        color="success"
-                        label={`Đã trả ${detailItems.filter((i) => Boolean(i.returnedAt) || String(i.status || '').toLowerCase() === 'returned').length}/${detailItems.length}`}
-                      />
-                    )}
+                    {['Borrowing', 'Overdue'].includes(requestDetail.status) && detailItems.length > 0 && (() => {
+                      const returnedCount = detailItems.filter((i) => Boolean(i.returnedAt) || String(i.status || '').toLowerCase() === 'returned').length
+                      return (
+                        <DotStatus
+                          color={returnedCount === 0 ? 'default' : returnedCount >= detailItems.length ? 'success' : 'info'}
+                          label={`Đã trả ${returnedCount}/${detailItems.length}`}
+                        />
+                      )
+                    })()}
                   </Box>
                   <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
                     <Table size="small">

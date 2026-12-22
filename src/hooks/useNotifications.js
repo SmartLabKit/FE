@@ -14,6 +14,7 @@ export const NOTIFICATIONS_CHANGED_EVENT = 'smartlab:notifications-changed'
  */
 export function useNotifications() {
   const [unreadCount, setUnreadCount] = useState(0)
+  const [totalCount, setTotalCount] = useState(0)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -29,7 +30,9 @@ export function useNotifications() {
     setError('')
     try {
       const result = await notificationService.getMyNotifications({ page: 1, size: PREVIEW_SIZE })
-      setItems(Array.isArray(result) ? result : result?.items || [])
+      const list = Array.isArray(result) ? result : result?.items || []
+      setItems(list)
+      setTotalCount(Number(result?.totalCount ?? list.length))
     } catch (loadError) {
       setError(loadError.message)
     } finally {
@@ -91,5 +94,5 @@ export function useNotifications() {
     setUnreadCount(remaining)
   }, [])
 
-  return { unreadCount, items, loading, error, loadPreview, markAsRead, markAllAsRead, refreshCount }
+  return { unreadCount, totalCount, items, loading, error, loadPreview, markAsRead, markAllAsRead, refreshCount }
 }

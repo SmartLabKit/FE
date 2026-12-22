@@ -60,6 +60,7 @@ export default function IssueReports() {
   const [itemCode, setItemCode] = useState('')
   const [page, setPage] = useState(1)
   const [result, setResult] = useState(null)
+  const [summaryItems, setSummaryItems] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -118,7 +119,33 @@ export default function IssueReports() {
     }
   }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, reloadKey])
 
+  // Tải toàn bộ danh sách theo bộ lọc (không phụ thuộc trang hiện tại) để thẻ thống kê luôn đúng tổng số
+  useEffect(() => {
+    let active = true
+    issueReportService
+      .getIssueReports({
+        issueType: issueType || undefined,
+        status: statusFilter || undefined,
+        roomId: roomId || undefined,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+        itemCode: itemCode || undefined,
+        page: 1,
+        size: 500,
+      })
+      .then((data) => {
+        if (active) setSummaryItems(Array.isArray(data) ? data : data?.items || [])
+      })
+      .catch(() => {
+        if (active) setSummaryItems(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, reloadKey])
+
   const items = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
+  const statSource = summaryItems ?? items
   const issueSortAccessors = useMemo(() => ({
     createdAt: { get: (r) => r.createdAt, type: 'date' },
     code: (r) => r.itemCode || r.componentCode || '',
@@ -154,20 +181,20 @@ export default function IssueReports() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng sự cố', value: Number(result?.totalCount ?? items.length).toLocaleString('vi-VN') },
+            { label: 'Tổng sự cố', value: Number(result?.totalCount ?? statSource.length).toLocaleString('vi-VN') },
             {
               label: 'Chờ xuất hủy',
-              value: items.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy').length.toLocaleString('vi-VN'),
+              value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy').length.toLocaleString('vi-VN'),
               color: '#8F5212',
             },
             {
               label: 'Đã xuất hủy',
-              value: items.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy').length.toLocaleString('vi-VN'),
+              value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
             },
             {
               label: 'Mất linh kiện',
-              value: items.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
+              value: statSource.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
               color: '#9C3434',
             },
           ]}

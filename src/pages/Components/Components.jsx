@@ -105,18 +105,50 @@ export default function Components() {
   const bumpLive = useCallback(() => setLiveKey((key) => key + 1), [])
   useEntityChanged(bumpLive)
 
+  const [allLabRooms, setAllLabRooms] = useState([])
+
   useEffect(() => {
     let active = true
     Promise.all([
-      inventoryService.getComponents(),
       inventoryService.getCategories().catch(() => []),
-      isLabStaff ? inventoryService.getLabRooms().catch(() => []) : Promise.resolve([]),
+      inventoryService.getLabRooms().catch(() => []),
     ])
-      .then(([items, catList, labRooms]) => {
+      .then(([catList, labRooms]) => {
+        if (!active) return
+        const roomList = Array.isArray(labRooms) ? labRooms : []
+        setCategories(Array.isArray(catList) ? catList : [])
+        setAllLabRooms(roomList)
+        setMyRooms(isLabStaff ? roomList.filter((r) => r.isMine) : [])
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [liveKey, isLabStaff])
+
+  const activeRoomId = useMemo(() => {
+    if (isLabStaff && myRooms.length === 1) {
+      return myRooms[0].roomId
+    }
+    if (roomFilter && roomFilter !== 'unassigned') {
+      const matched = allLabRooms.find((r) => r.roomCode === roomFilter)
+      return matched?.roomId || ''
+    }
+    return ''
+  }, [isLabStaff, myRooms, roomFilter, allLabRooms])
+
+  useEffect(() => {
+    if (isLabStaff && allLabRooms.length === 0) return undefined
+    let active = true
+    setLoading(true)
+    const params = activeRoomId
+      ? { page: 1, size: 1000, roomId: activeRoomId }
+      : { page: 1, size: 1000 }
+    inventoryService
+      .getComponents(params)
+      .then((items) => {
         if (active) {
           setComponents(items)
-          setCategories(Array.isArray(catList) ? catList : [])
-          setMyRooms(Array.isArray(labRooms) ? labRooms.filter((r) => r.isMine) : [])
           setLoading(false)
         }
       })
@@ -129,7 +161,7 @@ export default function Components() {
     return () => {
       active = false
     }
-  }, [liveKey, isLabStaff])
+  }, [liveKey, isLabStaff, allLabRooms.length, activeRoomId])
 
   // Ô lọc "Mới nhập" nằm trên đường dẫn để bấm từ phiếu nhập sang và tải lại trang vẫn giữ
   const createdIds = useMemo(() => location.state?.createdIds || [], [location.state])
@@ -643,10 +675,16 @@ export default function Components() {
           </Box>
         ) : (
         <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
-          <Table size="small" sx={{ '& th, & td': { px: 1, py: 0.9 } }}>
+          <Table
+            size="small"
+            sx={{
+              '& th, & td': { px: 0.75, py: 0.85, fontSize: 12.5 },
+              '& .MuiTableSortLabel-icon': { fontSize: 14, ml: 0.2 },
+            }}
+          >
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
-                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 40 }}>#</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 32 }}>#</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>
                   <TableSortLabel {...getSortProps('name')}>Linh kiện</TableSortLabel>
                 </TableCell>
@@ -718,11 +756,11 @@ export default function Components() {
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
                         {page * rowsPerPage + rowIndex + 1}
                       </TableCell>
-                      <TableCell sx={{ minWidth: 145, maxWidth: 210 }}>
-                        <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
+                      <TableCell sx={{ minWidth: 130, maxWidth: 180 }}>
+                        <Typography sx={{ fontWeight: 600, fontSize: 13, color: 'text.primary', lineHeight: 1.3 }}>
                           {component.componentName}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, fontSize: 11.5 }}>
+                        <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700, fontSize: 11 }}>
                           {getDisplayCode(component)}
                         </Typography>
                       </TableCell>
@@ -734,7 +772,7 @@ export default function Components() {
                       {showsCreatedAt && <TableCell>{formatVietnamDateTime(component.createdAt)}</TableCell>}
                       <TableCell
                         title={component.categoryName || ''}
-                        sx={{ maxWidth: 165, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary', fontSize: 13 }}
+                        sx={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary', fontSize: 12.5 }}
                       >
                         {component.categoryName || '—'}
                       </TableCell>

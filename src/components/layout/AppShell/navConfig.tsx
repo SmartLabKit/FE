@@ -34,7 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '#group-lecturer-classes',
     children: [
       { label: 'Lớp giảng dạy & nhóm', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/lecturer/classes', roles: ['Lecturer'] },
-      { label: 'Duyệt đề tài', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'], countKey: 'projectApprovals' },
+      { label: 'Đề tài & đơn mượn', icon: <ApprovalsIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Lecturer'], countKey: 'projectApprovals' },
       { label: 'Duyệt nộp cuối kỳ', icon: <FinalSubmissionIcon fontSize="small" />, path: '/class-setup/lecturer/final-submissions', roles: ['Lecturer'], excludeRoles: ['Admin'], countKey: 'finalSubmissions' },
     ],
   },

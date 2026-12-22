@@ -567,7 +567,7 @@ export default function TeamFormationTab({
           border: '1px solid',
           borderColor: 'divider',
           borderLeft: '3.5px solid',
-          borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#16a34a',
+          borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#64748b',
         }}
       >
         <Stack
@@ -578,7 +578,7 @@ export default function TeamFormationTab({
         >
           <Box sx={{ minWidth: 0 }}>
             <DotStatus
-              color={!isSettingsConfigured ? 'default' : choosing ? 'info' : needsLecturer ? 'warning' : 'success'}
+              color={!isSettingsConfigured ? 'default' : choosing ? 'info' : needsLecturer ? 'warning' : 'default'}
               label={
                 !isSettingsConfigured
                   ? 'Chưa mở chọn nhóm'

@@ -1,4 +1,4 @@
-import { Box, Tooltip, Typography } from '@mui/material'
+import { Box, Tooltip, Typography, useTheme } from '@mui/material'
 import { CHART_COLORS, niceStep } from './reportFormat'
 
 
@@ -115,16 +115,19 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
  * - formatAxis: định dạng nhãn trục Y; tooltip(categoryIndex, seriesIndex) trả về nội dung khi rê chuột vào cột
  */
 export function BarChart({ categories, series, formatAxis = (value) => String(Math.round(value)), minStep = 1, tooltip, legend = false, showValues = false, height = 220 }) {
+  const theme = useTheme()
+  const valueFill = theme.palette.text.primary
+  const axisFill = theme.palette.text.secondary
   const gridLines = 4
   const highest = Math.max(0, ...series.flatMap((item) => item.values))
   const step = niceStep(highest / gridLines, minStep)
   const maxY = step * gridLines
 
-  const rotateLabels = categories.length > 7
+  const rotateLabels = categories.length > 7 || categories.some((c) => String(c || '').length > 9)
   const left = rotateLabels ? 64 : 48
   const right = 12
   const top = showValues ? 22 : 12
-  const bottom = rotateLabels ? 68 : 28
+  const bottom = rotateLabels ? 74 : 28
   const width = Math.max(560, categories.length * 56 + left + right)
   const plotWidth = width - left - right
   const plotHeight = height - top - bottom
@@ -140,8 +143,8 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
           const value = step * index
           return (
             <g key={value}>
-              <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke="#e4e6ef" strokeWidth={1} />
-              <text x={left - 6} y={y(value)} textAnchor="end" dominantBaseline="central" fontSize={11} fill="#697386">
+              <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke={theme.palette.divider} strokeWidth={1} />
+              <text x={left - 6} y={y(value)} textAnchor="end" dominantBaseline="central" fontSize={11} fill={axisFill}>
                 {formatAxis(value)}
               </text>
             </g>
@@ -177,7 +180,7 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
                         textAnchor="middle"
                         fontSize={10}
                         fontWeight={600}
-                        fill="#334155"
+                        fill={valueFill}
                         pointerEvents="none"
                       >
                         {formatAxis(value)}
@@ -197,7 +200,7 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
                     textAnchor={rotateLabels ? 'end' : 'middle'}
                     transform={rotateLabels ? `rotate(-35 ${labelX} ${labelY})` : undefined}
                     fontSize={11}
-                    fill="#697386"
+                    fill={axisFill}
                   >
                     {text}
                   </text>
