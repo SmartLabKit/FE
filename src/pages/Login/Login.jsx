@@ -184,7 +184,7 @@ function Login() {
               zIndex: 1,
               maxWidth: 420,
               mt: 'auto',
-              pb: 2,
+              pb: 3,
               display: 'flex',
               flexDirection: 'column',
             }}
@@ -350,7 +350,7 @@ function Login() {
           <Typography
             variant="h4"
             sx={{
-              mb: 0.75,
+              mb: 4.5,
               color: '#0F172A',
               fontSize: 30,
               fontWeight: 600,
@@ -360,12 +360,7 @@ function Login() {
           >
             Đăng nhập
           </Typography>
-          <Typography
-            variant="body2"
-            sx={{ color: '#64748B', display: 'block', mb: 3.5, fontSize: 14 }}
-          >
-            Tiếp tục làm việc với SmartLabKit
-          </Typography>
+          
 
           {errorMessage && (
             <Alert severity="error" sx={{ mb: 2.25, borderRadius: '8px', fontSize: 13 }}>
