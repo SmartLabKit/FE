@@ -261,7 +261,7 @@ function Login() {
               variant="caption"
               sx={{ display: 'block', mb: 0.75, color: '#1E293B', fontWeight: 600, fontSize: 12.5 }}
             >
-              Email hoặc Tên đăng nhập
+              Email hoặc tên đăng nhập
             </Typography>
             <TextField
               id="login-email"
