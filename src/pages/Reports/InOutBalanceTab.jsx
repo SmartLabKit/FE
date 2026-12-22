@@ -27,10 +27,10 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
         roomId,
         search: search.trim() || undefined,
         onlyWithActivity,
-        page,
-        size: PAGE_SIZE,
+        page: 1,
+        size: 500,
       }),
-    [fromDate, toDate, roomId, search, onlyWithActivity, page],
+    [fromDate, toDate, roomId, search, onlyWithActivity],
   )
 
   const data = query.data
@@ -41,6 +41,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
     {
       key: 'component',
       label: 'Linh kiện',
+      sortValue: (row) => row.componentName || '',
       render: (row) => (
         <Box>
           <b>{row.componentName}</b>
@@ -163,7 +164,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
         columns={columns}
         emptyText="Không có dữ liệu xuất nhập tồn trong kỳ."
         onRowClick={(row) => navigate(stockCardPath(row.componentId))}
-        pagination={paged ? { page, size: PAGE_SIZE, totalCount: paged.totalCount, onPageChange: setPage } : undefined}
+        clientPagination={{ page, size: PAGE_SIZE, onPageChange: setPage }}
       />
     </ReportSection>
   )

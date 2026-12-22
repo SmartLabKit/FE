@@ -842,7 +842,7 @@ export default function LabBorrowManagement() {
                         {request.projectTitle || '—'}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                        {[request.requesterName, request.classCode, `Hạn: ${formatDate(request.dueDate)}`].filter(Boolean).join(' · ')}
+                        {[request.requesterName, request.classCode, `Hạn: ${formatVietnamDate(request.dueDate)}`].filter(Boolean).join(' · ')}
                       </Typography>
                       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         {overdueRow ? (

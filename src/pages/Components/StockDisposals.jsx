@@ -628,13 +628,22 @@ export default function StockDisposals() {
     ].sort((a, b) => {
       const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
       const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
-      const valOf = (e) => (e.kind === 'pending' ? Number(e.data.purchasePrice ?? -1) : Number(e.data.totalValue ?? -1))
+      const valOf = (e) => {
+        const raw = e.kind === 'pending' ? e.data.purchasePrice : e.data.totalValue
+        return raw != null ? Number(raw) : null
+      }
       const timeOf = (e) => new Date((e.kind === 'pending' ? (e.data.reportedAt || e.data.createdAt) : e.data.createdAt) || 0).getTime()
       let cmp = 0
       if (sortBy === 'disposalCode') cmp = String(codeOf(a)).localeCompare(String(codeOf(b)))
       else if (sortBy === 'itemCount') cmp = qtyOf(a) - qtyOf(b)
-      else if (sortBy === 'totalValue') cmp = valOf(a) - valOf(b)
-      else cmp = timeOf(a) - timeOf(b)
+      else if (sortBy === 'totalValue') {
+        const va = valOf(a)
+        const vb = valOf(b)
+        if (va == null && vb == null) return 0
+        if (va == null) return 1
+        if (vb == null) return -1
+        cmp = va - vb
+      } else cmp = timeOf(a) - timeOf(b)
       return sortDir === 'asc' ? cmp : -cmp
     })
   }, [statusFilter, filteredPendingIssues, displayedDisposals, sortBy, sortDir])
@@ -850,29 +859,7 @@ export default function StockDisposals() {
                 {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
                   <TableSkeletonRows columns={11} rows={6} withIconColumn={1} />
                 ) : (() => {
-                  const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
-                  const showDisposals = statusFilter !== PENDING_DISPOSAL_ISSUE
-                  const combined = [
-                    ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
-                    ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
-                  ].sort((a, b) => {
-                    const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
-                    const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
-                    const valOf = (e) => (e.kind === 'pending' ? Number(e.data.purchasePrice ?? -1) : Number(e.data.totalValue ?? -1))
-                    const timeOf = (e) => new Date((e.kind === 'pending' ? (e.data.reportedAt || e.data.createdAt) : e.data.createdAt) || 0).getTime()
-
-                    let cmp = 0
-                    if (sortBy === 'disposalCode') {
-                      cmp = String(codeOf(a)).localeCompare(String(codeOf(b)))
-                    } else if (sortBy === 'itemCount') {
-                      cmp = qtyOf(a) - qtyOf(b)
-                    } else if (sortBy === 'totalValue') {
-                      cmp = valOf(a) - valOf(b)
-                    } else {
-                      cmp = timeOf(a) - timeOf(b)
-                    }
-                    return sortDir === 'asc' ? cmp : -cmp
-                  })
+                  const combined = combinedEntries
                   if (combined.length === 0) {
                     return (
                       <TableRow>
@@ -884,9 +871,8 @@ export default function StockDisposals() {
                       </TableRow>
                     )
                   }
-                  const safePage = Math.min(page, Math.max(1, Math.ceil(combined.length / rowsPerPage)))
-                  const startIdx = (safePage - 1) * rowsPerPage
-                  const pagedRows = combined.slice(startIdx, startIdx + rowsPerPage)
+                  const startIdx = (safeCombinedPage - 1) * rowsPerPage
+                  const pagedRows = pagedCombinedEntries
                   return pagedRows.map((entry, rowIndex) => {
                     if (entry.kind === 'pending') {
                       const issue = entry.data

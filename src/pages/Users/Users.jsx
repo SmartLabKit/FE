@@ -159,8 +159,8 @@ export default function Users() {
         search,
         role: selectedRole,
         isActive: selectedStatus === '' ? undefined : selectedStatus === 'active',
-        page: page + 1,
-        size: pageSize,
+        page: 1,
+        size: 500,
       })
       .then((data) => {
         if (data) {
@@ -183,13 +183,13 @@ export default function Users() {
         search,
         role: selectedRole,
         isActive: selectedStatus === '' ? undefined : selectedStatus === 'active',
-        page: page + 1,
-        size: pageSize,
+        page: 1,
+        size: 500,
       })
       .then((data) => {
         if (!ignore && data) {
           setUsers(data.items || [])
-          setTotalItems(data.totalCount ?? data.totalItems ?? 0)
+          setTotalItems(data.totalCount ?? data.totalItems ?? (data.items?.length || 0))
         }
       })
       .catch((err) => {
@@ -202,7 +202,7 @@ export default function Users() {
     return () => {
       ignore = true
     }
-  }, [search, selectedRole, selectedStatus, page, pageSize])
+  }, [search, selectedRole, selectedStatus])
 
   // Tài khoản vừa được kích hoạt thì cập nhật ngay, không cần tải lại trang
   const reloadQuietly = useCallback(() => {
@@ -211,17 +211,17 @@ export default function Users() {
         search,
         role: selectedRole,
         isActive: selectedStatus === '' ? undefined : selectedStatus === 'active',
-        page: page + 1,
-        size: pageSize,
+        page: 1,
+        size: 500,
       })
       .then((data) => {
         if (data) {
           setUsers(data.items || [])
-          setTotalItems(data.totalCount ?? data.totalItems ?? 0)
+          setTotalItems(data.totalCount ?? data.totalItems ?? (data.items?.length || 0))
         }
       })
       .catch(() => {})
-  }, [search, selectedRole, selectedStatus, page, pageSize])
+  }, [search, selectedRole, selectedStatus])
   useEntityChanged(reloadQuietly)
 
   // Xử lý thay đổi trang
@@ -534,10 +534,21 @@ export default function Users() {
     fullName: (u) => u.fullName || u.username || '',
     email: (u) => u.email || '',
     role: (u) => (Array.isArray(u.roles) ? u.roles[0] : u.role) || '',
-    status: (u) => (u.isActive ? '1' : '0'),
+    status: (u) => (u.isActive ? '2' : u.activationPending ? '1' : '0'),
     lastLoginAt: { get: (u) => u.lastLoginAt || u.lastLogin, type: 'date' },
   }), [])
-  const { sortedRows: sortedUsers, getSortProps: getUserSortProps } = useTableSort(users, userSortAccessors)
+  const { sortedRows: sortedUsers, getSortProps: getUserSortProps } = useTableSort(users, userSortAccessors, {
+    defaultBy: null,
+    onSortChange: () => setPage(0),
+  })
+  const safeUserPage = Math.min(page, Math.max(0, Math.ceil(sortedUsers.length / pageSize) - 1))
+  const pagedUsers = useMemo(
+    () => sortedUsers.slice(safeUserPage * pageSize, (safeUserPage + 1) * pageSize),
+    [sortedUsers, safeUserPage, pageSize],
+  )
+  const activeUserCount = useMemo(() => users.filter((u) => u.isActive).length, [users])
+  const pendingActivationCount = useMemo(() => users.filter((u) => !u.isActive && u.activationPending).length, [users])
+  const lockedUserCount = useMemo(() => users.filter((u) => !u.isActive && !u.activationPending).length, [users])
 
   return (
     <PortalLayout
@@ -548,15 +559,19 @@ export default function Users() {
         <SummaryStatCards
           items={[
             { label: 'Tổng tài khoản', value: Number(totalItems || users.length).toLocaleString('vi-VN') },
-            { label: 'Hiển thị (trang này)', value: users.length.toLocaleString('vi-VN') },
             {
               label: 'Đang hoạt động',
-              value: users.filter((u) => u.isActive !== false).length.toLocaleString('vi-VN'),
+              value: activeUserCount.toLocaleString('vi-VN'),
               color: '#1F5E40',
             },
             {
+              label: 'Chờ kích hoạt',
+              value: pendingActivationCount.toLocaleString('vi-VN'),
+              color: '#8F5212',
+            },
+            {
               label: 'Đã khóa',
-              value: users.filter((u) => u.isActive === false).length.toLocaleString('vi-VN'),
+              value: lockedUserCount.toLocaleString('vi-VN'),
               color: '#9C3434',
             },
           ]}
@@ -719,7 +734,7 @@ export default function Users() {
               </Box>
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-                {users.map((item, idx) => (
+                {pagedUsers.map((item, idx) => (
                   <Box
                     key={item.userId}
                     sx={{
@@ -891,7 +906,7 @@ export default function Users() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  sortedUsers.map((item, rowIndex) => (
+                  pagedUsers.map((item, rowIndex) => (
                     <TableRow
                       key={item.userId}
                       hover

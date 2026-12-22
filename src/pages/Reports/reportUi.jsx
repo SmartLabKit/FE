@@ -99,7 +99,7 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
  * pagination (tùy chọn): { page (bắt đầu từ 1), size, totalCount, onPageChange(page) }
  * onRowClick (tùy chọn): bấm vào dòng để mở trang chi tiết
  */
-export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, onRowClick }) {
+export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, clientPagination, onRowClick }) {
   const accessors = useMemo(() => {
     const map = {}
     const safeRows = Array.isArray(rows) ? rows : []
@@ -116,7 +116,23 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
     return map
   }, [columns, rows])
 
-  const { sortedRows, getSortProps } = useTableSort(rows, accessors, { defaultBy: null })
+  const { sortedRows, getSortProps } = useTableSort(rows, accessors, {
+    defaultBy: null,
+    onSortChange: clientPagination?.onPageChange ? () => clientPagination.onPageChange(1) : undefined,
+  })
+
+  const effectivePagination = clientPagination
+    ? {
+        page: Math.min(clientPagination.page, Math.max(1, Math.ceil(sortedRows.length / clientPagination.size))),
+        size: clientPagination.size,
+        totalCount: sortedRows.length,
+        onPageChange: clientPagination.onPageChange,
+      }
+    : pagination
+
+  const displayedRows = clientPagination
+    ? sortedRows.slice((effectivePagination.page - 1) * effectivePagination.size, effectivePagination.page * effectivePagination.size)
+    : sortedRows
 
   return (
     <>
@@ -141,7 +157,7 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
             </TableRow>
           </TableHead>
           <TableBody>
-            {sortedRows.map((row, index) => (
+            {displayedRows.map((row, index) => (
               <TableRow
                 key={rowKey ? rowKey(row) : index}
                 hover
@@ -165,14 +181,14 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
           </TableBody>
         </Table>
       </TableContainer>
-      {pagination && (
+      {effectivePagination && (
         <TablePagination
           component="div"
-          count={pagination.totalCount || 0}
-          page={pagination.page - 1}
-          onPageChange={(_, nextPage) => pagination.onPageChange(nextPage + 1)}
-          rowsPerPage={pagination.size}
-          rowsPerPageOptions={[pagination.size]}
+          count={effectivePagination.totalCount || 0}
+          page={effectivePagination.page - 1}
+          onPageChange={(_, nextPage) => effectivePagination.onPageChange(nextPage + 1)}
+          rowsPerPage={effectivePagination.size}
+          rowsPerPageOptions={[effectivePagination.size]}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
         />
       )}

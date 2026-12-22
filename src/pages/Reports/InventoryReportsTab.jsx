@@ -47,15 +47,15 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const [search, setSearch] = useState('')
   const [summaryPage, setSummaryPage] = useState(1)
   const summary = useReport(
-    () => reportService.getStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status, page: summaryPage, size: PAGE_SIZE }),
-    [roomId, search, status, summaryPage],
+    () => reportService.getStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status, page: 1, size: 500 }),
+    [roomId, search, status],
   )
 
   const [lowSearch, setLowSearch] = useState('')
   const [lowPage, setLowPage] = useState(1)
   const lowStock = useReport(
-    () => reportService.getLowStock({ roomId, search: lowSearch.trim() || undefined, page: lowPage, size: PAGE_SIZE }),
-    [roomId, lowSearch, lowPage],
+    () => reportService.getLowStock({ roomId, search: lowSearch.trim() || undefined, page: 1, size: 500 }),
+    [roomId, lowSearch],
   )
 
   const [warrantyDays, setWarrantyDays] = useState(30)
@@ -199,7 +199,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             { key: 'lostOrRetired', label: 'Mất / thanh lý', align: 'right', render: (row) => formatNumber(row.lostOrRetired) },
             { key: 'isLowStock', label: 'Trạng thái', render: stockChip },
           ]}
-          pagination={{ page: summaryPage, size: PAGE_SIZE, totalCount: summary.data?.totalCount, onPageChange: setSummaryPage }}
+          clientPagination={{ page: summaryPage, size: PAGE_SIZE, onPageChange: setSummaryPage }}
         />
       </ReportSection>
 
@@ -235,7 +235,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatNumber(row.shortage)} /> },
             ...(canSeeMoney ? [{ key: 'lastUnitPrice', label: 'Giá nhập gần nhất', align: 'right', render: (row) => (row.lastUnitPrice == null ? '—' : formatMoney(row.lastUnitPrice)) }] : []),
           ]}
-          pagination={{ page: lowPage, size: PAGE_SIZE, totalCount: lowStock.data?.totalCount, onPageChange: setLowPage }}
+          clientPagination={{ page: lowPage, size: PAGE_SIZE, onPageChange: setLowPage }}
         />
       </ReportSection>
 

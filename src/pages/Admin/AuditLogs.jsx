@@ -440,7 +440,7 @@ export default function AuditLogs() {
               <TableContainer sx={{ position: 'relative' }}>
                 <Table size="small" sx={{ '& th, & td': { px: 1.5, py: 1 } }}>
                   <TableHead>
-                    <TableRow sx={{ bgcolor: HEADER_BG }}>
+                    <TableRow sx={{ bgcolor: 'action.hover' }}>
                       {[
                         { key: 'createdAt', label: 'Thời gian', dir: 'desc' },
                         { key: 'ipAddress', label: 'Địa chỉ IP', dir: 'asc' },
@@ -448,14 +448,8 @@ export default function AuditLogs() {
                         { key: 'entityName', label: 'Nhóm', dir: 'asc' },
                         { key: 'action', label: 'Hành động', dir: 'asc' },
                       ].map((col) => (
-                        <TableCell key={col.key} sx={{ color: '#fff', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                          <TableSortLabel
-                            {...getLogSortProps(col.key, col.dir)}
-                            sx={{
-                              color: '#fff !important',
-                              '& .MuiTableSortLabel-icon': { color: 'rgba(255,255,255,0.75) !important' },
-                            }}
-                          >
+                        <TableCell key={col.key} sx={{ color: 'text.primary', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                          <TableSortLabel {...getLogSortProps(col.key, col.dir)}>
                             {col.label}
                           </TableSortLabel>
                         </TableCell>
