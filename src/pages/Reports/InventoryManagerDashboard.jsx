@@ -199,15 +199,6 @@ export default function InventoryManagerDashboard() {
       rows: (submittedAudits.data ?? []).filter((audit) => audit.status === 'Submitted').map(auditTask),
     },
     {
-      key: 'disposals', label: 'Phiếu xuất hủy chờ duyệt', hint: 'Chờ phê duyệt', tone: 'secondary', icon: Inventory2Outlined,
-      report: disposals,
-      rows: (disposals.data ?? []).filter((row) => row.status === 'Pending').map((row) => ({
-        key: row.disposalId, title: row.disposalCode, status: 'Chờ duyệt', tone: 'secondary', icon: Inventory2Outlined,
-        details: [row.roomCode, row.reason].filter(Boolean).join(' · '),
-        to: disposalsTo + '?' + new URLSearchParams({ status: 'Pending', open: row.disposalId }),
-      })),
-    },
-    {
       key: 'stock', label: 'Mã hàng cần bổ sung', tone: 'warning', icon: WarningAmber,
       hint: out != null && below != null ? formatNumber(out) + ' hết hàng · ' + formatNumber(below) + ' dưới tối thiểu' : undefined,
       report: stockAlerts,

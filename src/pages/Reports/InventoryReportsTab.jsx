@@ -47,14 +47,14 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const [search, setSearch] = useState('')
   const [summaryPage, setSummaryPage] = useState(1)
   const summary = useReport(
-    () => reportService.getStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status, page: 1, size: 500 }),
+    () => reportService.getStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status, page: 1, size: 5000 }),
     [roomId, search, status],
   )
 
   const [lowSearch, setLowSearch] = useState('')
   const [lowPage, setLowPage] = useState(1)
   const lowStock = useReport(
-    () => reportService.getLowStock({ roomId, search: lowSearch.trim() || undefined, page: 1, size: 500 }),
+    () => reportService.getLowStock({ roomId, search: lowSearch.trim() || undefined, page: 1, size: 5000 }),
     [roomId, lowSearch],
   )
 

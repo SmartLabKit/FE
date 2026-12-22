@@ -135,9 +135,11 @@ export const inventoryService = {
     return unwrap(await api.get('/api/components', { params }))
   },
   async getComponents(params) {
+    const requestedExplicitPage = Boolean(params && (params.page != null || params.Page != null) && Number(params.size ?? params.Size ?? params.pageSize ?? params.PageSize ?? 0) <= 100)
+    const defaultSize = 5000
     const queryParams = params
-      ? { ...params }
-      : { page: 1, size: 1000, Page: 1, Size: 1000, pageSize: 1000, PageSize: 1000 }
+      ? { page: 1, size: defaultSize, ...params }
+      : { page: 1, size: defaultSize, Page: 1, Size: defaultSize, pageSize: defaultSize, PageSize: defaultSize }
     const res = await api.get('/api/components', { params: queryParams })
     const unwrapped = unwrap(res)
     const items = asList(unwrapped, ['items', 'components'])
@@ -150,9 +152,8 @@ export const inventoryService = {
       items.length
     )
 
-    // Nếu không truyền params riêng và BE giới hạn pageSize nhỏ hơn totalCount (ví dụ BE max 20, 50 nhưng tổng có nhiều hơn),
-    // tự động tải nốt các trang còn lại để FE nắm đầy đủ danh sách và tồn kho thực tế.
-    if (!params && items.length > 0 && items.length < totalCount) {
+    // Nếu không yêu cầu một trang cụ thể nhỏ (≤ 100) mà BE trả ít hơn totalCount, tự động tải nốt các trang còn lại.
+    if (!requestedExplicitPage && items.length > 0 && items.length < totalCount) {
       const pageSize = items.length
       const totalPages = Math.ceil(totalCount / pageSize)
       const remainingPromises = []
@@ -160,7 +161,7 @@ export const inventoryService = {
         remainingPromises.push(
           api
             .get('/api/components', {
-              params: { page: p, size: pageSize, Page: p, Size: pageSize, pageSize, PageSize: pageSize },
+              params: { ...queryParams, page: p, size: pageSize, Page: p, Size: pageSize, pageSize, PageSize: pageSize },
             })
             .then((r) => asList(unwrap(r), ['items', 'components']))
             .catch(() => [])
