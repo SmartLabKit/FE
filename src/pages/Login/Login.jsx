@@ -471,7 +471,7 @@ function Login() {
                 color: '#475569',
               }}
             >
-              Quyền riêng tư
+              Chính sách bảo mật
             </Button>
             <Button
               size="small"
@@ -487,17 +487,17 @@ function Login() {
                 color: '#475569',
               }}
             >
-              Điều khoản
+              Điều khoản sử dụng
             </Button>
           </Box>
         </Box>
       </Box>
 
-      {/* Dialog thông tin hỗ trợ / quyền riêng tư / điều khoản */}
+      {/* Dialog thông tin hỗ trợ / Chính sách bảo mật / điều khoản */}
       <Dialog open={Boolean(infoModal)} onClose={() => setInfoModal(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>
           {infoModal === 'support' && 'Hỗ trợ đăng nhập SmartLabKit'}
-          {infoModal === 'privacy' && 'Quyền riêng tư'}
+          {infoModal === 'privacy' && 'Chính sách bảo mật'}
           {infoModal === 'terms' && 'Điều khoản sử dụng'}
         </DialogTitle>
         <DialogContent dividers>
