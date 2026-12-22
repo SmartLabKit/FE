@@ -33,14 +33,19 @@ api.interceptors.response.use(
     return response
   },
   (error) => {
-    // Phiên hết hạn cần xóa token và đưa người dùng về màn hình đăng nhập.
+    // Phiên hết hạn cần xóa token; chỉ điều hướng về /login khi đang ở trang cần đăng nhập.
     if (error.response && error.response.status === 401) {
+      const pathname = window.location.pathname
+      const isPublicLandingRoute = pathname === '/' || pathname === '/homepage'
       const isPublicAuthRoute =
-        window.location.pathname === '/login' ||
-        window.location.pathname === '/forgot-password' ||
-        window.location.pathname === '/reset-password'
+        pathname === '/login' ||
+        pathname === '/forgot-password' ||
+        pathname === '/reset-password'
 
-      if (!isPublicAuthRoute) {
+      if (isPublicLandingRoute) {
+        localStorage.removeItem('smartlabkit_token')
+        localStorage.removeItem('smartlabkit_user')
+      } else if (!isPublicAuthRoute) {
         localStorage.removeItem('smartlabkit_token')
         localStorage.removeItem('smartlabkit_user')
         window.location.assign('/login')

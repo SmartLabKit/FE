@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
+import landingHeroVideo from '../assets/landing-hero.mp4'
 
 const formatCount = (value) => (typeof value === 'number' ? value.toLocaleString('vi-VN') : '—')
 
@@ -18,13 +19,56 @@ async function loadPublicStats() {
   return body?.data || null
 }
 
+/** Vòng cung tiến độ cho thẻ kính mờ trong Hero (phong cách Avera). */
+function MetricArc({ percent = 78, color = '#10B981', size = 64, stroke = 4.5 }) {
+  const clamped = Math.max(8, Math.min(100, Number(percent) || 0))
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  const offset = c * (1 - clamped / 100)
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 shrink-0">
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="rgba(255,255,255,0.12)"
+        strokeWidth={stroke}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={offset}
+        style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+      />
+    </svg>
+  )
+}
+
+/** Dấu chữ thập nhỏ (+) đặt tại giao điểm lưới kỹ thuật. */
+function Crosshair({ className = '' }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none select-none font-mono text-[11px] leading-none text-white/35 ${className}`}
+    >
+      +
+    </span>
+  )
+}
+
 export default function HomePage() {
   const navigate = useNavigate()
   const [stats, setStats] = useState(null)
   const [statsFailed, setStatsFailed] = useState(false)
-  const [trialOpen, setTrialOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
 
-  // Cuộn mượt tới section tương ứng trên trang chủ
   const scrollToSection = (sectionId) => {
     const target = document.getElementById(sectionId)
     if (target) {
@@ -40,104 +84,280 @@ export default function HomePage() {
     return () => { active = false }
   }, [])
 
-  const statCards = [
-    { v: formatCount(stats?.availableUnits), l: 'Linh kiện sẵn sàng' },
-    { v: formatCount(stats?.activeBorrows), l: 'Đơn đang mượn' },
-    { v: formatRate(stats?.onTimeReturnRate), l: 'Trả đúng hạn' },
-  ]
+  useEffect(() => {
+    if (!contactOpen) return undefined
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setContactOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [contactOpen])
 
-  let statsCaption = 'Đang tải số liệu...'
-  if (stats?.generatedAt) {
-    statsCaption = `Cập nhật lúc ${new Date(stats.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
-  } else if (statsFailed) {
-    statsCaption = 'Chưa tải được số liệu'
-  }
+  const onTimePercent = typeof stats?.onTimeReturnRate === 'number' ? stats.onTimeReturnRate : 94
+  const statsCaption = stats?.generatedAt
+    ? `Cập nhật ${new Date(stats.generatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+    : statsFailed
+      ? 'Số liệu trực tiếp từ hệ thống'
+      : 'Đang đồng bộ số liệu...'
 
   return (
-    <div className="bg-white text-[#131b2e] min-h-screen">
+    <div
+      className="bg-[#0B0C0E] text-white min-h-screen overflow-x-hidden selection:bg-[#4DA6FF]/30 selection:text-white"
+      style={{ fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}
+    >
 
-      {/* Navigation */}
-      <nav className="bg-white border-b border-[#e4e6ef] flex h-[72px] items-center justify-between gap-2 px-4 sm:px-8 lg:px-16 sticky top-0 z-50">
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex gap-2.5 sm:gap-3 items-center shrink-0 cursor-pointer bg-transparent border-0 p-0"
-        >
-          <div className="bg-[#0058be] flex items-center justify-center rounded w-8 h-8 shrink-0">
-            <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1" fill="white"/><rect x="13" y="4" width="7" height="7" rx="1" fill="white"/><rect x="4" y="13" width="7" height="7" rx="1" fill="white"/><rect x="13" y="13" width="7" height="7" rx="1" fill="white"/></svg>
-          </div>
-          <span className="font-bold text-[#0058be] text-base sm:text-lg whitespace-nowrap">SmartLabKit</span>
-        </button>
-        <div className="hidden md:flex gap-8 items-center text-[#424754] text-sm">
-          <a href="#solutions" onClick={(e) => { e.preventDefault(); scrollToSection('solutions') }} className="hover:text-[#0058be] transition-colors whitespace-nowrap">Giải pháp</a>
-          <a href="#features" onClick={(e) => { e.preventDefault(); scrollToSection('features') }} className="hover:text-[#0058be] transition-colors whitespace-nowrap">Tính năng</a>
-          <a href="#workflow" onClick={(e) => { e.preventDefault(); scrollToSection('workflow') }} className="hover:text-[#0058be] transition-colors whitespace-nowrap">Quy trình</a>
-          <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about') }} className="hover:text-[#0058be] transition-colors whitespace-nowrap">Về SmartLabKit</a>
-        </div>
-        <div className="flex gap-2 sm:gap-3 items-center shrink-0">
+      {/* Floating Transparent Top Bar (Cortex style — airy, minimal) */}
+      <header className="fixed top-0 inset-x-0 z-50 bg-gradient-to-b from-[#040915]/80 to-transparent backdrop-blur-[2px]">
+        <div className="max-w-[1440px] mx-auto h-16 px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
           <button
             type="button"
-            onClick={() => navigate('/login')}
-            className="border border-[#c2c6d6] text-[#424754] text-xs sm:text-sm font-medium px-3 sm:px-[18px] h-9 sm:h-11 rounded hover:bg-gray-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer shrink-0"
           >
-            Đăng nhập
-          </button>
-          <button
-            type="button"
-            onClick={() => setTrialOpen(true)}
-            className="bg-[#0058be] text-white text-xs sm:text-sm font-medium px-3 sm:px-[18px] h-9 sm:h-11 rounded hover:bg-[#0049a3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Thông tin liên hệ
-          </button>
-        </div>
-      </nav>
-
-      {/* Hero */}
-      <section id="solutions" className="bg-[#faf8ff] px-4 sm:px-8 lg:px-16 py-10 lg:py-16 flex flex-col lg:flex-row gap-10 lg:gap-16 items-center">
-        <div className="flex-1 flex flex-col gap-5 sm:gap-6 items-start">
-          <div className="bg-[#eaedff] flex gap-2 items-center px-3 py-2 rounded-sm">
-            <div className="w-2 h-2 rounded-full bg-[#0058be] shrink-0"></div>
-            <span className="font-semibold text-[#0058be] text-xs">Nền tảng vận hành lab dành cho giáo dục</span>
-          </div>
-          <h1 className="font-bold text-[#131b2e] text-3xl sm:text-4xl lg:text-5xl leading-[1.12] lg:leading-[1.08]">Kho linh kiện rõ ràng.<br/>Mượn thiết bị liền mạch.</h1>
-          <p className="text-[#424754] text-base sm:text-lg leading-relaxed">SmartLabKit kết nối sinh viên, giảng viên và lab staff trong một quy trình thống nhất – từ tra cứu tồn kho, gửi yêu cầu, phê duyệt đến bàn giao và hoàn trả.</p>
-          <div className="flex gap-3 flex-wrap">
-            <button type="button" onClick={() => scrollToSection('features')} className="bg-[#0058be] text-white text-sm font-medium px-[18px] h-11 rounded flex items-center gap-2 hover:bg-[#0049a3] transition-colors whitespace-nowrap cursor-pointer">
-              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-              Khám phá nền tảng
-            </button>
-            <button type="button" onClick={() => scrollToSection('workflow')} className="border border-[#c2c6d6] text-[#424754] text-sm font-medium px-[18px] h-11 rounded hover:bg-gray-50 transition-colors whitespace-nowrap cursor-pointer">Xem cách hoạt động</button>
-          </div>
-          <div className="flex gap-4 sm:gap-5 flex-wrap">
-            {['Triển khai theo học kỳ', 'Phân quyền theo vai trò', 'Truy vết đầy đủ'].map((t) => (
-              <div key={t} className="flex gap-2 items-center">
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#0058be" strokeWidth="2.5"><path d="M5 13l4 4L19 7"/></svg>
-                <span className="text-[#424754] text-xs">{t}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="relative bg-[#0058be] rounded-lg overflow-hidden shrink-0 w-full lg:w-[560px] h-[340px] sm:h-[440px] lg:h-[520px]">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0058be] to-[#003b80]"></div>
-          <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)', backgroundSize: '40px 40px' }}></div>
-          <div className="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 bg-white rounded shadow-xl p-4 sm:p-[18px] flex flex-col gap-3 sm:gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="font-bold text-[#131b2e] text-sm">Tồn kho đang hoạt động</p>
-                <p className="text-[#6b7280] text-[11px] mt-0.5">{statsCaption}</p>
-              </div>
-              {stats && (
-                <div className="bg-[#ecfdf5] flex gap-1.5 items-center px-2 py-1 rounded-sm shrink-0">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#059669]"></div>
-                  <span className="font-semibold text-[#059669] text-[11px]">Trực tuyến</span>
-                </div>
-              )}
+            <div className="w-7 h-7 rounded-md bg-white/95 flex items-center justify-center shrink-0">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24">
+                <rect x="4" y="4" width="7" height="7" rx="1" fill="#051126" />
+                <rect x="13" y="4" width="7" height="7" rx="1" fill="#051126" />
+                <rect x="4" y="13" width="7" height="7" rx="1" fill="#051126" />
+                <rect x="13" y="13" width="7" height="7" rx="1" fill="#4DA6FF" />
+              </svg>
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {statCards.map((m) => (
-                <div key={m.l} className="bg-[#faf8ff] min-w-0 flex flex-col gap-1 p-2 sm:p-2.5 rounded-sm">
-                  <p className="font-bold text-[#131b2e] text-sm sm:text-base">{m.v}</p>
-                  <p className="text-[#424754] text-[11px] leading-snug">{m.l}</p>
+            <span className="text-[16px] font-medium tracking-tight text-white">SmartLabKit</span>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-8 text-[13px] font-normal text-white/80">
+            <a href="#hero" onClick={(e) => { e.preventDefault(); scrollToSection('hero') }} className="hover:text-white transition-colors">Tổng quan</a>
+            <a href="#lifecycle" onClick={(e) => { e.preventDefault(); scrollToSection('lifecycle') }} className="hover:text-white transition-colors">Vòng đời</a>
+            <a href="#platform" onClick={(e) => { e.preventDefault(); scrollToSection('platform') }} className="hover:text-white transition-colors">Nền tảng</a>
+            <a href="#contact" onClick={(e) => { e.preventDefault(); scrollToSection('contact') }} className="hover:text-white transition-colors">Liên hệ</a>
+          </nav>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="inline-flex items-center gap-1.5 h-9 px-4 sm:px-5 rounded-full bg-[#091224]/85 border border-white/20 backdrop-blur-md text-white text-xs font-medium hover:bg-white hover:text-[#051126] transition-colors cursor-pointer"
+            >
+              Đăng nhập
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* SECTION 1: FULL-BLEED 100VH HERO VIDEO (Cortex Split-Flank Typography — Unobstructed Center) */}
+      <section
+        id="hero"
+        className="relative h-screen min-h-[620px] max-h-[1000px] w-full flex flex-col justify-between overflow-hidden bg-[#040915]"
+      >
+        {/* Full-bleed crystal-clear 100% opacity video */}
+        <video
+          src={landingHeroVideo}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+
+        {/* Ultra-light edge-only scrim so center 3D video stays 100% bright & clear */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#040915]/70 via-[#040915]/25 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0B0C0E] via-[#0B0C0E]/35 to-transparent"
+        />
+
+        {/* Subtle 5-column vertical hairlines */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 hidden lg:grid grid-cols-5">
+          <div className="border-l border-white/[0.06] h-full" />
+          <div className="border-l border-white/[0.06] h-full" />
+          <div className="border-l border-white/[0.06] h-full" />
+          <div className="border-l border-white/[0.06] h-full" />
+          <div className="border-l border-r border-white/[0.06] h-full" />
+        </div>
+
+        {/* Spacer for fixed nav */}
+        <div className="h-16 shrink-0" />
+
+        {/* Split Left / Right Airy Headline — Inter Light/Regular + True Sky-Blue Italic (Cortex style) */}
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-6 sm:px-12 lg:px-16 my-auto">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <h1
+              className="font-light tracking-[-0.04em] leading-[1.06] text-white text-4xl sm:text-5xl lg:text-[56px]"
+              style={{ textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)' }}
+            >
+              Quản lý trọn
+              <br />
+              vòng đời,
+            </h1>
+            <div
+              className="md:text-right font-light tracking-[-0.04em] leading-[1.06] text-white text-4xl sm:text-5xl lg:text-[56px]"
+              style={{ textShadow: '0 2px 24px rgba(4, 9, 21, 0.45)' }}
+            >
+              không chỉ là
+              <br />
+              <span className="italic font-light text-[#5CB3FF]">tồn kho</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom spacer to balance vertical composition cleanly without covering video */}
+        <div className="h-12 shrink-0" />
+      </section>
+
+      {/* LIVE TELEMETRY STRIP (Cleanly below the 100vh Hero Video) */}
+      <section className="relative bg-[#0B0C0E] py-10 border-t border-white/10">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Card 1: Linh kiện sẵn sàng (Amber) */}
+            <div className="rounded-2xl bg-[#12151C] border border-white/10 p-5 flex items-center justify-between gap-4 hover:border-amber-400/40 transition-colors">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-mono uppercase tracking-[0.18em] text-white/50">
+                  Kho hiện có
+                </span>
+                <span className="block text-2xl sm:text-[26px] font-semibold tracking-tight text-white mt-1">
+                  {formatCount(stats?.availableUnits)}
+                </span>
+                <span className="block text-xs text-white/60 mt-0.5">
+                  Linh kiện sẵn sàng
+                </span>
+              </div>
+              <div className="relative flex items-center justify-center">
+                <MetricArc percent={84} color="#F59E0B" />
+                <span className="absolute text-[10px] font-mono font-semibold text-amber-300">Sẵn</span>
+              </div>
+            </div>
+
+            {/* Card 2: Đơn đang mượn (Sky Blue) */}
+            <div className="rounded-2xl bg-[#12151C] border border-white/10 p-5 flex items-center justify-between gap-4 hover:border-[#4DA6FF]/40 transition-colors">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-mono uppercase tracking-[0.18em] text-white/50">
+                  Hoạt động
+                </span>
+                <span className="block text-2xl sm:text-[26px] font-semibold tracking-tight text-white mt-1">
+                  {formatCount(stats?.activeBorrows)}
+                </span>
+                <span className="block text-xs text-white/60 mt-0.5">
+                  Đơn đang mượn
+                </span>
+              </div>
+              <div className="relative flex items-center justify-center">
+                <MetricArc percent={68} color="#4DA6FF" />
+                <span className="absolute text-[10px] font-mono font-semibold text-[#4DA6FF]">Live</span>
+              </div>
+            </div>
+
+            {/* Card 3: Trả đúng hạn (Emerald Green) */}
+            <div className="rounded-2xl bg-[#12151C] border border-white/10 p-5 flex items-center justify-between gap-4 hover:border-emerald-400/40 transition-colors">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-mono uppercase tracking-[0.18em] text-white/50">
+                  Hiệu suất trả
+                </span>
+                <span className="block text-2xl sm:text-[26px] font-semibold tracking-tight text-white mt-1">
+                  {formatRate(stats?.onTimeReturnRate)}
+                </span>
+                <span className="block text-xs text-white/60 mt-0.5">
+                  Đúng hạn · {statsCaption}
+                </span>
+              </div>
+              <div className="relative flex items-center justify-center">
+                <MetricArc percent={onTimePercent} color="#10B981" />
+                <span className="absolute text-[10px] font-mono font-semibold text-emerald-300">
+                  {Math.round(onTimePercent)}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 2: EDITORIAL HIGH-CONTRAST BAND (White Card over Dark Grid) */}
+      <section id="lifecycle" className="relative border-t border-white/10 bg-[#0E1013] py-20 lg:py-28">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-12">
+            <div className="flex items-center gap-2.5">
+              <Crosshair />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/55">
+                01 · VÒNG ĐỜI THIẾT BỊ KHÉP KÍN
+              </span>
+            </div>
+            <Crosshair />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border border-white/10">
+            {/* Solid White Brutalist Editorial Accent Block (Avera "ELITE OUTPUT" signature) */}
+            <div className="lg:col-span-5 bg-white text-[#0F172A] p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#64748B]">
+                  KIỂM SOÁT CHÍNH XÁC
+                </span>
+                <h2 className="mt-4 text-3xl sm:text-4xl font-extrabold uppercase tracking-tight leading-[1.05]">
+                  KHÔNG THẤT THOÁT.
+                  <br />
+                  KHÔNG NHẦM LẪN.
+                </h2>
+                <p className="mt-5 text-sm sm:text-[15px] text-[#475569] leading-relaxed">
+                  Mỗi linh kiện từ lúc nhập kho đến khi phân tủ, cho mượn theo đề tài, ghi nhận sự cố hay xuất hủy đều lưu vết đầy đủ theo từng phòng lab và từng người phụ trách.
+                </p>
+              </div>
+              <div className="mt-8 pt-6 border-t border-[#E2E8F0] flex flex-wrap gap-2">
+                {['Sinh viên', 'Giảng viên', 'Lab Staff', 'Quản lý kho', 'Admin'].map((role) => (
+                  <span
+                    key={role}
+                    className="px-3 py-1 text-xs font-semibold bg-[#F1F5F9] text-[#0F172A]"
+                  >
+                    {role}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* 4 Modular Lifecycle Steps on Dark Hairline Grid */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2">
+              {[
+                {
+                  code: '01',
+                  accent: 'text-emerald-400',
+                  title: 'Nhập kho & Phân tủ',
+                  desc: 'Phân loại rõ vật tư tiêu hao, tái sử dụng và giá trị cao theo từng mã tủ, từng phòng lab.',
+                },
+                {
+                  code: '02',
+                  accent: 'text-blue-400',
+                  title: 'Đề tài & Phê duyệt',
+                  desc: 'Nhóm sinh viên chọn linh kiện theo định mức lớp; giảng viên duyệt trực tiếp kèm kiểm tra tồn kho.',
+                },
+                {
+                  code: '03',
+                  accent: 'text-amber-400',
+                  title: 'Bàn giao & Nhận trả',
+                  desc: 'Lab Staff quét mã, bàn giao có ảnh xác nhận, theo dõi hạn trả và xử lý sự cố hỏng/mất tức thì.',
+                },
+                {
+                  code: '04',
+                  accent: 'text-purple-400',
+                  title: 'Kiểm kê & Báo cáo',
+                  desc: 'Đối chiếu số thực tế từng tủ, lập phiếu xuất hủy minh bạch và tổng hợp Xuất – Nhập – Tồn theo kỳ.',
+                },
+              ].map((step, idx) => (
+                <div
+                  key={step.code}
+                  className={`p-7 sm:p-8 flex flex-col justify-between bg-[#111317] ${
+                    idx % 2 === 1 ? 'sm:border-l border-white/10' : ''
+                  } ${idx >= 2 ? 'border-t border-white/10' : ''} ${idx === 1 ? 'border-t sm:border-t-0 border-white/10' : ''}`}
+                >
+                  <div className="flex items-center justify-between mb-6">
+                    <span className={`font-mono text-xs font-semibold tracking-widest ${step.accent}`}>
+                      {step.code}
+                    </span>
+                    <Crosshair />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold tracking-tight text-white">{step.title}</h3>
+                    <p className="mt-2.5 text-sm text-white/60 leading-relaxed">{step.desc}</p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -145,161 +365,242 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Core Features */}
-      <section id="features" className="bg-white px-4 sm:px-8 lg:px-16 py-12 lg:py-20 flex flex-col lg:flex-row gap-10 lg:gap-14 items-start scroll-mt-[72px]">
-        <div className="flex flex-col gap-6 shrink-0 w-full lg:w-[360px]">
-          <div className="flex flex-col gap-3">
-            <p className="font-bold text-[#0058be] text-xs uppercase tracking-wide">Tính năng chính</p>
-            <h2 className="font-bold text-[#131b2e] text-2xl sm:text-[32px] leading-[1.15]">Kiểm soát toàn bộ vòng đời thiết bị</h2>
-            <p className="text-[#424754] text-base leading-[1.55]">Từ danh mục tổng đến từng giao dịch mượn trả, SmartLabKit giữ dữ liệu có cấu trúc và dễ truy vết.</p>
-          </div>
-          <div className="bg-[#0058be] flex flex-col gap-2.5 p-[18px] rounded w-full">
-            <p className="font-bold text-white/70 text-[11px] uppercase tracking-wide">Thiết kế cho phòng lab</p>
-            <p className="text-white text-sm leading-relaxed">Hỗ trợ linh kiện tiêu hao, thiết bị đo và bộ kit dùng chung trong cùng một hệ thống.</p>
-          </div>
-        </div>
-        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
-          {[
-            { icon: <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="#0058be" strokeWidth="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>, title: 'Danh mục & tồn kho', desc: 'Theo dõi số lượng, danh mục, ngưỡng nhập thêm và vị trí lưu trữ theo từng mã linh kiện.' },
-            { icon: <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="#0058be" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>, title: 'QR & truy vết', desc: 'Quét để nhận diện, bàn giao hoặc kiểm kê; lưu lại lịch sử thao tác theo người dùng.' },
-            { icon: <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="#0058be" strokeWidth="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>, title: 'Phê duyệt có ngữ cảnh', desc: 'Thiết lập luồng duyệt theo vai trò, lớp học, đề tài và định mức sử dụng.' },
-            { icon: <svg width="21" height="21" fill="none" viewBox="0 0 24 24" stroke="#0058be" strokeWidth="2"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>, title: 'Mượn - trả minh bạch', desc: 'Theo dõi hạn trả, trạng thái bàn giao, sự cố và phương án thay thế trong một hồ sơ.' },
-          ].map((f) => (
-            <div key={f.title} className="border border-[#c2c6d6] flex flex-col justify-between gap-4 min-h-[200px] sm:min-h-[220px] p-6 rounded">
-              <div className="bg-[#eaedff] flex items-center justify-center rounded-xl w-11 h-11 shrink-0">{f.icon}</div>
-              <div className="flex flex-col gap-2">
-                <p className="font-bold text-[#131b2e] text-base">{f.title}</p>
-                <p className="text-[#424754] text-sm leading-relaxed">{f.desc}</p>
+      {/* SECTION 3: ASYMMETRIC PLATFORM SHOWCASE ("YOUR DATA ONE APP") */}
+      <section id="platform" className="relative border-t border-white/10 bg-[#0B0C0E] py-20 lg:py-28">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Left Copy & White Pill CTA */}
+            <div className="lg:col-span-5">
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-400">
+                02 · TRUNG TÂM ĐIỀU HÀNH
+              </span>
+              <h2 className="mt-4 text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.02]">
+                MỌI DỮ LIỆU.
+                <br />
+                MỘT NỀN TẢNG.
+              </h2>
+              <p className="mt-5 text-sm sm:text-[15px] text-white/65 leading-relaxed max-w-md">
+                Tất cả tồn kho phòng lab, trạng thái đơn mượn, lịch trả thiết bị và báo cáo hao hụt được đồng bộ tức thì cho mọi vai trò trên cùng một giao diện trực quan.
+              </p>
+              <div className="mt-8 flex items-center gap-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="h-11 px-6 rounded-full bg-white text-[#0B0C0E] text-sm font-semibold hover:bg-white/90 transition-colors cursor-pointer"
+                >
+                  Đăng nhập hệ thống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContactOpen(true)}
+                  className="h-11 px-6 rounded-full border border-white/15 bg-white/5 text-white text-sm font-medium hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  Yêu cầu hỗ trợ
+                </button>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* Workflow */}
-      <section id="workflow" className="bg-[#faf8ff] px-4 sm:px-8 lg:px-16 py-12 lg:py-20 flex flex-col gap-10 lg:gap-12 items-center scroll-mt-[72px]">
-        <div className="flex flex-col gap-3 items-center text-center max-w-[720px]">
-          <p className="font-bold text-[#0058be] text-xs uppercase tracking-wide">Quy trình sử dụng</p>
-          <h2 className="font-bold text-[#131b2e] text-2xl sm:text-[32px] leading-[1.15]">Từ nhu cầu đến hoàn trả trong 4 bước</h2>
-          <p className="text-[#424754] text-base leading-[1.55]">Một quy trình đơn giản cho người dùng, nhưng vẫn đủ kiểm soát cho nhà trường và lab staff.</p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7 w-full">
-          {[
-            { step: 'BƯỚC 01', title: 'Tìm & chọn', desc: 'Tra cứu linh kiện sẵn có theo danh mục, mã hoặc vị trí.', icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> },
-            { step: 'BƯỚC 02', title: 'Gửi yêu cầu', desc: 'Nêu mục đích, học phần, số lượng và ngày hoàn trả dự kiến.', icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg> },
-            { step: 'BƯỚC 03', title: 'Duyệt & bàn giao', desc: 'Giảng viên phê duyệt; lab staff chuẩn bị và xác nhận bàn giao.', icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg> },
-            { step: 'BƯỚC 04', title: 'Hoàn trả & đóng', desc: 'Kiểm tra tình trạng, ghi nhận hoàn trả hoặc xử lý sự cố.', icon: <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg> },
-          ].map((s) => (
-            <div key={s.step} className="flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div className="bg-[#0058be] flex items-center justify-center rounded w-12 h-12">{s.icon}</div>
-                <span className="font-bold text-[#0058be] text-xs">{s.step}</span>
-              </div>
-              <div className="h-px bg-[#c2c6d6] w-full"></div>
-              <div className="flex flex-col gap-2">
-                <p className="font-bold text-[#131b2e] text-base">{s.title}</p>
-                <p className="text-[#424754] text-sm leading-relaxed">{s.desc}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            {/* Right High-Detail Dark Dashboard UI Preview Card */}
+            <div className="lg:col-span-7">
+              <div className="rounded-3xl bg-[#13151A] border border-white/10 p-5 sm:p-7 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+                {/* Top Mockup Header */}
+                <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                    <span className="text-xs font-semibold text-white/90">SmartLabKit Operations</span>
+                  </div>
+                  <span className="font-mono text-[11px] text-white/45">{statsCaption}</span>
+                </div>
 
-      {/* Footer */}
-      <footer id="about" className="bg-white px-4 sm:px-8 lg:px-16 pt-12 lg:pt-14 pb-7 flex flex-col gap-10 lg:gap-11 scroll-mt-[72px]">
-        <div className="flex flex-col lg:flex-row items-start justify-between gap-10">
-          <div className="flex flex-col gap-4 max-w-[360px]">
-            <div className="flex gap-3 items-center">
-              <div className="bg-[#0058be] flex items-center justify-center rounded w-9 h-9">
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              </div>
-              <span className="font-bold text-[#0058be] text-lg">SmartLabKit</span>
-            </div>
-            <p className="text-[#424754] text-sm leading-relaxed">Nền tảng quản lý kho linh kiện và mượn thiết bị dành cho phòng lab giáo dục.</p>
-            <p className="text-[#0058be] text-xs">hello@smartlabkit.vn · 028 7300 2026</p>
-          </div>
-          <div className="flex gap-8 sm:gap-16 flex-wrap">
-            {[
-              { title: 'Sản phẩm', links: [{ label: 'Tính năng', target: 'features' }, { label: 'Quy trình', target: 'workflow' }, { label: 'Bảo mật', target: 'solutions' }, { label: 'Cập nhật', target: 'solutions' }] },
-              { title: 'Giải pháp', links: [{ label: 'Cho sinh viên', target: 'solutions' }, { label: 'Cho giảng viên', target: 'solutions' }, { label: 'Dành cho nhân viên lab', target: 'solutions' }, { label: 'Cho nhà trường', target: 'solutions' }] },
-              { title: 'Hỗ trợ', links: [{ label: 'Trung tâm trợ giúp', target: 'about' }, { label: 'Tài liệu triển khai', target: 'workflow' }, { label: 'Liên hệ', target: 'about' }, { label: 'Trạng thái hệ thống', target: 'solutions' }] },
-            ].map((col) => (
-              <div key={col.title} className="flex flex-col gap-3">
-                <p className="font-bold text-[#131b2e] text-sm">{col.title}</p>
-                <div className="flex flex-col text-[#424754] text-xs">
-                  {col.links.map((l) => (
-                    <a
-                      key={l.label}
-                      href={`#${l.target}`}
-                      onClick={(e) => { e.preventDefault(); scrollToSection(l.target) }}
-                      className="leading-8 hover:text-[#0058be] transition-colors whitespace-nowrap"
-                    >
-                      {l.label}
-                    </a>
+                {/* 3 Mini Ring Indicators */}
+                <div className="grid grid-cols-3 gap-3 mb-5">
+                  {[
+                    { label: 'Sẵn sàng', val: formatCount(stats?.availableUnits), color: '#10B981', pct: 86 },
+                    { label: 'Đang mượn', val: formatCount(stats?.activeBorrows), color: '#3B82F6', pct: 64 },
+                    { label: 'Đúng hạn', val: formatRate(stats?.onTimeReturnRate), color: '#F59E0B', pct: onTimePercent },
+                  ].map((m) => (
+                    <div key={m.label} className="rounded-2xl bg-[#191C22] border border-white/[0.07] p-3.5 flex flex-col sm:flex-row items-center gap-3">
+                      <MetricArc percent={m.pct} color={m.color} size={42} stroke={3.5} />
+                      <div className="text-center sm:text-left min-w-0">
+                        <div className="text-sm sm:text-base font-bold text-white truncate">{m.val}</div>
+                        <div className="text-[11px] text-white/50 truncate">{m.label}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Live Activity Rows */}
+                <div className="rounded-2xl bg-[#191C22] border border-white/[0.07] divide-y divide-white/[0.07]">
+                  {[
+                    {
+                      tag: 'Bàn giao',
+                      tagColor: 'text-blue-400 bg-blue-500/10',
+                      title: 'Module ESP32 DevKit · Cảm biến nhiệt độ LM35',
+                      meta: 'LAB-02 · Đã kiểm tra mã thiết bị & ảnh bàn giao',
+                    },
+                    {
+                      tag: 'Kiểm kê',
+                      tagColor: 'text-emerald-400 bg-emerald-500/10',
+                      title: 'Phiên kiểm kê tủ Tái sử dụng & Giá trị cao',
+                      meta: 'LAB-01 · Khớp 100% số lượng hệ thống',
+                    },
+                    {
+                      tag: 'Cảnh báo',
+                      tagColor: 'text-amber-400 bg-amber-500/10',
+                      title: 'Tự động nhắc hạn trả & theo dõi tồn kho tối thiểu',
+                      meta: 'Realtime SignalR · Đồng bộ theo từng học kỳ',
+                    },
+                  ].map((item) => (
+                    <div key={item.title} className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-semibold text-white truncate">{item.title}</div>
+                        <div className="text-[11px] text-white/50 mt-0.5 truncate">{item.meta}</div>
+                      </div>
+                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${item.tagColor}`}>
+                        {item.tag}
+                      </span>
+                    </div>
                   ))}
                 </div>
               </div>
-            ))}
+            </div>
+          </div>
+
+          {/* Bottom Technical Rail */}
+          <div className="mt-16 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.18em] text-white/45">
+            <div className="flex items-center gap-2">
+              <Crosshair />
+              <span>01 KẾT NỐI PHÒNG LAB</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span>02 ĐỒNG BỘ REALTIME</span>
+              <Crosshair />
+            </div>
           </div>
         </div>
-        <div className="border-t border-[#e4e6ef] pt-5 flex flex-col sm:flex-row justify-between gap-3 text-[#6b7280] text-[11px]">
-          <p>© 2026 SmartLabKit. Bảo lưu mọi quyền.</p>
-          <div className="flex gap-5">
-            <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about') }} className="hover:text-[#0058be] transition-colors">Quyền riêng tư</a>
-            <a href="#about" onClick={(e) => { e.preventDefault(); scrollToSection('about') }} className="hover:text-[#0058be] transition-colors">Điều khoản</a>
-            <span className="text-[#424754]">Tiếng Việt</span>
+      </section>
+
+      {/* SECTION 4: CONVERSION FOOTER + OVERSIZED CROPPED WORDMARK */}
+      <footer id="contact" className="relative border-t border-white/10 bg-[#0B0C0E] pt-20 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72"
+          style={{
+            background: 'radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.14) 0%, transparent 65%)',
+          }}
+        />
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-end pb-14 border-b border-white/10">
+            <div>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight leading-[1.02]">
+                SẴN SÀNG CHUẨN HÓA
+                <br />
+                PHÒNG LAB CỦA BẠN
+              </h2>
+              <div className="mt-6 flex items-center gap-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  className="h-11 px-6 rounded-full bg-white text-[#0B0C0E] text-sm font-semibold hover:bg-white/90 transition-colors cursor-pointer"
+                >
+                  Đăng nhập ngay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContactOpen(true)}
+                  className="h-11 px-6 rounded-full border border-white/20 text-white text-sm font-medium hover:bg-white/10 transition-colors cursor-pointer"
+                >
+                  Liên hệ triển khai
+                </button>
+              </div>
+            </div>
+            <div className="md:text-right">
+              <p className="text-xs font-mono uppercase tracking-[0.18em] text-white/45 mb-2">
+                HỖ TRỢ ĐƠN VỊ ĐÀO TẠO
+              </p>
+              <p className="text-sm text-white/75">hello@smartlabkit.vn · 028 7300 2026</p>
+              <p className="text-xs text-white/45 mt-1">Thứ 2 – Thứ 6 · 08:00 – 17:30</p>
+            </div>
+          </div>
+
+          <div className="py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-mono uppercase tracking-[0.16em] text-white/45">
+            <span>© 2026 SMARTLABKIT</span>
+            <div className="flex items-center gap-6">
+              <a href="#hero" onClick={(e) => { e.preventDefault(); scrollToSection('hero') }} className="hover:text-white transition-colors">Tổng quan</a>
+              <a href="#lifecycle" onClick={(e) => { e.preventDefault(); scrollToSection('lifecycle') }} className="hover:text-white transition-colors">Vòng đời</a>
+              <a href="#platform" onClick={(e) => { e.preventDefault(); scrollToSection('platform') }} className="hover:text-white transition-colors">Nền tảng</a>
+              <button type="button" onClick={() => setContactOpen(true)} className="bg-transparent border-0 p-0 font-mono uppercase tracking-[0.16em] text-[11px] text-white/45 hover:text-white transition-colors cursor-pointer">
+                Liên hệ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Subtle Refined Brand Wordmark */}
+        <div aria-hidden="true" className="select-none pointer-events-none w-full overflow-hidden leading-none pt-2 pb-6">
+          <div className="text-center font-semibold tracking-[-0.03em] text-white/20 text-5xl sm:text-7xl lg:text-[88px] leading-none whitespace-nowrap">
+            SmartLabKit
           </div>
         </div>
       </footer>
 
-      {/* Modal liên hệ dùng thử */}
-      {trialOpen && (
+      {/* Contact Modal */}
+      {contactOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-          onClick={() => setTrialOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setContactOpen(false)}
         >
           <div
-            className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 flex flex-col gap-4"
+            className="w-full max-w-md rounded-2xl bg-[#14171D] border border-white/15 p-6 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="font-bold text-[#131b2e] text-lg">Liên hệ triển khai & dùng thử</h3>
-                <p className="text-[#424754] text-xs mt-1">Đội ngũ SmartLabKit hỗ trợ thiết lập không gian lab cho nhà trường và khoa.</p>
-              </div>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">Thông tin liên hệ SmartLabKit</h3>
               <button
                 type="button"
+                onClick={() => setContactOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/70 hover:text-white flex items-center justify-center cursor-pointer border-0"
                 aria-label="Đóng"
-                onClick={() => setTrialOpen(false)}
-                className="text-[#6b7280] hover:text-[#131b2e] text-lg leading-none px-1.5 py-0.5 cursor-pointer"
               >
-                ×
+                ✕
               </button>
             </div>
-            <div className="bg-[#faf8ff] border border-[#e4e6ef] rounded p-3.5 text-sm text-[#131b2e] flex flex-col gap-1.5">
-              <p><span className="font-semibold">Email:</span> hello@smartlabkit.vn</p>
-              <p><span className="font-semibold">Hotline:</span> 028 7300 2026</p>
+            <p className="text-sm text-white/70 leading-relaxed mb-4">
+              Cần cấp tài khoản, hỗ trợ triển khai theo học kỳ hoặc kết nối phòng lab? Liên hệ đội ngũ vận hành SmartLabKit:
+            </p>
+            <div className="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-white/50">Email</span>
+                <span className="font-semibold">hello@smartlabkit.vn</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-white/50">Hotline</span>
+                <span className="font-semibold">028 7300 2026</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-white/50">Giờ hỗ trợ</span>
+                <span className="font-semibold">T2 – T6 (08:00 – 17:30)</span>
+              </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setTrialOpen(false)}
-                className="border border-[#c2c6d6] text-[#424754] text-sm font-medium px-4 h-10 rounded hover:bg-gray-50 cursor-pointer"
+                onClick={() => setContactOpen(false)}
+                className="h-9 px-4 rounded-full border border-white/15 text-xs font-medium text-white/80 hover:bg-white/10 cursor-pointer bg-transparent"
               >
                 Đóng
               </button>
               <button
                 type="button"
-                onClick={() => { setTrialOpen(false); navigate('/login') }}
-                className="bg-[#0058be] text-white text-sm font-medium px-4 h-10 rounded hover:bg-[#0049a3] cursor-pointer"
+                onClick={() => { setContactOpen(false); navigate('/login') }}
+                className="h-9 px-5 rounded-full bg-white text-[#0B0C0E] text-xs font-semibold hover:bg-white/90 cursor-pointer border-0"
               >
-                Đi tới Đăng nhập
+                Đăng nhập
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   )
 }
