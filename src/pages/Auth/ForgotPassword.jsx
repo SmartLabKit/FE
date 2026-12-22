@@ -139,9 +139,7 @@ export default function ForgotPassword() {
               Quản lý kho linh kiện, mượn trả và kiểm kê phòng lab trên một nền tảng thống nhất.
             </Typography>
           </Box>
-          <Typography variant="caption" sx={{ position: 'relative', color: 'rgba(203, 213, 225, 0.72)', fontSize: 12 }}>
-            Bảo mật phiên đăng nhập theo vai trò · SmartLabKit
-          </Typography>
+          
         </Box>
       )}
 

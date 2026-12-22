@@ -178,9 +178,7 @@ function Login() {
             </Typography>
           </Box>
 
-          <Typography variant="caption" sx={{ position: 'relative', color: 'rgba(203, 213, 225, 0.72)', fontSize: 12 }}>
-            Bảo mật phiên đăng nhập theo vai trò · SmartLabKit
-          </Typography>
+          
         </Box>
       )}
 
@@ -247,7 +245,7 @@ function Login() {
             Đăng nhập
           </Typography>
           <Typography variant="body2" sx={{ color: '#475569', display: 'block', mb: 3, fontSize: 13.5 }}>
-            Truy cập hệ thống SmartLabKit
+            Tiếp tục làm việc với SmartLabKit
           </Typography>
 
           {errorMessage && (
