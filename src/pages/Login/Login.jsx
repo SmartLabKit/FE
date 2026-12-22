@@ -172,9 +172,7 @@ function Login() {
               <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2 }}>
                 SmartLabKit
               </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.72)', display: 'block' }}>
-                Hệ thống quản lý thiết bị
-              </Typography>
+              
             </Box>
           </Box>
 
