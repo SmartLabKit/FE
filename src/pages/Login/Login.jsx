@@ -20,7 +20,6 @@ import {
   FormControlLabel,
   IconButton,
   InputAdornment,
-  Paper,
   TextField,
   Typography,
   useMediaQuery,
@@ -42,7 +41,7 @@ function Login() {
 
   const identifierRef = useRef(null)
   const passwordRef = useRef(null)
-  const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
+  const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'))
 
   const navigate = useNavigate()
   const { login } = useAuth()
@@ -102,9 +101,9 @@ function Login() {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+        gridTemplateColumns: { xs: '1fr', lg: '45% 55%' },
         minHeight: '100vh',
-        bgcolor: '#F8FAFC',
+        bgcolor: '#FFFFFF',
       }}
     >
       {isDesktop && (
@@ -117,7 +116,7 @@ function Login() {
             overflow: 'hidden',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            p: { md: 4, lg: 5.5 },
+            p: { lg: 5, xl: 5.5 },
             color: '#fff',
             background: '#0F172A',
           }}
@@ -174,37 +173,53 @@ function Login() {
                 textShadow: '0 1px 8px rgba(0, 0, 0, 0.45)',
               }}
             >
-              Quản lý kho linh kiện, mượn trả và kiểm kê phòng lab trên một nền tảng thống nhất.
+              Quản lý kho linh kiện, mượn trả thiết bị và kiểm kê phòng lab.
             </Typography>
           </Box>
-
-          
         </Box>
       )}
 
       <Box
         component="main"
         sx={{
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           minHeight: '100vh',
-          px: { xs: 2, sm: 5, md: 6 },
-          py: { xs: 2, sm: 3.5 },
+          bgcolor: '#FFFFFF',
+          px: { xs: 3, sm: 5, lg: 6 },
+          py: { xs: 2.5, sm: 3.5 },
         }}
       >
         <Box
+          aria-hidden="true"
           sx={{
+            display: { xs: 'none', lg: 'block' },
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: 96,
+            pointerEvents: 'none',
+            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
+            maskImage: 'linear-gradient(to right, rgba(0,0,0,0.45), transparent)',
+            WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,0.45), transparent)',
+          }}
+        />
+
+        <Box
+          sx={{
+            position: 'relative',
+            zIndex: 1,
             display: 'flex',
-            justifyContent: { xs: 'space-between', md: 'flex-end' },
+            justifyContent: 'flex-end',
             alignItems: 'center',
             gap: 1.5,
             color: '#475569',
           }}
         >
-          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
-            <BrandLogo size={28} />
-          </Box>
           <Button
             size="small"
             color="inherit"
@@ -212,44 +227,62 @@ function Login() {
             startIcon={<HelpOutlined sx={{ fontSize: 16 }} />}
             sx={{
               minWidth: 0,
-              minHeight: { xs: 44, md: 32 },
+              minHeight: { xs: 44, lg: 32 },
               px: 1,
               whiteSpace: 'nowrap',
               fontSize: 12.5,
               textTransform: 'none',
               fontWeight: 600,
+              '&:hover': { color: '#0F172A', bgcolor: 'transparent' },
             }}
           >
             Cần hỗ trợ?
           </Button>
         </Box>
 
-        <Paper
-          elevation={0}
+        <Box
           sx={{
+            position: 'relative',
+            zIndex: 1,
             width: '100%',
-            maxWidth: 420,
+            maxWidth: 400,
             mx: 'auto',
             my: 'auto',
-            p: { xs: 2.5, sm: 4 },
-            borderRadius: 3,
-            bgcolor: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 12px 32px -12px rgba(15, 23, 42, 0.1)',
+            py: 3,
           }}
         >
+          <Box
+            sx={{
+              display: { xs: 'flex', lg: 'none' },
+              alignItems: 'center',
+              mb: 3,
+            }}
+          >
+            <BrandLogo size={32} />
+          </Box>
+
           <Typography
             variant="h4"
-            sx={{ mb: 0.75, color: '#0F172A', fontSize: 24, fontWeight: 700, lineHeight: 1.25 }}
+            sx={{
+              mb: 0.75,
+              color: '#0F172A',
+              fontSize: 30,
+              fontWeight: 600,
+              letterSpacing: '-0.025em',
+              lineHeight: 1.2,
+            }}
           >
             Đăng nhập
           </Typography>
-          <Typography variant="body2" sx={{ color: '#475569', display: 'block', mb: 3, fontSize: 13.5 }}>
+          <Typography
+            variant="body2"
+            sx={{ color: '#64748B', display: 'block', mb: 3.5, fontSize: 14 }}
+          >
             Tiếp tục làm việc với SmartLabKit
           </Typography>
 
           {errorMessage && (
-            <Alert severity="error" sx={{ mb: 2.25, borderRadius: 2, fontSize: 13 }}>
+            <Alert severity="error" sx={{ mb: 2.25, borderRadius: '8px', fontSize: 13 }}>
               {errorMessage}
             </Alert>
           )}
@@ -269,7 +302,7 @@ function Login() {
               fullWidth
               required
               error={fieldError === 'identifier'}
-              placeholder="VD: kho01 hoặc email"
+              placeholder="Nhập email hoặc tên đăng nhập"
               value={identifier}
               onChange={(e) => {
                 setIdentifier(e.target.value)
@@ -280,10 +313,18 @@ function Login() {
                 mb: 2,
                 '& .MuiOutlinedInput-root': {
                   minHeight: 44,
-                  borderRadius: 2,
+                  borderRadius: '8px',
                   bgcolor: '#FFFFFF',
+                  transition: 'box-shadow 0.15s ease',
                   '& fieldset': { borderColor: fieldError === 'identifier' ? undefined : '#CBD5E1' },
                   '&:hover fieldset': { borderColor: fieldError === 'identifier' ? undefined : '#94A3B8' },
+                  '&.Mui-focused': {
+                    boxShadow: fieldError === 'identifier' ? undefined : '0 0 0 3px rgba(11, 79, 150, 0.2)',
+                    '& fieldset': {
+                      borderColor: fieldError === 'identifier' ? undefined : '#0B4F96',
+                      borderWidth: '1.5px',
+                    },
+                  },
                 },
                 '& input': {
                   py: 1,
@@ -296,7 +337,7 @@ function Login() {
                 },
               }}
               slotProps={{
-                htmlInput: { 'aria-label': 'Email hoặc Username' },
+                htmlInput: { 'aria-label': 'Email hoặc tên đăng nhập' },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -332,10 +373,18 @@ function Login() {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   minHeight: 44,
-                  borderRadius: 2,
+                  borderRadius: '8px',
                   bgcolor: '#FFFFFF',
+                  transition: 'box-shadow 0.15s ease',
                   '& fieldset': { borderColor: fieldError === 'password' ? undefined : '#CBD5E1' },
                   '&:hover fieldset': { borderColor: fieldError === 'password' ? undefined : '#94A3B8' },
+                  '&.Mui-focused': {
+                    boxShadow: fieldError === 'password' ? undefined : '0 0 0 3px rgba(11, 79, 150, 0.2)',
+                    '& fieldset': {
+                      borderColor: fieldError === 'password' ? undefined : '#0B4F96',
+                      borderWidth: '1.5px',
+                    },
+                  },
                 },
                 '& input': {
                   py: 1,
@@ -358,6 +407,7 @@ function Login() {
                   endAdornment: (
                     <InputAdornment position="end">
                       <IconButton
+                        type="button"
                         aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                         onClick={() => setShowPassword((visible) => !visible)}
                         edge="end"
@@ -381,8 +431,8 @@ function Login() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 1,
-                mt: 1,
-                mb: 2,
+                mt: 1.25,
+                mb: 2.5,
               }}
             >
               <FormControlLabel
@@ -391,7 +441,17 @@ function Login() {
                     checked={rememberLogin}
                     onChange={(event) => setRememberLogin(event.target.checked)}
                     size="small"
-                    sx={{ p: { xs: 1, md: 0.5 }, mr: 0.25 }}
+                    sx={{
+                      p: { xs: 1, md: 0.5 },
+                      mr: 0.25,
+                      color: '#CBD5E1',
+                      '&.Mui-checked': {
+                        color: '#0B4F96',
+                      },
+                      '&:hover': {
+                        bgcolor: 'rgba(11, 79, 150, 0.06)',
+                      },
+                    }}
                   />
                 }
                 label="Ghi nhớ đăng nhập"
@@ -412,7 +472,12 @@ function Login() {
                   textTransform: 'none',
                   fontSize: 12.5,
                   fontWeight: 600,
-                  color: '#0058be',
+                  color: '#0B4F96',
+                  '&:hover': {
+                    color: '#083D75',
+                    textDecoration: 'underline',
+                    bgcolor: 'transparent',
+                  },
                 }}
               >
                 Quên mật khẩu?
@@ -427,28 +492,45 @@ function Login() {
               endIcon={loading ? <CircularProgress size={16} color="inherit" /> : <ArrowForward />}
               sx={{
                 minHeight: 44,
-                borderRadius: 2,
+                borderRadius: '8px',
                 textTransform: 'none',
                 fontSize: 14,
-                fontWeight: 700,
-                boxShadow: '0 4px 12px rgba(22, 27, 46, 0.18)',
-                bgcolor: '#161B2E',
-                '&:hover': { bgcolor: '#0F172A', boxShadow: '0 6px 16px rgba(22, 27, 46, 0.24)' },
+                fontWeight: 600,
+                color: '#FFFFFF',
+                bgcolor: '#0B4F96',
+                boxShadow: 'none',
+                transition: 'background-color 0.15s ease, transform 0.1s ease',
+                '&:hover': {
+                  bgcolor: '#083D75',
+                  boxShadow: 'none',
+                },
+                '&:active': {
+                  bgcolor: '#062F5C',
+                  boxShadow: 'none',
+                },
+                '&.Mui-disabled': {
+                  bgcolor: '#94A3B8',
+                  color: 'rgba(255, 255, 255, 0.85)',
+                },
               }}
             >
               {loading ? 'Đang xác thực...' : 'Đăng nhập'}
             </Button>
           </Box>
-        </Paper>
+        </Box>
 
         <Box
           component="footer"
           sx={{
+            position: 'relative',
+            zIndex: 1,
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: 1,
+            pt: 2,
+            borderTop: '1px solid #F1F5F9',
             color: '#475569',
             fontSize: 12,
           }}
@@ -469,6 +551,11 @@ function Login() {
                 textTransform: 'none',
                 fontSize: 12,
                 color: '#475569',
+                '&:hover': {
+                  color: '#0F172A',
+                  textDecoration: 'underline',
+                  bgcolor: 'transparent',
+                },
               }}
             >
               Chính sách bảo mật
@@ -485,6 +572,11 @@ function Login() {
                 textTransform: 'none',
                 fontSize: 12,
                 color: '#475569',
+                '&:hover': {
+                  color: '#0F172A',
+                  textDecoration: 'underline',
+                  bgcolor: 'transparent',
+                },
               }}
             >
               Điều khoản sử dụng
