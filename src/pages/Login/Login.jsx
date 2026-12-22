@@ -247,7 +247,7 @@ function Login() {
             Đăng nhập
           </Typography>
           <Typography variant="body2" sx={{ color: '#475569', display: 'block', mb: 3, fontSize: 13.5 }}>
-            Dùng email hoặc tài khoản SmartLabKit
+            Truy cập hệ thống SmartLabKit
           </Typography>
 
           {errorMessage && (
