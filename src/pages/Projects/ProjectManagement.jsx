@@ -357,6 +357,7 @@ export default function ProjectManagement() {
   const [suggestions, setSuggestions] = useState(null)
   const [selectedSuggestions, setSelectedSuggestions] = useState([])
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false)
+  const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [borrowPreview, setBorrowPreview] = useState(null)
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [previewError, setPreviewError] = useState('')
@@ -1749,7 +1750,7 @@ export default function ProjectManagement() {
                       color="warning"
                       startIcon={withdrawing ? <CircularProgress size={16} /> : <UndoIcon />}
                       disabled={withdrawing}
-                      onClick={withdrawProject}
+                      onClick={() => setWithdrawDialogOpen(true)}
                       sx={{ textTransform: 'none', fontWeight: 700 }}
                     >
                       {withdrawing ? 'Đang rút...' : 'Rút lại'}
@@ -2071,6 +2072,33 @@ export default function ProjectManagement() {
             startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
           >
             {submitting ? 'Đang gửi...' : 'Xác nhận gửi'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={withdrawDialogOpen} onClose={() => !withdrawing && setWithdrawDialogOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>Xác nhận rút lại đề tài?</DialogTitle>
+        <DialogContent>
+          <Alert severity="warning" sx={{ mt: 1 }}>
+            Rút lại sẽ đưa đề tài về trạng thái <strong>Bản nháp</strong> để bạn chỉnh sửa và <strong>hủy luôn đơn mượn linh kiện đi kèm</strong> (nếu có).
+          </Alert>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setWithdrawDialogOpen(false)} disabled={withdrawing} sx={{ textTransform: 'none' }}>
+            Hủy
+          </Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={withdrawing}
+            startIcon={withdrawing ? <CircularProgress size={16} color="inherit" /> : <UndoIcon />}
+            onClick={async () => {
+              setWithdrawDialogOpen(false)
+              await withdrawProject()
+            }}
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
+            Xác nhận rút lại
           </Button>
         </DialogActions>
       </Dialog>

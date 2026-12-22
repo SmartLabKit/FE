@@ -24,8 +24,6 @@ const ComponentExcelImport = lazy(() => import('./pages/Components/ComponentExce
 const StockInwards = lazy(() => import('./pages/Components/StockInwards.jsx'))
 
 const CreateSupplementaryBorrow = lazy(() => import('./pages/Borrowing/CreateSupplementaryBorrow.jsx'))
-const SupplementaryBorrowDetail = lazy(() => import('./pages/Borrowing/SupplementaryBorrowDetail.jsx'))
-const ReviewSupplementaryBorrow = lazy(() => import('./pages/Borrowing/ReviewSupplementaryBorrow.jsx'))
 const SupplementaryBorrowList = lazy(() => import('./pages/Borrowing/SupplementaryBorrowList.jsx'))
 const BorrowRequestDetail = lazy(() => import('./pages/Borrowing/BorrowRequestDetail.jsx'))
 const ReturnSlipDetail = lazy(() => import('./pages/Borrowing/ReturnSlipDetail.jsx'))
@@ -126,8 +124,6 @@ function App() {
               <Route path="/borrow/return-slips/:id" element={<RequireRole><ReturnSlipDetail /></RequireRole>} />
               <Route path="/borrow/supplementary" element={<RequireRole roles={['Student', 'Lecturer']}><SupplementaryBorrowList /></RequireRole>} />
               <Route path="/borrow/supplementary/create" element={<RequireRole roles={['Student']}><CreateSupplementaryBorrow /></RequireRole>} />
-              <Route path="/borrow/supplementary/:id" element={<RequireRole roles={['Student', 'Lecturer']}><SupplementaryBorrowDetail /></RequireRole>} />
-              <Route path="/borrow/supplementary/review/:id" element={<RequireRole roles={['Lecturer']}><ReviewSupplementaryBorrow /></RequireRole>} />
 
               {/* Đường dẫn không tồn tại */}
               <Route path="*" element={<Navigate to="/" replace />} />

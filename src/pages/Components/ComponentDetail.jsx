@@ -104,10 +104,12 @@ export default function ComponentDetail() {
       .getComponent(componentId)
       .then((data) => {
         if (!active) return
-        if (data) {
+        if (data && data.componentId) {
           setComponent(data)
           const allImgs = getComponentImages(data)
           setImages(allImgs)
+        } else {
+          setError('Không tìm thấy linh kiện.')
         }
         setLoading(false)
       })
@@ -196,11 +198,11 @@ export default function ComponentDetail() {
     )
   }
 
-  if (error && !component) {
+  if (!component) {
     return (
       <PortalLayout headerTitle="Chi tiết linh kiện">
         <Box sx={{ maxWidth: 680, mx: 'auto', py: 6, textAlign: 'center' }}>
-          <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>
+          <Alert severity="error" sx={{ mb: 2 }}>{error || 'Không tìm thấy linh kiện.'}</Alert>
           <Button variant="contained" onClick={() => navigate('/components/catalog')} sx={{ textTransform: 'none' }}>
             Quay lại danh mục linh kiện
           </Button>

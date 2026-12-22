@@ -230,7 +230,7 @@ export default function Roles() {
           ]}
         />
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '290px minmax(0, 1fr)' }, gap: 2.5, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '290px minmax(0, 1fr)' }, gap: 2.5, alignItems: 'start' }}>
           {/* CỘT BÊN TRÁI: DANH SÁCH CÁC VAI TRÒ */}
           <Paper
             elevation={0}
@@ -482,14 +482,15 @@ export default function Roles() {
                         sx={{
                           px: 2,
                           py: 1.1,
-                          bgcolor: '#f8fafc',
-                          borderBottom: '1px solid #e2e8f0',
+                          bgcolor: 'action.hover',
+                          borderBottom: '1px solid',
+                          borderColor: 'divider',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
                         }}
                       >
-                        <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: '#334155' }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: 'text.primary' }}>
                           {getModuleLabel(modName)}
                         </Typography>
                         <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: enabledInModule > 0 ? activeColor : '#94a3b8' }}>
@@ -520,9 +521,9 @@ export default function Roles() {
                                   justifyContent: 'space-between',
                                   gap: 2,
                                   cursor: isAdminRole ? 'default' : 'pointer',
-                                  bgcolor: isAssigned ? `${activeColor}04` : '#ffffff',
+                                  bgcolor: isAssigned ? `${activeColor}0c` : 'background.paper',
                                   transition: 'background-color 0.12s ease',
-                                  '&:hover': isAdminRole ? {} : { bgcolor: '#f8fafc' },
+                                  '&:hover': isAdminRole ? {} : { bgcolor: 'action.hover' },
                                 }}
                               >
                                 <Box sx={{ minWidth: 0 }}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import landingHeroVideo from '../assets/landing-hero.mp4'
 
@@ -65,6 +66,8 @@ function Crosshair({ className = '' }) {
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const portalTarget = user ? (user.defaultRoute || '/dashboard') : '/login'
   const [stats, setStats] = useState(null)
   const [statsFailed, setStatsFailed] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
@@ -135,10 +138,10 @@ export default function HomePage() {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(portalTarget)}
               className="inline-flex items-center gap-1.5 h-9 px-4 sm:px-5 rounded-full bg-[#091224]/85 border border-white/20 backdrop-blur-md text-white text-xs font-medium hover:bg-white hover:text-[#051126] transition-colors cursor-pointer"
             >
-              Đăng nhập
+              {user ? 'Vào hệ thống' : 'Đăng nhập'}
             </button>
           </div>
         </div>

@@ -104,14 +104,6 @@ const DYNAMIC_ROUTES: Array<{ pattern: string; config: RouteConfig }> = [
     pattern: '/borrow/return-slips/:id',
     config: { label: 'Chi tiết phiếu trả', parentPath: '/borrow/lab-orders' },
   },
-  {
-    pattern: '/borrow/supplementary/review/:id',
-    config: { label: 'Duyệt mượn bổ sung', parentPath: '/borrow/my-requests' },
-  },
-  {
-    pattern: '/borrow/supplementary/:id',
-    config: { label: 'Chi tiết mượn bổ sung', parentPath: '/borrow/my-requests' },
-  },
 ]
 
 /** Điều chỉnh nhãn theo vai trò đối với các route dùng chung giữa nhiều actor. */
