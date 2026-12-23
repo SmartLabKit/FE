@@ -55,7 +55,7 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/class-setup/admin/stock-receipts': { label: 'Nhập kho' },
   '/class-setup/admin/stock-disposals': { label: 'Phiếu xuất hủy' },
   '/class-setup/admin/inventory-ledger': { label: 'Sổ kho' },
-  '/class-setup/admin/inventory-audits': { label: 'Kiểm kê kho' },
+  '/class-setup/admin/inventory-audits': { label: 'Kiểm kê' },
 
   // Mượn / Trả linh kiện
   '/borrow/lab-orders': { label: 'Xử lý đơn' },
