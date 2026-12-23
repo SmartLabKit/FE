@@ -1,5 +1,6 @@
 import { createTheme } from '@mui/material/styles'
 import DualSortIcon from '../components/common/DualSortIcon'
+import OriginZoomTransition from '../components/common/OriginZoomTransition'
 
 /**
  * Thang chuẩn hóa giao diện dùng chung (Bảng màu dịu mắt, Radius Scale, Border, Shadow) cho toàn bộ SmartLabKit.
@@ -99,10 +100,23 @@ export function createSmartLabTheme(mode = 'light') {
       },
     },
     MuiDialog: {
+      defaultProps: {
+        slots: {
+          transition: OriginZoomTransition,
+        },
+        slotProps: {
+          backdrop: {
+            sx: {
+              backgroundColor: isDark ? 'rgba(9, 13, 22, 0.54)' : 'rgba(15, 23, 42, 0.34)',
+              backdropFilter: 'blur(5px)',
+            },
+          },
+        },
+      },
       styleOverrides: {
         paper: {
           borderRadius: UI_TOKENS.radius.card,
-          border: `1px solid ${UI_TOKENS.borderColor}`,
+          border: `1px solid ${borderColor}`,
           boxShadow: UI_TOKENS.shadow.popover,
         },
       },
@@ -216,6 +230,15 @@ export function createSmartLabTheme(mode = 'light') {
           backgroundColor: '#FDF0F0',
           color: '#9C3434',
           border: '1px solid #F0CACA',
+        },
+      },
+    },
+    MuiTabs: {
+      styleOverrides: {
+        indicator: {
+          height: 2.5,
+          borderRadius: 999,
+          transition: 'all 320ms cubic-bezier(0.22, 1, 0.36, 1)',
         },
       },
     },

@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { createSmartLabTheme } from '../theme/index.js'
 
@@ -28,11 +29,69 @@ export function ColorModeProvider({ children }) {
     }
   }, [mode])
 
-  const value = useMemo(() => ({
-    mode,
-    toggleColorMode: () => setMode((prev) => (prev === 'light' ? 'dark' : 'light')),
-  }), [mode])
+  const toggleColorMode = useCallback((event) => {
+    const nextMode = mode === 'light' ? 'dark' : 'light'
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+    if (
+      reducedMotion ||
+      typeof document === 'undefined' ||
+      typeof document.startViewTransition !== 'function'
+    ) {
+      setMode(nextMode)
+      return
+    }
+
+    let x = window.innerWidth - 96
+    let y = 32
+    if (event?.currentTarget?.getBoundingClientRect) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      x = rect.left + rect.width / 2
+      y = rect.top + rect.height / 2
+    } else if (typeof event?.clientX === 'number' && typeof event?.clientY === 'number') {
+      x = event.clientX
+      y = event.clientY
+    }
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    )
+
+    document.documentElement.dataset.themeReveal = 'true'
+    const transition = document.startViewTransition(() => {
+      document.documentElement.dataset.theme = nextMode
+      flushSync(() => {
+        setMode(nextMode)
+      })
+    })
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 830,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        )
+      })
+      .catch(() => {})
+
+    transition.finished.finally(() => {
+      delete document.documentElement.dataset.themeReveal
+    })
+  }, [mode])
+
+  const value = useMemo(() => ({ mode, toggleColorMode }), [mode, toggleColorMode])
   const theme = useMemo(() => createSmartLabTheme(mode), [mode])
 
   return (

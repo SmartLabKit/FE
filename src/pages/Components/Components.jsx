@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import {
   Add as AddIcon,
-  GridView as GridViewIcon,
   Inventory as InventoryIcon,
   TableChart as ExcelIcon,
-  TableRows as TableRowsIcon,
 } from '@mui/icons-material'
 import {
   Alert,
@@ -28,8 +26,6 @@ import {
   TableRow,
   TableSortLabel,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material'
@@ -39,6 +35,7 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import DotStatus from '../../components/common/DotStatus'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import ViewModeToggle, { runViewModeTransition, toViewTransitionId, usePersistedViewMode } from '../../components/common/ViewModeToggle'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
@@ -91,7 +88,7 @@ export default function Components() {
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
-  const [viewMode, setViewMode] = useState('table')
+  const [viewMode, setViewMode] = usePersistedViewMode('sk_view_components', 'table')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(
@@ -265,21 +262,27 @@ export default function Components() {
   }
 
   const handleCategoryFilterChange = (value) => {
-    setCategoryFilter(value)
-    setPage(0)
+    runViewModeTransition(() => {
+      setCategoryFilter(value)
+      setPage(0)
+    })
   }
 
   const handleTypeFilterChange = (value) => {
-    setTypeFilter(value)
-    setPage(0)
+    runViewModeTransition(() => {
+      setTypeFilter(value)
+      setPage(0)
+    })
   }
 
   const handleRoomFilterChange = (value) => {
-    const next = new URLSearchParams(searchParams)
-    if (value) next.set('room', value)
-    else next.delete('room')
-    setSearchParams(next, { replace: true, state: location.state })
-    setPage(0)
+    runViewModeTransition(() => {
+      const next = new URLSearchParams(searchParams)
+      if (value) next.set('room', value)
+      else next.delete('room')
+      setSearchParams(next, { replace: true, state: location.state })
+      setPage(0)
+    })
   }
 
   const handleChangePage = (_event, newPage) => {
@@ -513,16 +516,15 @@ export default function Components() {
               placeholder="Tìm tên, mã, viết tắt..."
               sx={{ minWidth: { xs: '100%', sm: 230 } }}
             />
-            <ToggleButtonGroup
-              size="small"
-              exclusive
+            <ViewModeToggle
               value={viewMode}
-              onChange={(_, next) => { if (next) setViewMode(next) }}
-              aria-label="Kiểu hiển thị linh kiện"
-            >
-              <ToggleButton value="table" title="Dạng bảng"><TableRowsIcon fontSize="small" /></ToggleButton>
-              <ToggleButton value="grid" title="Dạng thẻ"><GridViewIcon fontSize="small" /></ToggleButton>
-            </ToggleButtonGroup>
+              onChange={setViewMode}
+              firstMode="table"
+              gridLabel="Dạng thẻ"
+              tableLabel="Dạng bảng"
+              ariaLabel="Kiểu hiển thị linh kiện"
+              height={38}
+            />
             {canManage && (
               <>
                 <Button
@@ -603,6 +605,7 @@ export default function Components() {
                           cursor: 'pointer',
                           borderColor: 'divider',
                           overflow: 'hidden',
+                          viewTransitionName: toViewTransitionId('comp-item', component.componentId),
                           transition: 'border-color 0.16s, transform 0.16s',
                           '&:hover': { borderColor: 'primary.main', transform: 'translateY(-2px)' },
                         }}
@@ -751,7 +754,11 @@ export default function Components() {
                       key={component.componentId}
                       hover
                       onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
-                      sx={{ cursor: 'pointer' }}
+                      sx={{
+                        cursor: 'pointer',
+                        animation: 'none !important',
+                        viewTransitionName: toViewTransitionId('comp-item', component.componentId),
+                      }}
                     >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
                         {page * rowsPerPage + rowIndex + 1}

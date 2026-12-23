@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Avatar, Badge, Box, Button, CircularProgress, Divider, IconButton, List, ListItemButton,
-  Popover, Tooltip, Typography,
+  Popover, Tooltip, Typography, useTheme,
 } from '@mui/material'
 import {
   NotificationsOutlined as NotificationsIcon,
@@ -17,18 +17,34 @@ import { useAuth } from '../../context/AuthContext'
 import { useNotifications } from '../../hooks/useNotifications'
 import { formatRelativeTime, getNotificationPath } from './notificationUtils'
 
-function notificationMeta(notification) {
+function notificationMeta(notification, isDark) {
   const key = `${notification.type || ''} ${notification.title || ''}`.toLowerCase()
   if (key.includes('kiểm kê') || key.includes('audit')) {
-    return { icon: <AuditIcon sx={{ fontSize: 18 }} />, color: '#1F3A5F', bg: '#eff6ff' }
+    return {
+      icon: <AuditIcon sx={{ fontSize: 18 }} />,
+      color: isDark ? '#93C5FD' : '#1F3A5F',
+      bg: isDark ? 'rgba(59, 130, 246, 0.16)' : '#eff6ff',
+    }
   }
   if (key.includes('mượn') || key.includes('trả') || key.includes('borrow')) {
-    return { icon: <BorrowIcon sx={{ fontSize: 18 }} />, color: '#0284c7', bg: '#f0f9ff' }
+    return {
+      icon: <BorrowIcon sx={{ fontSize: 18 }} />,
+      color: isDark ? '#38BDF8' : '#0284c7',
+      bg: isDark ? 'rgba(14, 165, 233, 0.16)' : '#f0f9ff',
+    }
   }
   if (key.includes('sự cố') || key.includes('hỏng') || key.includes('mất') || key.includes('issue')) {
-    return { icon: <IssueIcon sx={{ fontSize: 18 }} />, color: '#dc2626', bg: '#fef2f2' }
+    return {
+      icon: <IssueIcon sx={{ fontSize: 18 }} />,
+      color: isDark ? '#F87171' : '#dc2626',
+      bg: isDark ? 'rgba(239, 68, 68, 0.16)' : '#fef2f2',
+    }
   }
-  return { icon: <InventoryIcon sx={{ fontSize: 18 }} />, color: '#059669', bg: '#ecfdf5' }
+  return {
+    icon: <InventoryIcon sx={{ fontSize: 18 }} />,
+    color: isDark ? '#34D399' : '#059669',
+    bg: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ecfdf5',
+  }
 }
 
 /**
@@ -36,6 +52,8 @@ function notificationMeta(notification) {
  * bấm vào mở danh sách thông báo theo phong cách Untitled UI.
  */
 export default function NotificationMenu() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const navigate = useNavigate()
   const { hasRole } = useAuth()
   const { unreadCount, totalCount, items, loading, error, loadPreview, markAsRead, markAllAsRead } = useNotifications()
@@ -76,16 +94,59 @@ export default function NotificationMenu() {
     }
   }
 
+  const [bellRinging, setBellRinging] = useState(false)
+  const prevUnreadRef = useRef(unreadCount)
+
+  useEffect(() => {
+    if (unreadCount > prevUnreadRef.current) {
+      setBellRinging(true)
+      const timer = setTimeout(() => setBellRinging(false), 700)
+      prevUnreadRef.current = unreadCount
+      return () => clearTimeout(timer)
+    }
+    prevUnreadRef.current = unreadCount
+    return undefined
+  }, [unreadCount])
+
   return (
     <>
-      <IconButton size="small" sx={{ width: 36, height: 36, borderRadius: '50%', color: '#556070' }} onClick={handleOpen} aria-label="Thông báo">
+      <IconButton
+        size="small"
+        sx={{
+          width: 36,
+          height: 36,
+          borderRadius: '50%',
+          color: 'text.secondary',
+          '&:hover .sk-bell-icon': {
+            animation: 'skBellRing 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97)',
+          },
+        }}
+        onClick={handleOpen}
+        aria-label="Thông báo"
+      >
         <Badge
           badgeContent={unreadCount}
           max={99}
           color="primary"
-          slotProps={{ badge: { style: { fontSize: 11, height: 16, minWidth: 16 } } }}
+          slotProps={{
+            badge: {
+              style: {
+                fontSize: 11,
+                height: 16,
+                minWidth: 16,
+                animation: bellRinging ? 'skBadgePop 420ms cubic-bezier(0.34, 1.56, 0.64, 1)' : undefined,
+              },
+            },
+          }}
         >
-          <NotificationsIcon fontSize="small" />
+          <NotificationsIcon
+            className="sk-bell-icon"
+            fontSize="small"
+            sx={{
+              transformOrigin: 'top center',
+              animation: bellRinging ? 'skBellRing 620ms cubic-bezier(0.36, 0.07, 0.19, 0.97)' : undefined,
+            }}
+          />
         </Badge>
       </IconButton>
 
@@ -101,8 +162,10 @@ export default function NotificationMenu() {
               width: 410,
               maxWidth: 'calc(100vw - 24px)',
               borderRadius: '14px',
-              border: '1px solid #E2E8F0',
-              boxShadow: '0 12px 36px rgba(15, 23, 42, 0.12)',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              boxShadow: isDark ? '0 16px 40px rgba(0, 0, 0, 0.45)' : '0 12px 36px rgba(15, 23, 42, 0.12)',
               overflow: 'hidden',
             },
           },
@@ -110,11 +173,11 @@ export default function NotificationMenu() {
       >
         {/* Header */}
         <Box sx={{ px: 2.25, pt: 2, pb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: 800, fontSize: 16, color: '#0F172A' }}>Thông báo</Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary' }}>Thông báo</Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Tooltip title="Đánh dấu tất cả đã đọc" arrow>
               <span>
-                <IconButton size="small" onClick={handleMarkAll} disabled={unreadCount === 0} sx={{ color: '#64748B' }}>
+                <IconButton size="small" onClick={handleMarkAll} disabled={unreadCount === 0} sx={{ color: 'text.secondary' }}>
                   <DoneAllIcon fontSize="small" />
                 </IconButton>
               </span>
@@ -126,7 +189,7 @@ export default function NotificationMenu() {
                   setAnchorEl(null)
                   navigate('/notifications')
                 }}
-                sx={{ color: '#64748B' }}
+                sx={{ color: 'text.secondary' }}
               >
                 <OpenInNewIcon sx={{ fontSize: 17 }} />
               </IconButton>
@@ -140,7 +203,7 @@ export default function NotificationMenu() {
             sx={{
               display: 'inline-flex',
               p: 0.4,
-              bgcolor: '#F1F5F9',
+              bgcolor: isDark ? 'rgba(148, 163, 184, 0.12)' : '#F1F5F9',
               borderRadius: '10px',
               gap: 0.5,
             }}
@@ -168,9 +231,9 @@ export default function NotificationMenu() {
                     font: 'inherit',
                     fontSize: 12.5,
                     fontWeight: active ? 700 : 500,
-                    color: active ? '#0F172A' : '#64748B',
-                    bgcolor: active ? '#FFFFFF' : 'transparent',
-                    boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                    color: active ? (isDark ? '#F8FAFC' : '#0F172A') : 'text.secondary',
+                    bgcolor: active ? (isDark ? '#2D3A52' : '#FFFFFF') : 'transparent',
+                    boxShadow: active ? (isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(15, 23, 42, 0.08)') : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -183,8 +246,18 @@ export default function NotificationMenu() {
                       borderRadius: '999px',
                       fontSize: 11,
                       fontWeight: 700,
-                      bgcolor: active ? '#EFF6FF' : '#E2E8F0',
-                      color: active ? '#1F3A5F' : '#475569',
+                      bgcolor: active
+                        ? isDark
+                          ? 'rgba(147, 197, 253, 0.2)'
+                          : '#EFF6FF'
+                        : isDark
+                          ? 'rgba(148, 163, 184, 0.18)'
+                          : '#E2E8F0',
+                      color: active
+                        ? isDark
+                          ? '#93C5FD'
+                          : '#1F3A5F'
+                        : 'text.secondary',
                     }}
                   >
                     {tabItem.count}
@@ -194,7 +267,7 @@ export default function NotificationMenu() {
             })}
           </Box>
         </Box>
-        <Divider sx={{ borderStyle: 'dashed', borderColor: '#E2E8F0' }} />
+        <Divider sx={{ borderStyle: 'dashed', borderColor: 'divider' }} />
 
         {(error || actionError) && <Alert severity="error" sx={{ m: 1.5 }}>{actionError || error}</Alert>}
 
@@ -207,7 +280,7 @@ export default function NotificationMenu() {
         ) : (
           <List disablePadding sx={{ maxHeight: 400, overflowY: 'auto' }}>
             {visibleItems.map((notification, index) => {
-              const meta = notificationMeta(notification)
+              const meta = notificationMeta(notification, isDark)
               const timeStr = notification.createdAt
                 ? new Date(notification.createdAt).toLocaleString('vi-VN', {
                     day: '2-digit',
@@ -225,9 +298,14 @@ export default function NotificationMenu() {
                     gap: 1.5,
                     px: 2.25,
                     py: 1.5,
-                    bgcolor: notification.isRead ? '#FFFFFF' : '#F8FAFC',
-                    borderTop: index > 0 ? '1px dashed #E2E8F0' : 'none',
-                    '&:hover': { bgcolor: '#F1F5F9' },
+                    bgcolor: notification.isRead
+                      ? 'background.paper'
+                      : isDark
+                        ? 'rgba(148, 163, 184, 0.08)'
+                        : '#F8FAFC',
+                    borderTop: index > 0 ? '1px dashed' : 'none',
+                    borderColor: 'divider',
+                    '&:hover': { bgcolor: isDark ? 'rgba(148, 163, 184, 0.14)' : '#F1F5F9' },
                   }}
                 >
                   <Box sx={{ position: 'relative', flexShrink: 0 }}>
@@ -237,7 +315,7 @@ export default function NotificationMenu() {
                         height: 36,
                         bgcolor: meta.bg,
                         color: meta.color,
-                        border: `1px solid ${meta.color}20`,
+                        border: `1px solid ${meta.color}30`,
                       }}
                     >
                       {meta.icon}
@@ -252,7 +330,8 @@ export default function NotificationMenu() {
                           height: 10,
                           borderRadius: '50%',
                           bgcolor: '#10B981',
-                          border: '2px solid #FFFFFF',
+                          border: '2px solid',
+                          borderColor: 'background.paper',
                         }}
                       />
                     )}
@@ -263,7 +342,7 @@ export default function NotificationMenu() {
                       <Typography
                         sx={{
                           fontSize: 13,
-                          color: '#0F172A',
+                          color: isDark ? '#F1F5F9' : '#0F172A',
                           fontWeight: notification.isRead ? 500 : 700,
                           lineHeight: 1.4,
                         }}
@@ -287,7 +366,7 @@ export default function NotificationMenu() {
                       )}
                     </Box>
 
-                    <Typography title={timeStr} sx={{ fontSize: 11.5, color: '#64748B', mt: 0.5 }}>
+                    <Typography title={timeStr} sx={{ fontSize: 11.5, color: 'text.secondary', mt: 0.5 }}>
                       {formatRelativeTime(notification.createdAt) || timeStr}
                     </Typography>
                   </Box>
@@ -297,8 +376,8 @@ export default function NotificationMenu() {
           </List>
         )}
 
-        <Divider sx={{ borderColor: '#E2E8F0' }} />
-        <Box sx={{ p: 1, textAlign: 'center', bgcolor: '#FAFAFA' }}>
+        <Divider sx={{ borderColor: 'divider' }} />
+        <Box sx={{ p: 1, textAlign: 'center', bgcolor: isDark ? 'rgba(15, 23, 42, 0.35)' : '#FAFAFA' }}>
           <Button
             size="small"
             fullWidth
@@ -306,7 +385,7 @@ export default function NotificationMenu() {
               setAnchorEl(null)
               navigate('/notifications')
             }}
-            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12.5, color: '#0F172A' }}
+            sx={{ textTransform: 'none', fontWeight: 600, fontSize: 12.5, color: 'text.primary' }}
           >
             Xem tất cả thông báo
           </Button>

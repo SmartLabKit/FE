@@ -30,6 +30,7 @@ import {
 } from '@mui/icons-material'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
+import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
@@ -526,7 +527,13 @@ export default function SupplementaryBorrowList() {
                 size="small"
                 label="Trạng thái"
                 value={projectStatusFilter}
-                onChange={(e) => { setProjectStatusFilter(e.target.value); setProjectPage(0) }}
+                onChange={(e) => {
+                  const val = e.target.value
+                  runViewModeTransition(() => {
+                    setProjectStatusFilter(val)
+                    setProjectPage(0)
+                  })
+                }}
                 slotProps={{ inputLabel: { shrink: true } }}
                 sx={{ minWidth: 215 }}
               >
