@@ -78,27 +78,30 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    label: 'Quản lý & Lưu trữ',
+    label: 'Vận hành phòng lab',
     icon: <CategoryIcon fontSize="small" />,
     path: '#group-catalog',
     children: [
       { label: 'Tra cứu linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/components/catalog', roles: ['Lecturer', 'Student'] },
-      { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
+      { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager'] },
       { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
-      { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
+      { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager'] },
       { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'], excludeRoles: ['Admin'] },
       { label: 'Sự cố linh kiện', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
     ],
   },
 
-  // Bàn giao, trả đồ & sự cố tại Lab
+  // Bàn giao, trả đồ, sự cố & lưu trữ tại Lab (LabStaff)
   {
     label: 'Vận hành phòng lab',
     icon: <BorrowReturnIcon fontSize="small" />,
     path: '#group-lab-ops',
+    roles: ['LabStaff'],
     children: [
       { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff'], countKey: 'labNewOrders' },
       { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
+      { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['LabStaff'] },
+      { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['LabStaff'] },
     ],
   },
 
