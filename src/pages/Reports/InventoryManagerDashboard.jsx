@@ -24,7 +24,7 @@ const auditsTo = '/class-setup/admin/inventory-audits'
 const disposalsTo = '/class-setup/admin/stock-disposals'
 const PREVIEW_SIZE = 5
 const reports = [
-  ['summary', 'Tổng kết kỳ'], ['annual-audit', 'Kiểm kê năm'], ['inventory', 'Tồn kho'],
+  ['summary', 'Tổng kết kỳ'], ['inventory', 'Tồn kho'],
   ['receipts', 'Nhập kho & hao hụt'], ['borrowing', 'Mượn trả'],
 ]
 const componentColumn = {
@@ -359,7 +359,7 @@ export default function InventoryManagerDashboard() {
           />
         </Grid>
         <Grid size={12}>
-          <DashboardReportLinks reports={reports} columns={5} />
+          <DashboardReportLinks reports={reports} columns={reports.length} />
         </Grid>
       </Grid>
     </DashboardFrame>

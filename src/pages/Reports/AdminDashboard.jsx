@@ -27,7 +27,6 @@ const LAB_ROOMS = '/class-setup/admin/lab-room-management'
 const BORROW_ORDERS = '/borrow/lab-orders'
 const REPORTS = [
   { label: 'Tổng kết kỳ', to: '/reports?tab=summary' },
-  { label: 'Kiểm kê năm', to: '/reports?tab=annual-audit' },
   { label: 'Mượn trả', to: '/reports?tab=borrowing' },
 ]
 
