@@ -83,7 +83,7 @@ export function formatMoneyAxis(value) {
 }
 
 export const stockCardPath = (componentId) => `/reports?tab=movements&componentId=${componentId}`
-export const lowStockReportPath = '/reports?tab=inventory&status=LowStock'
+export const inventoryReportPath = (status) => '/reports?tab=inventory' + (status ? '&status=' + status : '')
 
 export const getRows = (result) => (Array.isArray(result) ? result : result?.items || [])
 

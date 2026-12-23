@@ -5,6 +5,7 @@ import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
+import { getAllPages } from '../../utils/pagination'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
 import { ReportSection, ReportTable, StatTile, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
@@ -16,9 +17,34 @@ const MAX_ROOMS = 10
 const STOCK_FILTERS = [
   { value: 'Stocked', label: 'Từng có trong kho' },
   { value: 'OutOfStock', label: 'Hết hàng' },
+  { value: 'BelowMinStock', label: 'Dưới mức tối thiểu (còn hàng)' },
   { value: 'LowStock', label: 'Sắp hết' },
   { value: 'All', label: 'Mọi linh kiện' },
 ]
+
+// Bộ lọc LowStock của API bao gồm cả mã đã hết hàng. Tách riêng nhóm còn hàng như trên Tổng quan.
+async function loadStockSummary({ status, ...filters }) {
+  const belowMinimum = status === 'BelowMinStock'
+  const rows = await getAllPages(reportService.getStockSummary, {
+    ...filters, status: belowMinimum ? 'LowStock' : status,
+  })
+  return belowMinimum ? rows.filter((row) => row.available > 0) : rows
+}
+
+async function exportFilteredStock(rows) {
+  const XLSX = await import('xlsx')
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ['Mã linh kiện', 'Tên linh kiện', 'Danh mục', 'Loại quản lý', 'Đơn vị', 'Sẵn sàng', 'Đang mượn',
+      'Mất/Thanh lý', 'Tổng tồn hệ thống', 'Tồn tối thiểu', 'Cảnh báo thiếu'],
+    ...rows.map((row) => [
+      row.componentCode, row.componentName, row.categoryName, row.trackingType, row.unit, row.available,
+      row.borrowed, row.lostOrRetired, row.systemQuantity, row.minStock, row.isLowStock ? 'Thiếu hàng' : 'Bình thường',
+    ]),
+  ])
+  const workbook = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(workbook, sheet, 'TonKho')
+  XLSX.writeFile(workbook, 'BaoCao_TonKho.xlsx')
+}
 
 function stockChip(row) {
   if (row.available === 0 && row.borrowed > 0) return <Chip size="small" color="info" label="Cho mượn hết" />
@@ -46,10 +72,13 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const status = STOCK_FILTERS.some((item) => item.value === searchParams.get('status')) ? searchParams.get('status') : 'Stocked'
   const [search, setSearch] = useState('')
   const [summaryPage, setSummaryPage] = useState(1)
+  const summaryParams = { roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status }
   const summary = useReport(
-    () => reportService.getStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status, page: 1, size: 5000 }),
+    () => loadStockSummary(summaryParams),
     [roomId, search, status],
   )
+  // API xuất Excel chỉ lấy trang đầu (tối đa 100 mã) và không hỗ trợ lọc riêng nhóm còn hàng.
+  const exportFromRows = status === 'BelowMinStock' || summary.data?.length > 100
 
   const [lowSearch, setLowSearch] = useState('')
   const [lowPage, setLowPage] = useState(1)
@@ -146,7 +175,9 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Tồn kho theo linh kiện"
-        subtitle="Sẵn sàng, đang mượn, mất / thanh lý"
+        subtitle={status === 'BelowMinStock'
+          ? 'Chỉ gồm mã còn hàng có tổng tồn toàn hệ thống, kể cả đang mượn, dưới mức tối thiểu'
+          : 'Sẵn sàng, đang mượn, mất / thanh lý'}
         loading={summary.loading}
         error={summary.error}
         action={
@@ -157,7 +188,9 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               label="Hiện"
               value={status}
               onChange={(event) => {
-                setSearchParams({ tab: 'inventory', status: event.target.value }, { replace: true })
+                const next = new URLSearchParams(searchParams)
+                next.set('status', event.target.value)
+                setSearchParams(next, { replace: true })
                 setSummaryPage(1)
               }}
               sx={{ minWidth: 180 }}
@@ -178,7 +211,10 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               variant="outlined"
               size="small"
               startIcon={<DownloadIcon />}
-              onClick={() => reportService.exportStockSummary({ roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status })}
+              disabled={summary.loading || !!summary.error}
+              onClick={() => exportFromRows
+                ? exportFilteredStock(getRows(summary.data))
+                : reportService.exportStockSummary(summaryParams)}
             >
               Xuất Excel
             </Button>

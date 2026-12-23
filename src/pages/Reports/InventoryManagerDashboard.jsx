@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Apartment, FactCheckOutlined, Inventory2Outlined, NorthEast, PostAddOutlined, WarningAmber } from '@mui/icons-material'
-import { Alert, Box, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { Apartment, FactCheckOutlined, NorthEast, PostAddOutlined, WarningAmber } from '@mui/icons-material'
+import { Alert, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -13,9 +13,10 @@ import { getAllPages } from '../../utils/pagination'
 import { issueTypeLabel } from '../IssueReports/issueReportLabels'
 import { DashboardFrame, DashboardReportLinks, DashboardWork } from './OperationsDashboardUi'
 import LabStockSection from './LabStockSection'
-import { reportValue } from './operationsDashboardData'
+import { replenishmentCount, reportValue } from './operationsDashboardData'
+import StockMetrics from './StockMetrics'
 import { BarChart } from './reportCharts'
-import { defaultPeriod, formatDate, formatMoney, formatNumber, formatQuantityUnit, getRows, lowStockReportPath, stockCardPath } from './reportFormat'
+import { defaultPeriod, formatDate, formatNumber, formatQuantityUnit, getRows, stockCardPath } from './reportFormat'
 import { ReportSection, ReportTable, StatTile, WarrantyRemainingChip } from './reportUi'
 import { useMonthlyStock } from './useMonthlyStock'
 
@@ -157,7 +158,6 @@ export default function InventoryManagerDashboard() {
   const counts = useReport(() => reportService.getDashboard(), [revision])
   const submittedAudits = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'Submitted' }), [revision])
   const pendingDisposalIssues = useReport(() => stockDisposalService.getPendingIssues(), [revision])
-  const disposals = useReport(() => getAllPages(stockDisposalService.getDisposals, { status: 'Pending' }), [revision])
   const stockAlerts = useReport(loadStockAlerts, [revision])
   const issues = useReport(() => issueReportService.getIssueReports({ status: 'Open', page: 1, size: 1 }), [revision])
   const monthly = useMonthlyStock(counts.data, { revision })
@@ -172,9 +172,7 @@ export default function InventoryManagerDashboard() {
     () => reportService.getWarrantyExpiring({ days: 30, page: 1, size: PREVIEW_SIZE }),
     [toDate, revision],
   )
-  const { totalComponents, outOfStockCount: out, belowMinStockCount: below } = counts.data ?? {}
-  const availableCount = totalComponents != null && out != null && totalComponents >= out ? totalComponents - out : null
-  const replenishmentCount = out != null && below != null ? out + below : null
+  const { outOfStockCount: out, belowMinStockCount: below } = counts.data ?? {}
 
   const groups = [
     {
@@ -202,7 +200,7 @@ export default function InventoryManagerDashboard() {
       key: 'stock', label: 'Mã hàng cần bổ sung', tone: 'warning', icon: WarningAmber,
       hint: out != null && below != null ? formatNumber(out) + ' hết hàng · ' + formatNumber(below) + ' dưới tối thiểu' : undefined,
       report: stockAlerts,
-      count: replenishmentCount,
+      count: replenishmentCount(counts.data),
       rows: (stockAlerts.data ?? []).map((row) => {
         const [status, tone] = row.available > 0
           ? ['Dưới mức tối thiểu', 'warning']
@@ -224,22 +222,6 @@ export default function InventoryManagerDashboard() {
     selected: selected === key,
     onClick: () => setSelected((current) => current === key ? '' : key),
   }))
-  const metrics = [
-    {
-      label: 'Mã linh kiện còn hàng',
-      value: reportValue(counts, availableCount, (count) => `${formatNumber(count)} / ${formatNumber(totalComponents)}`),
-      to: inventoryTo + '&status=All',
-    },
-    { label: 'Hàng sắp hết', value: reportValue(counts, replenishmentCount), to: lowStockReportPath, color: replenishmentCount > 0 ? 'warning.main' : undefined },
-    { label: 'Tổng tồn (linh kiện)', value: reportValue(monthly.balance, monthly.balance.data?.totalClosingQty), to: monthly.balanceTo },
-    { label: 'Giá trị tồn kho', value: reportValue(counts, counts.data?.stockValue, formatMoney), to: inventoryTo, color: 'success.main' },
-    {
-      label: 'Sự cố chờ xuất hủy',
-      value: reportValue(pendingDisposalIssues, (pendingDisposalIssues.data ?? []).length),
-      to: '/issue-reports?status=Confirmed',
-      color: (pendingDisposalIssues.data ?? []).length > 0 ? 'warning.main' : undefined,
-    },
-  ]
   const topShortages = (stockAlerts.data ?? []).filter(({ shortage }) => shortage > 0).slice(0, 5)
 
   return (
@@ -258,17 +240,15 @@ export default function InventoryManagerDashboard() {
             {(counts.error || monthly.balance.error || issues.error) && (
               <Alert severity="warning" sx={{ m: 2 }}>Một số số liệu kho và sự cố chưa tải được.</Alert>
             )}
-            <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />} sx={{ px: 2 }}>
-              {metrics.map(({ label, value, to, color }) => (
-                <Button key={label} component={Link} to={to} sx={{ px: 0, py: 1.2, width: '100%', gap: 1, textAlign: 'left', justifyContent: 'space-between', textTransform: 'none' }}>
-                  <Typography variant="body2" color="text.secondary">{label}</Typography>
-                  <Stack direction="row" spacing={1} sx={{ color: color ?? 'primary.main', alignItems: 'center', flexShrink: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 800 }}>{value}</Typography>
-                    <NorthEast fontSize="inherit" />
-                  </Stack>
-                </Button>
-              ))}
-            </Stack>
+            <StockMetrics
+              counts={counts} balance={monthly.balance} balanceTo={monthly.balanceTo}
+              issue={{
+                label: 'Sự cố chờ xuất hủy',
+                value: reportValue(pendingDisposalIssues, pendingDisposalIssues.data?.length),
+                to: '/issue-reports?status=Confirmed',
+                color: pendingDisposalIssues.data?.length > 0 ? 'warning.main' : undefined,
+              }}
+            />
           </ReportSection>
         </Grid>
         <Grid size={{ xs: 12, lg: 7 }} sx={{ display: 'flex', flexDirection: 'column' }}>
