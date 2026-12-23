@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTableSort } from '../../hooks/useTableSort'
-import { FactCheck as AuditIcon } from '@mui/icons-material'
+import { Close as CloseIcon, FactCheck as AuditIcon } from '@mui/icons-material'
 import {
   Alert,
   Box,
@@ -11,8 +11,10 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Paper,
+  Select,
   Stack,
   Table,
   TableBody,
@@ -24,6 +26,7 @@ import {
   TableSortLabel,
   TextField,
   Typography,
+  useTheme,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -40,11 +43,10 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 const PAGE_SIZE = 10
 const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
-const TRACKING_TYPE_OPTIONS = [
-  { value: '', label: 'Tất cả nhóm hàng trong phòng' },
-  { value: 'CONSUMABLE', label: 'Tiêu hao (vật tư đếm số lượng)' },
-  { value: 'REUSABLE', label: 'Tái sử dụng (linh kiện có mã)' },
-  { value: 'HIGH_VALUE', label: 'Giá trị cao (có serial)' },
+const TRACKING_CARDS = [
+  { value: 'CONSUMABLE', label: 'Tiêu hao', desc: 'Đếm và nhập số lượng còn lại' },
+  { value: 'REUSABLE', label: 'Tái sử dụng', desc: 'Đối chiếu từng thiết bị theo mã' },
+  { value: 'HIGH_VALUE', label: 'Giá trị cao', desc: 'Đối chiếu từng thiết bị theo mã' },
 ]
 
 const SHORT_TRACKING_LABELS = {
@@ -55,13 +57,61 @@ const SHORT_TRACKING_LABELS = {
 }
 
 function scopeLabel(audit) {
-  if (audit.cabinetCode) return `Tủ ${audit.cabinetCode}${audit.cabinetName ? ` · ${audit.cabinetName}` : ''}`
-  return SHORT_TRACKING_LABELS[audit.trackingType || ''] || audit.trackingType || 'Tất cả nhóm'
+  const parts = []
+  if (audit.cabinetCode) {
+    parts.push(`Tủ ${audit.cabinetCode}${audit.cabinetName ? ` · ${audit.cabinetName}` : ''}`)
+  } else if (audit.categoryName) {
+    parts.push(`Danh mục: ${audit.categoryName}`)
+    if (audit.trackingType) parts.push(SHORT_TRACKING_LABELS[audit.trackingType] || audit.trackingType)
+  } else {
+    parts.push(SHORT_TRACKING_LABELS[audit.trackingType || ''] || audit.trackingType || 'Tất cả danh mục')
+  }
+  return parts.join(' · ')
+}
+
+function RadioDot({ checked, inverted = false }) {
+  return (
+    <Box
+      sx={{
+        width: 17,
+        height: 17,
+        borderRadius: '50%',
+        border: '1.75px solid',
+        borderColor: inverted
+          ? checked
+            ? '#93C5FD'
+            : 'rgba(255,255,255,0.45)'
+          : checked
+            ? '#1F3A5F'
+            : '#94A3B8',
+        display: 'grid',
+        placeItems: 'center',
+        flexShrink: 0,
+        transition: 'border-color 140ms ease',
+      }}
+    >
+      {checked && (
+        <Box
+          sx={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            bgcolor: inverted ? '#93C5FD' : '#1F3A5F',
+          }}
+        />
+      )}
+    </Box>
+  )
 }
 
 function StartAuditDialog({ onClose, onStarted }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const [rooms, setRooms] = useState([])
+  const [categories, setCategories] = useState([])
   const [roomId, setRoomId] = useState('')
+  const [auditMode, setAuditMode] = useState('category')
+  const [categoryId, setCategoryId] = useState('')
   const [trackingType, setTrackingType] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -69,16 +119,22 @@ function StartAuditDialog({ onClose, onStarted }) {
 
   useEffect(() => {
     let active = true
-    inventoryService.getLabRooms()
-      .then((labRooms) => {
+    Promise.all([
+      inventoryService.getLabRooms(),
+      inventoryService.getCategories().catch(() => []),
+    ])
+      .then(([labRooms, categoryList]) => {
         if (!active) return
         const shownRooms = labRooms.filter((room) => room.isMine)
         setRooms(shownRooms)
         if (shownRooms.length === 1) setRoomId(shownRooms[0].roomId)
+        setCategories(Array.isArray(categoryList) ? categoryList : [])
       })
       .catch((loadError) => { if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách phòng lab.')) })
     return () => { active = false }
   }, [])
+
+  const canStart = Boolean(roomId) && (auditMode === 'category' || Boolean(trackingType))
 
   const start = async () => {
     setSaving(true)
@@ -86,7 +142,8 @@ function StartAuditDialog({ onClose, onStarted }) {
     try {
       const audit = await inventoryService.startInventoryAudit({
         roomId,
-        trackingType: trackingType || null,
+        trackingType: auditMode === 'tracking' ? trackingType || null : null,
+        categoryId: auditMode === 'category' ? categoryId || null : null,
         note: note.trim() || null,
       })
       onStarted(audit)
@@ -97,40 +154,277 @@ function StartAuditDialog({ onClose, onStarted }) {
   }
 
   return (
-    <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>Bắt đầu kiểm kê theo phòng lab</DialogTitle>
-      <DialogContent>
+    <Dialog
+      open
+      onClose={() => !saving && onClose()}
+      fullWidth
+      maxWidth="sm"
+      slotProps={{ paper: { sx: { borderRadius: '18px', p: 0.5 } } }}
+    >
+      <DialogTitle sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', pb: 1.5, pt: 2.25, px: 3 }}>
+        <Box>
+          <Typography sx={{ fontWeight: 800, fontSize: 18, color: 'text.primary', lineHeight: 1.3 }}>
+            Bắt đầu kiểm kê
+          </Typography>
+          {rooms.length === 1 && (
+            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary', mt: 0.3 }}>
+              {labLabel(rooms[0])}
+            </Typography>
+          )}
+        </Box>
+        <IconButton size="small" onClick={() => !saving && onClose()} aria-label="Đóng" sx={{ color: 'text.secondary' }}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </DialogTitle>
+
+      <DialogContent sx={{ px: 3, pt: 0.5, pb: 2 }}>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField
-            select
-            label="Phòng lab"
-            value={roomId}
-            onChange={(event) => setRoomId(event.target.value)}
-            required
-            fullWidth
-          >
-            {rooms.map((room) => (
-              <MenuItem key={room.roomId} value={room.roomId}>{labLabel(room)}</MenuItem>
-            ))}
-          </TextField>
-          <TextField
-            select
-            label="Nhóm hàng kiểm kê"
-            value={trackingType}
-            onChange={(event) => setTrackingType(event.target.value)}
-            fullWidth
-          >
-            {TRACKING_TYPE_OPTIONS.map((option) => (
-              <MenuItem key={option.value || 'all'} value={option.value}>{option.label}</MenuItem>
-            ))}
-          </TextField>
-          <TextField label="Ghi chú (không bắt buộc)" value={note} onChange={(event) => setNote(event.target.value)} fullWidth />
+
+        <Stack spacing={2.25}>
+          {/* Chỉ hiện ô chọn nếu nhân viên phụ trách nhiều hơn 1 phòng lab */}
+          {rooms.length > 1 && (
+            <Select
+              fullWidth
+              size="small"
+              value={roomId}
+              displayEmpty
+              onChange={(event) => setRoomId(event.target.value)}
+              sx={{
+                borderRadius: '10px',
+                fontSize: 13.5,
+                bgcolor: 'background.paper',
+                '& .MuiSelect-select': { py: 1.1 },
+              }}
+            >
+              {rooms.map((room) => (
+                <MenuItem key={room.roomId} value={room.roomId} sx={{ fontSize: 13.5 }}>
+                  {labLabel(room)}
+                </MenuItem>
+              ))}
+            </Select>
+          )}
+
+          {/* Kiểm kê theo */}
+          <Box>
+            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.85 }}>
+              Kiểm kê theo
+            </Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
+              {[
+                {
+                  key: 'category',
+                  title: 'Danh mục linh kiện',
+                  desc: 'Cảm biến, động cơ, vi điều khiển...',
+                },
+                {
+                  key: 'tracking',
+                  title: 'Loại quản lý',
+                  desc: 'Tiêu hao, tái sử dụng, giá trị cao',
+                },
+              ].map((option) => {
+                const active = auditMode === option.key
+                return (
+                  <Box
+                    key={option.key}
+                    onClick={() => setAuditMode(option.key)}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: '12px',
+                      border: '1.5px solid',
+                      borderColor: active ? '#1F3A5F' : 'divider',
+                      bgcolor: active ? (isDark ? '#2B4469' : '#1F3A5F') : 'background.paper',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      justifyContent: 'space-between',
+                      gap: 1,
+                      transition: 'all 140ms ease',
+                      '&:hover': { borderColor: '#1F3A5F' },
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        sx={{
+                          fontSize: 13.5,
+                          fontWeight: 700,
+                          color: active ? '#FFFFFF' : 'text.primary',
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {option.title}
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontSize: 11.5,
+                          color: active ? 'rgba(255,255,255,0.78)' : 'text.secondary',
+                          mt: 0.35,
+                          lineHeight: 1.35,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {option.desc}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ pt: 0.2 }}>
+                      <RadioDot checked={active} inverted={active} />
+                    </Box>
+                  </Box>
+                )
+              })}
+            </Box>
+          </Box>
+
+          {/* Chọn danh mục HOẶC Chọn loại quản lý */}
+          {auditMode === 'category' ? (
+            <Box>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.85 }}>
+                Chọn danh mục
+              </Typography>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
+                {[{ categoryId: '', categoryName: 'Tất cả danh mục' }, ...categories].map((cat) => {
+                  const selected = categoryId === cat.categoryId
+                  return (
+                    <Box
+                      key={cat.categoryId || 'all'}
+                      onClick={() => setCategoryId(cat.categoryId)}
+                      sx={{
+                        px: 1.5,
+                        py: 1.1,
+                        borderRadius: '10px',
+                        border: '1px solid',
+                        borderColor: selected ? '#1F3A5F' : 'divider',
+                        bgcolor: selected
+                          ? isDark
+                            ? 'rgba(147,197,253,0.14)'
+                            : '#EDF2F7'
+                          : 'background.paper',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.1,
+                        transition: 'all 140ms ease',
+                        '&:hover': { borderColor: '#1F3A5F' },
+                      }}
+                    >
+                      <RadioDot checked={selected} />
+                      <Typography
+                        sx={{
+                          fontSize: 13,
+                          fontWeight: selected ? 700 : 500,
+                          color: selected ? (isDark ? '#E2E8F0' : '#1F3A5F') : 'text.primary',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {cat.categoryName}
+                      </Typography>
+                    </Box>
+                  )
+                })}
+              </Box>
+            </Box>
+          ) : (
+            <Box>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.85 }}>
+                Chọn loại quản lý
+              </Typography>
+              <Stack spacing={1}>
+                {TRACKING_CARDS.map((item) => {
+                  const selected = trackingType === item.value
+                  return (
+                    <Box
+                      key={item.value}
+                      onClick={() => setTrackingType(item.value)}
+                      sx={{
+                        px: 1.75,
+                        py: 1.25,
+                        borderRadius: '10px',
+                        border: '1px solid',
+                        borderColor: selected ? '#1F3A5F' : 'divider',
+                        bgcolor: selected
+                          ? isDark
+                            ? 'rgba(147,197,253,0.14)'
+                            : '#EDF2F7'
+                          : 'background.paper',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.25,
+                        transition: 'all 140ms ease',
+                        '&:hover': { borderColor: '#1F3A5F' },
+                      }}
+                    >
+                      <RadioDot checked={selected} />
+                      <Box>
+                        <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.primary', lineHeight: 1.3 }}>
+                          {item.label}
+                        </Typography>
+                        <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.35 }}>
+                          {item.desc}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )
+                })}
+              </Stack>
+            </Box>
+          )}
+
+          {/* Ghi chú */}
+          <Box>
+            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.75 }}>
+              Ghi chú{' '}
+              <Box component="span" sx={{ fontWeight: 400, color: 'text.secondary' }}>
+                (không bắt buộc)
+              </Box>
+            </Typography>
+            <TextField
+              fullWidth
+              multiline
+              rows={2}
+              placeholder="Ví dụ: kiểm kê cuối kỳ FA26"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: '10px', fontSize: 13 } }}
+            />
+          </Box>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={start} disabled={saving || !roomId} sx={{ bgcolor: '#1F3A5F' }}>
+
+      <DialogActions
+        sx={{
+          px: 3,
+          py: 2,
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: 1,
+        }}
+      >
+        <Button
+          onClick={onClose}
+          disabled={saving}
+          sx={{ textTransform: 'none', fontWeight: 700, color: 'text.primary', px: 1.75 }}
+        >
+          Đóng
+        </Button>
+        <Button
+          variant="contained"
+          onClick={start}
+          disabled={saving || !canStart}
+          sx={{
+            textTransform: 'none',
+            fontWeight: 700,
+            borderRadius: '10px',
+            px: 2.5,
+            bgcolor: '#1F3A5F',
+            '&:hover': { bgcolor: '#162B47' },
+          }}
+        >
           {saving ? 'Đang tạo...' : 'Bắt đầu'}
         </Button>
       </DialogActions>

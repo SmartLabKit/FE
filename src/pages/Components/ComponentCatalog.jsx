@@ -301,9 +301,22 @@ export default function ComponentCatalog() {
           </Typography>
         )}
 
-        {/* Danh sách linh kiện dạng lưới (E-commerce Grid Cards - Đúng theo Hình 2) */}
+        {/* Danh sách linh kiện dạng bảng */}
         {!loading && !error && viewMode === 'table' && sortedComponents.length > 0 && (
-          <Paper variant="outlined" sx={{ borderRadius: 3, borderColor: '#e2e8f0', overflow: 'hidden' }}>
+          <Paper
+            key="catalog-table-view"
+            variant="outlined"
+            sx={{
+              borderRadius: 3,
+              borderColor: 'divider',
+              overflow: 'hidden',
+              '@keyframes catalogViewIn': {
+                from: { opacity: 0, transform: 'translateY(8px)' },
+                to: { opacity: 1, transform: 'translateY(0)' },
+              },
+              animation: 'catalogViewIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both',
+            }}
+          >
           <TableContainer>
             <Table size="small" sx={{ '& th, & td': { px: { xs: 1, sm: 1.5 }, py: 1 } }}>
               <TableHead>
@@ -421,6 +434,7 @@ export default function ComponentCatalog() {
         {!loading && !error && viewMode === 'grid' && (
           <>
           <Box
+            key="catalog-grid-view"
             sx={{
               display: 'grid',
               gridTemplateColumns: {
@@ -430,9 +444,13 @@ export default function ComponentCatalog() {
                 lg: 'repeat(4, 1fr)',
               },
               gap: { xs: 1.5, sm: 2.25 },
+              '@keyframes catalogCardIn': {
+                from: { opacity: 0, transform: 'translateY(10px) scale(0.975)' },
+                to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+              },
             }}
           >
-            {pagedComponents.map((component) => {
+            {pagedComponents.map((component, idx) => {
               const imgUrl = getComponentImage(component)
               const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
               const isAvailable = borrowableQty > 0
@@ -446,10 +464,12 @@ export default function ComponentCatalog() {
                     borderRadius: 3,
                     borderColor: 'divider',
                     bgcolor: 'background.paper',
-                    transition: 'all 0.18s ease-in-out',
+                    transition: 'transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
+                    animation: 'catalogCardIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both',
+                    animationDelay: `${Math.min(idx, 11) * 20}ms`,
                     '&:hover': {
                       transform: 'translateY(-3px)',
                       boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',

@@ -12,7 +12,7 @@ import { labLabel } from '../../utils/labLabel'
 import ReturnRow, { RowGroup, StatusPill } from './ReturnRow'
 import HandoverPhotos from '../../components/borrowing/HandoverPhotos'
 import ReturnSlipDialog from './ReturnSlipDialog'
-import { COLORS, daysUntil, itemSubtitle, returnResult, shortDate, slipStatusText } from './returnSlipHelpers'
+import { COLORS, daysUntil, isConsumable, itemSubtitle, returnResult, shortDate, slipStatusText } from './returnSlipHelpers'
 
 const isBorrowed = (request) => ['Borrowing', 'Overdue'].includes(request?.status)
 const detailCardSx = { border: '1px solid #e4e6ef', borderRadius: 2.5 }
@@ -111,8 +111,10 @@ export default function BorrowRequestDetail() {
   const borrowed = isBorrowed(request)
   const items = request?.items || []
   const stillOut = items.filter((item) => item.status === 'Issued')
+  const mustReturn = stillOut.filter((item) => !isConsumable(item))
+  const consumableOut = stillOut.filter((item) => isConsumable(item))
   const others = items.filter((item) => item.status !== 'Issued')
-  const displayedItems = borrowed ? stillOut : items
+  const displayedItems = borrowed ? mustReturn : items
   const slips = request?.returnSlips || []
   const photos = request?.photos || []
   const returnable = stillOut.filter((item) => !item.returnSlipId)
@@ -183,7 +185,13 @@ export default function BorrowRequestDetail() {
                   {request.status === 'Ready' && request.borrowDate && (
                     <SummaryBox label="Ngày nhận" value={formatVietnamDate(request.borrowDate)} note="mang thẻ sinh viên" noteColor={COLORS.blue} />
                   )}
-                  {borrowed && <SummaryBox label="Đang mượn" value={`${stillOut.length} món`} />}
+                  {borrowed && (
+                    <SummaryBox
+                      label="Phải trả"
+                      value={`${mustReturn.length} món`}
+                      note={consumableOut.length > 0 ? `+${consumableOut.length} tiêu hao (tùy chọn)` : ''}
+                    />
+                  )}
                   {borrowed && <SummaryBox label="Phiếu trả" value={slips.length} />}
                 </Box>
               </Box>
@@ -226,7 +234,7 @@ export default function BorrowRequestDetail() {
             >
               <Stack spacing={2} sx={{ minWidth: 0 }}>
                 <RowGroup
-                  title={borrowed ? 'Đang mượn' : 'Linh kiện'}
+                  title={borrowed ? 'Phải trả' : 'Linh kiện'}
                   count={displayedItems.length}
                   maxBodyHeight={listHeight(displayedItems.length)}
                   footer={canReturn && (
@@ -246,10 +254,31 @@ export default function BorrowRequestDetail() {
                   ))}
                   {displayedItems.length === 0 && (
                     <Typography sx={{ py: 2, color: COLORS.grey, fontSize: 14 }}>
-                      {items.length === 0 ? 'Đơn chưa có linh kiện.' : 'Đã trả hết linh kiện.'}
+                      {items.length === 0
+                        ? 'Đơn chưa có linh kiện.'
+                        : consumableOut.length > 0
+                          ? 'Không còn thiết bị bắt buộc trả.'
+                          : 'Đã trả hết linh kiện.'}
                     </Typography>
                   )}
                 </RowGroup>
+
+                {borrowed && consumableOut.length > 0 && (
+                  <RowGroup
+                    title="Vật tư tiêu hao (không bắt buộc trả)"
+                    count={consumableOut.length}
+                    maxBodyHeight={listHeight(consumableOut.length)}
+                  >
+                    {consumableOut.map((item) => (
+                      <ReturnRow
+                        key={item.borrowItemId}
+                        title={item.componentName}
+                        subtitle={itemSubtitle(item)}
+                        status={{ text: 'Trả phần dư nếu có', color: COLORS.grey }}
+                      />
+                    ))}
+                  </RowGroup>
+                )}
 
                 {borrowed && others.length > 0 && (
                   <RowGroup title="Đã xử lý" count={others.length} maxBodyHeight={listHeight(others.length)}>
