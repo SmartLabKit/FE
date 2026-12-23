@@ -815,7 +815,7 @@ export default function LabBorrowManagement() {
               ) : (
                 sortedRequests.map((request) => {
                   const overdueRow = isOverdue(request)
-                  const meta = overdueRow ? null : getBorrowRequestStatusMeta(request.status, request)
+                  const meta = getBorrowRequestStatusMeta(overdueRow ? 'Overdue' : request.status, request)
                   return (
                     <Paper
                       key={`m-${getId(request)}`}
@@ -832,11 +832,7 @@ export default function LabBorrowManagement() {
                         <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'primary.main' }}>
                           {request.requestCode || '—'}
                         </Typography>
-                        {overdueRow ? (
-                          <DotStatus color="error" label="Quá hạn" />
-                        ) : (
-                          <DotStatus color={meta?.sx?.color || 'default'} label={meta?.label || request.status} />
-                        )}
+                        <DotStatus color={meta.dotColor} label={meta.label} />
                       </Box>
                       <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25 }}>
                         {request.projectTitle || '—'}
@@ -982,14 +978,10 @@ export default function LabBorrowManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        {isOverdue(request) ? (
-                          <DotStatus color="error" label="Quá hạn" />
-                        ) : (
-                          (() => {
-                            const meta = getBorrowRequestStatusMeta(request.status, request)
-                            return <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
-                          })()
-                        )}
+                        {(() => {
+                          const meta = getBorrowRequestStatusMeta(isOverdue(request) ? 'Overdue' : request.status, request)
+                          return <DotStatus color={meta.dotColor} label={meta.label} />
+                        })()}
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                         {isOverdue(request) ? (
@@ -1109,7 +1101,7 @@ export default function LabBorrowManagement() {
                     </Typography>
                     {(() => {
                       const meta = getBorrowRequestStatusMeta(requestDetail.status, requestDetail)
-                      return <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                      return <DotStatus color={meta.dotColor} label={meta.label} />
                     })()}
                   </Box>
                 )}

@@ -1,4 +1,4 @@
-import { Box, Typography } from '@mui/material'
+import { Box, Typography, useTheme } from '@mui/material'
 
 const DOT_COLORS = {
   success: '#16a34a',
@@ -12,7 +12,8 @@ const DOT_COLORS = {
 }
 
 export default function DotStatus({ color = 'default', label, sx }) {
-  const dotColor = DOT_COLORS[color] || color
+  const { palette } = useTheme()
+  const dotColor = color?.[palette.mode] ?? DOT_COLORS[color] ?? color
 
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, whiteSpace: 'nowrap', ...sx }}>

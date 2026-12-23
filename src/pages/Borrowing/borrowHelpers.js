@@ -1,3 +1,16 @@
+// Màu chấm theo nền bảng. Giữ màu chữ của các Chip độc lập để đảm bảo độ tương phản.
+export const BORROW_DOT_COLORS = {
+  Pending:   { light: '#FFD600', dark: '#FFFA00' },
+  Approved:  { light: '#B49000', dark: '#FDE047' },
+  Ready:     { light: '#0891B2', dark: '#22D3EE' },
+  Borrowing: { light: '#2563EB', dark: '#60A5FA' },
+  Returned:  { light: '#15803D', dark: '#4ADE80' },
+  Overdue:   { light: '#DC2626', dark: '#F87171' },
+  Closed:    { light: '#C2410C', dark: '#FB923C' },
+  Rejected:  { light: '#BE185D', dark: '#F472B6' },
+  Cancelled: { light: '#64748B', dark: '#94A3B8' },
+}
+
 /**
  * Định nghĩa chuẩn nhãn và style hiển thị cho các trạng thái đơn mượn (Borrow Requests)
  */
@@ -13,12 +26,14 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
       if (req?.allItemsLost || req?.hasLostItems) {
         return {
           label: 'Đã đóng',
+          dotColor: BORROW_DOT_COLORS.Closed,
           color: 'error',
           sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
         }
       }
       return {
         label: 'Đã trả',
+        dotColor: BORROW_DOT_COLORS.Returned,
         color: 'success',
         sx: { bgcolor: '#dcfce7', color: '#15803d', fontWeight: 700 },
       }
@@ -27,6 +42,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Đang mượn':
       return {
         label: 'Đang mượn',
+        dotColor: BORROW_DOT_COLORS.Borrowing,
         color: 'primary',
         sx: { bgcolor: '#eff6ff', color: '#1F3A5F', fontWeight: 700 },
       }
@@ -35,6 +51,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Sẵn sàng':
       return {
         label: 'Sẵn sàng giao',
+        dotColor: BORROW_DOT_COLORS.Ready,
         color: 'success',
         sx: { bgcolor: '#dcfce7', color: '#15803d', fontWeight: 700 },
       }
@@ -44,6 +61,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
       return {
         label: 'Chờ lab xác nhận',
         color: 'warning',
+        dotColor: BORROW_DOT_COLORS.Approved,
         sx: { bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 },
       }
     case 'Overdue':
@@ -51,6 +69,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Quá hạn':
       return {
         label: 'Quá hạn',
+        dotColor: BORROW_DOT_COLORS.Overdue,
         color: 'error',
         sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
       }
@@ -59,6 +78,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Đã hủy':
       return {
         label: 'Đã hủy',
+        dotColor: BORROW_DOT_COLORS.Cancelled,
         color: 'default',
         sx: { bgcolor: '#f1f5f9', color: '#64748b', fontWeight: 700 },
       }
@@ -67,6 +87,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Từ chối':
       return {
         label: 'Từ chối',
+        dotColor: BORROW_DOT_COLORS.Rejected,
         color: 'error',
         sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
       }
@@ -75,6 +96,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Pending':
       return {
         label: 'Chờ GV duyệt',
+        dotColor: BORROW_DOT_COLORS.Pending,
         color: 'warning',
         sx: { bgcolor: '#fffbeb', color: '#b45309', fontWeight: 700 },
       }
@@ -100,30 +122,29 @@ export function overdueDays(request) {
 
 /**
  * Tình trạng đơn mượn theo cách giảng viên dễ đọc: đơn đang ở bước nào (lab chuẩn bị, chờ nhận, đang mượn, quá hạn, đã trả).
- * Trả về { key, label, sx } với key dùng để lọc: preparing | ready | borrowing | overdue | returned | pending | closed.
+ * Trả về { key, label, dotColor } với key dùng để lọc: preparing | ready | borrowing | overdue | returned | pending | closed.
  */
 export function borrowProgressOf(request) {
-  const chip = (bgcolor, color) => ({ bgcolor, color, fontWeight: 700, fontSize: 11 })
   if (!request) return null
   const late = overdueDays(request)
   if (late > 0 || request.isOverdue) {
-    return { key: 'overdue', label: `Quá hạn ${Math.max(late, 1)} ngày`, sx: chip('#fef2f2', '#dc2626') }
+    return { key: 'overdue', label: `Quá hạn ${Math.max(late, 1)} ngày`, dotColor: BORROW_DOT_COLORS.Overdue }
   }
   switch (request.status) {
     case 'Pending':
-      return { key: 'pending', label: 'Chờ GV duyệt', sx: chip('#fffbeb', '#b45309') }
+      return { key: 'pending', label: 'Chờ GV duyệt', dotColor: BORROW_DOT_COLORS.Pending }
     case 'Approved':
-      return { key: 'preparing', label: 'Lab đang chuẩn bị', sx: chip('#fffbeb', '#b45309') }
+      return { key: 'preparing', label: 'Lab đang chuẩn bị', dotColor: BORROW_DOT_COLORS.Approved }
     case 'Ready':
-      return { key: 'ready', label: 'Chờ nhận linh kiện', sx: chip('#ecfeff', '#0e7490') }
+      return { key: 'ready', label: 'Chờ nhận linh kiện', dotColor: BORROW_DOT_COLORS.Ready }
     case 'Borrowing':
-      return { key: 'borrowing', label: `Đang mượn - hạn ${formatShortDate(request.dueDate)}`, sx: chip('#eff6ff', '#1F3A5F') }
+      return { key: 'borrowing', label: `Đang mượn - hạn ${formatShortDate(request.dueDate)}`, dotColor: BORROW_DOT_COLORS.Borrowing }
     case 'Returned':
-      return { key: 'returned', label: 'Đã trả', sx: chip('#ecfdf5', '#047857') }
+      return { key: 'returned', label: 'Đã trả', dotColor: BORROW_DOT_COLORS.Returned }
     case 'Rejected':
-      return { key: 'closed', label: 'Bị từ chối', sx: chip('#f1f5f9', '#64748b') }
+      return { key: 'closed', label: 'Bị từ chối', dotColor: BORROW_DOT_COLORS.Rejected }
     default:
-      return { key: 'closed', label: 'Đã hủy', sx: chip('#f1f5f9', '#64748b') }
+      return { key: 'closed', label: 'Đã hủy', dotColor: BORROW_DOT_COLORS.Cancelled }
   }
 }
 

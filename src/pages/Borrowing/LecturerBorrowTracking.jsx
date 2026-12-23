@@ -205,7 +205,7 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
                     )}
                   </TableCell>
                   <TableCell>
-                    <DotStatus color={progress.sx?.color || 'default'} label={progress.label} />
+                    <DotStatus color={progress.dotColor} label={progress.label} />
                   </TableCell>
                 </TableRow>
               ))

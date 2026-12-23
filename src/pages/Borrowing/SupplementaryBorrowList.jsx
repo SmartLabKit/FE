@@ -40,7 +40,7 @@ import { useTableSort } from '../../hooks/useTableSort'
 import { projectService } from '../../services/projectService'
 import { useAuth } from '../../context/AuthContext'
 import { formatVietnamDate } from '../../utils/dateFormatting'
-import { borrowProgressOf, currentRequestOfProject, getBorrowRequestStatusMeta } from './borrowHelpers'
+import { BORROW_DOT_COLORS, borrowProgressOf, currentRequestOfProject, getBorrowRequestStatusMeta } from './borrowHelpers'
 import LecturerBorrowTracking from './LecturerBorrowTracking'
 import StudentBorrowSummary from './StudentBorrowSummary'
 import { labCode, labLabel, labName } from '../../utils/labLabel'
@@ -640,10 +640,10 @@ export default function SupplementaryBorrowList() {
                           </Box>
                           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', mb: 1.5 }}>
                             {isSupplementaryPending ? (
-                              <DotStatus color="warning" label="Mượn thêm · Chờ duyệt" />
+                              <DotStatus color={BORROW_DOT_COLORS.Pending} label="Mượn thêm · Chờ duyệt" />
                             ) : project.status === 'Approved' && borrowProgress ? (
                               <DotStatus
-                                color={borrowProgress.sx?.color || 'default'}
+                                color={borrowProgress.dotColor}
                                 label={String(borrowProgress.label || '').split(' - ')[0]}
                               />
                             ) : (
@@ -773,10 +773,10 @@ export default function SupplementaryBorrowList() {
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
                                 {isSupplementaryPending ? (
-                                  <DotStatus color="warning" label="Mượn thêm · Chờ duyệt" />
+                                  <DotStatus color={BORROW_DOT_COLORS.Pending} label="Mượn thêm · Chờ duyệt" />
                                 ) : project.status === 'Approved' && borrowProgress ? (
                                   <DotStatus
-                                    color={borrowProgress.sx?.color || 'default'}
+                                    color={borrowProgress.dotColor}
                                     label={String(borrowProgress.label || '').split(' - ')[0]}
                                   />
                                 ) : (
@@ -998,7 +998,7 @@ export default function SupplementaryBorrowList() {
                             <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F' }}>
                               {b.requestCode || '—'}
                             </Typography>
-                            <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                            <DotStatus color={meta.dotColor} label={meta.label} />
                           </Box>
                           <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary', mb: 0.5 }}>
                             {b.projectTitle || '—'}
@@ -1080,7 +1080,7 @@ export default function SupplementaryBorrowList() {
                               {b.dueDate ? formatVietnamDate(b.dueDate) : '—'}
                             </TableCell>
                             <TableCell>
-                              <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                              <DotStatus color={meta.dotColor} label={meta.label} />
                             </TableCell>
                             <TableCell sx={{ textAlign: 'right' }}>
                               <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
@@ -1162,7 +1162,7 @@ export default function SupplementaryBorrowList() {
                         <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F' }}>
                           {req.requestCode || '—'}
                         </Typography>
-                        <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                        <DotStatus color={meta.dotColor} label={meta.label} />
                       </Box>
                       <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 0.5 }}>
                         {req.projectTitle || '—'}
@@ -1243,7 +1243,7 @@ export default function SupplementaryBorrowList() {
                           {req.dueDate ? formatVietnamDate(req.dueDate) : '—'}
                         </TableCell>
                         <TableCell>
-                          <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
+                          <DotStatus color={meta.dotColor} label={meta.label} />
                         </TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>
                           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
