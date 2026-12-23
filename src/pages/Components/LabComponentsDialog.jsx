@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
+  Alert, Autocomplete, Box, Button, CircularProgress, Collapse, DialogActions, DialogContent, DialogTitle,
+  IconButton, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { Close as RemoveIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import OriginDialog from '../../components/common/OriginDialog'
+import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
 import { filterComponentsByText, getDisplayCode } from './componentHelpers'
 import { suggestLabForCategory } from '../../utils/labSuggestion'
 
-const headCellSx = { fontWeight: 700, color: '#334155' }
+const headCellSx = { fontWeight: 700, color: 'text.secondary' }
 
 /**
  * Danh sách linh kiện một lab được nhận. Phiếu nhập của lab chỉ nhập được các linh kiện này,
@@ -27,6 +28,17 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
   const [search, setSearch] = useState('')
   const [picked, setPicked] = useState([])
   const [dirty, setDirty] = useState(false)
+  const [showGuide, setShowGuide] = useState(false)
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
+  const [dialogOpen, setDialogOpen] = useState(true)
+
+  const closeWithAnimation = (callback) => {
+    setDialogOpen(false)
+    window.setTimeout(() => {
+      callback()
+    }, 280)
+  }
 
   useEffect(() => {
     let active = true
@@ -93,7 +105,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
     setError('')
     try {
       await inventoryService.updateLabRoomComponents(room.roomId, rows.map((row) => row.componentId))
-      onSaved(`Đã cập nhật danh sách linh kiện của ${room.roomCode}.`)
+      closeWithAnimation(() => onSaved(`Đã cập nhật danh sách linh kiện của ${room.roomCode}.`))
     } catch (saveError) {
       setError(extractErrorMessage(saveError, 'Không thể lưu danh sách linh kiện.'))
     } finally {
@@ -102,86 +114,97 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
   }
 
   return (
-    <OriginDialog open onClose={() => !saving && onClose()} maxWidth="md">
-      <DialogTitle sx={{ fontWeight: 800 }}>
-        Linh kiện của lab · {room.roomCode} {room.roomName}
+    <OriginDialog open={dialogOpen} onClose={() => !saving && closeWithAnimation(onClose)} maxWidth="md">
+      <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', pb: 1.25 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <span>Linh kiện của lab · {room.roomCode} {room.roomName}</span>
+          <Typography component="span" variant="caption" sx={{ px: 1, py: 0.25, borderRadius: 999, bgcolor: 'action.hover', color: 'text.secondary', fontWeight: 700 }}>
+            {rows.length} linh kiện
+          </Typography>
+        </Box>
+        <FieldGuideToggle show={showGuide} onToggle={() => setShowGuide((prev) => !prev)} />
       </DialogTitle>
-      <DialogContent>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <Alert severity="info" sx={{ mb: 2 }}>
-          Phiếu nhập kho của lab chỉ nhập được các linh kiện trong danh sách. Dự án của môn học ở lab này cũng chỉ chọn được các linh kiện này,
-          phần còn lại sinh viên ghi vào mục tự chuẩn bị.
-        </Alert>
+      <DialogContent sx={{ pt: '8px !important' }}>
+        {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
+        <Collapse in={showGuide} unmountOnExit>
+          <Alert severity="info" sx={{ mb: 1.5 }}>
+            Phiếu nhập kho của lab chỉ nhập được các linh kiện trong danh sách. Đề tài của môn học ở lab này cũng chỉ chọn được các linh kiện này,
+            phần còn lại sinh viên ghi vào mục tự chuẩn bị.
+          </Alert>
+        </Collapse>
 
-        {canEdit && (
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 2 }}>
-            <Autocomplete
-              multiple
-              size="small"
-              options={addable}
-              value={picked}
-              onChange={(event, value) => setPicked(value)}
-              filterOptions={filterComponentsByText}
-              getOptionLabel={(option) => `${option.componentName} · ${getDisplayCode(option)}`}
-              isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
-              renderOption={(props, option) => {
-                const { key, ...rest } = props
-                return (
-                  <Box component="li" key={key} {...rest} sx={{ display: 'block !important', py: 0.5 }}>
-                    <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{option.componentName}</Typography>
-                    <Typography sx={{ fontSize: 11.5, color: '#64748b' }}>
-                      {getDisplayCode(option)} · {option.categoryName}
-                      {option.roomCodes?.length ? ` · đang thuộc ${option.roomCodes.join(', ')}` : ' · chưa thuộc lab nào'}
-                      {!option.roomCodes?.length && labHint(option) ? ` · nên vào ${labHint(option)}` : ''}
-                    </Typography>
-                  </Box>
-                )
-              }}
-              renderInput={(params) => <TextField {...params} label="Thêm linh kiện vào lab" placeholder="Tìm theo tên hoặc mã" />}
-              noOptionsText="Không tìm thấy, hoặc linh kiện đã có trong lab này"
-              sx={{ flex: 1 }}
-              disabled={loading || saving}
-            />
-            <Button variant="outlined" onClick={addPicked} disabled={picked.length === 0 || saving} sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>
-              Thêm {picked.length > 0 ? picked.length : ''}
-            </Button>
-          </Stack>
-        )}
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems={{ xs: 'stretch', md: 'center' }} sx={{ mb: 1.5 }}>
+          {canEdit && (
+            <Stack direction="row" spacing={1} sx={{ flex: 1.35, minWidth: 0 }}>
+              <Autocomplete
+                multiple
+                size="small"
+                limitTags={2}
+                options={addable}
+                value={picked}
+                onChange={(event, value) => setPicked(value)}
+                filterOptions={filterComponentsByText}
+                getOptionLabel={(option) => `${option.componentName} · ${getDisplayCode(option)}`}
+                isOptionEqualToValue={(option, value) => option.componentId === value.componentId}
+                renderOption={(props, option) => {
+                  const { key, ...rest } = props
+                  return (
+                    <Box component="li" key={key} {...rest} sx={{ display: 'block !important', py: 0.5 }}>
+                      <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{option.componentName}</Typography>
+                      <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+                        {getDisplayCode(option)} · {option.categoryName}
+                        {option.roomCodes?.length ? ` · đang thuộc ${option.roomCodes.join(', ')}` : ' · chưa thuộc lab nào'}
+                        {!option.roomCodes?.length && labHint(option) ? ` · nên vào ${labHint(option)}` : ''}
+                      </Typography>
+                    </Box>
+                  )
+                }}
+                renderInput={(params) => <TextField {...params} label="Thêm linh kiện vào lab" placeholder="Tìm theo tên hoặc mã" />}
+                noOptionsText="Không tìm thấy, hoặc linh kiện đã có trong lab này"
+                sx={{ flex: 1, minWidth: 0 }}
+                disabled={loading || saving}
+              />
+              <Button variant="outlined" size="small" onClick={addPicked} disabled={picked.length === 0 || saving} sx={{ textTransform: 'none', whiteSpace: 'nowrap', px: 2 }}>
+                Thêm {picked.length > 0 ? picked.length : ''}
+              </Button>
+            </Stack>
+          )}
 
-        <TextField
-          size="small"
-          fullWidth
-          placeholder="Lọc trong danh sách"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          sx={{ mb: 1 }}
-        />
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{rows.length} linh kiện</Typography>
+          <TextField
+            size="small"
+            placeholder="Lọc trong danh sách..."
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(0)
+            }}
+            sx={{ flex: canEdit ? 0.85 : 1, minWidth: { xs: '100%', md: 210 } }}
+          />
+        </Stack>
 
-        <TableContainer sx={{ maxHeight: 420 }}>
+        <TableContainer sx={{ maxHeight: '52vh' }}>
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                {['Linh kiện', 'Mã', 'Loại', 'Tồn trong lab', ''].map((head) => (
+                {['Linh kiện', 'Mã', 'Loại', ''].map((head) => (
                   <TableCell key={head} sx={headCellSx}>{head}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
               {loading && (
-                <TableRow><TableCell colSpan={5} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
               )}
-              {!loading && shown.map((row) => {
+              {!loading && shown.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row) => {
                 const held = Number(row.quantityInLab || 0)
                 return (
-                  <TableRow key={row.componentId} hover sx={row.isNew ? { bgcolor: '#f0f7ff' } : undefined}>
+                  <TableRow key={row.componentId} hover sx={row.isNew ? { bgcolor: 'action.selected' } : undefined}>
                     <TableCell sx={{ fontWeight: 600 }}>
                       {row.componentName}
-                      {row.isNew && <Typography component="span" sx={{ ml: 1, fontSize: 11, color: '#1F3A5F' }}>mới thêm</Typography>}
+                      {row.isNew && <Typography component="span" sx={{ ml: 1, fontSize: 11, color: 'primary.main', fontWeight: 700 }}>mới thêm</Typography>}
                     </TableCell>
-                    <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.shortCode || row.componentCode}</TableCell>
+                    <TableCell sx={{ color: 'primary.main', fontWeight: 600 }}>{row.shortCode || row.componentCode}</TableCell>
                     <TableCell><TrackingTypeBadge type={row.trackingType} /></TableCell>
-                    <TableCell>{held > 0 ? `${held} ${row.unit || ''}`.trim() : '—'}</TableCell>
                     <TableCell align="right">
                       {canEdit && (
                         <Tooltip title={held > 0 ? 'Lab còn hàng nên chưa bỏ được' : 'Bỏ khỏi lab'}>
@@ -198,7 +221,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
               })}
               {!loading && shown.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                  <TableCell colSpan={4} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {rows.length === 0 ? 'Lab chưa nhận linh kiện nào.' : 'Không có linh kiện phù hợp.'}
                   </TableCell>
                 </TableRow>
@@ -206,9 +229,26 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
             </TableBody>
           </Table>
         </TableContainer>
+        {!loading && shown.length > 0 && (
+          <TablePagination
+            component="div"
+            count={shown.length}
+            page={Math.min(page, Math.max(0, Math.ceil(shown.length / rowsPerPage) - 1))}
+            onPageChange={(_, nextPage) => setPage(nextPage)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(parseInt(e.target.value, 10))
+              setPage(0)
+            }}
+            rowsPerPageOptions={[10, 20, 50]}
+            labelRowsPerPage="Số dòng:"
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+            sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+          />
+        )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={saving}>Đóng</Button>
+        <Button onClick={() => closeWithAnimation(onClose)} disabled={saving}>Đóng</Button>
         {canEdit && (
           <Button variant="contained" onClick={save} disabled={saving || !dirty} sx={{ bgcolor: '#1F3A5F' }}>
             {saving ? 'Đang lưu...' : 'Lưu danh sách'}

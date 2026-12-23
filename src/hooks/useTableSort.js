@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { runViewModeTransition } from '../components/common/ViewModeToggle'
 
 /**
  * Compare two values cleanly for table sorting (numbers, dates, Vietnamese strings).
@@ -40,20 +41,22 @@ export function useTableSort(rows, accessors, { defaultBy = null, defaultDir = '
 
   const handleSort = useCallback(
     (key, initialDir = 'asc') => {
-      if (sortBy === key) {
-        const flipped = initialDir === 'asc' ? 'desc' : 'asc'
-        if (sortDir === initialDir) {
-          setSortDir(flipped)
+      runViewModeTransition(() => {
+        if (sortBy === key) {
+          const flipped = initialDir === 'asc' ? 'desc' : 'asc'
+          if (sortDir === initialDir) {
+            setSortDir(flipped)
+          } else {
+            // Bấm lần 3: trả về thứ tự mặc định của bảng
+            setSortBy(defaultBy)
+            setSortDir(defaultDir)
+          }
         } else {
-          // Bấm lần 3: trả về thứ tự mặc định của bảng
-          setSortBy(defaultBy)
-          setSortDir(defaultDir)
+          setSortBy(key)
+          setSortDir(initialDir)
         }
-      } else {
-        setSortBy(key)
-        setSortDir(initialDir)
-      }
-      if (onSortChange) onSortChange(key)
+        if (onSortChange) onSortChange(key)
+      })
     },
     [sortBy, sortDir, defaultBy, defaultDir, onSortChange]
   )

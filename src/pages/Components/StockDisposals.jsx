@@ -35,6 +35,7 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
@@ -699,7 +700,13 @@ export default function StockDisposals() {
               size="small"
               label="Phòng lab"
               value={roomFilter}
-              onChange={(e) => { setRoomFilter(e.target.value); setPage(1) }}
+              onChange={(e) => {
+                const val = e.target.value
+                runViewModeTransition(() => {
+                  setRoomFilter(val)
+                  setPage(1)
+                })
+              }}
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
               sx={{ minWidth: 170 }}
             >
@@ -711,7 +718,13 @@ export default function StockDisposals() {
               size="small"
               label="Trạng thái"
               value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+              onChange={(e) => {
+                const val = e.target.value
+                runViewModeTransition(() => {
+                  setStatusFilter(val)
+                  setPage(1)
+                })
+              }}
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
               sx={{ minWidth: 145 }}
             >

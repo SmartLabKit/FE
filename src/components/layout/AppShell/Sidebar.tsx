@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import {
   Badge,
   Box,
@@ -12,6 +12,7 @@ import {
   Popover,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   Close as CloseIcon,
@@ -64,7 +65,7 @@ const navTooltipSlotProps = {
   },
 }
 
-const SIDEBAR_THEME = {
+const SIDEBAR_LIGHT_THEME = {
   bg: '#161B2E',
   border: 'rgba(255, 255, 255, 0.08)',
   text: '#CBD5E1',
@@ -72,6 +73,16 @@ const SIDEBAR_THEME = {
   muted: '#94A3B8',
   hoverBg: 'rgba(255, 255, 255, 0.06)',
   activeBg: '#283046',
+}
+
+const SIDEBAR_DARK_THEME = {
+  bg: '#121824',
+  border: 'rgba(148, 163, 184, 0.14)',
+  text: '#B8C4DA',
+  textActive: '#F8FAFC',
+  muted: '#8A99B5',
+  hoverBg: 'rgba(148, 163, 184, 0.08)',
+  activeBg: '#1E293B',
 }
 
 const focusRing = { outline: `2px solid ${SHELL_COLORS.focusRing}`, outlineOffset: 2 }
@@ -88,6 +99,8 @@ export default function Sidebar({
   onGoHome,
   onCloseMobile,
 }: SidebarProps) {
+  const theme = useTheme()
+  const SIDEBAR_THEME = theme.palette.mode === 'dark' ? SIDEBAR_DARK_THEME : SIDEBAR_LIGHT_THEME
   // Mobile luôn hiển thị dạng mở rộng
   const isCollapsed = variant === 'desktop' && collapsed
   const width = isCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
@@ -105,6 +118,52 @@ export default function Sidebar({
 
   // Popover cho nhóm menu khi thanh bên đang thu gọn (chỉ icon)
   const [flyout, setFlyout] = useState<{ anchorEl: HTMLElement; item: NavItem } | null>(null)
+
+  // Thanh đánh dấu mục đang chọn trượt mượt (Sliding Active Pill kiểu Linear / Raycast)
+  const navListRef = useRef<HTMLUListElement | null>(null)
+  const [pillRect, setPillRect] = useState<{ top: number; left: number; width: number; height: number; radius: string } | null>(null)
+
+  const measureActivePill = useCallback(() => {
+    const container = navListRef.current
+    if (!container) return
+    const activeEl = container.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!activeEl) {
+      setPillRect(null)
+      return
+    }
+    const collapseParent = activeEl.closest<HTMLElement>('.MuiCollapse-root')
+    if (collapseParent && collapseParent.getBoundingClientRect().height < activeEl.getBoundingClientRect().height - 2) {
+      setPillRect(null)
+      return
+    }
+    const cRect = container.getBoundingClientRect()
+    const aRect = activeEl.getBoundingClientRect()
+    if (aRect.width === 0 || aRect.height === 0) {
+      setPillRect(null)
+      return
+    }
+    setPillRect({
+      top: aRect.top - cRect.top + container.scrollTop,
+      left: aRect.left - cRect.left + container.scrollLeft,
+      width: aRect.width,
+      height: aRect.height,
+      radius: isCollapsed ? '50%' : getComputedStyle(activeEl).borderRadius || '10px',
+    })
+  }, [isCollapsed])
+
+  useLayoutEffect(() => {
+    measureActivePill()
+    const timer = window.setTimeout(measureActivePill, 260)
+    return () => window.clearTimeout(timer)
+  }, [measureActivePill, items, openGroups, isActive])
+
+  useEffect(() => {
+    const container = navListRef.current
+    if (!container || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => measureActivePill())
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [measureActivePill])
 
   const toggleGroup = (path: string) => {
     setOpenGroups((prev) => ({ ...prev, [path]: !prev[path] }))
@@ -226,8 +285,10 @@ export default function Sidebar({
 
       {/* Danh sách điều hướng */}
       <List
+        ref={navListRef}
         component="nav"
         sx={{
+          position: 'relative',
           px: isCollapsed ? 1 : 1.5,
           py: 1,
           flexGrow: 1,
@@ -237,6 +298,38 @@ export default function Sidebar({
           scrollbarColor: '#cbd5e1 transparent',
         }}
       >
+        {pillRect && (
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: pillRect.width,
+              height: pillRect.height,
+              borderRadius: pillRect.radius,
+              bgcolor: SIDEBAR_THEME.activeBg,
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
+              pointerEvents: 'none',
+              zIndex: 0,
+              transform: `translate3d(${pillRect.left}px, ${pillRect.top}px, 0)`,
+              transition:
+                'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 240ms ease',
+              ...(!isCollapsed && {
+                '&::before': {
+                  content: '""',
+                  position: 'absolute',
+                  left: 0,
+                  top: '22%',
+                  bottom: '22%',
+                  width: 3,
+                  borderRadius: '0 4px 4px 0',
+                  bgcolor: '#60A5FA',
+                },
+              }),
+            }}
+          />
+        )}
         {items.map((item) => {
           const active = isActive(item)
           const hasChildren = Boolean(item.children?.length)
@@ -270,10 +363,12 @@ export default function Sidebar({
                   ? { width: 44, height: 44, minHeight: 44, flexGrow: 0, p: 0, mx: 'auto', borderRadius: '50%' }
                   : { borderRadius: '10px', py: 0.75, px: 1.5, minHeight: 40 }),
                 justifyContent: isCollapsed ? 'center' : 'flex-start',
-                bgcolor: active ? SIDEBAR_THEME.activeBg : 'transparent',
+                position: 'relative',
+                zIndex: 1,
+                bgcolor: active && (hasChildren || !pillRect) ? SIDEBAR_THEME.activeBg : 'transparent',
                 color: active ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
                 transition: 'background-color 0.15s ease, color 0.15s ease',
-                '&:hover': { bgcolor: active ? SIDEBAR_THEME.activeBg : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                '&:hover': { bgcolor: active ? (hasChildren ? SIDEBAR_THEME.activeBg : 'transparent') : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
                 '&.Mui-focusVisible': { bgcolor: SIDEBAR_THEME.hoverBg, ...focusRing },
               }}
             >
@@ -322,7 +417,13 @@ export default function Sidebar({
               </ListItem>
 
               {hasChildren && !isCollapsed && (
-                <Collapse in={groupOpen} timeout="auto" unmountOnExit>
+                <Collapse
+                  in={groupOpen}
+                  timeout="auto"
+                  unmountOnExit
+                  onEntered={measureActivePill}
+                  onExited={measureActivePill}
+                >
                   <List
                     disablePadding
                     sx={{
@@ -339,15 +440,17 @@ export default function Sidebar({
                         <ListItem key={`${child.path}-${child.label}`} disablePadding sx={{ mb: 0.2 }}>
                           <ListItemButton
                             onClick={() => onNavigate(child)}
-                            aria-current={childActive ? 'page' : undefined}
+                            aria-current={childActive && groupOpen ? 'page' : undefined}
                             sx={{
                               borderRadius: '8px',
                               py: 0.6,
                               px: 1.25,
                               minHeight: 36,
-                              bgcolor: childActive ? SIDEBAR_THEME.activeBg : 'transparent',
+                              position: 'relative',
+                              zIndex: 1,
+                              bgcolor: childActive && !pillRect ? SIDEBAR_THEME.activeBg : 'transparent',
                               color: childActive ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
-                              '&:hover': { bgcolor: childActive ? SIDEBAR_THEME.activeBg : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                              '&:hover': { bgcolor: childActive ? 'transparent' : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
                             }}
                           >
                             <ListItemText

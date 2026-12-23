@@ -3,17 +3,15 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   Grid, InputAdornment, MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, TableSortLabel, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  TablePagination, TableRow, TableSortLabel, TextField, Typography,
 } from '@mui/material'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
   Add as AddIcon,
   Delete as DeleteIcon,
-  GridView as GridViewIcon,
   Inventory2 as ComponentsIcon,
   PersonAdd as StaffAddIcon,
   Search as SearchIcon,
-  TableRows as TableRowsIcon,
 } from '@mui/icons-material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -24,6 +22,7 @@ import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import FieldGuideToggle from '../../components/common/FieldGuideToggle'
+import ViewModeToggle, { runViewModeTransition, toViewTransitionId, usePersistedViewMode } from '../../components/common/ViewModeToggle'
 import { inventoryService } from '../../services/inventoryService'
 import { userService } from '../../services/userService'
 import { extractErrorMessage } from '../../services/api'
@@ -181,7 +180,7 @@ export default function InventorySetup() {
   const [cabinetSearch, setCabinetSearch] = useState('')
   const [cabinetTypeFilter, setCabinetTypeFilter] = useState('')
   const [cabinetSort, setCabinetSort] = useState('code')
-  const [cabinetView, setCabinetView] = useState('table')
+  const [cabinetView, setCabinetView] = usePersistedViewMode('sk_view_cabinets', 'table')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [showFieldHints, setShowFieldHints] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -634,7 +633,10 @@ export default function InventorySetup() {
                     size="small"
                     label="Phòng lab"
                     value={roomFilter}
-                    onChange={(event) => setRoomFilter(event.target.value)}
+                    onChange={(event) => {
+                      const val = event.target.value
+                      runViewModeTransition(() => setRoomFilter(val))
+                    }}
                     slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                     sx={{ minWidth: 185 }}
                   >
@@ -651,7 +653,10 @@ export default function InventorySetup() {
                   size="small"
                   label="Sắp xếp"
                   value={cabinetSort}
-                  onChange={(event) => setCabinetSort(event.target.value)}
+                  onChange={(event) => {
+                    const val = event.target.value
+                    runViewModeTransition(() => setCabinetSort(val))
+                  }}
                   slotProps={{ inputLabel: { shrink: true } }}
                   sx={{ minWidth: 150 }}
                 >
@@ -665,16 +670,15 @@ export default function InventorySetup() {
             )}
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
               {kind === 'cabinets' && (
-                <ToggleButtonGroup
-                  size="small"
-                  exclusive
+                <ViewModeToggle
                   value={cabinetView}
-                  onChange={(_, next) => { if (next) setCabinetView(next) }}
-                  aria-label="Kiểu hiển thị tủ"
-                >
-                  <ToggleButton value="table" title="Dạng bảng"><TableRowsIcon fontSize="small" /></ToggleButton>
-                  <ToggleButton value="grid" title="Dạng thẻ"><GridViewIcon fontSize="small" /></ToggleButton>
-                </ToggleButtonGroup>
+                  onChange={setCabinetView}
+                  firstMode="table"
+                  gridLabel="Dạng thẻ"
+                  tableLabel="Dạng bảng"
+                  ariaLabel="Kiểu hiển thị tủ"
+                  height={38}
+                />
               )}
               {canEditInventory && (
                 <Button
@@ -732,6 +736,7 @@ export default function InventorySetup() {
                           flexDirection: 'column',
                           cursor: 'pointer',
                           borderColor: 'divider',
+                          viewTransitionName: toViewTransitionId('cab-item', id),
                           transition: 'border-color 0.15s, transform 0.15s',
                           '&:hover': { borderColor: 'primary.main', transform: 'translateY(-1px)' },
                         }}
@@ -866,7 +871,7 @@ export default function InventorySetup() {
                     key={id}
                     hover
                     onClick={isCab ? () => navigate(`/class-setup/admin/cabinets/${id}`) : undefined}
-                    sx={isCab ? { cursor: 'pointer' } : undefined}
+                    sx={isCab ? { cursor: 'pointer', animation: 'none !important', viewTransitionName: toViewTransitionId('cab-item', id) } : undefined}
                   >
                     {kind === 'categories' && (
                       <>

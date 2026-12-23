@@ -224,10 +224,12 @@ export default function ComponentDetail() {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Button
             startIcon={<BackIcon sx={{ fontSize: 13 }} />}
-            onClick={() => navigate(-1)}
+            onClick={() =>
+              location.state?.fromPath ? navigate(location.state.fromPath) : navigate(-1)
+            }
             sx={{
               textTransform: 'none',
-              color: '#1F3A5F',
+              color: 'primary.main',
               fontWeight: 600,
               fontSize: 14,
               p: 0,
@@ -277,6 +279,11 @@ export default function ComponentDetail() {
             mb: 2.5,
             overflow: 'hidden',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)',
+            '@keyframes heroImgPop': {
+              from: { opacity: 0, transform: 'scale(0.94)' },
+              to: { opacity: 1, transform: 'scale(1)' },
+            },
+            animation: 'heroImgPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both',
           }}
         >
           {currentMainImage ? (
@@ -288,6 +295,7 @@ export default function ComponentDetail() {
                 maxWidth: '100%',
                 maxHeight: '100%',
                 objectFit: 'contain',
+                animation: 'skImageReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both',
               }}
             />
           ) : (

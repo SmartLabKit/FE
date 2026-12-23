@@ -35,11 +35,19 @@ const menuItemSx = { minHeight: 40, px: 1.5, gap: 1.5, borderRadius: '8px', font
 export default function Topbar({ user, currentRole, navItems = [], onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   const { subLabel } = useBreadcrumb()
   const { mode, toggleColorMode } = useColorMode()
   const closeMenu = () => setAnchor(null)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -73,9 +81,17 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 1.5,
-        bgcolor: 'background.paper',
+        bgcolor: scrolled
+          ? (mode === 'dark' ? 'rgba(30, 39, 56, 0.82)' : 'rgba(255, 255, 255, 0.82)')
+          : 'background.paper',
+        backdropFilter: scrolled ? 'blur(12px) saturate(160%)' : 'none',
+        WebkitBackdropFilter: scrolled ? 'blur(12px) saturate(160%)' : 'none',
         borderBottom: '1px solid',
         borderColor: 'divider',
+        boxShadow: scrolled
+          ? (mode === 'dark' ? '0 6px 20px rgba(0, 0, 0, 0.32)' : '0 4px 16px rgba(15, 23, 42, 0.06)')
+          : 'none',
+        transition: 'background-color 220ms ease, box-shadow 220ms ease, backdrop-filter 220ms ease',
         position: 'sticky',
         top: 0,
         zIndex: 10,
@@ -217,10 +233,22 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
 
         <Tooltip title={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
           <IconButton
-            onClick={toggleColorMode}
+            onClick={(e) => toggleColorMode(e)}
             aria-label={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
             size="small"
-            sx={{ color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
+            sx={{
+              color: 'text.secondary',
+              border: '1px solid',
+              borderColor: 'divider',
+              width: 34,
+              height: 34,
+              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, color 160ms ease',
+              '&:hover': {
+                borderColor: 'primary.main',
+                color: 'primary.main',
+                transform: 'rotate(15deg)',
+              },
+            }}
           >
             {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
           </IconButton>

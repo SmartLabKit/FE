@@ -53,6 +53,7 @@ import {
   HowToReg as ActivateIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
@@ -637,8 +638,11 @@ export default function Users() {
                   value={selectedRole}
                   label="Vai trò"
                   onChange={(e) => {
-                    setSelectedRole(e.target.value)
-                    setPage(0)
+                    const val = e.target.value
+                    runViewModeTransition(() => {
+                      setSelectedRole(val)
+                      setPage(0)
+                    })
                   }}
                   sx={{ borderRadius: 1.5, fontSize: 13 }}
                 >
@@ -659,8 +663,11 @@ export default function Users() {
                   value={selectedStatus}
                   label="Trạng thái"
                   onChange={(e) => {
-                    setSelectedStatus(e.target.value)
-                    setPage(0)
+                    const val = e.target.value
+                    runViewModeTransition(() => {
+                      setSelectedStatus(val)
+                      setPage(0)
+                    })
                   }}
                   sx={{ borderRadius: 1.5, fontSize: 13 }}
                 >

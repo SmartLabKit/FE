@@ -97,10 +97,10 @@ img, video, svg {
     box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes skDialogIn {
+@keyframes skPopoverIn {
   from {
     opacity: 0;
-    transform: scale(0.93) translateY(18px);
+    transform: scale(0.93) translateY(-6px);
   }
   to {
     opacity: 1;
@@ -108,14 +108,31 @@ img, video, svg {
   }
 }
 
-@keyframes skPopoverIn {
+@keyframes skBellRing {
+  0%, 100% { transform: rotate(0deg); }
+  18% { transform: rotate(15deg); }
+  36% { transform: rotate(-13deg); }
+  54% { transform: rotate(9deg); }
+  72% { transform: rotate(-6deg); }
+  88% { transform: rotate(3deg); }
+}
+
+@keyframes skBadgePop {
+  0% { transform: scale(1) translate(50%, -50%); }
+  45% { transform: scale(1.38) translate(36%, -36%); }
+  100% { transform: scale(1) translate(50%, -50%); }
+}
+
+@keyframes skImageReveal {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(-4px);
+    filter: blur(6px);
+    transform: scale(1.03);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    filter: blur(0);
+    transform: scale(1);
   }
 }
 
@@ -123,18 +140,26 @@ img, video, svg {
   backdrop-filter: blur(4px);
 }
 
-.MuiDialog-paper {
-  animation: skDialogIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .MuiMenu-paper,
 .MuiPopover-paper {
-  animation: skPopoverIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: skPopoverIn 220ms cubic-bezier(0.34, 1.38, 0.64, 1) both;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.MuiButton-contained:not(:disabled) {
+  transition: background-color 180ms ease, transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+
+.MuiButton-contained:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
 }
 
 .MuiButton-root:active:not(:disabled),
 .MuiIconButton-root:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
+  transition-duration: 90ms;
 }
 
 /* Giao diện Tối dịu mắt kiểu Profolio (chữ xám bạc #B0BDD6 - #C5D0E6 trên nền navy #19202E / #1E2738) */
@@ -205,4 +230,40 @@ html[data-theme="dark"] .MuiAlert-standardInfo {
   background-color: #162638 !important;
   color: #BFDBFE !important;
   border-color: #23476D !important;
+}
+
+html[data-catalog-morphing="true"] .MuiTableBody-root .MuiTableRow-root {
+  animation: none !important;
+}
+
+::view-transition-group(*) {
+  animation-duration: 680ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 440ms;
+}
+
+html[data-theme-reveal="true"]::view-transition-old(root),
+html[data-theme-reveal="true"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-reveal="true"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-reveal="true"]::view-transition-new(root) {
+  z-index: 9999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
 }

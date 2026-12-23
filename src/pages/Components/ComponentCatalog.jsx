@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Box,
   Button,
@@ -27,13 +28,12 @@ import {
   Clear as ClearIcon,
   PhotoCameraOutlined as CameraIcon,
   Search as SearchIcon,
-  TableRows as TableViewIcon,
-  GridView as GridViewIcon,
 } from '@mui/icons-material'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
+import ViewModeToggle, { toViewTransitionId, usePersistedViewMode } from '../../components/common/ViewModeToggle'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -45,24 +45,73 @@ import {
   normalizeSearchText,
 } from './componentHelpers'
 
+// Lưu đệm danh mục để khi quay lại từ trang Chi tiết sẽ hiển thị ngay cho Hero Transition mượt
+let cachedCatalogData = null
+
 /**
  * ComponentCatalog: Màn hình hiển thị danh mục linh kiện có hình ảnh dạng lưới (Catalog / E-commerce)
  * Dành cho Giảng viên, Sinh viên và Nhân viên xem, lướt và tra cứu trực quan.
  */
 export default function ComponentCatalog() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { hasRole } = useAuth()
   const hideStock = hasRole?.('Student') && !hasRole?.('Admin') && !hasRole?.('InventoryManager') && !hasRole?.('LabStaff')
-  const [components, setComponents] = useState([])
-  const [categories, setCategories] = useState([])
+  const [components, setComponents] = useState(() => cachedCatalogData?.components || [])
+  const [categories, setCategories] = useState(() => cachedCatalogData?.categories || [])
   const [selectedCategory, setSelectedCategory] = useState('')
   const [search, setSearch] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !cachedCatalogData)
   const [error, setError] = useState('')
-  const [viewMode, setViewMode] = useState('grid')
+  const [viewMode, setViewMode] = usePersistedViewMode('sk_view_catalog', 'grid')
+  const [morphingLayout, setMorphingLayout] = useState(false)
   const [sortOption, setSortOption] = useState('name:asc')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(12)
+
+  // Tải sẵn chunk trang Chi tiết linh kiện để mở nhanh hơn
+  useEffect(() => {
+    import('./ComponentDetail.jsx').catch(() => {})
+  }, [])
+
+  const runCatalogLayoutTransition = useCallback((updateFn) => {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    if (
+      reducedMotion ||
+      typeof document === 'undefined' ||
+      typeof document.startViewTransition !== 'function'
+    ) {
+      updateFn()
+      return
+    }
+
+    flushSync(() => setMorphingLayout(true))
+    document.documentElement.dataset.catalogMorphing = 'true'
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        updateFn()
+      })
+    })
+    transition.finished.finally(() => {
+      delete document.documentElement.dataset.catalogMorphing
+      setMorphingLayout(false)
+    })
+  }, [])
+
+  const openComponentDetail = useCallback(
+    (component, rawId) => {
+      navigate(`/components/${rawId}`, {
+        state: {
+          component,
+          fromPath: `${location.pathname}${location.search}`,
+        },
+      })
+    },
+    [navigate, location.pathname, location.search]
+  )
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
@@ -78,8 +127,11 @@ export default function ComponentCatalog() {
     ])
       .then(([compList, catList]) => {
         if (!active) return
-        setComponents(Array.isArray(compList) ? compList : [])
-        setCategories(Array.isArray(catList) ? catList : [])
+        const nextComponents = Array.isArray(compList) ? compList : []
+        const nextCategories = Array.isArray(catList) ? catList : []
+        cachedCatalogData = { components: nextComponents, categories: nextCategories }
+        setComponents(nextComponents)
+        setCategories(nextCategories)
         setLoading(false)
       })
       .catch((err) => {
@@ -227,7 +279,13 @@ export default function ComponentCatalog() {
             size="small"
             label="Danh mục"
             value={selectedCategory}
-            onChange={(e) => { setSelectedCategory(e.target.value); setPage(0) }}
+            onChange={(e) => {
+              const nextCategory = e.target.value
+              runCatalogLayoutTransition(() => {
+                setSelectedCategory(nextCategory)
+                setPage(0)
+              })
+            }}
             slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{
               minWidth: { xs: '100%', sm: 210 },
@@ -246,7 +304,13 @@ export default function ComponentCatalog() {
             size="small"
             label="Sắp xếp"
             value={sortOption}
-            onChange={(e) => { setSortOption(e.target.value); setPage(0) }}
+            onChange={(e) => {
+              const nextSort = e.target.value
+              runCatalogLayoutTransition(() => {
+                setSortOption(nextSort)
+                setPage(0)
+              })
+            }}
             slotProps={{ inputLabel: { shrink: true } }}
             sx={{
               minWidth: { xs: 'calc(100% - 52px)', sm: 175 },
@@ -260,28 +324,16 @@ export default function ComponentCatalog() {
             <MenuItem value="category:asc">Theo danh mục</MenuItem>
           </TextField>
 
-          <Tooltip title={viewMode === 'grid' ? 'Chuyển sang dạng bảng' : 'Chuyển sang dạng lưới'} arrow>
-            <IconButton
-              aria-label={viewMode === 'grid' ? 'Dạng bảng' : 'Dạng lưới'}
-              onClick={() => setViewMode((current) => (current === 'grid' ? 'table' : 'grid'))}
-              sx={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                border: '1px solid',
-                borderColor: 'divider',
-                bgcolor: 'background.paper',
-                color: 'text.secondary',
-                '&:hover': {
-                  bgcolor: 'action.hover',
-                  borderColor: 'primary.main',
-                  color: 'primary.main',
-                },
-              }}
-            >
-              {viewMode === 'grid' ? <TableViewIcon fontSize="small" /> : <GridViewIcon fontSize="small" />}
-            </IconButton>
-          </Tooltip>
+          <ViewModeToggle
+            value={viewMode}
+            onChange={setViewMode}
+            onBeforeChange={() => flushSync(() => setMorphingLayout(true))}
+            onAfterChange={() => setMorphingLayout(false)}
+            firstMode="grid"
+            gridLabel="Dạng lưới"
+            tableLabel="Dạng bảng"
+            height={40}
+          />
         </Box>
 
         {/* Trạng thái đang tải */}
@@ -310,11 +362,7 @@ export default function ComponentCatalog() {
               borderRadius: 3,
               borderColor: 'divider',
               overflow: 'hidden',
-              '@keyframes catalogViewIn': {
-                from: { opacity: 0, transform: 'translateY(8px)' },
-                to: { opacity: 1, transform: 'translateY(0)' },
-              },
-              animation: 'catalogViewIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both',
+              '& .MuiTableBody-root .MuiTableRow-root': { animation: 'none !important' },
             }}
           >
           <TableContainer>
@@ -331,17 +379,20 @@ export default function ComponentCatalog() {
               </TableHead>
               <TableBody>
                 {pagedComponents.map((component) => {
+                  const rawId = component.componentId || component.id
+                  const safeId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_')
                   const imgUrl = getComponentImage(component)
                   const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
                   const unit = String(component.unit || 'cái').trim().toLowerCase()
                   return (
                     <TableRow
-                      key={component.componentId || component.id}
+                      key={rawId}
                       hover
-                      sx={{ cursor: 'pointer' }}
-                      onClick={() =>
-                        navigate(`/components/${component.componentId || component.id}`, { state: { component } })
-                      }
+                      sx={{
+                        cursor: 'pointer',
+                        viewTransitionName: morphingLayout ? toViewTransitionId('catalog-item', rawId) : 'none',
+                      }}
+                      onClick={() => openComponentDetail(component, rawId)}
                     >
                       <TableCell>
                         <Box
@@ -354,6 +405,7 @@ export default function ComponentCatalog() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             overflow: 'hidden',
+                            viewTransitionName: morphingLayout ? toViewTransitionId('catalog-thumb', rawId) : 'none',
                           }}
                         >
                           {imgUrl ? (
@@ -444,13 +496,11 @@ export default function ComponentCatalog() {
                 lg: 'repeat(4, 1fr)',
               },
               gap: { xs: 1.5, sm: 2.25 },
-              '@keyframes catalogCardIn': {
-                from: { opacity: 0, transform: 'translateY(10px) scale(0.975)' },
-                to: { opacity: 1, transform: 'translateY(0) scale(1)' },
-              },
             }}
           >
-            {pagedComponents.map((component, idx) => {
+            {pagedComponents.map((component) => {
+              const rawId = component.componentId || component.id
+              const safeId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_')
               const imgUrl = getComponentImage(component)
               const { borrowable: borrowableQty, reserved: reservedQty } = getComponentStockSummary(component)
               const isAvailable = borrowableQty > 0
@@ -458,32 +508,45 @@ export default function ComponentCatalog() {
 
               return (
                 <Card
-                  key={component.componentId || component.id}
+                  key={rawId}
                   variant="outlined"
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect()
+                    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`)
+                    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`)
+                  }}
                   sx={{
+                    position: 'relative',
                     borderRadius: 3,
                     borderColor: 'divider',
                     bgcolor: 'background.paper',
-                    transition: 'transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease',
+                    transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease',
                     display: 'flex',
                     flexDirection: 'column',
                     overflow: 'hidden',
-                    animation: 'catalogCardIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both',
-                    animationDelay: `${Math.min(idx, 11) * 20}ms`,
+                    viewTransitionName: morphingLayout ? toViewTransitionId('catalog-item', rawId) : 'none',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      inset: 0,
+                      pointerEvents: 'none',
+                      opacity: 0,
+                      transition: 'opacity 220ms ease',
+                      background: (theme) =>
+                        theme.palette.mode === 'dark'
+                          ? 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(96, 165, 250, 0.16), transparent 70%)'
+                          : 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(31, 58, 95, 0.08), transparent 70%)',
+                    },
                     '&:hover': {
                       transform: 'translateY(-3px)',
                       boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
                       borderColor: 'primary.main',
+                      '&::after': { opacity: 1 },
                     },
                   }}
                 >
                   <CardActionArea
-                    onClick={() =>
-                      navigate(
-                        `/components/${component.componentId || component.id}`,
-                        { state: { component } }
-                      )
-                    }
+                    onClick={() => openComponentDetail(component, rawId)}
                     sx={{
                       display: 'flex',
                       flexDirection: 'column',
@@ -505,6 +568,7 @@ export default function ComponentCatalog() {
                         position: 'relative',
                         borderBottom: '1px solid',
                         borderColor: 'divider',
+                        viewTransitionName: morphingLayout ? toViewTransitionId('catalog-thumb', rawId) : 'none',
                       }}
                     >
                       {imgUrl ? (
@@ -519,6 +583,7 @@ export default function ComponentCatalog() {
                             objectFit: 'contain',
                             borderRadius: 1.5,
                             transition: 'transform 0.2s ease',
+                            animation: 'skImageReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both',
                           }}
                         />
                       ) : (
