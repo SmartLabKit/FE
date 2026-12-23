@@ -734,6 +734,7 @@ export default function InventoryAuditDetail() {
                 <Box>
                   <Typography variant="h6" fontWeight={800}>
                     {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}${audit.trackingType ? ` · ${({ HIGH_VALUE: 'Giá trị cao (có serial)', REUSABLE: 'Tái sử dụng', CONSUMABLE: 'Tiêu hao' }[audit.trackingType] || audit.trackingType)}` : ' · Tất cả nhóm hàng'}`}
+                    {audit.categoryName ? ` · Danh mục: ${audit.categoryName}` : ''}
                   </Typography>
                   <Typography color="text.secondary" fontSize={13.5}>
                     Người kiểm: {audit.auditorName} · Mở lúc {formatDateTime(audit.auditDate)}
@@ -763,8 +764,9 @@ export default function InventoryAuditDetail() {
                 <Paper variant="outlined" sx={{ borderColor: '#d8dced', mb: 3 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', px: 2, pt: 2, pb: 1 }}>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: 20, color: '#182238' }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: 20, color: 'text.primary' }}>
                         Kiểm kho · {audit.cabinetName || audit.cabinetCode || `Phòng ${audit.roomCode}`}
+                        {audit.categoryName ? ` · ${audit.categoryName}` : ''}
                       </Typography>
                       <Typography sx={{ fontSize: 13, color: '#64748b' }}>
                         {audit.auditorName} · {formatDateTime(audit.auditDate)}

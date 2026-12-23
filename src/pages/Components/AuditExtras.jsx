@@ -319,7 +319,7 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
       reason: 'Kiểm kê: tìm thấy lại thiết bị thất lạc',
     }
     let done = `Đã khôi phục ${extra.itemCode} về tủ ${extra.itemCabinetCode}, nhớ mang về tủ đó.`
-    if (extra.sameLab && extra.fitsThisCabinet) {
+    if (audit.cabinetId && extra.sameLab && extra.fitsThisCabinet) {
       request.toCabinetId = audit.cabinetId
       done = `Đã khôi phục ${extra.itemCode} về lab này.`
     }
@@ -395,19 +395,16 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
     }
     if (extra.resolution === 'Unknown' || extra.resolution === 'NoLabel' || extra.resolution === 'Retired') {
       return (
-        <Tooltip title="Lập phiếu nhập kho" arrow>
-          <span>
-            <IconButton
-              size="small"
-              color="primary"
-              disabled={busy}
-              onClick={() => openReceipt(extra)}
-              aria-label="Lập phiếu nhập kho"
-            >
-              <ArrowForwardIcon fontSize="small" />
-            </IconButton>
-          </span>
-        </Tooltip>
+        <Button
+          size="small"
+          variant="outlined"
+          disabled={busy}
+          endIcon={<ArrowForwardIcon sx={{ fontSize: 15 }} />}
+          onClick={() => openReceipt(extra)}
+          sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+        >
+          Lập phiếu nhập
+        </Button>
       )
     }
     return null

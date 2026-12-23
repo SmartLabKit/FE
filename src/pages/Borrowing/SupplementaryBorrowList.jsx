@@ -129,20 +129,6 @@ export default function SupplementaryBorrowList() {
         ;(Array.isArray(projects) ? projects : []).forEach((p) => {
           if (p?.projectId) projMap.set(p.projectId, p)
         })
-        reqList.forEach((req) => {
-          if (req?.projectId && !projMap.has(req.projectId)) {
-            projMap.set(req.projectId, {
-              projectId: req.projectId,
-              title: req.projectTitle || req.requestCode || 'Đề tài',
-              teamName: req.teamName || req.requesterName || '—',
-              classCode: req.classCode || '',
-              classId: req.classId || '',
-              status: 'Approved',
-              dueDate: req.dueDate || null,
-              submittedAt: req.requestDate || null,
-            })
-          }
-        })
         setLecturerProjects([...projMap.values()])
         setClassRequests(reqList)
         setLecturerProjectsError('')

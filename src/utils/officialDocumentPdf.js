@@ -32,6 +32,12 @@ function formatDateTimeText(dateInput) {
   })
 }
 
+function formatMoney(value) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return '—'
+  return `${num.toLocaleString('vi-VN')} ₫`
+}
+
 function buildSignatureBlock(signatures = []) {
   const cols = signatures
     .map(
