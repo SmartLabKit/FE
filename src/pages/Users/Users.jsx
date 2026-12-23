@@ -865,27 +865,27 @@ export default function Users() {
             )}
           </Box>
 
-          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.25, py: 1.25 } }}>
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
+            <Table size="small" sx={{ '& th, & td': { px: { md: 0.9, lg: 1.1 }, py: 1.1 } }}>
               <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', width: 44 }}>#</TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.secondary', width: 34 }}>#</TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getUserSortProps('fullName')}>NGƯỜI DÙNG</TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getUserSortProps('email')}>EMAIL & LIÊN HỆ</TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getUserSortProps('role')}>VAI TRÒ</TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getUserSortProps('status')}>TRẠNG THÁI</TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     <TableSortLabel {...getUserSortProps('lastLoginAt', 'desc')}>ĐĂNG NHẬP CUỐI</TableSortLabel>
                   </TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: 'text.primary', whiteSpace: 'nowrap' }}>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
                     THAO TÁC
                   </TableCell>
                 </TableRow>
@@ -915,14 +915,14 @@ export default function Users() {
                         {page * pageSize + rowIndex + 1}
                       </TableCell>
                       {/* Cột User Info */}
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                      <TableCell sx={{ maxWidth: { md: 165, xl: 220 } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                           <Avatar
                             sx={{
-                              width: 34,
-                              height: 34,
+                              width: 30,
+                              height: 30,
                               bgcolor: getRoleBadge(item.roles?.[0]),
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: 700,
                               flexShrink: 0,
                             }}
@@ -930,19 +930,21 @@ export default function Users() {
                             {(item.fullName || item.username || 'U').charAt(0).toUpperCase()}
                           </Avatar>
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography
-                              variant="body2"
-                              noWrap
-                              sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13.5, lineHeight: 1.35 }}
-                            >
-                              {item.fullName || item.username || 'Chưa cập nhật tên'}
-                            </Typography>
+                            <Tooltip title={item.fullName || item.username || ''} arrow>
+                              <Typography
+                                variant="body2"
+                                noWrap
+                                sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13, lineHeight: 1.35 }}
+                              >
+                                {item.fullName || item.username || 'Chưa cập nhật tên'}
+                              </Typography>
+                            </Tooltip>
                           </Box>
                         </Box>
                       </TableCell>
 
                       {/* Cột Email & SĐT */}
-                      <TableCell sx={{ maxWidth: 230 }}>
+                      <TableCell sx={{ maxWidth: { md: 175, xl: 230 } }}>
                         <Tooltip title={item.email || ''} arrow>
                           <Typography variant="body2" noWrap sx={{ fontSize: 12.5, color: 'text.primary' }}>
                             {item.email}
@@ -1014,7 +1016,7 @@ export default function Users() {
 
                       {/* Cột Đăng nhập lần cuối */}
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                        <Typography variant="caption" sx={{ color: '#424754', fontSize: 12 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
                           {item.lastLoginAt
                             ? new Date(item.lastLoginAt).toLocaleString('vi-VN', {
                                 day: '2-digit',
@@ -1023,13 +1025,13 @@ export default function Users() {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })
-                            : 'Chưa từng đăng nhập'}
+                            : 'Chưa đăng nhập'}
                         </Typography>
                       </TableCell>
 
                       {/* Cột Thao tác */}
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.5 }}>
+                        <Box sx={{ display: 'inline-flex', justifyContent: 'flex-end', alignItems: 'center', gap: 0.35, '& .MuiIconButton-root': { p: 0.5 } }}>
                           <Tooltip title="Sửa thông tin" arrow>
                             <IconButton
                               size="small"
