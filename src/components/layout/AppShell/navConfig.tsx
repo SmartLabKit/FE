@@ -40,9 +40,30 @@ export const NAV_ITEMS: NavItem[] = [
   },
 
   // Học vụ (Admin)
-  { label: 'Kỳ học & Lớp môn', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
-  { label: 'Danh mục Môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
-  { label: 'Quản lý lớp học', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
+  {
+    label: 'Học vụ & Lớp học',
+    icon: <SchoolIcon fontSize="small" />,
+    path: '#group-admin-academic',
+    roles: ['Admin'],
+    children: [
+      { label: 'Kỳ học & Lớp môn', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
+      { label: 'Danh mục Môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
+      { label: 'Quản lý lớp học', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
+    ],
+  },
+
+  // Vận hành phòng lab (Admin)
+  {
+    label: 'Vận hành phòng lab',
+    icon: <RoomIcon fontSize="small" />,
+    path: '#group-admin-lab-ops',
+    roles: ['Admin'],
+    children: [
+      { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', roles: ['Admin'] },
+      { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['Admin'], countKey: 'labNewOrders' },
+      { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['Admin'] },
+    ],
+  },
 
   // Kho & linh kiện (gom nhóm gọn gàng)
   {
@@ -51,7 +72,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '#group-warehouse',
     children: [
       { label: 'Nhập kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/stock-receipts', roles: ['InventoryManager'] },
-      { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['InventoryManager', 'Admin'] },
+      { label: 'Phiếu xuất hủy', icon: <IssueIcon fontSize="small" />, path: '/class-setup/admin/stock-disposals', roles: ['InventoryManager'] },
       { label: 'Kiểm kê kho', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/inventory-audits', roles: ['InventoryManager', 'LabStaff'], countKey: 'auditApprovals' },
       { label: 'Sổ kho', icon: <AuditLogIcon fontSize="small" />, path: '/class-setup/admin/inventory-ledger', roles: ['InventoryManager'] },
     ],
@@ -65,7 +86,7 @@ export const NAV_ITEMS: NavItem[] = [
       { label: 'Quản lý linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/components', roles: ['InventoryManager', 'LabStaff'] },
       { label: 'Danh mục linh kiện', icon: <CategoryIcon fontSize="small" />, path: '/class-setup/admin/categories', roles: ['InventoryManager'] },
       { label: 'Tủ lưu trữ', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/cabinets', roles: ['InventoryManager', 'LabStaff'] },
-      { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'] },
+      { label: 'Quản lý phòng lab', icon: <RoomIcon fontSize="small" />, path: '/class-setup/admin/lab-room-management', permissionCodes: ['COMPONENT_MANAGE', 'USER_MANAGE'], excludeRoles: ['Admin'] },
       { label: 'Sự cố linh kiện', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['InventoryManager'], excludeRoles: ['Admin', 'LabStaff'] },
     ],
   },
@@ -76,16 +97,24 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <BorrowReturnIcon fontSize="small" />,
     path: '#group-lab-ops',
     children: [
-      { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff', 'Admin'], countKey: 'labNewOrders' },
+      { label: 'Xử lý đơn', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/lab-orders', roles: ['LabStaff'], countKey: 'labNewOrders' },
       { label: 'Xử lý sự cố', icon: <IssueIcon fontSize="small" />, path: '/issue-reports', roles: ['LabStaff'], excludeRoles: ['Admin'] },
     ],
   },
 
-  // Quản trị hệ thống
-  { label: 'Người dùng', icon: <PeopleIcon fontSize="small" />, path: '/admin/users', roles: ['Admin'] },
-  { label: 'Vai trò & Quyền', icon: <SecurityIcon fontSize="small" />, path: '/admin/roles', roles: ['Admin'] },
-  { label: 'Cài đặt hệ thống', icon: <TuneIcon fontSize="small" />, path: '/admin/system-settings', roles: ['Admin'] },
-  { label: 'Nhật ký thao tác', icon: <AuditLogIcon fontSize="small" />, path: '/admin/audit-logs', roles: ['Admin'] },
+  // Quản trị hệ thống (Admin)
+  {
+    label: 'Quản trị hệ thống',
+    icon: <SecurityIcon fontSize="small" />,
+    path: '#group-admin-system',
+    roles: ['Admin'],
+    children: [
+      { label: 'Người dùng', icon: <PeopleIcon fontSize="small" />, path: '/admin/users', roles: ['Admin'] },
+      { label: 'Vai trò & Quyền', icon: <SecurityIcon fontSize="small" />, path: '/admin/roles', roles: ['Admin'] },
+      { label: 'Cài đặt hệ thống', icon: <TuneIcon fontSize="small" />, path: '/admin/system-settings', roles: ['Admin'] },
+      { label: 'Nhật ký thao tác', icon: <AuditLogIcon fontSize="small" />, path: '/admin/audit-logs', roles: ['Admin'] },
+    ],
+  },
 ]
 
 /** Chuẩn hóa danh sách role của user thành chữ hoa để so sánh. */
