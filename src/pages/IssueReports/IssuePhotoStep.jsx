@@ -81,7 +81,7 @@ export default function IssuePhotoStep({ issueType, onTypeChange, previewUrl, on
             />
           ) : (
             <>
-              <CameraIcon sx={{ fontSize: 44, color: '#0058be' }} />
+              <CameraIcon sx={{ fontSize: 44, color: '#1F3A5F' }} />
               <Typography sx={{ fontWeight: 700 }}>Chụp hoặc chọn ảnh linh kiện</Typography>
               <Typography variant="caption" color="text.secondary">
                 Kéo thả ảnh vào đây cũng được · JPG, PNG, WEBP · tối đa 5 MB

@@ -420,7 +420,7 @@ export default function StockReceipts() {
               <Card key={receipt.receiptId} variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
                 <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                    <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
+                    <Typography sx={{ fontWeight: 700, color: '#1F3A5F', fontSize: 13, whiteSpace: 'nowrap' }}>
                       {receipt.receiptCode || receipt.receiptId}
                     </Typography>
                     <DotStatus color={receiptStatusOf(receipt.status).color} label={receiptStatusOf(receipt.status).label} />
@@ -432,7 +432,7 @@ export default function StockReceipts() {
                     Nhập: {formatDate(receipt.receivedAt)} · SL nhập: {receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : '—')}
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography sx={{ fontWeight: 700, color: '#0058be', fontSize: 13, whiteSpace: 'nowrap' }}>
+                    <Typography sx={{ fontWeight: 700, color: '#1F3A5F', fontSize: 13, whiteSpace: 'nowrap' }}>
                       {formatMoney(receipt.totalAmount)} ₫
                     </Typography>
                     <Box sx={{ display: 'flex', gap: 0.5 }}>

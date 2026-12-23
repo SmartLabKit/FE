@@ -590,7 +590,7 @@ export default function StockReceiptDetail() {
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: 16,
-                color: '#0058be',
+                color: '#1F3A5F',
                 minWidth: 'auto',
                 p: 0.5,
                 '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },

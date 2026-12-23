@@ -736,7 +736,7 @@ export default function StockDisposals() {
               sx={{ minWidth: 200 }}
             />
           </Stack>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#004ca6' } }}>
             Lập phiếu xuất hủy
           </Button>
         </Stack>
@@ -807,11 +807,11 @@ export default function StockDisposals() {
             )}
           </Box>
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small">
+            <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
-                  <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44 }}>#</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>
+                  <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 36 }}>#</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                     <TableSortLabel
                       active={sortBy === 'disposalCode'}
                       direction={sortBy === 'disposalCode' ? sortDir : 'asc'}
@@ -820,19 +820,17 @@ export default function StockDisposals() {
                       Mã phiếu
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Linh kiện</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Phòng lab</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Lý do</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }} align="right">
+                  <TableCell sx={{ fontWeight: 700, minWidth: 210 }}>Linh kiện & lý do</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }} align="right">
                     <TableSortLabel
                       active={sortBy === 'itemCount'}
                       direction={sortBy === 'itemCount' ? sortDir : 'asc'}
                       onClick={() => toggleSort('itemCount')}
                     >
-                      SL hủy
+                      SL
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700 }} align="right">
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }} align="right">
                     <TableSortLabel
                       active={sortBy === 'totalValue'}
                       direction={sortBy === 'totalValue' ? sortDir : 'asc'}
@@ -841,8 +839,7 @@ export default function StockDisposals() {
                       Giá trị
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Người lập</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                     <TableSortLabel
                       active={sortBy === 'createdAt'}
                       direction={sortBy === 'createdAt' ? sortDir : 'desc'}
@@ -851,19 +848,19 @@ export default function StockDisposals() {
                       Ngày lập
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }} align="right">Thao tác</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Trạng thái</TableCell>
+                  <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }} align="right">Thao tác</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
-                  <TableSkeletonRows columns={11} rows={6} withIconColumn={1} />
+                  <TableSkeletonRows columns={8} rows={6} />
                 ) : (() => {
                   const combined = combinedEntries
                   if (combined.length === 0) {
                     return (
                       <TableRow>
-                        <TableCell colSpan={11} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                        <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                           {statusFilter === PENDING_DISPOSAL_ISSUE
                             ? pendingIssuesError || 'Không có sự cố nào chờ lập phiếu xuất hủy.'
                             : 'Chưa có phiếu xuất hủy nào.'}
@@ -876,52 +873,70 @@ export default function StockDisposals() {
                   return pagedRows.map((entry, rowIndex) => {
                     if (entry.kind === 'pending') {
                       const issue = entry.data
+                      const cleanReason =
+                        String(issue.description || '').trim().replace(/^Chốt\s+(mất|hỏng)\s+đơn\s+[^:]+:\s*/i, '').trim() ||
+                        issue.description ||
+                        ''
                       return (
                         <TableRow key={`pending-${issue.issueReportId}`} hover>
                           <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
-                          <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                              <Box
-                                sx={{
-                                  width: 30,
-                                  height: 30,
-                                  borderRadius: 1.5,
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  bgcolor: '#d9770618',
-                                  color: '#d97706',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <DeleteIcon sx={{ fontSize: 16 }} />
-                              </Box>
-                              <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
-                                {issue.itemCode || '—'}
-                              </Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell sx={{ fontWeight: 500 }}>
-                            {issue.componentName || '—'}
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>{issue.roomCode || '—'}</TableCell>
-                          <TableCell>
-                            <Typography variant="body2" sx={{ color: 'text.primary' }}>
-                              {String(issue.description || '').trim().replace(/^Chốt\s+(mất|hỏng)\s+đơn\s+[^:]+:\s*/i, '').trim() || issue.description || '—'}
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
+                              {issue.itemCode || '—'}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
+                              {issue.roomCode || '—'}
                             </Typography>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell sx={{ maxWidth: 280 }}>
+                            <Typography
+                              variant="body2"
+                              title={issue.componentName || ''}
+                              sx={{
+                                fontWeight: 600,
+                                color: 'text.primary',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                              }}
+                            >
+                              {issue.componentName || '—'}
+                            </Typography>
+                            {cleanReason && (
+                              <Typography
+                                variant="caption"
+                                title={cleanReason}
+                                sx={{
+                                  color: 'text.secondary',
+                                  display: 'block',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {cleanReason}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                             <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
                           </TableCell>
                           <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: issue.purchasePrice != null ? 'text.primary' : 'text.secondary' }}>
                             {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
                           </TableCell>
-                          <TableCell>{issue.reportedBy?.fullName || '—'}</TableCell>
-                          <TableCell>{formatDateTime(issue.reportedAt || issue.createdAt)}</TableCell>
-                          <TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary' }}>
+                              {formatDateTime(issue.reportedAt || issue.createdAt)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
+                              {issue.reportedBy?.fullName || '—'}
+                            </Typography>
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
                             <DotStatus color="warning" label="Chờ lập phiếu" />
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                             {(() => {
                               const isLost = issue.issueType === 'Lost'
                               const reportedMs = new Date(issue.reportedAt || issue.createdAt || 0).getTime()
@@ -938,12 +953,12 @@ export default function StockDisposals() {
                                   title={
                                     remainingDays > 0
                                       ? `Đang chờ tìm lại (${lostWaitDays} ngày từ khi báo thất lạc, còn ${remainingDays} ngày)`
-                                      : undefined
+                                      : 'Lập phiếu xuất hủy'
                                   }
                                   onClick={() => openCreateFromIssue(issue)}
-                                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', px: 1.25 }}
                                 >
-                                  {remainingDays > 0 ? `Chờ tìm lại (${remainingDays} ngày)` : 'Lập phiếu xuất kho'}
+                                  {remainingDays > 0 ? `Chờ ${remainingDays} ngày` : 'Lập phiếu'}
                                 </Button>
                               )
                             })()}
@@ -952,51 +967,69 @@ export default function StockDisposals() {
                       )
                     }
                     const row = entry.data
-                    const iconColor = row.status === 'Completed' ? '#16a34a' : row.status === 'Rejected' ? '#b91c1c' : '#d97706'
+                    const summaryText = row.componentSummary
+                      ? row.itemCount > 1
+                        ? `${row.componentSummary} (+${row.itemCount - 1})`
+                        : row.componentSummary
+                      : '—'
                     return (
                       <TableRow key={row.disposalId} hover onClick={() => openDetail(row.disposalId)} sx={{ cursor: 'pointer' }}>
                         <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                            <Box
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
+                            {row.disposalCode}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
+                            {row.roomCode || '—'}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 280 }}>
+                          <Typography
+                            variant="body2"
+                            title={summaryText}
+                            sx={{
+                              fontWeight: 600,
+                              color: 'text.primary',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {summaryText}
+                          </Typography>
+                          {row.reason && (
+                            <Typography
+                              variant="caption"
+                              title={row.reason}
                               sx={{
-                                width: 30,
-                                height: 30,
-                                borderRadius: 1.5,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                bgcolor: `${iconColor}18`,
-                                color: iconColor,
-                                flexShrink: 0,
+                                color: 'text.secondary',
+                                display: 'block',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
                               }}
                             >
-                              <DeleteIcon sx={{ fontSize: 16 }} />
-                            </Box>
-                            <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', whiteSpace: 'nowrap' }}>
-                              {row.disposalCode}
+                              {row.reason}
                             </Typography>
-                          </Box>
+                          )}
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 500 }}>
-                          {row.componentSummary
-                            ? row.itemCount > 1
-                              ? `${row.componentSummary} (+${row.itemCount - 1})`
-                              : row.componentSummary
-                            : '—'}
-                        </TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{row.roomCode}</TableCell>
-                        <TableCell>{row.reason}</TableCell>
-                        <TableCell align="right">
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                           <Chip size="small" color="info" label={`${row.totalQuantity ?? row.itemCount ?? 0}`} sx={{ fontSize: 11 }} />
                         </TableCell>
                         <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
                           {row.totalValue != null ? `${Number(row.totalValue).toLocaleString('vi-VN')} ₫` : '—'}
                         </TableCell>
-                        <TableCell>{row.createdByName}</TableCell>
-                        <TableCell>{formatDateTime(row.createdAt)}</TableCell>
-                        <TableCell>{statusChip(row.status)}</TableCell>
-                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary' }}>
+                            {formatDateTime(row.createdAt)}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
+                            {row.createdByName || '—'}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{statusChip(row.status)}</TableCell>
+                        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                           <IconButton size="small" onClick={() => openDetail(row.disposalId)} title="Xem chi tiết">
                             <ViewIcon fontSize="small" />
                           </IconButton>
@@ -1281,7 +1314,7 @@ export default function StockDisposals() {
             variant="contained"
             onClick={handleCreateSubmit}
             disabled={submitting || !createRoomId || !createReason.trim()}
-            sx={{ bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' }, fontWeight: 700 }}
+            sx={{ bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#004ca6' }, fontWeight: 700 }}
           >
             {submitting ? 'Đang lưu...' : 'Tạo phiếu'}
           </Button>

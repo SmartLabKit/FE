@@ -235,7 +235,7 @@ export default function BorrowRequestDetail() {
                       variant="contained"
                       startIcon={<AssignmentReturnIcon />}
                       onClick={() => setReturnOpen(true)}
-                      sx={{ mt: 1.5, py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#0058be', boxShadow: 'none' }}
+                      sx={{ mt: 1.5, py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#1F3A5F', boxShadow: 'none' }}
                     >
                       Trả linh kiện
                     </Button>

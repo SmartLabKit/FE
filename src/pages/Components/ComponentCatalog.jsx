@@ -287,7 +287,7 @@ export default function ComponentCatalog() {
         {/* Trạng thái đang tải */}
         {loading && (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 8 }}>
-            <CircularProgress size={36} sx={{ color: '#0058be', mb: 2 }} />
+            <CircularProgress size={36} sx={{ color: '#1F3A5F', mb: 2 }} />
             <Typography variant="body2" color="text.secondary">
               Đang tải danh mục linh kiện...
             </Typography>

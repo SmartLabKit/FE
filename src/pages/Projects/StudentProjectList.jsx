@@ -266,7 +266,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                   fontSize: 11,
                   fontWeight: 700,
                   bgcolor: '#eaedff',
-                  color: '#0058be',
+                  color: '#1F3A5F',
                 }}
               />
             )}
@@ -408,7 +408,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                 sx={
                   action.variant === 'contained'
                     ? {
-                        bgcolor: '#0058be',
+                        bgcolor: '#1F3A5F',
                         color: '#ffffff',
                         borderRadius: 1.5,
                         px: 2,
@@ -418,11 +418,11 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                         textTransform: 'none',
                         whiteSpace: 'nowrap',
                         boxShadow: 'none',
-                        '&:hover': { bgcolor: '#0049a3' },
+                        '&:hover': { bgcolor: '#162B47' },
                       }
                     : {
                         borderColor: '#bfdbfe',
-                        color: '#0058be',
+                        color: '#1F3A5F',
                         bgcolor: '#f8fbff',
                         borderRadius: 1.5,
                         px: 2,
@@ -431,7 +431,7 @@ function StudentProjectCard({ team, project, isLeader, action, hasProjectData })
                         fontSize: 13,
                         textTransform: 'none',
                         whiteSpace: 'nowrap',
-                        '&:hover': { bgcolor: '#eff6ff', borderColor: '#0058be' },
+                        '&:hover': { bgcolor: '#eff6ff', borderColor: '#1F3A5F' },
                       }
                 }
               >
@@ -486,7 +486,7 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
           height: 60,
           borderRadius: '50%',
           bgcolor: '#eff6ff',
-          color: '#0058be',
+          color: '#1F3A5F',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -531,7 +531,7 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
           disableElevation
           startIcon={<GroupsIcon sx={{ fontSize: 17 }} />}
           sx={{
-            bgcolor: '#0058be',
+            bgcolor: '#1F3A5F',
             color: '#ffffff',
             borderRadius: 1.5,
             px: 2.25,
@@ -540,7 +540,7 @@ function EmptyProjectsState({ title, description, showResetFilter = false, onRes
             fontSize: 13,
             textTransform: 'none',
             boxShadow: 'none',
-            '&:hover': { bgcolor: '#0049a3' },
+            '&:hover': { bgcolor: '#162B47' },
           }}
         >
           Đi tới Nhóm &amp; Lời mời
@@ -729,7 +729,7 @@ export default function StudentProjectList() {
 
   return (
     <PortalLayout
-      headerTitle="Dự án của tôi"
+      headerTitle="Đề tài của tôi"
       headerSubtitle="Theo dõi tiến độ phê duyệt, thiết lập và quản lý dự án theo nhóm"
     >
       <Container
@@ -766,7 +766,7 @@ export default function StudentProjectList() {
               gap: 1.5,
             }}
           >
-            <CircularProgress size={36} aria-label="Đang tải dự án" sx={{ color: '#0058be' }} />
+            <CircularProgress size={36} aria-label="Đang tải dự án" sx={{ color: '#1F3A5F' }} />
             <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600, fontSize: 13 }}>
               Đang tải danh sách nhóm và dự án của bạn...
             </Typography>
@@ -998,7 +998,7 @@ export default function StudentProjectList() {
                         startIcon={<FilterAltOffIcon sx={{ fontSize: 15 }} />}
                         onClick={handleResetFilters}
                         sx={{
-                          color: '#0058be',
+                          color: '#1F3A5F',
                           textTransform: 'none',
                           fontWeight: 700,
                           fontSize: 12,

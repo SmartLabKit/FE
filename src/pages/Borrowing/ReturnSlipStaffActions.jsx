@@ -7,7 +7,7 @@ import { returnSlipService } from '../../services/returnSlipService'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { COLORS, daysUntil, longDate } from './returnSlipHelpers'
 
-const PRIMARY = { py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#0058be', boxShadow: 'none' }
+const PRIMARY = { py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#1F3A5F', boxShadow: 'none' }
 const SECONDARY = { py: 1.25, textTransform: 'none', fontWeight: 700, borderRadius: 2 }
 
 /** Popup chọn ngày sinh viên mang đồ lên: lúc duyệt phiếu hoặc đổi ngày hẹn. */

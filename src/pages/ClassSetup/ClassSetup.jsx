@@ -34,11 +34,11 @@ export default function ClassSetup() {
   const adminTab = getAdminTab(location.pathname)
 
   const getHeader = (path) => {
-    if (path.includes('/admin/roster')) return ['Nhập danh sách lớp & phân công', 'Nhập danh sách sinh viên và phân công giảng viên cho lớp']
-    if (path.includes('/admin/courses')) return ['Danh mục Môn học', 'Quản lý môn học, số tín chỉ và trạng thái mở môn']
-    if (path.includes('/admin/semesters')) return ['Kỳ học & Lớp môn', 'Quản lý học kỳ và lớp học phần']
+    if (path.includes('/admin/roster')) return ['Danh sách lớp & phân công', 'Nhập danh sách sinh viên và phân công giảng viên cho lớp']
+    if (path.includes('/admin/courses')) return ['Danh mục môn học', 'Quản lý môn học, số tín chỉ và trạng thái mở môn']
+    if (path.includes('/admin/semesters')) return ['Kỳ học & lớp học', 'Quản lý học kỳ và lớp học']
     if (path.includes('/lecturer')) return ['Lớp giảng dạy & nhóm', 'Lớp bạn phụ trách, nhóm và sinh viên']
-    if (path.includes('/student')) return ['Nhóm & Lời mời', 'Tạo nhóm, mời thành viên và phản hồi lời mời']
+    if (path.includes('/student')) return ['Nhóm & lời mời', 'Tạo nhóm, mời thành viên và phản hồi lời mời']
     return ['Lớp & nhóm', '']
   }
 

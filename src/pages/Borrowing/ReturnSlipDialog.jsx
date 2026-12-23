@@ -58,7 +58,7 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
       slotProps={{ paper: { sx: { borderRadius: 3 } } }}
     >
       <Box sx={{ px: 3, pt: 3, pb: 2, display: 'flex', gap: 1.75, alignItems: 'center' }}>
-        <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eff6ff', color: '#0058be', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+        <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eff6ff', color: '#1F3A5F', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <AssignmentReturnIcon />
         </Box>
         <Box>
@@ -142,7 +142,7 @@ export default function ReturnSlipDialog({ borrowRequestId, items, preselected, 
           variant="contained"
           onClick={save}
           disabled={saving || selected.size === 0}
-          sx={{ px: 3, py: 1.1, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#0058be', boxShadow: 'none' }}
+          sx={{ px: 3, py: 1.1, textTransform: 'none', fontWeight: 700, borderRadius: 2, bgcolor: '#1F3A5F', boxShadow: 'none' }}
         >
           {saving ? 'Đang gửi…' : selected.size > 0 ? `Gửi phiếu trả · ${selected.size} món` : 'Gửi phiếu trả'}
         </Button>

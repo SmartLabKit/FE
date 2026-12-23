@@ -73,7 +73,7 @@ export default function StudentBorrowSummary({ borrowRequests, isOverdueFn, onSe
       label: 'Đang giữ thiết bị',
       value: `${stats.holdingRequests} đơn`,
       hint: `${stats.holdingItems} loại linh kiện đang mượn`,
-      color: '#0058be',
+      color: '#1F3A5F',
       bg: '#eff6ff',
       border: '#bfdbfe',
       onClick: () => onSelectFilter('active'),

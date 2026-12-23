@@ -681,7 +681,7 @@ export default function InventorySetup() {
                   startIcon={<AddIcon />}
                   variant="contained"
                   onClick={openCreate}
-                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}
+                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#004ca6' } }}
                 >
                   Thêm
                 </Button>
@@ -1127,7 +1127,7 @@ export default function InventorySetup() {
               <Button onClick={() => setDialogOpen(false)} sx={{ textTransform: 'none' }}>
                 Hủy
               </Button>
-              <Button type="submit" variant="contained" sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}>
+              <Button type="submit" variant="contained" sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}>
                 {editing ? 'Cập nhật' : 'Tạo mới'}
               </Button>
             </DialogActions>
@@ -1233,7 +1233,7 @@ export default function InventorySetup() {
                 type="submit"
                 variant="contained"
                 disabled={assigningStaff || !selectedStaffId}
-                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
               >
                 {assigningStaff ? 'Đang lưu...' : 'Thêm phân công'}
               </Button>

@@ -41,14 +41,21 @@ export function useTableSort(rows, accessors, { defaultBy = null, defaultDir = '
   const handleSort = useCallback(
     (key, initialDir = 'asc') => {
       if (sortBy === key) {
-        setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+        const flipped = initialDir === 'asc' ? 'desc' : 'asc'
+        if (sortDir === initialDir) {
+          setSortDir(flipped)
+        } else {
+          // Bấm lần 3: trả về thứ tự mặc định của bảng
+          setSortBy(defaultBy)
+          setSortDir(defaultDir)
+        }
       } else {
         setSortBy(key)
         setSortDir(initialDir)
       }
       if (onSortChange) onSortChange(key)
     },
-    [sortBy, onSortChange]
+    [sortBy, sortDir, defaultBy, defaultDir, onSortChange]
   )
 
   const sortedRows = useMemo(() => {

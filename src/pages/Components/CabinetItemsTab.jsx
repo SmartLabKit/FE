@@ -106,7 +106,7 @@ function EditItemDialog({ itemId, onClose, onSaved }) {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={save} disabled={saving || !form} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={save} disabled={saving || !form} sx={{ bgcolor: '#1F3A5F' }}>
           {saving ? 'Đang lưu...' : 'Lưu'}
         </Button>
       </DialogActions>
@@ -163,7 +163,7 @@ function MoveItemDialog({ item, cabinets, onClose, onSaved }) {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId} sx={{ bgcolor: '#1F3A5F' }}>
           {saving ? 'Đang chuyển...' : 'Chuyển tủ'}
         </Button>
       </DialogActions>
@@ -336,7 +336,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
               const itemStatus = itemStatusOf(item.status)
               return (
                 <TableRow key={item.itemId} hover>
-                  <TableCell sx={{ color: '#0058be', fontWeight: 600 }}>{item.itemCode}</TableCell>
+                  <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{item.itemCode}</TableCell>
                   <TableCell>{item.componentName}</TableCell>
                   {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
                   <TableCell>{formatDate(item.warrantyExpiresAt)}</TableCell>

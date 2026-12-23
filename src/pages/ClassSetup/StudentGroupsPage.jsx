@@ -73,7 +73,7 @@ const PROJECT_LOCKED_REASON = 'Nhóm đã đăng ký đề tài, không thể th
 const BLUE_TOOLTIP_SLOT_PROPS = {
   tooltip: {
     sx: {
-      bgcolor: '#0058be',
+      bgcolor: '#1F3A5F',
       color: '#ffffff',
       fontSize: 12,
       fontWeight: 600,
@@ -87,7 +87,7 @@ const BLUE_TOOLTIP_SLOT_PROPS = {
   },
   arrow: {
     sx: {
-      color: '#0058be',
+      color: '#1F3A5F',
     },
   },
 }
@@ -219,7 +219,7 @@ function TeamFormationStatusCard({ overview }) {
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            <ScheduleIcon sx={{ fontSize: 17, color: isOpen ? '#0058be' : '#b45309' }} />
+            <ScheduleIcon sx={{ fontSize: 17, color: isOpen ? '#1F3A5F' : '#b45309' }} />
             <Box>
               <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, lineHeight: 1.2 }}>
                 HẠN CHÓT
@@ -275,7 +275,7 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
           <Badge badgeContent={invitations.length} color="warning">
-            <MailIcon sx={{ color: hasInvitations ? '#d97706' : '#0058be', fontSize: 22 }} />
+            <MailIcon sx={{ color: hasInvitations ? '#d97706' : '#1F3A5F', fontSize: 22 }} />
           </Badge>
           <Typography
             variant="subtitle1"
@@ -364,7 +364,7 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
                       <Chip
                         label={`Lớp: ${inv.classCode}`}
                         size="small"
-                        sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: '#eaedff', color: '#0058be' }}
+                        sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: '#eaedff', color: '#1F3A5F' }}
                       />
                     )}
                     {inv.memberCount !== undefined && (
@@ -983,7 +983,7 @@ export default function StudentGroupsPage() {
                   <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11 }}>
                     SĨ SỐ LỚP
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#0058be' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: '#1F3A5F' }}>
                     {selectedClass.currentStudents || 0}/{selectedClass.maxStudents || 30}
                   </Typography>
                 </Box>
@@ -1029,7 +1029,7 @@ export default function StudentGroupsPage() {
                   mx: 'auto',
                 }}
               >
-                <GroupsIcon sx={{ fontSize: 56, color: canCreateTeam ? '#0058be' : '#94a3b8', mb: 1.5 }} />
+                <GroupsIcon sx={{ fontSize: 56, color: canCreateTeam ? '#1F3A5F' : '#94a3b8', mb: 1.5 }} />
                 <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
                   Bạn chưa có nhóm trong lớp này
                 </Typography>
@@ -1081,14 +1081,14 @@ export default function StudentGroupsPage() {
                           disabled={creatingTeam || !newTeamName.trim()}
                           startIcon={creatingTeam ? <CircularProgress size={16} color="inherit" /> : <AddIcon />}
                           sx={{
-                            bgcolor: '#0058be',
+                            bgcolor: '#1F3A5F',
                             py: 1.2,
                             borderRadius: 1.5,
                             textTransform: 'none',
                             fontWeight: 700,
                             fontSize: 13,
                             boxShadow: 'none',
-                            '&:hover': { bgcolor: '#0049a3' },
+                            '&:hover': { bgcolor: '#162B47' },
                           }}
                         >
                           {creatingTeam ? 'Đang tạo nhóm...' : 'Tạo nhóm ngay'}
@@ -1289,13 +1289,13 @@ export default function StudentGroupsPage() {
                                 startIcon={<ProjectIcon sx={{ fontSize: 15 }} />}
                                 onClick={() => navigate(`/class-setup/student/project/${currentTeam.teamId}`)}
                                 sx={{
-                                  bgcolor: '#0058be',
+                                  bgcolor: '#1F3A5F',
                                   textTransform: 'none',
                                   fontWeight: 700,
                                   fontSize: 12,
                                   boxShadow: 'none',
                                   whiteSpace: 'nowrap',
-                                  '&:hover': { bgcolor: '#0049a3' },
+                                  '&:hover': { bgcolor: '#162B47' },
                                 }}
                               >
                                 {isLeader && !hasProject ? 'Thiết lập dự án' : 'Xem dự án'}
@@ -1546,7 +1546,7 @@ export default function StudentGroupsPage() {
                                       <SelectCircleIcon
                                         sx={{
                                           fontSize: 16,
-                                          color: selectionMode === 'transfer' ? '#0058be' : '#dc2626',
+                                          color: selectionMode === 'transfer' ? '#1F3A5F' : '#dc2626',
                                           flexShrink: 0,
                                         }}
                                       />
@@ -1555,7 +1555,7 @@ export default function StudentGroupsPage() {
                                       sx={{
                                         width: 28,
                                         height: 28,
-                                        bgcolor: memberIsLeader ? '#0058be' : '#64748b',
+                                        bgcolor: memberIsLeader ? '#1F3A5F' : '#64748b',
                                         fontSize: 11,
                                         fontWeight: 800,
                                         flexShrink: 0,
@@ -1567,7 +1567,7 @@ export default function StudentGroupsPage() {
                                       <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                         {m.fullName}
                                         {isSelf && (
-                                          <Box component="span" sx={{ color: '#0058be', fontWeight: 600, ml: 0.5 }}>
+                                          <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600, ml: 0.5 }}>
                                             (Bạn)
                                           </Box>
                                         )}
@@ -1765,10 +1765,10 @@ export default function StudentGroupsPage() {
                                       fontWeight: 700,
                                       textTransform: 'none',
                                       borderRadius: 1,
-                                      bgcolor: '#0058be',
+                                      bgcolor: '#1F3A5F',
                                       boxShadow: 'none',
                                       whiteSpace: 'nowrap',
-                                      '&:hover': { bgcolor: '#0049a3' },
+                                      '&:hover': { bgcolor: '#162B47' },
                                     }}
                                   >
                                     {invitingId === cand.studentProfileId ? 'Đang gửi...' : 'Mời'}

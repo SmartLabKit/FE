@@ -23,8 +23,8 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Tổng quan', icon: <DashboardIcon fontSize="small" />, path: '/dashboard', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   { label: 'Báo cáo', icon: <ReportIcon fontSize="small" />, path: '/reports', roles: ['Admin', 'InventoryManager', 'LabStaff', 'Lecturer'] },
   // Sinh viên
-  { label: 'Nhóm & Lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
-  { label: 'Dự án của tôi', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/student/project', roles: ['Student'] },
+  { label: 'Nhóm & lời mời', icon: <GroupsIcon fontSize="small" />, path: '/class-setup/student/groups', roles: ['Student'], countKey: 'teamInvitations' },
+  { label: 'Đề tài của tôi', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/student/project', roles: ['Student'] },
   { label: 'Mượn / Trả linh kiện', icon: <BorrowReturnIcon fontSize="small" />, path: '/borrow/my-requests', roles: ['Student'] },
 
   // Giảng viên
@@ -41,14 +41,14 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Học vụ (Admin)
   {
-    label: 'Học vụ & Lớp học',
+    label: 'Học vụ & lớp học',
     icon: <SchoolIcon fontSize="small" />,
     path: '#group-admin-academic',
     roles: ['Admin'],
     children: [
-      { label: 'Kỳ học & Lớp môn', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
-      { label: 'Danh mục Môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
-      { label: 'Quản lý lớp học', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
+      { label: 'Kỳ học & lớp học', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
+      { label: 'Danh mục môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
+      { label: 'Danh sách lớp & phân công', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
     ],
   },
 
@@ -114,7 +114,7 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['Admin'],
     children: [
       { label: 'Người dùng', icon: <PeopleIcon fontSize="small" />, path: '/admin/users', roles: ['Admin'] },
-      { label: 'Vai trò & Quyền', icon: <SecurityIcon fontSize="small" />, path: '/admin/roles', roles: ['Admin'] },
+      { label: 'Vai trò & quyền', icon: <SecurityIcon fontSize="small" />, path: '/admin/roles', roles: ['Admin'] },
       { label: 'Cài đặt hệ thống', icon: <TuneIcon fontSize="small" />, path: '/admin/system-settings', roles: ['Admin'] },
       { label: 'Nhật ký thao tác', icon: <AuditLogIcon fontSize="small" />, path: '/admin/audit-logs', roles: ['Admin'] },
     ],

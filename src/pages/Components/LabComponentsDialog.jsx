@@ -177,9 +177,9 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
                   <TableRow key={row.componentId} hover sx={row.isNew ? { bgcolor: '#f0f7ff' } : undefined}>
                     <TableCell sx={{ fontWeight: 600 }}>
                       {row.componentName}
-                      {row.isNew && <Typography component="span" sx={{ ml: 1, fontSize: 11, color: '#0058be' }}>mới thêm</Typography>}
+                      {row.isNew && <Typography component="span" sx={{ ml: 1, fontSize: 11, color: '#1F3A5F' }}>mới thêm</Typography>}
                     </TableCell>
-                    <TableCell sx={{ color: '#0058be', fontWeight: 600 }}>{row.shortCode || row.componentCode}</TableCell>
+                    <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.shortCode || row.componentCode}</TableCell>
                     <TableCell><TrackingTypeBadge type={row.trackingType} /></TableCell>
                     <TableCell>{held > 0 ? `${held} ${row.unit || ''}`.trim() : '—'}</TableCell>
                     <TableCell align="right">
@@ -210,7 +210,7 @@ export default function LabComponentsDialog({ room, canEdit, onClose, onSaved })
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
         {canEdit && (
-          <Button variant="contained" onClick={save} disabled={saving || !dirty} sx={{ bgcolor: '#0058be' }}>
+          <Button variant="contained" onClick={save} disabled={saving || !dirty} sx={{ bgcolor: '#1F3A5F' }}>
             {saving ? 'Đang lưu...' : 'Lưu danh sách'}
           </Button>
         )}

@@ -43,7 +43,7 @@ export function RowGroup({ title, count, children, footer, maxBodyHeight, sx = {
           px: 2.5,
           maxHeight: maxBodyHeight,
           overflowY: maxBodyHeight ? 'auto' : undefined,
-          '&:focus-visible': { outline: '2px solid #0058be', outlineOffset: -2 },
+          '&:focus-visible': { outline: '2px solid #1F3A5F', outlineOffset: -2 },
         }}
       >
         {children}

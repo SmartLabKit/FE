@@ -130,7 +130,7 @@ function StartAuditDialog({ onClose, onStarted }) {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={start} disabled={saving || !roomId} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={start} disabled={saving || !roomId} sx={{ bgcolor: '#1F3A5F' }}>
           {saving ? 'Đang tạo...' : 'Bắt đầu'}
         </Button>
       </DialogActions>
@@ -253,7 +253,7 @@ export default function InventoryAudits({ embedded = false }) {
             {Object.entries(AUDIT_STATUSES).map(([value, item]) => <MenuItem key={value} value={value}>{item.label}</MenuItem>)}
           </TextField>
           {canCount && (
-            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', '&:hover': { bgcolor: '#004ca6' } }}>
+            <Button variant="contained" startIcon={<AuditIcon />} onClick={() => setStartOpen(true)} sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#004ca6' } }}>
               Bắt đầu kiểm kê
             </Button>
           )}

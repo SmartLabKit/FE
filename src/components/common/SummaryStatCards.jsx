@@ -2,6 +2,8 @@ import { Box, Card, CardContent, Grid, Typography, useTheme } from '@mui/materia
 
 const DARK_COLOR_MAP = {
   '#245B8E': '#60A5FA',
+  '#1F3A5F': '#60A5FA',
+  '#1f3a5f': '#60A5FA',
   '#0058be': '#60A5FA',
   '#8F5212': '#FBBF24',
   '#B45309': '#FBBF24',

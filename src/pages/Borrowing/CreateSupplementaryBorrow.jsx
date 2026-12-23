@@ -465,7 +465,7 @@ export default function CreateSupplementaryBorrow() {
             sx={{
               textTransform: 'none',
               fontWeight: 700,
-              color: '#0058be',
+              color: '#1F3A5F',
               fontSize: 13,
               p: 0,
               minWidth: 'auto',
@@ -483,7 +483,7 @@ export default function CreateSupplementaryBorrow() {
         {/* Page Title */}
         <Box sx={{ mb: 2.5 }}>
           <Typography variant="h4" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 24, mb: 0.5 }}>
-            Tạo phiếu mượn thêm linh kiện
+            Tạo đơn mượn thêm linh kiện
           </Typography>
           <Typography variant="body2" sx={{ color: '#556070', fontSize: 13 }}>
             Chọn đề tài đã được duyệt, nhập lý do và chọn các linh kiện cần mượn thêm để gửi giảng viên phê duyệt.
@@ -565,7 +565,7 @@ export default function CreateSupplementaryBorrow() {
                   height: 40,
                   fontSize: 13,
                   fontWeight: 700,
-                  color: '#0058be',
+                  color: '#1F3A5F',
                   bgcolor: '#fafbff',
                 }}
               >
@@ -587,7 +587,7 @@ export default function CreateSupplementaryBorrow() {
         {/* Cảnh báo trạng thái đề tài không đủ điều kiện mượn thêm */}
         {!loadingProjects && approvedProjects.length === 0 && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi phiếu mượn thêm linh kiện.
+            Nhóm của bạn chưa có đề tài nào ở trạng thái <strong>Đã duyệt</strong>. Chỉ các đề tài đã được giảng viên duyệt và chưa nộp bài cuối mới có thể gửi đơn mượn thêm linh kiện.
           </Alert>
         )}
 
@@ -610,7 +610,7 @@ export default function CreateSupplementaryBorrow() {
             }
           >
             Bạn/nhóm đang có <strong>{overdueBorrows.length} đơn mượn quá hạn</strong> (
-            <strong>{overdueBorrows.map((b) => b.requestCode).filter(Boolean).join(', ')}</strong>). Vui lòng hoàn trả linh kiện quá hạn trước khi gửi phiếu mượn thêm.
+            <strong>{overdueBorrows.map((b) => b.requestCode).filter(Boolean).join(', ')}</strong>). Vui lòng hoàn trả linh kiện quá hạn trước khi gửi đơn mượn thêm.
           </Alert>
         )}
 
@@ -679,11 +679,11 @@ export default function CreateSupplementaryBorrow() {
 
         {leaderForbidden && (
           <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-            Chỉ trưởng nhóm mới có quyền gửi phiếu mượn thêm linh kiện cho đề tài này. Bạn đang xem ở chế độ chỉ đọc.
+            Chỉ trưởng nhóm mới có quyền gửi đơn mượn thêm linh kiện cho đề tài này. Bạn đang xem ở chế độ chỉ đọc.
           </Alert>
         )}
 
-        {/* 2-Column Layout: Trái (Danh mục linh kiện kho) & Phải (Nội dung phiếu mượn thêm) */}
+        {/* 2-Column Layout: Trái (Danh mục linh kiện kho) & Phải (Nội dung đơn mượn thêm) */}
         <Grid container spacing={3}>
           {/* CỘT TRÁI: DANH MỤC LINH KIỆN */}
           <Grid size={{ xs: 12, md: 5 }}>
@@ -764,7 +764,7 @@ export default function CreateSupplementaryBorrow() {
                         sx={{
                           p: 1.5,
                           borderRadius: 1.5,
-                          border: isSelected ? '1.5px solid #0058be' : '1px solid #e4e6ef',
+                          border: isSelected ? '1.5px solid #1F3A5F' : '1px solid #e4e6ef',
                           bgcolor: isSelected ? '#fafbff' : '#ffffff',
                           opacity: outOfStock && !isSelected ? 0.65 : 1,
                           transition: 'all 0.15s',
@@ -792,7 +792,7 @@ export default function CreateSupplementaryBorrow() {
                                 height: 38,
                                 borderRadius: 1,
                                 bgcolor: '#f0f4ff',
-                                color: '#0058be',
+                                color: '#1F3A5F',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
@@ -837,11 +837,11 @@ export default function CreateSupplementaryBorrow() {
                               textTransform: 'none',
                               borderRadius: 1,
                               boxShadow: 'none',
-                              bgcolor: isSelected ? '#0058be' : 'transparent',
+                              bgcolor: isSelected ? '#1F3A5F' : 'transparent',
                               color: isSelected ? '#ffffff' : '#334155',
-                              borderColor: isSelected ? '#0058be' : '#cbd5e1',
+                              borderColor: isSelected ? '#1F3A5F' : '#cbd5e1',
                               '&:hover': {
-                                bgcolor: isSelected ? '#0049a3' : '#f1f5f9',
+                                bgcolor: isSelected ? '#162B47' : '#f1f5f9',
                               },
                             }}
                           >
@@ -879,7 +879,7 @@ export default function CreateSupplementaryBorrow() {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
                   <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
-                      Nội dung phiếu mượn thêm
+                      Nội dung đơn mượn thêm
                     </Typography>
                     {!selectedProject && (
                       <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
@@ -895,7 +895,7 @@ export default function CreateSupplementaryBorrow() {
                       fontSize: 11,
                       fontWeight: 800,
                       bgcolor: '#eff6ff',
-                      color: '#0058be',
+                      color: '#1F3A5F',
                       borderRadius: 1,
                     }}
                   />
@@ -960,7 +960,7 @@ export default function CreateSupplementaryBorrow() {
                       <Stack spacing={0.75}>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <CalendarIcon sx={{ fontSize: 16, color: '#0058be' }} />
+                            <CalendarIcon sx={{ fontSize: 16, color: '#1F3A5F' }} />
                             <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 13 }}>
                               Học kỳ {deadline?.semesterCode || selectedProject?.semesterCode || 'hiện tại'}
                             </Typography>
@@ -978,7 +978,7 @@ export default function CreateSupplementaryBorrow() {
                                 fontSize: 11,
                                 fontWeight: 700,
                                 bgcolor: supplementaryQuotaExhausted ? '#fee2e2' : '#eff6ff',
-                                color: supplementaryQuotaExhausted ? '#b91c1c' : '#0058be',
+                                color: supplementaryQuotaExhausted ? '#b91c1c' : '#1F3A5F',
                               }}
                             />
                           )}
@@ -1024,7 +1024,7 @@ export default function CreateSupplementaryBorrow() {
                               variant="caption"
                               sx={{
                                 fontWeight: 800,
-                                color: deadline.daysLeftToBorrow < 0 ? '#dc2626' : '#0058be',
+                                color: deadline.daysLeftToBorrow < 0 ? '#dc2626' : '#1F3A5F',
                                 fontSize: 12.5,
                               }}
                             >
@@ -1257,7 +1257,7 @@ export default function CreateSupplementaryBorrow() {
                     disabled={submitting || !canSubmitForProject || selectedItems.length === 0 || !reason.trim() || Boolean(borrowPreview?.problem)}
                     startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <SendIcon sx={{ fontSize: 16 }} />}
                     sx={{
-                      bgcolor: '#0058be',
+                      bgcolor: '#1F3A5F',
                       px: 3,
                       py: 1,
                       borderRadius: 1.5,
@@ -1265,7 +1265,7 @@ export default function CreateSupplementaryBorrow() {
                       fontWeight: 800,
                       fontSize: 13,
                       boxShadow: 'none',
-                      '&:hover': { bgcolor: '#0049a3' },
+                      '&:hover': { bgcolor: '#162B47' },
                     }}
                   >
                     {submitting ? 'Đang gửi...' : 'Gửi đơn'}

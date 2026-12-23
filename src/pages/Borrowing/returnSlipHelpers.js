@@ -1,6 +1,6 @@
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 
-export const COLORS = { blue: '#0058be', green: '#15803d', amber: '#b45309', red: '#dc2626', grey: '#64748b' }
+export const COLORS = { blue: '#1F3A5F', green: '#15803d', amber: '#b45309', red: '#dc2626', grey: '#64748b' }
 
 /** 08/03/2027 → 08/03 */
 export const shortDate = (value) => formatVietnamDate(value).slice(0, 5)

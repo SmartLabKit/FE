@@ -428,7 +428,7 @@ export default function SupplementaryBorrowList() {
           {!isLecturer && (
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
               <Tooltip
-                title={studentBorrowCounts.overdue > 0 ? 'Đang có đơn quá hạn nên tạm khóa tạo phiếu mượn bổ sung' : ''}
+                title={studentBorrowCounts.overdue > 0 ? 'Đang có đơn quá hạn nên tạm khóa tạo đơn mượn bổ sung' : ''}
                 arrow
               >
                 <span>
@@ -438,16 +438,16 @@ export default function SupplementaryBorrowList() {
                     disabled={studentBorrowCounts.overdue > 0}
                     onClick={() => navigate('/borrow/supplementary/create')}
                     sx={{
-                      bgcolor: '#0058be',
+                      bgcolor: '#1F3A5F',
                       textTransform: 'none',
                       fontWeight: 700,
                       fontSize: 13,
                       borderRadius: 1.5,
                       boxShadow: 'none',
-                      '&:hover': { bgcolor: '#0049a3' },
+                      '&:hover': { bgcolor: '#162B47' },
                     }}
                   >
-                    Tạo phiếu mượn bổ sung
+                    Tạo đơn mượn bổ sung
                   </Button>
                 </span>
               </Tooltip>
@@ -621,7 +621,7 @@ export default function SupplementaryBorrowList() {
                               color: 'text.primary',
                               mb: 0.5,
                               cursor: 'pointer',
-                              '&:hover': { color: '#0058be', textDecoration: 'underline' },
+                              '&:hover': { color: '#1F3A5F', textDecoration: 'underline' },
                             }}
                           >
                             {project.title}
@@ -656,7 +656,7 @@ export default function SupplementaryBorrowList() {
                               variant={isPending ? 'contained' : 'outlined'}
                               onClick={() => setSelectedProject(project)}
                               sx={isPending ? {
-                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, bgcolor: '#0058be', boxShadow: 'none',
+                                textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, bgcolor: '#1F3A5F', boxShadow: 'none',
                                 '&:hover': { bgcolor: '#004ca6' },
                               } : {
                                 textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.5, borderColor: '#cbd5e1', color: 'text.secondary',
@@ -795,7 +795,7 @@ export default function SupplementaryBorrowList() {
                                       fontSize: 11,
                                       borderRadius: 1.5,
                                       whiteSpace: 'nowrap',
-                                      bgcolor: '#0058be',
+                                      bgcolor: '#1F3A5F',
                                       boxShadow: 'none',
                                       '&:hover': { bgcolor: '#004ca6' },
                                     }}
@@ -869,7 +869,7 @@ export default function SupplementaryBorrowList() {
               <Chip
                 label={`${studentBorrowCounts.all} đơn`}
                 size="small"
-                sx={{ bgcolor: '#eff6ff', color: '#0058be', fontWeight: 800, fontSize: 11 }}
+                sx={{ bgcolor: '#eff6ff', color: '#1F3A5F', fontWeight: 800, fontSize: 11 }}
               />
             </Box>
 
@@ -995,7 +995,7 @@ export default function SupplementaryBorrowList() {
                       return (
                         <Paper key={b.borrowRequestId} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                            <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
+                            <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F' }}>
                               {b.requestCode || '—'}
                             </Typography>
                             <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
@@ -1037,7 +1037,7 @@ export default function SupplementaryBorrowList() {
                           <TableSortLabel {...getStudentSortProps('projectTitle')}>ĐỀ TÀI / DỰ ÁN</TableSortLabel>
                         </TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                          <TableSortLabel {...getStudentSortProps('classCode')}>LỚP MÔN HỌC</TableSortLabel>
+                          <TableSortLabel {...getStudentSortProps('classCode')}>LỚP HỌC</TableSortLabel>
                         </TableCell>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
                           <TableSortLabel {...getStudentSortProps('dueDate', 'asc')}>HẠN TRẢ</TableSortLabel>
@@ -1054,7 +1054,7 @@ export default function SupplementaryBorrowList() {
                         const meta = getBorrowRequestStatusMeta(overdue ? 'Overdue' : b.status, b)
                         return (
                           <TableRow key={b.borrowRequestId} hover>
-                            <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>
+                            <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F', whiteSpace: 'nowrap' }}>
                               {b.requestCode || '—'}
                             </TableCell>
                             <TableCell>
@@ -1134,24 +1134,24 @@ export default function SupplementaryBorrowList() {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Box>
                 <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
-                  Phiếu mượn bổ sung
+                  Đơn mượn bổ sung
                 </Typography>
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                  Danh sách các phiếu mượn thêm linh kiện phát sinh cho đề tài đã duyệt
+                  Danh sách các đơn mượn thêm linh kiện phát sinh cho đề tài đã duyệt
                 </Typography>
               </Box>
               <Chip
                 label={`${supplementaryRequests.length} phiếu`}
                 size="small"
-                sx={{ bgcolor: '#eaedff', color: '#0058be', fontWeight: 800, fontSize: 11 }}
+                sx={{ bgcolor: '#eaedff', color: '#1F3A5F', fontWeight: 800, fontSize: 11 }}
               />
             </Box>
 
-            {/* Mobile card list cho Phiếu mượn bổ sung */}
+            {/* Mobile card list cho Đơn mượn bổ sung */}
             <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25 }}>
               {supplementaryRequests.length === 0 ? (
                 <Paper variant="outlined" sx={{ py: 3, px: 2, textAlign: 'center', borderColor: '#f0f2f5', color: 'text.secondary' }}>
-                  Chưa có phiếu mượn bổ sung nào.
+                  Chưa có đơn mượn bổ sung nào.
                 </Paper>
               ) : (
                 supplementaryRequests.map((req) => {
@@ -1159,7 +1159,7 @@ export default function SupplementaryBorrowList() {
                   return (
                     <Paper key={req.borrowRequestId || req.requestCode} variant="outlined" sx={{ p: 2, borderColor: '#e4e6ef', borderRadius: 2 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.75 }}>
-                        <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#0058be' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F' }}>
                           {req.requestCode || '—'}
                         </Typography>
                         <DotStatus color={meta.sx?.color || 'default'} label={meta.label} />
@@ -1221,7 +1221,7 @@ export default function SupplementaryBorrowList() {
                     const meta = getBorrowRequestStatusMeta(isRequestOverdue(req) ? 'Overdue' : req.status, req)
                     return (
                       <TableRow key={req.borrowRequestId || req.requestCode} hover>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#0058be', whiteSpace: 'nowrap' }}>
+                        <TableCell sx={{ fontWeight: 800, fontSize: 13, color: '#1F3A5F', whiteSpace: 'nowrap' }}>
                           {req.requestCode || '—'}
                         </TableCell>
                         <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#424754', whiteSpace: 'nowrap' }}>
@@ -1285,7 +1285,7 @@ export default function SupplementaryBorrowList() {
                   {supplementaryRequests.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                        Chưa có phiếu mượn bổ sung nào.
+                        Chưa có đơn mượn bổ sung nào.
                       </TableCell>
                     </TableRow>
                   )}

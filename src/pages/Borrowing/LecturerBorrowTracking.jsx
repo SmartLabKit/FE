@@ -188,7 +188,7 @@ export default function LecturerBorrowTracking({ requests, status, search, onSta
                   onClick={() => navigate(`/borrow/requests/${request.borrowRequestId}`, { state: { fromLecturerBorrowTracking: true } })}
                   sx={{ cursor: 'pointer' }}
                 >
-                  <TableCell sx={{ fontSize: 12, fontWeight: 700, color: '#0058be', whiteSpace: 'nowrap' }}>{request.requestCode}</TableCell>
+                  <TableCell sx={{ fontSize: 12, fontWeight: 700, color: '#1F3A5F', whiteSpace: 'nowrap' }}>{request.requestCode}</TableCell>
                   <TableCell sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>{request.teamName || request.requesterName}</TableCell>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>

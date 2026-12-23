@@ -550,7 +550,7 @@ export default function ReturnBorrowModal({ request, open, submitting, planned, 
                                       {['Damaged', 'Lost'].includes(currentCond) ? (
                                         <Typography variant="body2" color="text.secondary">Không cất</Typography>
                                       ) : (
-                                        <Typography variant="body2" sx={{ fontWeight: 700, color: currentCond === 'Good' ? '#0058be' : 'text.secondary' }}>
+                                        <Typography variant="body2" sx={{ fontWeight: 700, color: currentCond === 'Good' ? '#1F3A5F' : 'text.secondary' }}>
                                           {item.cabinetCode || '—'}
                                         </Typography>
                                       )}

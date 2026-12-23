@@ -120,7 +120,7 @@ export default function Notifications() {
                     borderBottom: '1px solid #f0f2f5',
                   }}
                 >
-                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: notification.isRead ? 'transparent' : '#0058be' }} />
+                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: notification.isRead ? 'transparent' : '#1F3A5F' }} />
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                     <Typography sx={{ fontSize: 14, color: 'text.primary', fontWeight: notification.isRead ? 400 : 700 }}>
                       {String(notification.title || '')

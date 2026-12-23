@@ -25,6 +25,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TableSortLabel,
   TextField,
@@ -76,6 +77,88 @@ function getSemesterTerm(startDate) {
 /** Kỳ đã kết thúc: bị khoá (không hoạt động) hoặc đã qua ngày kết thúc. */
 function isSemesterEnded(semester, today) {
   return !semester.isActive || String(semester.endDate || '').split('T')[0] < today
+}
+
+function parseIsoDayUtc(value) {
+  const s = String(value || '').split('T')[0]
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
+  const [y, m, d] = s.split('-').map(Number)
+  return Date.UTC(y, m - 1, d)
+}
+
+function daysBetweenIso(fromIso, toIso) {
+  const a = parseIsoDayUtc(fromIso)
+  const b = parseIsoDayUtc(toIso)
+  if (a == null || b == null) return null
+  return Math.round((b - a) / 86400000)
+}
+
+function buildSemesterTimeline(semesters, todayIso) {
+  const valid = semesters
+    .map((s) => ({
+      semester: s,
+      startMs: parseIsoDayUtc(s.startDate),
+      endMs: parseIsoDayUtc(s.endDate),
+    }))
+    .filter((x) => x.startMs != null && x.endMs != null && x.endMs >= x.startMs)
+
+  if (valid.length === 0) return null
+
+  const minRaw = Math.min(...valid.map((x) => x.startMs))
+  const maxRaw = Math.max(...valid.map((x) => x.endMs))
+  const minD = new Date(minRaw)
+  const maxD = new Date(maxRaw)
+
+  const rangeStart = Date.UTC(minD.getUTCFullYear(), minD.getUTCMonth(), 1)
+  const rangeEnd = Date.UTC(maxD.getUTCFullYear(), maxD.getUTCMonth() + 1, 1)
+  const totalSpan = Math.max(rangeEnd - rangeStart, 86400000)
+
+  const months = []
+  let y = minD.getUTCFullYear()
+  let m = minD.getUTCMonth()
+  const endY = maxD.getUTCFullYear()
+  const endM = maxD.getUTCMonth()
+  while (y < endY || (y === endY && m <= endM)) {
+    const ms = Date.UTC(y, m, 1)
+    const pct = ((ms - rangeStart) / totalSpan) * 100
+    const showYear = months.length === 0 || m === 0
+    months.push({
+      key: `${y}-${m}`,
+      label: showYear ? `Th${m + 1} ${y}` : `Th${m + 1}`,
+      pct,
+    })
+    m += 1
+    if (m > 11) {
+      m = 0
+      y += 1
+    }
+  }
+
+  // Giảm mật độ nhãn tháng nếu khoảng thời gian kéo dài nhiều năm
+  const step = months.length > 14 ? Math.ceil(months.length / 10) : 1
+  const visibleMonths = months.filter((_, idx) => idx % step === 0)
+
+  const todayMs = parseIsoDayUtc(todayIso)
+  const todayPct =
+    todayMs != null && todayMs >= rangeStart && todayMs <= rangeEnd
+      ? ((todayMs - rangeStart) / totalSpan) * 100
+      : null
+
+  const todayLabel = todayIso && /^\d{4}-\d{2}-\d{2}$/.test(todayIso)
+    ? `Hôm nay, ${todayIso.slice(8, 10)}/${todayIso.slice(5, 7)}`
+    : 'Hôm nay'
+
+  const rows = valid.map(({ semester, startMs, endMs }) => {
+    const leftPct = Math.max(0, Math.min(100, ((startMs - rangeStart) / totalSpan) * 100))
+    const rightPct = Math.max(leftPct, Math.min(100, ((endMs - rangeStart) / totalSpan) * 100))
+    return {
+      semester,
+      leftPct,
+      widthPct: Math.max(rightPct - leftPct, 4),
+    }
+  })
+
+  return { rows, months: visibleMonths, todayPct, todayLabel }
 }
 
 /** Lọc theo năm ('all' = mọi năm) và trạng thái; kỳ đang mở xếp sớm trước, kỳ đã kết thúc xếp mới trước. */
@@ -379,7 +462,7 @@ export default function SemesterClassManager({ onNext }) {
           semesterId: classForm.semesterId || selectedSemesterId,
           maxStudents: Number(classForm.maxStudents),
         })
-        showToast('Tạo lớp môn học mới thành công!', 'success')
+        showToast('Tạo lớp học mới thành công!', 'success')
       } else {
         await academicService.updateClass(editingClassId, {
           classCode: classForm.classCode.trim().toUpperCase(),
@@ -424,23 +507,51 @@ export default function SemesterClassManager({ onNext }) {
     }
   }
 
-  // Lọc lớp theo từ khóa tìm kiếm
+  const [onlyUnassigned, setOnlyUnassigned] = useState(false)
+  const [classPage, setClassPage] = useState(0)
+  const [classRowsPerPage, setClassRowsPerPage] = useState(10)
+
+  const unassignedCount = useMemo(
+    () => classes.filter((c) => !c.instructorName).length,
+    [classes]
+  )
+  const totalStudentsInSemester = useMemo(
+    () => classes.reduce((sum, c) => sum + Number(c.currentStudents || 0), 0),
+    [classes]
+  )
+
+  // Lọc lớp theo từ khóa tìm kiếm + bộ lọc "chưa có giảng viên"
   const filteredClasses = useMemo(() => {
-    const q = classSearch.toLowerCase()
-    return classes.filter((c) => (
-      c.classCode?.toLowerCase().includes(q) ||
-      c.courseName?.toLowerCase().includes(q) ||
-      c.instructorName?.toLowerCase().includes(q)
-    ))
-  }, [classes, classSearch])
+    const q = classSearch.trim().toLowerCase()
+    return classes.filter((c) => {
+      if (onlyUnassigned && c.instructorName) return false
+      if (!q) return true
+      return (
+        c.classCode?.toLowerCase().includes(q) ||
+        c.courseCode?.toLowerCase().includes(q) ||
+        c.courseName?.toLowerCase().includes(q) ||
+        c.instructorName?.toLowerCase().includes(q)
+      )
+    })
+  }, [classes, classSearch, onlyUnassigned])
 
   const classSortAccessors = useMemo(() => ({
     classCode: (c) => c.classCode || '',
-    course: (c) => `${c.courseCode || ''} ${c.courseName || ''}`.trim(),
+    course: (c) => `${c.courseName || ''} ${c.courseCode || ''}`.trim(),
     instructorName: (c) => c.instructorName || '',
     students: { get: (c) => c.currentStudents ?? 0, type: 'number' },
   }), [])
-  const { sortedRows: sortedClasses, getSortProps: getClassSortProps } = useTableSort(filteredClasses, classSortAccessors)
+  const { sortBy: classSortBy, sortedRows: sortedClasses, getSortProps: getClassSortProps } = useTableSort(
+    filteredClasses,
+    classSortAccessors,
+    { defaultBy: 'course', defaultDir: 'asc', onSortChange: () => setClassPage(0) }
+  )
+
+  const safeClassPage = Math.min(classPage, Math.max(0, Math.ceil(sortedClasses.length / classRowsPerPage) - 1))
+  const pagedClasses = useMemo(
+    () => sortedClasses.slice(safeClassPage * classRowsPerPage, safeClassPage * classRowsPerPage + classRowsPerPage),
+    [sortedClasses, safeClassPage, classRowsPerPage]
+  )
 
   const currentSemester = semesters.find((s) => s.semesterId === selectedSemesterId)
   const todayVn = getVietnamDateInputValue()
@@ -449,6 +560,9 @@ export default function SemesterClassManager({ onNext }) {
     ...semesters.map((semester) => Number(semester.year)).filter(Number.isFinite),
   ])].sort((a, b) => b - a)
   const visibleSemesters = filterSemesters(semesters, selectedYear, statusFilter, todayVn)
+  const timeline = useMemo(() => buildSemesterTimeline(visibleSemesters, todayVn), [visibleSemesters, todayVn])
+  const currentSemesterEnded = currentSemester ? isSemesterEnded(currentSemester, todayVn) : false
+  const daysRemaining = currentSemester ? daysBetweenIso(todayVn, currentSemester.endDate) : null
 
   const selectFirstSemester = (list) => {
     const next = list[0]
@@ -469,301 +583,561 @@ export default function SemesterClassManager({ onNext }) {
   }
 
   return (
-    <Box>
-      <Grid container spacing={3}>
-        {/* CỘT TRÁI: DANH SÁCH & QUẢN LÝ KỲ HỌC */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Paper
-            elevation={0}
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {/* KHỐI TRÊN: TIMELINE CHỌN KỲ HỌC */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2, sm: 2.5 },
+          borderRadius: 2.5,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1.5,
+            mb: 2,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 15 }}>
+              Chọn kỳ học
+            </Typography>
+            <FormControl size="small" sx={{ minWidth: 118 }}>
+              <Select
+                value={statusFilter}
+                onChange={handleStatusChange}
+                sx={{ fontSize: 12.5, height: 32, borderRadius: 1.5 }}
+              >
+                <MenuItem value="open">Đang mở</MenuItem>
+                <MenuItem value="ended">Đã kết thúc</MenuItem>
+                <MenuItem value="all">Tất cả kỳ</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 100 }}>
+              <Select
+                value={selectedYear}
+                onChange={handleYearChange}
+                sx={{ fontSize: 12.5, height: 32, borderRadius: 1.5 }}
+              >
+                <MenuItem value="all">Mọi năm</MenuItem>
+                {availableYears.map((year) => (
+                  <MenuItem key={year} value={year}>{year}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          <Button
+            size="small"
+            startIcon={<AddIcon fontSize="small" />}
+            onClick={handleOpenCreateSemester}
             sx={{
-              p: 2.5,
-              borderRadius: 2,
-              border: '1px solid #e4e6ef',
-              bgcolor: 'background.paper',
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: 13,
+              color: (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#1e293b'),
+              borderRadius: 1.5,
+              px: 1.5,
+              '&:hover': { bgcolor: 'action.hover' },
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, gap: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CalendarIcon sx={{ color: '#0058be', fontSize: 20 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>
-                  Học kỳ ({visibleSemesters.length})
-                </Typography>
-              </Box>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<AddIcon fontSize="small" />}
-                onClick={handleOpenCreateSemester}
-                sx={{
-                  borderRadius: 1.5,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: 11,
-                  borderColor: '#0058be30',
-                  color: '#0058be',
-                }}
-              >
-                Tạo kỳ mới
-              </Button>
-            </Box>
+            Thêm kỳ
+          </Button>
+        </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 1.5 }}>
-              <FormControl fullWidth size="small" sx={{ minWidth: 0 }}>
-                <InputLabel id="semester-status-label">Trạng thái</InputLabel>
-                <Select
-                  labelId="semester-status-label"
-                  label="Trạng thái"
-                  value={statusFilter}
-                  onChange={handleStatusChange}
-                >
-                  <MenuItem value="open">Đang mở</MenuItem>
-                  <MenuItem value="ended">Đã kết thúc</MenuItem>
-                  <MenuItem value="all">Tất cả</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl fullWidth size="small" sx={{ minWidth: 0 }}>
-                <InputLabel id="semester-year-label">Năm học</InputLabel>
-                <Select
-                  labelId="semester-year-label"
-                  label="Năm học"
-                  value={selectedYear}
-                  onChange={handleYearChange}
-                >
-                  <MenuItem value="all">Tất cả các năm</MenuItem>
-                  {availableYears.map((year) => (
-                    <MenuItem key={year} value={year}>{year}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
-
-            <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', mb: 2 }}>
-              Chọn một trong các học kỳ của năm để quản lý lớp học phần
-            </Typography>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.2 }}>
+        {visibleSemesters.length === 0 ? (
+          <Alert severity="info" sx={{ py: 0.5 }}>
+            {statusFilter === 'ended'
+              ? 'Không có học kỳ đã kết thúc phù hợp.'
+              : 'Không có học kỳ đang mở phù hợp. Hãy bấm "Thêm kỳ" hoặc đổi bộ lọc.'}
+          </Alert>
+        ) : (
+          <>
+            {/* Mobile: Danh sách kỳ học gọn */}
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1 }}>
               {visibleSemesters.map((sem) => {
                 const isSelected = sem.semesterId === selectedSemesterId
                 const ended = isSemesterEnded(sem, todayVn)
                 return (
-                  <Paper
+                  <Box
                     key={sem.semesterId}
-                    elevation={0}
-                    onClick={() => setSelectedSemesterId(sem.semesterId)}
+                    onClick={() => {
+                      setSelectedSemesterId(sem.semesterId)
+                      setClassPage(0)
+                    }}
                     sx={{
-                      p: 1.8,
-                      borderRadius: 1.5,
+                      p: 1.5,
+                      borderRadius: 2,
                       cursor: 'pointer',
-                      border: `1.5px solid ${isSelected ? '#0058be' : '#e4e6ef'}`,
-                      bgcolor: isSelected ? '#eaedff25' : '#ffffff',
-                      transition: 'all 0.15s ease',
-                      '&:hover': { borderColor: '#0058be' },
+                      border: '1.5px solid',
+                      borderColor: isSelected ? '#1e293b' : 'divider',
+                      bgcolor: isSelected ? 'action.selected' : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 1,
                     }}
                   >
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography
-                        variant="subtitle2"
-                        sx={{
-                          fontWeight: 800,
-                          fontSize: 13,
-                          color: isSelected ? '#0058be' : '#131b2e',
-                        }}
-                      >
-                        {sem.semesterCode} ({sem.term} {sem.year})
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: 13.5, color: 'text.primary' }}>
+                        {sem.semesterCode}{' '}
+                        <Box component="span" sx={{ fontWeight: 500, fontSize: 12, color: 'text.secondary' }}>
+                          {sem.term} {sem.year}
+                        </Box>
                       </Typography>
-                      <DotStatus
-                        color={ended ? 'default' : 'success'}
-                        label={ended ? 'Đã kết thúc' : 'Đang mở'}
-                      />
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {formatVietnamDate(sem.startDate)} – {formatVietnamDate(sem.endDate)}
+                      </Typography>
                     </Box>
-
-                    <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', fontSize: 11 }}>
-                      {formatVietnamDate(sem.startDate)} →{' '}
-                      {formatVietnamDate(sem.endDate)}
-                    </Typography>
-
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5, mt: 1 }}>
-                      <Tooltip title="Chỉnh sửa kỳ học">
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleOpenEditSemester(sem)
-                          }}
-                          sx={{ p: 0.5, color: '#0058be' }}
-                        >
-                          <EditIcon sx={{ fontSize: 16 }} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Xóa kỳ học">
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setItemToDelete({ type: 'semester', id: sem.semesterId, name: sem.semesterCode })
-                            setDeleteConfirmOpen(true)
-                          }}
-                          sx={{ p: 0.5, color: '#ef4444' }}
-                        >
-                          <DeleteIcon sx={{ fontSize: 16 }} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
-                  </Paper>
+                    <DotStatus color={ended ? 'default' : 'success'} label={ended ? 'Kết thúc' : 'Đang mở'} />
+                  </Box>
                 )
               })}
-              {visibleSemesters.length === 0 && (
-                <Alert severity="info" sx={{ py: 0.5 }}>
-                  {statusFilter === 'ended'
-                    ? 'Không có học kỳ đã kết thúc phù hợp.'
-                    : 'Không có học kỳ đang mở phù hợp. Hãy tạo kỳ mới hoặc đổi bộ lọc.'}
-                </Alert>
+            </Box>
+
+            {/* Desktop: Gantt Timeline theo tháng */}
+            {timeline && (
+              <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+                {/* Trục nhãn tháng */}
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                  <Box sx={{ width: 156, flexShrink: 0 }} />
+                  <Box sx={{ flex: 1, position: 'relative', height: 20 }}>
+                    {timeline.months.map((m) => (
+                      <Typography
+                        key={m.key}
+                        variant="caption"
+                        sx={{
+                          position: 'absolute',
+                          left: `${m.pct}%`,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          color: 'text.secondary',
+                          whiteSpace: 'nowrap',
+                          transform: m.pct > 92 ? 'translateX(-100%)' : 'none',
+                        }}
+                      >
+                        {m.label}
+                      </Typography>
+                    ))}
+                  </Box>
+                </Box>
+
+                {/* Các dòng kỳ học + vạch Hôm nay */}
+                <Box sx={{ position: 'relative', maxHeight: 250, overflowY: 'auto', pb: timeline.todayPct != null ? 3 : 0.5 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, position: 'relative' }}>
+                    {timeline.rows.map(({ semester: sem, leftPct, widthPct }) => {
+                      const isSelected = sem.semesterId === selectedSemesterId
+                      return (
+                        <Box
+                          key={sem.semesterId}
+                          onClick={() => {
+                            setSelectedSemesterId(sem.semesterId)
+                            setClassPage(0)
+                          }}
+                          sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            minHeight: 38,
+                            px: 1,
+                            borderRadius: 1.75,
+                            cursor: 'pointer',
+                            bgcolor: isSelected
+                              ? (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 41, 59, 0.055)')
+                              : 'transparent',
+                            transition: 'background-color 140ms ease',
+                            '&:hover': {
+                              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.1)' : 'rgba(30, 41, 59, 0.035)'),
+                            },
+                          }}
+                        >
+                          <Box sx={{ width: 148, flexShrink: 0, pr: 1.5, display: 'flex', alignItems: 'baseline', gap: 0.75, overflow: 'hidden' }}>
+                            <Typography
+                              noWrap
+                              sx={{
+                                fontWeight: isSelected ? 800 : 700,
+                                fontSize: 13,
+                                color: isSelected ? 'text.primary' : 'text.secondary',
+                              }}
+                            >
+                              {sem.semesterCode}
+                            </Typography>
+                            <Typography noWrap variant="caption" sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+                              {sem.term} {sem.year}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ flex: 1, position: 'relative', height: 26 }}>
+                            <Tooltip title={`${sem.semesterCode}: ${formatVietnamDate(sem.startDate)} – ${formatVietnamDate(sem.endDate)}`} arrow>
+                              <Box
+                                sx={{
+                                  position: 'absolute',
+                                  left: `${leftPct}%`,
+                                  width: `${widthPct}%`,
+                                  height: 26,
+                                  borderRadius: 1.5,
+                                  px: 1.25,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: leftPct > 40 ? 'flex-end' : 'flex-start',
+                                  overflow: 'hidden',
+                                  bgcolor: isSelected
+                                    ? (t) => (t.palette.mode === 'dark' ? '#334155' : '#1e293b')
+                                    : (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.2)' : '#dbe4ef'),
+                                  color: isSelected
+                                    ? '#ffffff'
+                                    : (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#334155'),
+                                  transition: 'all 140ms ease',
+                                }}
+                              >
+                                <Typography
+                                  noWrap
+                                  sx={{
+                                    fontSize: 11,
+                                    fontWeight: isSelected ? 600 : 500,
+                                    color: 'inherit',
+                                    letterSpacing: 0.1,
+                                  }}
+                                >
+                                  {formatVietnamDate(sem.startDate)} – {formatVietnamDate(sem.endDate)}
+                                </Typography>
+                              </Box>
+                            </Tooltip>
+                          </Box>
+                        </Box>
+                      )
+                    })}
+                  </Box>
+
+                  {/* Đường kẻ dọc đánh dấu Hôm nay */}
+                  {timeline.todayPct != null && (
+                    <Box
+                      sx={{
+                        pointerEvents: 'none',
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 20,
+                        left: `calc(156px + (100% - 164px) * ${timeline.todayPct / 100})`,
+                        width: '1.5px',
+                        bgcolor: (t) => (t.palette.mode === 'dark' ? '#94a3b8' : '#334155'),
+                        zIndex: 2,
+                      }}
+                    >
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          position: 'absolute',
+                          bottom: -20,
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          whiteSpace: 'nowrap',
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: 'text.primary',
+                        }}
+                      >
+                        {timeline.todayLabel}
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+              </Box>
+            )}
+          </>
+        )}
+      </Paper>
+
+      {/* KHỐI DƯỚI: TIÊU ĐỀ KỲ ĐANG CHỌN + THANH LỌC + BẢNG LỚP FULL WIDTH */}
+      <Box>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+            mb: 2,
+          }}
+        >
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              <Typography variant="h5" sx={{ fontWeight: 800, fontSize: 22, color: 'text.primary', lineHeight: 1.2 }}>
+                {currentSemester ? currentSemester.semesterCode : 'Chưa chọn kỳ học'}
+              </Typography>
+              {currentSemester && (
+                <>
+                  <Tooltip title="Chỉnh sửa kỳ học">
+                    <IconButton
+                      size="small"
+                      onClick={() => handleOpenEditSemester(currentSemester)}
+                      sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}
+                    >
+                      <EditIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Xóa kỳ học">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setItemToDelete({ type: 'semester', id: currentSemester.semesterId, name: currentSemester.semesterCode })
+                        setDeleteConfirmOpen(true)
+                      }}
+                      sx={{ color: 'text.secondary', '&:hover': { color: '#dc2626', bgcolor: 'rgba(220,38,38,0.08)' } }}
+                    >
+                      <DeleteIcon sx={{ fontSize: 16 }} />
+                    </IconButton>
+                  </Tooltip>
+                </>
               )}
             </Box>
-          </Paper>
-        </Grid>
+            {currentSemester && (
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12.5, display: 'block', mt: 0.35 }}>
+                {currentSemesterEnded
+                  ? 'Đã kết thúc'
+                  : daysRemaining != null && daysRemaining >= 0
+                    ? `Đang mở · còn ${daysRemaining} ngày`
+                    : 'Đang mở'}
+                {` · ${classes.length} lớp · ${totalStudentsInSemester} sinh viên`}
+              </Typography>
+            )}
+          </Box>
 
-        {/* CỘT PHẢI: DANH SÁCH LỚP HỌC THUỘC KỲ ĐƯỢC CHỌN */}
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              borderRadius: 2,
-              border: '1px solid #e4e6ef',
-              bgcolor: 'background.paper',
-            }}
-          >
-            {/* Header thanh lọc & nút tạo lớp */}
-            <Box
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, width: { xs: '100%', md: 'auto' } }}>
+            <TextField
+              size="small"
+              placeholder="Tìm lớp, môn, giảng viên"
+              value={classSearch}
+              onChange={(e) => {
+                setClassSearch(e.target.value)
+                setClassPage(0)
+              }}
               sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 2,
-                mb: 2.5,
+                flex: { xs: '1 1 180px', sm: '0 0 220px' },
+                minWidth: 0,
+                bgcolor: 'background.paper',
+                '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12.5, height: 36 },
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ color: 'text.secondary', fontSize: 17 }} />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+
+            {unassignedCount > 0 && (
+              <Button
+                size="small"
+                onClick={() => {
+                  setOnlyUnassigned((prev) => !prev)
+                  setClassPage(0)
+                }}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: 12,
+                  height: 36,
+                  px: 1.75,
+                  borderRadius: 2,
+                  whiteSpace: 'nowrap',
+                  bgcolor: onlyUnassigned ? '#b45309' : '#fef3c7',
+                  color: onlyUnassigned ? '#ffffff' : '#92400e',
+                  border: '1px solid',
+                  borderColor: onlyUnassigned ? '#b45309' : '#fde68a',
+                  '&:hover': { bgcolor: onlyUnassigned ? '#92400e' : '#fde68a' },
+                }}
+              >
+                {unassignedCount} lớp chưa có giảng viên
+              </Button>
+            )}
+
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<AddIcon fontSize="small" />}
+              onClick={handleOpenCreateClass}
+              disabled={!selectedSemesterId}
+              sx={{
+                bgcolor: '#1e293b',
+                color: '#ffffff',
+                textTransform: 'none',
+                fontWeight: 700,
+                borderRadius: 2,
+                fontSize: 12.5,
+                height: 36,
+                px: 2,
+                boxShadow: 'none',
+                whiteSpace: 'nowrap',
+                '&:hover': { bgcolor: '#0f172a', boxShadow: 'none' },
               }}
             >
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 16, color: 'text.primary' }}>
-                  Lớp học phần: {currentSemester ? `${currentSemester.semesterCode} (${currentSemester.term} ${currentSemester.year})` : 'Chưa chọn kỳ'}
-                </Typography>
-                <Typography variant="caption" sx={{ color: '#6b7280' }}>
-                  Tổng cộng: {filteredClasses.length} lớp học phần đang quản lý
-                </Typography>
-              </Box>
+              Thêm lớp
+            </Button>
+          </Box>
+        </Box>
 
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
-                <TextField
-                  size="small"
-                  placeholder="Tìm mã lớp, môn học, GV..."
-                  value={classSearch}
-                  onChange={(e) => setClassSearch(e.target.value)}
-                  sx={{ flex: { xs: '1 1 180px', sm: '0 0 220px' }, minWidth: 0, '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 12 } }}
-                  slotProps={{
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <SearchIcon sx={{ color: '#81899a', fontSize: 18 }} />
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
-                />
-                <Button
-                  variant="contained"
-                  size="small"
-                  startIcon={<AddIcon />}
-                  onClick={handleOpenCreateClass}
-                  disabled={!selectedSemesterId}
-                  sx={{
-                    bgcolor: '#0058be',
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    borderRadius: 1.5,
-                    fontSize: 12,
-                    boxShadow: 'none',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    py: 0.9,
-                    px: 2,
-                    '&:hover': { bgcolor: '#0049a3' },
-                  }}
-                >
-                  Tạo lớp mới
-                </Button>
-              </Box>
-            </Box>
-
-            {/* Bảng danh sách lớp */}
-            <TableContainer sx={{ border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-              <Table size="small">
-                <TableHead sx={{ bgcolor: '#fafbff' }}>
+        {/* Bảng danh sách lớp */}
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: 2.5,
+            border: '1px solid',
+            borderColor: 'divider',
+            bgcolor: 'background.paper',
+            overflow: 'hidden',
+          }}
+        >
+          <TableContainer>
+            <Table size="small" sx={{ '& th, & td': { py: 1.4, px: 2 } }}>
+              <TableHead sx={{ bgcolor: 'action.hover' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getClassSortProps('course')}>Môn học</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getClassSortProps('classCode')}>Lớp</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getClassSortProps('instructorName')}>Giảng viên</TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                    <TableSortLabel {...getClassSortProps('students', 'desc')}>Sĩ số</TableSortLabel>
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                    Thao tác
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pagedClasses.length === 0 ? (
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                      <TableSortLabel {...getClassSortProps('classCode')}>MÃ LỚP</TableSortLabel>
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                      <TableSortLabel {...getClassSortProps('course')}>MÔN HỌC</TableSortLabel>
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                      <TableSortLabel {...getClassSortProps('instructorName')}>GIẢNG VIÊN</TableSortLabel>
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                      <TableSortLabel {...getClassSortProps('students', 'desc')}>SĨ SỐ</TableSortLabel>
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280' }}>
-                      THAO TÁC
+                    <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
+                      <ClassIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        {onlyUnassigned
+                          ? 'Tất cả lớp trong kỳ đều đã có giảng viên'
+                          : 'Chưa có lớp học nào trong học kỳ này'}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {onlyUnassigned
+                          ? 'Bấm lại bộ lọc để xem toàn bộ lớp học'
+                          : 'Bấm nút "Thêm lớp" để tạo lớp học mới'}
+                      </Typography>
                     </TableCell>
                   </TableRow>
-                </TableHead>
-                <TableBody>
-                  {sortedClasses.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} align="center" sx={{ py: 5 }}>
-                        <ClassIcon sx={{ fontSize: 36, color: '#c2c6d6', mb: 1 }} />
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                          Chưa có lớp học nào trong học kỳ này
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: '#6b7280' }}>
-                          Bấm nút "Tạo lớp mới" để phân bổ lớp học phần
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    sortedClasses.map((cls) => (
+                ) : (
+                  pagedClasses.map((cls) => {
+                    const current = Number(cls.currentStudents || 0)
+                    const max = Math.max(1, Number(cls.maxStudents || 30))
+                    const ratio = Math.min(100, Math.round((current / max) * 100))
+
+                    return (
                       <TableRow key={cls.classId || cls.classCode} hover>
-                        <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be', whiteSpace: 'nowrap' }}>
-                          {cls.classCode}
+                        <TableCell sx={{ minWidth: 200 }}>
+                          <Box>
+                            <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', lineHeight: 1.3 }}>
+                              {cls.courseName || '—'}
+                            </Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
+                              {cls.courseCode}
+                            </Typography>
+                          </Box>
                         </TableCell>
-                        <TableCell sx={{ fontWeight: 600, fontSize: 12, color: 'text.primary' }}>
-                          {cls.courseCode} - {cls.courseName}
-                        </TableCell>
-                        <TableCell sx={{ fontSize: 12, color: '#424754' }}>
-                          {cls.instructorName || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>Chưa phân công</span>}
-                        </TableCell>
+
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 12, whiteSpace: 'nowrap' }}>
-                            {cls.currentStudents || 0} / {cls.maxStudents || 30}
+                          <Typography
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 13,
+                              color: (t) => (t.palette.mode === 'dark' ? '#93c5fd' : '#1f3a5f'),
+                            }}
+                          >
+                            {cls.classCode}
                           </Typography>
                         </TableCell>
+
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {cls.instructorName ? (
+                            <Typography sx={{ fontSize: 13, color: 'text.primary', fontWeight: 500 }}>
+                              {cls.instructorName}
+                            </Typography>
+                          ) : (
+                            <Button
+                              size="small"
+                              onClick={() => handleOpenEditClass(cls)}
+                              sx={{
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                fontSize: 11.5,
+                                px: 1.5,
+                                py: 0.3,
+                                minWidth: 0,
+                                borderRadius: 1.5,
+                                bgcolor: '#fef3c7',
+                                color: '#92400e',
+                                '&:hover': { bgcolor: '#fde68a' },
+                              }}
+                            >
+                              Phân công
+                            </Button>
+                          )}
+                        </TableCell>
+
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.25 }}>
+                            <Box
+                              sx={{
+                                width: 64,
+                                height: 5,
+                                borderRadius: 999,
+                                bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148,163,184,0.2)' : '#e2e8f0'),
+                                overflow: 'hidden',
+                              }}
+                            >
+                              <Box
+                                sx={{
+                                  width: `${ratio}%`,
+                                  height: '100%',
+                                  borderRadius: 999,
+                                  bgcolor: ratio >= 100 ? '#059669' : '#334155',
+                                }}
+                              />
+                            </Box>
+                            <Typography sx={{ fontSize: 12.5, fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>
+                              <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>{current}</Box>/{max}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+
                         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25, whiteSpace: 'nowrap' }}>
+                          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
                             {onNext && (
-                              <Tooltip title="Nhập danh sách lớp & phân công cho lớp này">
+                              <Tooltip title="Quản lý danh sách sinh viên lớp này">
                                 <IconButton
                                   size="small"
                                   onClick={() => onNext({ semesterCode: currentSemester?.semesterCode, classId: cls.classId })}
-                                  sx={{ color: '#059669' }}
+                                  sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}
                                 >
-                                  <RosterIcon fontSize="small" />
+                                  <RosterIcon sx={{ fontSize: 18 }} />
                                 </IconButton>
                               </Tooltip>
                             )}
                             <Tooltip title="Chỉnh sửa lớp">
-                              <IconButton size="small" onClick={() => handleOpenEditClass(cls)} sx={{ color: '#0058be' }}>
-                                <EditIcon fontSize="small" />
+                              <IconButton
+                                size="small"
+                                onClick={() => handleOpenEditClass(cls)}
+                                sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary', bgcolor: 'action.hover' } }}
+                              >
+                                <EditIcon sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Xóa lớp">
@@ -773,45 +1147,59 @@ export default function SemesterClassManager({ onNext }) {
                                   setItemToDelete({ type: 'class', id: cls.classId, name: cls.classCode })
                                   setDeleteConfirmOpen(true)
                                 }}
-                                sx={{ color: '#ef4444' }}
+                                sx={{ color: 'text.secondary', '&:hover': { color: '#dc2626', bgcolor: 'rgba(220,38,38,0.08)' } }}
                               >
-                                <DeleteIcon fontSize="small" />
+                                <DeleteIcon sx={{ fontSize: 17 }} />
                               </IconButton>
                             </Tooltip>
                           </Box>
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
 
-            {/* Chuyển sang bước Roster */}
-            {onNext && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3, pt: 2, borderTop: '1px solid #f0f2f5' }}>
-                <Button
-                  variant="outlined"
-                  endIcon={<ArrowForwardIcon />}
-                  onClick={() => onNext({ semesterCode: currentSemester?.semesterCode })}
-                  sx={{
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    borderColor: '#0058be',
-                    color: '#0058be',
-                    borderRadius: 1.5,
-                    px: 2.5,
-                    '&:hover': { bgcolor: '#eaedff' },
-                  }}
-                >
-                  Sang nhập danh sách lớp{currentSemester ? ` (${currentSemester.semesterCode})` : ''}
-                </Button>
-              </Box>
-            )}
-          </Paper>
-        </Grid>
-      </Grid>
+          <TablePagination
+            component="div"
+            count={sortedClasses.length}
+            page={safeClassPage}
+            onPageChange={(_, nextPage) => setClassPage(nextPage)}
+            rowsPerPage={classRowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setClassRowsPerPage(parseInt(e.target.value, 10))
+              setClassPage(0)
+            }}
+            rowsPerPageOptions={[10, 20, 50]}
+            labelRowsPerPage="Số dòng / trang:"
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+          />
+        </Paper>
+
+        {onNext && (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+            <Button
+              variant="outlined"
+              endIcon={<ArrowForwardIcon />}
+              onClick={() => onNext({ semesterCode: currentSemester?.semesterCode })}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 700,
+                fontSize: 13,
+                borderColor: 'divider',
+                color: 'text.primary',
+                borderRadius: 2,
+                px: 2.25,
+                '&:hover': { borderColor: '#1e293b', bgcolor: 'action.hover' },
+              }}
+            >
+              Sang quản lý danh sách lớp{currentSemester ? ` (${currentSemester.semesterCode})` : ''}
+            </Button>
+          </Box>
+        )}
+      </Box>
 
       {/* Modal 1: Tạo / Sửa Học kỳ */}
       <Dialog open={semesterModalOpen} onClose={() => !submitting && setSemesterModalOpen(false)} maxWidth="xs" fullWidth>
@@ -881,7 +1269,7 @@ export default function SemesterClassManager({ onNext }) {
             <Button onClick={() => setSemesterModalOpen(false)} disabled={submitting} sx={{ textTransform: 'none' }}>
               Hủy
             </Button>
-            <Button type="submit" variant="contained" disabled={submitting} sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}>
+            <Button type="submit" variant="contained" disabled={submitting} sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}>
               {submitting ? 'Đang lưu...' : 'Lưu học kỳ'}
             </Button>
           </DialogActions>
@@ -891,14 +1279,14 @@ export default function SemesterClassManager({ onNext }) {
       {/* Modal 2: Tạo / Sửa Lớp học */}
       <Dialog open={classModalOpen} onClose={() => !submitting && setClassModalOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-          <span>{classModalMode === 'create' ? 'Tạo Lớp Học Phần Mới' : 'Cập Nhật Lớp Học'}</span>
+          <span>{classModalMode === 'create' ? 'Tạo lớp học mới' : 'Cập nhật lớp học'}</span>
           <FieldGuideToggle show={showClassHints} onToggle={() => setShowClassHints((v) => !v)} />
         </DialogTitle>
         <Box component="form" onSubmit={handleSaveClass} noValidate>
           <DialogContent dividers>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TextField
-                label={classModalMode === 'create' ? 'Mã Lớp Học Phần' : 'Mã Lớp Học Phần *'}
+                label={classModalMode === 'create' ? 'Mã lớp học' : 'Mã lớp học *'}
                 placeholder={classModalMode === 'create' ? suggestedClassCode || 'Chọn môn để tự sinh mã' : 'VD: IOT201_FA26_01'}
                 size="small"
                 fullWidth
@@ -953,7 +1341,7 @@ export default function SemesterClassManager({ onNext }) {
             <Button onClick={() => setClassModalOpen(false)} disabled={submitting} sx={{ textTransform: 'none' }}>
               Hủy
             </Button>
-            <Button type="submit" variant="contained" disabled={submitting} sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}>
+            <Button type="submit" variant="contained" disabled={submitting} sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}>
               {submitting ? 'Đang lưu...' : classModalMode === 'create' ? 'Tạo lớp học' : 'Lưu thay đổi'}
             </Button>
           </DialogActions>

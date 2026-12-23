@@ -22,7 +22,7 @@ const componentCell = (row) => (
   <>
     <b>{row.componentName}</b>
     <br />
-    <Box component="span" sx={{ color: '#0058be', fontSize: 12 }}>{row.componentCode}</Box>
+    <Box component="span" sx={{ color: '#1F3A5F', fontSize: 12 }}>{row.componentCode}</Box>
   </>
 )
 
@@ -230,7 +230,7 @@ export default function BorrowReportsTab({ filters }) {
                 title="Tỉ lệ tình trạng linh kiện"
                 parts={[
                   { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
-                  { name: 'Đang giữ', value: holdingTotal, color: '#0058be' },
+                  { name: 'Đang giữ', value: holdingTotal, color: '#1F3A5F' },
                   { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
                 ].filter((part) => part.value > 0)}
                 format={(value) => `${formatNumber(value)} món`}
@@ -291,7 +291,7 @@ export default function BorrowReportsTab({ filters }) {
           onRowClick={openBorrowRequest}
           emptyText="Không có đơn mượn quá hạn."
           columns={[
-            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#0058be', fontWeight: 600 }}>{row.requestCode}</Box> },
+            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => <>{row.requesterName}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.requesterUsername}</Box></> },
             { key: 'classCode', label: 'Lớp / Đề tài', render: (row) => <>{row.classCode || '—'}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.projectTitle || ''}</Box></> },
             { key: 'roomCode', label: 'Lab' },
@@ -316,7 +316,7 @@ export default function BorrowReportsTab({ filters }) {
           rowKey={(row) => `${row.borrowRequestId}-${row.componentCode}-${row.itemCode || ''}-${row.returnedAt}`}
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
           columns={[
-            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#0058be', fontWeight: 600 }}>{row.requestCode}</Box> },
+            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => <>{row.requesterName}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.requesterUsername}</Box></> },
             { key: 'classCode', label: 'Lớp', render: (row) => row.classCode || '—' },
             { key: 'componentName', label: 'Linh kiện', render: componentCell },

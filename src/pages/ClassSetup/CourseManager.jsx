@@ -19,6 +19,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TableSortLabel,
   MenuItem,
@@ -257,6 +258,9 @@ export default function CourseManager() {
     ))
   }, [courses, search])
 
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
+
   const courseSortAccessors = useMemo(() => ({
     courseCode: (c) => c.courseCode || '',
     courseName: (c) => c.courseName || '',
@@ -264,7 +268,17 @@ export default function CourseManager() {
     lab: (c) => (c.roomId ? labLabel(c.roomId) || '' : ''),
     status: (c) => (c.isActive === false ? '0' : '1'),
   }), [labLabel])
-  const { sortedRows: sortedCourses, getSortProps: getCourseSortProps } = useTableSort(filteredCourses, courseSortAccessors)
+  const { sortedRows: sortedCourses, getSortProps: getCourseSortProps } = useTableSort(
+    filteredCourses,
+    courseSortAccessors,
+    { onSortChange: () => setPage(0) }
+  )
+
+  const safePage = Math.min(page, Math.max(0, Math.ceil(sortedCourses.length / rowsPerPage) - 1))
+  const pagedCourses = useMemo(
+    () => sortedCourses.slice(safePage * rowsPerPage, safePage * rowsPerPage + rowsPerPage),
+    [sortedCourses, safePage, rowsPerPage]
+  )
 
   return (
     <Box>
@@ -311,15 +325,16 @@ export default function CourseManager() {
           startIcon={<AddIcon />}
           onClick={handleOpenCreate}
           sx={{
-            bgcolor: '#0058be',
+            bgcolor: '#1e293b',
+            color: '#ffffff',
             textTransform: 'none',
             fontWeight: 700,
-            borderRadius: 1.5,
+            borderRadius: 2,
             fontSize: 13,
             boxShadow: 'none',
             px: 2.2,
             py: 0.9,
-            '&:hover': { bgcolor: '#0049a3' },
+            '&:hover': { bgcolor: '#0f172a', boxShadow: 'none' },
           }}
         >
           Thêm môn học
@@ -338,25 +353,25 @@ export default function CourseManager() {
       >
         <TableContainer>
           <Table sx={{ minWidth: 650 }}>
-            <TableHead sx={{ bgcolor: '#fafbff' }}>
+            <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getCourseSortProps('courseCode')}>MÃ MÔN</TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getCourseSortProps('courseName')}>TÊN MÔN HỌC</TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getCourseSortProps('credits', 'desc')}>TÍN CHỈ</TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getCourseSortProps('lab')}>LAB</TableSortLabel>
                 </TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>MÔ TẢ CHI TIẾT</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>MÔ TẢ CHI TIẾT</TableCell>
+                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getCourseSortProps('status')}>TRẠNG THÁI</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#424754' }}>
+                <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                   THAO TÁC
                 </TableCell>
               </TableRow>
@@ -365,7 +380,7 @@ export default function CourseManager() {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={30} sx={{ color: '#0058be' }} />
+                    <CircularProgress size={30} sx={{ color: '#1F3A5F' }} />
                     <Typography variant="body2" sx={{ mt: 1, color: '#6b7280' }}>
                       Đang tải danh sách môn học...
                     </Typography>
@@ -384,47 +399,53 @@ export default function CourseManager() {
                   </TableCell>
                 </TableRow>
               ) : (
-                sortedCourses.map((c) => (
+                pagedCourses.map((c) => (
                   <TableRow key={c.courseId || c.courseCode} hover>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 12, color: '#0058be' }}>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap', color: (t) => (t.palette.mode === 'dark' ? '#93c5fd' : '#1f3a5f') }}>
                       {c.courseCode}
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                       {c.courseName}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: 12, color: '#424754' }}>
+                    <TableCell sx={{ fontWeight: 600, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
                       {c.credits} TC
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12, fontWeight: 600, color: c.roomId ? '#131b2e' : '#b91c1c' }}>
+                    <TableCell sx={{ fontSize: 12, fontWeight: 600, color: c.roomId ? 'text.primary' : 'error.main' }}>
                       {c.roomId ? labLabel(c.roomId) || '—' : 'Chưa gắn lab'}
                     </TableCell>
-                    <TableCell sx={{ fontSize: 12, color: '#6b7280', maxWidth: 300 }}>
+                    <TableCell sx={{ fontSize: 12, color: 'text.secondary', maxWidth: 280 }}>
                       {c.description || 'Chưa có mô tả'}
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       <DotStatus
                         color={c.isActive ? 'success' : 'default'}
                         label={c.isActive ? 'Đang mở' : 'Tạm khóa'}
                       />
                     </TableCell>
-                    <TableCell align="right">
-                      <Tooltip title="Chỉnh sửa môn học">
-                        <IconButton size="small" onClick={() => handleOpenEdit(c)} sx={{ color: '#0058be' }}>
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Xóa môn học">
-                        <IconButton
-                          size="small"
-                          onClick={() => {
-                            setCourseToDelete(c)
-                            setDeleteConfirmOpen(true)
-                          }}
-                          sx={{ color: '#ef4444' }}
-                        >
-                          <DeleteIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
+                        <Tooltip title="Chỉnh sửa môn học">
+                          <IconButton
+                            size="small"
+                            onClick={() => handleOpenEdit(c)}
+                            sx={{ color: 'text.secondary', '&:hover': { color: '#1f3a5f', bgcolor: 'action.hover' } }}
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Xóa môn học">
+                          <IconButton
+                            size="small"
+                            onClick={() => {
+                              setCourseToDelete(c)
+                              setDeleteConfirmOpen(true)
+                            }}
+                            sx={{ color: '#dc2626', '&:hover': { bgcolor: 'rgba(220, 38, 38, 0.08)' } }}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))
@@ -432,6 +453,20 @@ export default function CourseManager() {
             </TableBody>
           </Table>
         </TableContainer>
+        <TablePagination
+          component="div"
+          count={sortedCourses.length}
+          page={safePage}
+          onPageChange={(_, nextPage) => setPage(nextPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(parseInt(e.target.value, 10))
+            setPage(0)
+          }}
+          rowsPerPageOptions={[10, 20, 50]}
+          labelRowsPerPage="Số dòng / trang:"
+          labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+        />
       </Paper>
 
       {/* Modal Thêm / Chỉnh sửa môn học */}
@@ -518,7 +553,7 @@ export default function CourseManager() {
               type="submit"
               variant="contained"
               disabled={submitting}
-              sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}
+              sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
             >
               {submitting ? 'Đang lưu...' : modalMode === 'create' ? 'Tạo môn học' : 'Lưu thay đổi'}
             </Button>

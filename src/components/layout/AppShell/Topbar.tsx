@@ -149,7 +149,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               sx={{
                 fontSize: { xs: 15, sm: 17 },
                 fontWeight: 600,
-                color: 'primary.main',
+                color: 'text.primary',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',

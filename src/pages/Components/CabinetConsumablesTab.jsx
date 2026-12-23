@@ -100,7 +100,7 @@ function MoveAllDialog({ cabinet, stocks, cabinets, onClose, onDone }) {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={() => (error ? onDone(null) : onClose())} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId || lines.length === 0 || Boolean(error)} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId || lines.length === 0 || Boolean(error)} sx={{ bgcolor: '#1F3A5F' }}>
           {saving ? `Đang chuyển ${progress}/${lines.length}...` : 'Chuyển hết'}
         </Button>
       </DialogActions>
@@ -181,7 +181,7 @@ function MoveStockDialog({ stock, cabinets, onClose, onSaved }) {
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId || !validAmount} sx={{ bgcolor: '#0058be' }}>
+        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId || !validAmount} sx={{ bgcolor: '#1F3A5F' }}>
           {saving ? 'Đang chuyển...' : 'Chuyển tủ'}
         </Button>
       </DialogActions>
@@ -259,7 +259,7 @@ export default function CabinetConsumablesTab({ cabinet, cabinets, canMove, onCh
             ) : stocks.map((stock) => (
               <TableRow key={stock.componentId} hover>
                 <TableCell sx={{ fontWeight: 600 }}>{stock.componentName}</TableCell>
-                <TableCell sx={{ color: '#0058be', fontWeight: 600 }}>{stock.componentCode}</TableCell>
+                <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{stock.componentCode}</TableCell>
                 <TableCell><Typography component="span" sx={{ fontWeight: 800 }}>{stock.quantity}</Typography></TableCell>
                 <TableCell>{formatDateTime(stock.updatedAt)}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>

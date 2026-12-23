@@ -897,7 +897,7 @@ export default function LabBorrowManagement() {
                       <TableSortLabel {...getRequestSortProps('projectTitle')}>Đề tài</TableSortLabel>
                     </TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                      <TableSortLabel {...getRequestSortProps('itemCount', 'desc')}>SL</TableSortLabel>
+                      <TableSortLabel {...getRequestSortProps('itemCount', 'desc')}>Số loại</TableSortLabel>
                     </TableCell>
                     {!hideLabColumn && (
                       <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -968,7 +968,7 @@ export default function LabBorrowManagement() {
                         </Typography>
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {typeof request.itemCount === 'number' ? request.itemCount : '—'}
+                        {typeof request.itemCount === 'number' ? `${request.itemCount} loại` : '—'}
                       </TableCell>
                       {!hideLabColumn && <TableCell title={labName(request)} sx={{ whiteSpace: 'nowrap' }}>{labCode(request)}</TableCell>}
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -1292,7 +1292,7 @@ export default function LabBorrowManagement() {
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1.25 }}>
                     <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary' }}>
-                      Danh sách linh kiện ({detailItems.length})
+                      {`Danh sách linh kiện (${detailItems.length} loại · tổng ${detailItems.reduce((sum, i) => sum + Number(i.quantity || 1), 0)})`}
                     </Typography>
                     {['Borrowing', 'Overdue'].includes(requestDetail.status) && detailItems.length > 0 && (() => {
                       const returnedCount = detailItems.filter((i) => Boolean(i.returnedAt) || String(i.status || '').toLowerCase() === 'returned').length

@@ -64,7 +64,7 @@ import PasswordField from '../../components/common/PasswordField'
 
 // Danh sách vai trò hệ thống
 const SYSTEM_ROLES = [
-  { value: 'Admin', short: 'Quản trị viên', label: 'Quản trị viên', color: '#0058be', icon: <AdminIcon fontSize="small" /> },
+  { value: 'Admin', short: 'Quản trị viên', label: 'Quản trị viên', color: '#1F3A5F', icon: <AdminIcon fontSize="small" /> },
   { value: 'LabStaff', short: 'Nhân viên lab', label: 'Nhân viên lab', color: '#7c3aed', icon: <StaffIcon fontSize="small" /> },
   { value: 'InventoryManager', short: 'Quản lý kho', label: 'Quản lý kho', color: '#0d9488', icon: <InventoryIcon fontSize="small" /> },
   { value: 'Lecturer', short: 'Giảng viên', label: 'Giảng viên', color: '#0284c7', icon: <SchoolIcon fontSize="small" /> },
@@ -527,7 +527,7 @@ export default function Users() {
   // Lấy màu badge cho role
   const getRoleBadge = (roleName) => {
     const found = SYSTEM_ROLES.find((r) => r.value.toLowerCase() === (roleName || '').toLowerCase())
-    return found ? found.color : '#0058be'
+    return found ? found.color : '#1F3A5F'
   }
 
   const userSortAccessors = useMemo(() => ({
@@ -684,7 +684,7 @@ export default function Users() {
               startIcon={<AddIcon />}
               onClick={handleOpenCreateDialog}
               sx={{
-                bgcolor: '#0058be',
+                bgcolor: '#1F3A5F',
                 borderRadius: 1.5,
                 textTransform: 'none',
                 fontWeight: 700,
@@ -717,7 +717,7 @@ export default function Users() {
           <Box sx={{ display: { xs: 'block', md: 'none' } }}>
             {loading ? (
               <Box sx={{ py: 6, textAlign: 'center' }}>
-                <CircularProgress size={32} sx={{ color: '#0058be' }} />
+                <CircularProgress size={32} sx={{ color: '#1F3A5F' }} />
                 <Typography variant="body2" sx={{ mt: 1.5, color: '#6b7280' }}>
                   Đang tải danh sách người dùng...
                 </Typography>
@@ -854,7 +854,7 @@ export default function Users() {
                         size="small"
                         startIcon={<SecurityIcon sx={{ fontSize: 14 }} />}
                         onClick={() => handleOpenRoleDialog(item)}
-                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#0058be30', color: '#0058be', bgcolor: '#0058be08' }}
+                        sx={{ borderRadius: 1.5, textTransform: 'none', fontWeight: 700, fontSize: 11, px: 1, minWidth: 0, borderColor: '#1F3A5F30', color: '#1F3A5F', bgcolor: '#1F3A5F08' }}
                       >
                         Vai trò
                       </Button>
@@ -1036,7 +1036,7 @@ export default function Users() {
                             <IconButton
                               size="small"
                               onClick={() => handleOpenEditDialog(item)}
-                              sx={{ color: '#334155', bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 1.5, '&:hover': { bgcolor: '#eff6ff', color: '#0058be', borderColor: '#bfdbfe' } }}
+                              sx={{ color: '#334155', bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 1.5, '&:hover': { bgcolor: '#eff6ff', color: '#1F3A5F', borderColor: '#bfdbfe' } }}
                             >
                               <EditIcon sx={{ fontSize: 16 }} />
                             </IconButton>
@@ -1068,7 +1068,7 @@ export default function Users() {
                             <IconButton
                               size="small"
                               onClick={() => handleOpenRoleDialog(item)}
-                              sx={{ color: '#0058be', bgcolor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 1.5, '&:hover': { bgcolor: '#dbeafe', borderColor: '#0058be' } }}
+                              sx={{ color: '#1F3A5F', bgcolor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 1.5, '&:hover': { bgcolor: '#dbeafe', borderColor: '#1F3A5F' } }}
                             >
                               <SecurityIcon sx={{ fontSize: 16 }} />
                             </IconButton>
@@ -1308,7 +1308,7 @@ export default function Users() {
                 disabled={createSubmitting}
                 startIcon={createSubmitting && <CircularProgress size={16} color="inherit" />}
                 sx={{
-                  bgcolor: '#0058be',
+                  bgcolor: '#1F3A5F',
                   textTransform: 'none',
                   fontWeight: 700,
                   boxShadow: 'none',
@@ -1454,7 +1454,7 @@ export default function Users() {
               disabled={roleSubmitting}
               startIcon={roleSubmitting && <CircularProgress size={16} color="inherit" />}
               sx={{
-                bgcolor: '#0058be',
+                bgcolor: '#1F3A5F',
                 textTransform: 'none',
                 fontWeight: 700,
                 boxShadow: 'none',
@@ -1597,7 +1597,7 @@ export default function Users() {
                 disabled={editSubmitting}
                 startIcon={editSubmitting && <CircularProgress size={16} color="inherit" />}
                 sx={{
-                  bgcolor: '#0058be',
+                  bgcolor: '#1F3A5F',
                   textTransform: 'none',
                   fontWeight: 700,
                   boxShadow: 'none',
@@ -1643,7 +1643,7 @@ export default function Users() {
                 p: 2,
                 mt: 1.5,
                 bgcolor: '#fafbff',
-                border: '1.5px dashed #0058be',
+                border: '1.5px dashed #1F3A5F',
                 borderRadius: 1.5,
                 display: 'flex',
                 alignItems: 'center',
@@ -1656,7 +1656,7 @@ export default function Users() {
                   fontFamily: 'monospace',
                   fontSize: 16,
                   fontWeight: 800,
-                  color: '#0058be',
+                  color: '#1F3A5F',
                   letterSpacing: 1.2,
                 }}
               >
@@ -1678,7 +1678,7 @@ export default function Users() {
             <Button
               variant="contained"
               onClick={() => setResetDialogOpen(false)}
-              sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}
+              sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
             >
               Đã hiểu &amp; Đóng
             </Button>

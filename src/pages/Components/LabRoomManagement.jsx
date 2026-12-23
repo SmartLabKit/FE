@@ -355,7 +355,7 @@ export default function LabRoomManagement() {
                 startIcon={<AddIcon />}
                 variant="contained"
                 onClick={openCreateRoom}
-                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', whiteSpace: 'nowrap' }}
+                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', whiteSpace: 'nowrap' }}
               >
                 Tạo phòng
               </Button>
@@ -404,7 +404,7 @@ export default function LabRoomManagement() {
                     .filter(Boolean)
                   return (
                     <TableRow key={getRoomId(room)} hover>
-                      <TableCell sx={{ fontWeight: 600, color: '#0058be', whiteSpace: 'nowrap' }}>{getRoomCode(room) || '—'}</TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#1F3A5F', whiteSpace: 'nowrap' }}>{getRoomCode(room) || '—'}</TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{getRoomName(room) || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{room.cabinetCount ?? room.activeCabinetCount ?? room.cabinetsCount ?? 0}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{room.componentCount ?? 0}</TableCell>

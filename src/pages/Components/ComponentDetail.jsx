@@ -192,7 +192,7 @@ export default function ComponentDetail() {
     return (
       <PortalLayout headerTitle="Chi tiết linh kiện">
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-          <CircularProgress size={36} sx={{ color: '#0058be' }} />
+          <CircularProgress size={36} sx={{ color: '#1F3A5F' }} />
         </Box>
       </PortalLayout>
     )
@@ -227,7 +227,7 @@ export default function ComponentDetail() {
             onClick={() => navigate(-1)}
             sx={{
               textTransform: 'none',
-              color: '#0058be',
+              color: '#1F3A5F',
               fontWeight: 600,
               fontSize: 14,
               p: 0,
@@ -245,7 +245,7 @@ export default function ComponentDetail() {
                 size="small"
                 startIcon={<DocIcon sx={{ fontSize: 16 }} />}
                 onClick={() => navigate(`/reports?tab=movements&componentId=${componentId}`)}
-                sx={{ textTransform: 'none', fontWeight: 600, color: '#0058be' }}
+                sx={{ textTransform: 'none', fontWeight: 600, color: '#1F3A5F' }}
               >
                 Thẻ kho
               </Button>
@@ -321,7 +321,7 @@ export default function ComponentDetail() {
                   width: 56,
                   height: 56,
                   borderRadius: 2,
-                  border: idx === selectedImageIndex ? '2px solid #0058be' : '1px solid #e2e8f0',
+                  border: idx === selectedImageIndex ? '2px solid #1F3A5F' : '1px solid #e2e8f0',
                   overflow: 'hidden',
                   cursor: 'pointer',
                   p: 0.5,
@@ -406,7 +406,7 @@ export default function ComponentDetail() {
                 size="small"
                 sx={{
                   bgcolor: '#eff6ff',
-                  color: '#0058be',
+                  color: '#1F3A5F',
                   fontWeight: 700,
                   fontSize: 13,
                   borderRadius: '9999px',
@@ -515,7 +515,7 @@ export default function ComponentDetail() {
                   height: 40,
                   borderRadius: 2,
                   bgcolor: '#dbeafe',
-                  color: '#0058be',
+                  color: '#1F3A5F',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -566,7 +566,7 @@ export default function ComponentDetail() {
           >
             {loadingLabStocks ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 3 }}>
-                <CircularProgress size={24} sx={{ color: '#0058be', mr: 1 }} />
+                <CircularProgress size={24} sx={{ color: '#1F3A5F', mr: 1 }} />
                 <Typography variant="body2" color="text.secondary">Đang tải tồn kho theo phòng...</Typography>
               </Box>
             ) : labStocks.length === 0 ? (

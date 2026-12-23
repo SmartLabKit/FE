@@ -656,7 +656,7 @@ export default function NewComponent() {
                   )}
                   {!componentId && suggestedRoom && !roomIds.includes(suggestedRoom.roomId) && (
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.75 }}>
-                      <Typography variant="caption" sx={{ color: '#0058be' }}>
+                      <Typography variant="caption" sx={{ color: '#1F3A5F' }}>
                         Gợi ý: {suggestedRoom.roomCode} ({suggestion.count} linh kiện cùng danh mục đang ở lab này)
                       </Typography>
                       <Button size="small" onClick={() => setRoomIds((current) => [...current, suggestedRoom.roomId])} sx={{ textTransform: 'none', minWidth: 0, p: 0.25 }}>
@@ -767,7 +767,7 @@ export default function NewComponent() {
                               rel="noreferrer"
                               sx={{
                                 fontSize: 13,
-                                color: '#0058be',
+                                color: '#1F3A5F',
                                 textDecoration: 'none',
                                 maxWidth: 180,
                                 overflow: 'hidden',
@@ -852,7 +852,7 @@ export default function NewComponent() {
                               sx={{
                                 fontSize: 13,
                                 fontWeight: 600,
-                                color: '#0058be',
+                                color: '#1F3A5F',
                                 textDecoration: 'none',
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
@@ -1022,7 +1022,7 @@ export default function NewComponent() {
                           type="button"
                           variant="contained"
                           onClick={saveTutorial}
-                          sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                          sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                         >
                           {editingTutorialId ? 'Cập nhật hướng dẫn' : '+ Thêm vào danh sách hướng dẫn'}
                         </Button>
@@ -1081,7 +1081,7 @@ export default function NewComponent() {
                             href={tutorial.url || tutorial.Url}
                             target="_blank"
                             rel="noreferrer"
-                            sx={{ color: '#0058be', fontSize: 13, wordBreak: 'break-all' }}
+                            sx={{ color: '#1F3A5F', fontSize: 13, wordBreak: 'break-all' }}
                           >
                             {tutorial.url || tutorial.Url}
                           </Typography>
@@ -1110,7 +1110,7 @@ export default function NewComponent() {
                 type="submit"
                 variant="contained"
                 disabled={saving}
-                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be', minWidth: 140 }}
+                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', minWidth: 140 }}
               >
                 {saving ? 'Đang lưu…' : componentId ? 'Lưu thay đổi' : 'Lưu linh kiện'}
               </Button>

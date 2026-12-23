@@ -1080,7 +1080,7 @@ export default function InventoryAuditDetail() {
                       startIcon={<DoneIcon />}
                       onClick={() => setConfirm('complete')}
                       disabled={saving || checkedCount === 0 || uncheckedOptions.length > 0 || pickingOptions.length > 0 || surplusOptions.length > 0}
-                      sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                      sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                     >
                       Gửi kết quả
                     </Button>
@@ -1194,7 +1194,7 @@ export default function InventoryAuditDetail() {
                         variant="contained"
                         disabled={saving || isOwnCount}
                         onClick={() => { setReviewText(''); setReview('approve') }}
-                        sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                        sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                       >
                         Duyệt kết quả
                       </Button>
@@ -1346,7 +1346,7 @@ export default function InventoryAuditDetail() {
         <DialogActions sx={{ px: 3, pb: 2, flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={() => setLeaveTarget(null)} disabled={savingDraft}>Ở lại</Button>
           <Button color="error" onClick={leaveWithoutSaving} disabled={savingDraft}>Thoát không lưu</Button>
-          <Button variant="contained" onClick={saveAndLeave} disabled={savingDraft} sx={{ bgcolor: '#0058be' }}>
+          <Button variant="contained" onClick={saveAndLeave} disabled={savingDraft} sx={{ bgcolor: '#1F3A5F' }}>
             {savingDraft ? 'Đang lưu...' : 'Lưu tạm rồi thoát'}
           </Button>
         </DialogActions>

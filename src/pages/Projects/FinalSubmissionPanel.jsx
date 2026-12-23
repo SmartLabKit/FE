@@ -184,7 +184,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
         flexWrap: 'wrap',
       }}
     >
-      <Box sx={{ color: url ? '#0058be' : '#94a3b8', display: 'flex' }}>{icon}</Box>
+      <Box sx={{ color: url ? '#1F3A5F' : '#94a3b8', display: 'flex' }}>{icon}</Box>
       <Box sx={{ flexGrow: 1, minWidth: 180 }}>
         <Typography variant="body2" sx={{ fontWeight: 700 }}>{title}</Typography>
         {url ? (
@@ -346,7 +346,7 @@ export default function FinalSubmissionPanel({ project, isLeader, onProjectUpdat
               startIcon={<SendIcon />}
               disabled={!canSubmit}
               onClick={() => setConfirmOpen(true)}
-              sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}
+              sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
             >
               {finalStatus === 'Returned' ? 'Nộp lại bài' : 'Nộp bài cuối kỳ'}
             </Button>

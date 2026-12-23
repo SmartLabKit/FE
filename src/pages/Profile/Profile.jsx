@@ -262,7 +262,7 @@ export default function Profile() {
                 sx={{
                   width: 64,
                   height: 64,
-                  bgcolor: currentUser.avatarBg || '#0058be',
+                  bgcolor: currentUser.avatarBg || '#1F3A5F',
                   fontSize: 24,
                   fontWeight: 800,
                   boxShadow: '0 4px 12px rgba(0, 88, 190, 0.2)',
@@ -304,7 +304,7 @@ export default function Profile() {
                   '&:hover': { bgcolor: '#f1f5ff' },
                 }}
               >
-                <PhotoCameraIcon sx={{ fontSize: 16, color: '#0058be' }} />
+                <PhotoCameraIcon sx={{ fontSize: 16, color: '#1F3A5F' }} />
               </IconButton>
               <input ref={avatarInputRef} hidden type="file" accept={IMAGE_ACCEPT} onChange={handleAvatarFile} />
             </Box>
@@ -325,8 +325,8 @@ export default function Profile() {
                       height: 20,
                       fontSize: 11,
                       fontWeight: 800,
-                      bgcolor: '#0058be15',
-                      color: '#0058be',
+                      bgcolor: '#1F3A5F15',
+                      color: '#1F3A5F',
                     }}
                   />
                 ))}
@@ -370,8 +370,8 @@ export default function Profile() {
                 minHeight: 46,
                 color: '#6b7280',
               },
-              '& .Mui-selected': { color: '#0058be' },
-              '& .MuiTabs-indicator': { height: 3, borderRadius: 1.5, bgcolor: '#0058be' },
+              '& .Mui-selected': { color: '#1F3A5F' },
+              '& .MuiTabs-indicator': { height: 3, borderRadius: 1.5, bgcolor: '#1F3A5F' },
             }}
           >
             <Tab icon={<PersonIcon fontSize="small" />} iconPosition="start" label="Thông tin cá nhân" />
@@ -397,7 +397,7 @@ export default function Profile() {
               Cập nhật thông tin hồ sơ
             </Typography>
             <Typography variant="caption" sx={{ color: '#6b7280', display: 'block', mb: 3 }}>
-              Thông tin này được hiển thị trong phiếu mượn thiết bị và lịch sử thao tác hệ thống.
+              Thông tin này được hiển thị trong đơn mượn thiết bị và lịch sử thao tác hệ thống.
             </Typography>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -483,7 +483,7 @@ export default function Profile() {
                   disabled={profileSaving}
                   startIcon={profileSaving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
                   sx={{
-                    bgcolor: '#0058be',
+                    bgcolor: '#1F3A5F',
                     borderRadius: 1.5,
                     textTransform: 'none',
                     fontWeight: 700,
@@ -593,7 +593,7 @@ export default function Profile() {
                   disabled={passwordSaving}
                   startIcon={passwordSaving ? <CircularProgress size={16} color="inherit" /> : <LockIcon />}
                   sx={{
-                    bgcolor: '#0058be',
+                    bgcolor: '#1F3A5F',
                     borderRadius: 1.5,
                     textTransform: 'none',
                     fontWeight: 700,

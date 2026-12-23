@@ -1,12 +1,13 @@
 import { createTheme } from '@mui/material/styles'
+import DualSortIcon from '../components/common/DualSortIcon'
 
 /**
  * Thang chuẩn hóa giao diện dùng chung (Bảng màu dịu mắt, Radius Scale, Border, Shadow) cho toàn bộ SmartLabKit.
  */
 export const UI_TOKENS = {
-  primary: '#245B8E',
-  primaryDark: '#1B466E',
-  primarySoft: '#E8F0F8',
+  primary: '#1F3A5F',
+  primaryDark: '#162B47',
+  primarySoft: '#EDF2F7',
   borderColor: '#E2E8F0',
   borderDashedColor: '#CBD5E1',
   radius: {
@@ -246,10 +247,43 @@ export function createSmartLabTheme(mode = 'light') {
       },
     },
     MuiTableSortLabel: {
+      defaultProps: {
+        IconComponent: DualSortIcon,
+      },
       styleOverrides: {
-        icon: {
-          opacity: 0.4,
-          fontSize: 16,
+        root: {
+          borderRadius: 6,
+          padding: '2px 5px',
+          margin: '-2px -5px',
+          transition: 'background-color 140ms ease, color 140ms ease',
+          '&:hover': {
+            backgroundColor: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.045)',
+          },
+          '&.Mui-active': {
+            color: isDark ? '#93C5FD' : '#1F3A5F',
+          },
+          '& .MuiTableSortLabel-icon': {
+            transform: 'none !important',
+            width: 18,
+            height: 18,
+            minWidth: 18,
+            marginLeft: 4,
+            marginRight: 0,
+            transition: 'opacity 140ms ease',
+          },
+          '&:hover .MuiTableSortLabel-icon': {
+            opacity: 0.78,
+          },
+          '&.Mui-active .MuiTableSortLabel-icon': {
+            opacity: 1,
+            color: isDark ? '#93C5FD' : '#1F3A5F',
+          },
+          '&.Mui-active .MuiTableSortLabel-iconDirectionAsc .sort-chevron-down': {
+            opacity: 0.24,
+          },
+          '&.Mui-active .MuiTableSortLabel-iconDirectionDesc .sort-chevron-up': {
+            opacity: 0.24,
+          },
         },
       },
     },

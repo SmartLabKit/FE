@@ -118,7 +118,7 @@ export default function ReceiptExcelCheckDialog({ receiptCode, lines, onClose })
                     <TableRow key={result.key}>
                       <TableCell>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>{result.name}</Typography>
-                        <Typography variant="caption" sx={{ color: '#0058be', fontWeight: 700 }}>{result.code}</Typography>
+                        <Typography variant="caption" sx={{ color: '#1F3A5F', fontWeight: 700 }}>{result.code}</Typography>
                       </TableCell>
                       <TableCell>{quantityText(result.fileQuantity)}</TableCell>
                       <TableCell>{quantityText(result.receiptQuantity)}</TableCell>

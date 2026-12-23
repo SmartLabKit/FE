@@ -154,7 +154,7 @@ export default function ReturnSlipDetail() {
                 fullWidth
                 variant="contained"
                 onClick={() => navigate(orderPath, { state: { returnItemIds: slip.items.map((item) => item.borrowItemId) } })}
-                sx={{ mt: 2.5, py: 1.25, textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                sx={{ mt: 2.5, py: 1.25, textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
               >
                 Tạo lại
               </Button>

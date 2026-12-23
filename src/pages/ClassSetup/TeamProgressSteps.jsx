@@ -129,7 +129,7 @@ export default function TeamProgressSteps({ project, choosingOpen }) {
           </Step>
         ))}
       </Stepper>
-      <Typography variant="body2" sx={{ textAlign: 'center', mt: 1.25, color: current === steps.length ? '#15803d' : '#0058be', fontWeight: 600 }}>
+      <Typography variant="body2" sx={{ textAlign: 'center', mt: 1.25, color: current === steps.length ? '#15803d' : '#1F3A5F', fontWeight: 600 }}>
         {current === steps.length ? 'Nhóm đã hoàn thành đề tài.' : steps[current].hint}
       </Typography>
     </Box>

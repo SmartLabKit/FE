@@ -1296,7 +1296,7 @@ export default function ProjectManagement() {
   const backPath = state?.fromProjectList ? '/class-setup/student/project' : '/class-setup/student/groups'
 
   return (
-    <PortalLayout headerTitle="Thiết lập dự án" headerSubtitle={team?.teamName || 'Quản lý đồ án nhóm'}>
+    <PortalLayout headerTitle="Thiết lập đề tài" headerSubtitle={team?.teamName || 'Quản lý đề tài nhóm'}>
       <Container maxWidth="xl" disableGutters sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box', pb: 5 }}>
         {/* Cụm Sub-header: Nút Back gọn + Tên nhóm + Badge Lớp */}
         <Box
@@ -1385,7 +1385,7 @@ export default function ProjectManagement() {
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
                 <Box>
                   <Typography variant="h6" sx={{ fontWeight: 800 }}>
-                    {project ? 'Thông tin dự án' : 'Tạo đề tài'}
+                    {project ? 'Thông tin đề tài' : 'Tạo đề tài'}
                   </Typography>
                 </Box>
                 {project && <ProjectStatus status={project.status} />}
@@ -1727,7 +1727,7 @@ export default function ProjectManagement() {
                         startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
                         disabled={saving || !hasUnsavedChanges}
                         onClick={saveProject}
-                        sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700 }}
+                        sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
                       >
                         {saving ? 'Đang lưu...' : project ? 'Lưu đề tài' : 'Lưu'}
                       </Button>
@@ -1805,12 +1805,12 @@ export default function ProjectManagement() {
                         disabled={borrowDeadline ? !borrowDeadline.canSupplementaryBorrow : false}
                         onClick={() => navigate(`/borrow/supplementary/create?projectId=${project.projectId}`)}
                         sx={{
-                          bgcolor: '#0058be',
+                          bgcolor: '#1F3A5F',
                           textTransform: 'none',
                           fontWeight: 700,
                           borderRadius: 1.5,
                           boxShadow: 'none',
-                          '&:hover': { bgcolor: '#0049a3' },
+                          '&:hover': { bgcolor: '#162B47' },
                         }}
                       >
                         Mượn thêm linh kiện
@@ -1845,7 +1845,7 @@ export default function ProjectManagement() {
                             fontWeight: 700,
                             fontSize: 12,
                             bgcolor: borrowDeadline.supplementaryRemainingCount <= 0 ? '#fee2e2' : '#eff6ff',
-                            color: borrowDeadline.supplementaryRemainingCount <= 0 ? '#b91c1c' : '#0058be',
+                            color: borrowDeadline.supplementaryRemainingCount <= 0 ? '#b91c1c' : '#1F3A5F',
                           }}
                         />
                         <Typography variant="caption" sx={{ color: '#475569' }}>
@@ -1919,7 +1919,7 @@ export default function ProjectManagement() {
                           >
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#0058be' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#1F3A5F' }}>
                                   #{br.requestCode || '—'}
                                 </Typography>
                                 {isSupplementaryPurpose(br.purpose) && (

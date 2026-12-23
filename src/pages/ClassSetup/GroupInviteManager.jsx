@@ -569,7 +569,7 @@ export default function GroupInviteManager() {
       {/* Header section */}
       <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <Box>
-          <Typography variant="caption" sx={{ color: '#0058be', fontWeight: 700, fontSize: 11 }}>
+          <Typography variant="caption" sx={{ color: '#1F3A5F', fontWeight: 700, fontSize: 11 }}>
             Không gian sinh viên &gt; Quản lý Nhóm &amp; Lời mời
           </Typography>
           <Typography variant="h5" sx={{ fontWeight: 800, color: 'text.primary', mt: 0.5, mb: 0.5 }}>
@@ -626,7 +626,7 @@ export default function GroupInviteManager() {
                     <Chip
                       label={`Lớp: ${inv.classCode}`}
                       size="small"
-                      sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: '#eaedff', color: '#0058be' }}
+                      sx={{ height: 20, fontSize: 11, fontWeight: 700, bgcolor: '#eaedff', color: '#1F3A5F' }}
                     />
                   </Box>
                   <Typography variant="caption" sx={{ color: '#6b7280' }}>
@@ -692,7 +692,7 @@ export default function GroupInviteManager() {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 320, flexWrap: 'wrap' }}>
-          <SchoolIcon sx={{ color: '#0058be', fontSize: 28 }} />
+          <SchoolIcon sx={{ color: '#1F3A5F', fontSize: 28 }} />
 
           {/* Phân loại theo kỳ học */}
           <Box sx={{ minWidth: 190 }}>
@@ -764,7 +764,7 @@ export default function GroupInviteManager() {
               <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11 }}>
                 SĨ SỐ LỚP
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#0058be' }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: '#1F3A5F' }}>
                 {selectedClass.currentStudents || 0}/{selectedClass.maxStudents || 30}
               </Typography>
             </Box>
@@ -787,7 +787,7 @@ export default function GroupInviteManager() {
             mx: 'auto',
           }}
         >
-          <GroupsIcon sx={{ fontSize: 56, color: '#0058be', mb: 1.5 }} />
+          <GroupsIcon sx={{ fontSize: 56, color: '#1F3A5F', mb: 1.5 }} />
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary', mb: 1 }}>
             Bạn chưa có nhóm trong lớp này
           </Typography>
@@ -819,14 +819,14 @@ export default function GroupInviteManager() {
               disabled={creatingTeam || !newTeamName.trim()}
               startIcon={creatingTeam ? <CircularProgress size={16} color="inherit" /> : <AddIcon />}
               sx={{
-                bgcolor: '#0058be',
+                bgcolor: '#1F3A5F',
                 py: 1.2,
                 borderRadius: 1.5,
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: 13,
                 boxShadow: 'none',
-                '&:hover': { bgcolor: '#0049a3' },
+                '&:hover': { bgcolor: '#162B47' },
               }}
             >
               {creatingTeam ? 'Đang tạo nhóm...' : 'Tạo nhóm ngay'}
@@ -877,12 +877,12 @@ export default function GroupInviteManager() {
                     variant="contained"
                     onClick={() => navigate(`/class-setup/student/project/${currentTeam.teamId}`)}
                     sx={{
-                      bgcolor: '#0058be',
+                      bgcolor: '#1F3A5F',
                       textTransform: 'none',
                       fontWeight: 700,
                       boxShadow: 'none',
                       whiteSpace: 'nowrap',
-                      '&:hover': { bgcolor: '#0049a3' },
+                      '&:hover': { bgcolor: '#162B47' },
                     }}
                   >
                     Thiết lập dự án
@@ -922,7 +922,7 @@ export default function GroupInviteManager() {
                               sx={{
                                 width: 28,
                                 height: 28,
-                                bgcolor: m.isLeader ? '#0058be' : '#64748b',
+                                bgcolor: m.isLeader ? '#1F3A5F' : '#64748b',
                                 fontSize: 11,
                                 fontWeight: 800,
                               }}
@@ -1153,9 +1153,9 @@ export default function GroupInviteManager() {
                               fontWeight: 700,
                               textTransform: 'none',
                               borderRadius: 1,
-                              bgcolor: '#0058be',
+                              bgcolor: '#1F3A5F',
                               boxShadow: 'none',
-                              '&:hover': { bgcolor: '#0049a3' },
+                              '&:hover': { bgcolor: '#162B47' },
                             }}
                           >
                             {invitingId === cand.studentProfileId ? 'Đang gửi...' : 'Mời'}

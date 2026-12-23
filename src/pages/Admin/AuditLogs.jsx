@@ -38,7 +38,7 @@ const ACTIONS = [
   { value: 'ISSUE_BORROW', label: 'Bàn giao linh kiện' },
   { value: 'RETURN_BORROW', label: 'Thu hồi linh kiện' },
   { value: 'CANCEL_BORROW', label: 'Hủy đơn mượn' },
-  { value: 'CLOSE_LOST_BORROW', label: 'Chốt mất đơn quá hạn' },
+  { value: 'CLOSE_BORROW_LOST', label: 'Chốt mất đơn quá hạn' },
   { value: 'CREATE_STOCK_RECEIPT', label: 'Tạo phiếu nhập kho' },
   { value: 'CANCEL_STOCK_RECEIPT', label: 'Hủy phiếu nhập kho' },
   { value: 'CREATE_STOCK_DISPOSAL', label: 'Tạo phiếu xuất hủy' },
@@ -491,7 +491,7 @@ export default function AuditLogs() {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{SECTION_LABELS[log.entityName] || log.entityName}</TableCell>
                         <TableCell>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                            <Box component="span" sx={{ color: log.isSuccess ? '#0058be' : '#c62828', fontWeight: 600 }}>{describe(log)}</Box>
+                            <Box component="span" sx={{ color: log.isSuccess ? '#1F3A5F' : '#c62828', fontWeight: 600 }}>{describe(log)}</Box>
                             {!log.isSuccess && <Chip size="small" color="error" label="Thất bại" sx={{ height: 20, fontSize: 11 }} />}
                           </Box>
                         </TableCell>

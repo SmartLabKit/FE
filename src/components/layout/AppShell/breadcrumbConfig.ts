@@ -27,19 +27,19 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
 
   // Quản trị hệ thống (Admin)
   '/admin/users': { label: 'Người dùng' },
-  '/admin/roles': { label: 'Vai trò & Quyền' },
+  '/admin/roles': { label: 'Vai trò & quyền' },
   '/admin/system-settings': { label: 'Cài đặt hệ thống' },
   '/admin/audit-logs': { label: 'Nhật ký thao tác' },
 
-  // Học vụ & Lớp học
+  // Học vụ & lớp học
   '/class-setup': { label: 'Thiết lập lớp học' },
-  '/class-setup/admin/semesters': { label: 'Kỳ học & Lớp môn' },
-  '/class-setup/admin/courses': { label: 'Danh mục Môn học' },
-  '/class-setup/admin/roster': { label: 'Quản lý lớp học' },
+  '/class-setup/admin/semesters': { label: 'Kỳ học & lớp học' },
+  '/class-setup/admin/courses': { label: 'Danh mục môn học' },
+  '/class-setup/admin/roster': { label: 'Danh sách lớp & phân công' },
   '/class-setup/lecturer/classes': { label: 'Lớp giảng dạy & nhóm' },
   '/class-setup/lecturer/final-submissions': { label: 'Duyệt nộp cuối kỳ' },
-  '/class-setup/student/groups': { label: 'Nhóm & Lời mời' },
-  '/class-setup/student/project': { label: 'Dự án của tôi' },
+  '/class-setup/student/groups': { label: 'Nhóm & lời mời' },
+  '/class-setup/student/project': { label: 'Đề tài của tôi' },
 
   // Kho & Linh kiện
   '/class-setup/admin/components': { label: 'Quản lý linh kiện' },
@@ -94,7 +94,7 @@ const DYNAMIC_ROUTES: Array<{ pattern: string; config: RouteConfig }> = [
   },
   {
     pattern: '/class-setup/student/project/:teamId',
-    config: { label: 'Chi tiết dự án', parentPath: '/class-setup/student/project' },
+    config: { label: 'Chi tiết đề tài', parentPath: '/class-setup/student/project' },
   },
   {
     pattern: '/borrow/requests/:id',

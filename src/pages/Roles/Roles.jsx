@@ -27,7 +27,7 @@ import { rolePermissionService } from '../../services/rolePermissionService'
 
 // Màu & tên tiếng Việt cho các vai trò
 const ROLE_COLORS = {
-  Admin: '#0058be',
+  Admin: '#1F3A5F',
   LabStaff: '#7c3aed',
   InventoryManager: '#0d9488',
   Lecturer: '#0284c7',
@@ -210,7 +210,7 @@ export default function Roles() {
     return new Set(roleDetail.permissions.map((p) => p.permissionCode))
   }, [roleDetail])
 
-  const activeColor = selectedRole ? ROLE_COLORS[selectedRole.roleName] || '#0058be' : '#0058be'
+  const activeColor = selectedRole ? ROLE_COLORS[selectedRole.roleName] || '#1F3A5F' : '#1F3A5F'
 
   return (
     <PortalLayout
@@ -244,7 +244,7 @@ export default function Roles() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-              <ShieldIcon sx={{ color: '#0058be', fontSize: 20 }} />
+              <ShieldIcon sx={{ color: '#1F3A5F', fontSize: 20 }} />
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 15 }}>
                 Nhóm vai trò ({roles.length})
               </Typography>
@@ -261,7 +261,7 @@ export default function Roles() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {roles.map((role) => {
                   const isSelected = role.roleId === selectedRoleId
-                  const color = ROLE_COLORS[role.roleName] || '#0058be'
+                  const color = ROLE_COLORS[role.roleName] || '#1F3A5F'
                   const displayCount = role.permissionCount ?? (role.permissions ? role.permissions.length : 0)
 
                   return (

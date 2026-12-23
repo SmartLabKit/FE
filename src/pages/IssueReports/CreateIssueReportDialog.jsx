@@ -512,13 +512,13 @@ export default function CreateIssueReportDialog({ initialCode = '', onClose, onC
             onClick={handOverReplacement}
             disabled={handingOver}
             startIcon={handingOver ? <CircularProgress size={16} color="inherit" /> : null}
-            sx={{ bgcolor: '#0058be' }}
+            sx={{ bgcolor: '#1F3A5F' }}
           >
             Giao thiết bị thay thế ngay
           </Button>
         )}
         {step === 'photo' && (
-          <Button variant="contained" onClick={() => setStep('result')} disabled={!photoReady} sx={{ bgcolor: '#0058be' }}>
+          <Button variant="contained" onClick={() => setStep('result')} disabled={!photoReady} sx={{ bgcolor: '#1F3A5F' }}>
             Tiếp tục
           </Button>
         )}

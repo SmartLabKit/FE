@@ -130,7 +130,7 @@ export default function ReceiptLossReportsTab({ filters }) {
               emptyText="Không có hao hụt trong kỳ."
               pagination={{ page: lossPage, size: LOSS_PAGE_SIZE, totalCount: allLosses.length, onPageChange: setLossPage }}
               columns={[
-                { key: 'componentName', label: 'Linh kiện', render: (row) => <><b>{row.componentName}</b><br /><Box component="span" sx={{ color: '#0058be', fontSize: 12 }}>{row.componentCode}</Box></> },
+                { key: 'componentName', label: 'Linh kiện', render: (row) => <><b>{row.componentName}</b><br /><Box component="span" sx={{ color: '#1F3A5F', fontSize: 12 }}>{row.componentCode}</Box></> },
                 { key: 'trackingType', label: 'Loại quản lý', render: (row) => <TrackingTypeBadge type={row.trackingType} /> },
                 { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
                 { key: 'retiredUnits', label: 'Thanh lý', align: 'right', render: (row) => formatNumber(row.retiredUnits) },

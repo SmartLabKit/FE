@@ -124,7 +124,7 @@ const SECTIONS = [
     title: 'Cài đặt Mượn & Hoàn trả linh kiện',
     subtitle: 'Quy định về hạn trả linh kiện theo học kỳ',
     icon: <TuneIcon fontSize="small" />,
-    color: '#0058be',
+    color: '#1F3A5F',
     bg: '#eff6ff',
   },
   {
@@ -479,7 +479,7 @@ export default function SystemSettings() {
         <Grid container spacing={2.5} sx={{ mb: 3 }}>
           <StatCard
             icon={<EventIcon />}
-            color="#0058be"
+            color="#1F3A5F"
             bg="#eff6ff"
             caption="HẠN TRẢ TRƯỚC HẾT KỲ"
             value={statValue('BORROW_DAYS_BEFORE_SEMESTER_END', ' ngày')}
@@ -594,7 +594,7 @@ export default function SystemSettings() {
               disabled={saving || String(editValue).trim() === ''}
               startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
               sx={{
-                bgcolor: '#0058be',
+                bgcolor: '#1F3A5F',
                 textTransform: 'none',
                 fontWeight: 700,
                 borderRadius: 1.5,

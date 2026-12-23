@@ -20,7 +20,7 @@ import { formatRelativeTime, getNotificationPath } from './notificationUtils'
 function notificationMeta(notification) {
   const key = `${notification.type || ''} ${notification.title || ''}`.toLowerCase()
   if (key.includes('kiểm kê') || key.includes('audit')) {
-    return { icon: <AuditIcon sx={{ fontSize: 18 }} />, color: '#0058be', bg: '#eff6ff' }
+    return { icon: <AuditIcon sx={{ fontSize: 18 }} />, color: '#1F3A5F', bg: '#eff6ff' }
   }
   if (key.includes('mượn') || key.includes('trả') || key.includes('borrow')) {
     return { icon: <BorrowIcon sx={{ fontSize: 18 }} />, color: '#0284c7', bg: '#f0f9ff' }
@@ -184,7 +184,7 @@ export default function NotificationMenu() {
                       fontSize: 11,
                       fontWeight: 700,
                       bgcolor: active ? '#EFF6FF' : '#E2E8F0',
-                      color: active ? '#0058be' : '#475569',
+                      color: active ? '#1F3A5F' : '#475569',
                     }}
                   >
                     {tabItem.count}

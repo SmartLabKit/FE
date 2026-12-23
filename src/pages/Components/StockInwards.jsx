@@ -1482,7 +1482,7 @@ export default function StockInwards() {
                         startIcon={<UploadIcon />}
                         disabled={initialLoading}
                         onClick={() => excelInputRef.current?.click()}
-                        sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                        sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                       >
                         Đọc từ Excel
                       </Button>
@@ -1829,7 +1829,7 @@ export default function StockInwards() {
                       />
                     )}
                   </Stack>
-                  <Typography sx={{ fontWeight: 800, fontSize: 16, color: '#0058be' }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 16, color: '#1F3A5F' }}>
                     Tổng giá trị phiếu: {summary.totalAmount.toLocaleString('vi-VN')} ₫
                   </Typography>
                 </Box>
@@ -1868,7 +1868,7 @@ export default function StockInwards() {
                 type="submit"
                 variant="contained"
                 disabled={loading || initialLoading}
-                sx={{ textTransform: 'none', fontWeight: 600, bgcolor: '#0058be' }}
+                sx={{ textTransform: 'none', fontWeight: 600, bgcolor: '#1F3A5F' }}
               >
                 {loading ? 'Đang lưu…' : editId ? 'Lưu thay đổi' : 'Lưu và nhập kho'}
               </Button>

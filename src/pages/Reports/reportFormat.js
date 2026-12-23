@@ -60,7 +60,7 @@ export const formatMonth = (key) => (/^\d{4}-\d{2}$/.test(key || '') ? `${key.sl
 
 export const toLabel = (key) => LABELS[key] || key || '—'
 
-export const CHART_COLORS = ['#0058be', '#2e7d32', '#ef6c00', '#5856d6', '#30b0c7', '#8e8e93']
+export const CHART_COLORS = ['#1F3A5F', '#2e7d32', '#ef6c00', '#5856d6', '#30b0c7', '#8e8e93']
 export const CHART_DANGER = '#c62828'
 
 export function niceStep(raw, minimum = 1) {

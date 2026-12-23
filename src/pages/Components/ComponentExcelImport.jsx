@@ -528,7 +528,7 @@ export default function ComponentExcelImport() {
               {/* Bước 2 */}
               <Box sx={{ p: 2, bgcolor: '#f0f7ff', borderRadius: 2, border: '1px dashed #60a5fa' }}>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                  <UploadIcon sx={{ color: '#0058be' }} />
+                  <UploadIcon sx={{ color: '#1F3A5F' }} />
                   <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>
                     Bước 2: Tải lên file Excel để đọc &amp; kiểm tra
                   </Typography>
@@ -544,7 +544,7 @@ export default function ComponentExcelImport() {
                     startIcon={<UploadIcon />}
                     disabled={importing}
                     onClick={() => excelInputRef.current?.click()}
-                    sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                    sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                   >
                     Chọn tệp Excel
                   </Button>
@@ -628,7 +628,7 @@ export default function ComponentExcelImport() {
                     variant="contained"
                     disabled={importing || selectedValidRows.length === 0}
                     onClick={handleImportSubmit}
-                    sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
+                    sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F' }}
                   >
                     {importing
                       ? `Đang đẩy ${progress.current}/${progress.total}...`

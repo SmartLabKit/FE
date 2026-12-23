@@ -7,6 +7,7 @@ import {
   Avatar,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Collapse,
@@ -14,10 +15,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Grid,
   IconButton,
   InputAdornment,
-  ListSubheader,
+  LinearProgress,
   MenuItem,
   Paper,
   Select,
@@ -27,10 +27,12 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   CloudUpload as CloudUploadIcon,
@@ -40,11 +42,11 @@ import {
   PersonAdd as PersonAddIcon,
   AssignmentInd as AssignmentIndIcon,
   Search as SearchIcon,
-  ExpandMore as ExpandMoreIcon,
   Download as DownloadIcon,
   ForwardToInbox as MailIcon,
   PersonOff as DropIcon,
   Undo as UndoIcon,
+  UploadFile as UploadFileIcon,
 } from '@mui/icons-material'
 import { academicService } from '../../services/academicService'
 import { userService } from '../../services/userService'
@@ -140,7 +142,79 @@ function downloadRosterTemplate() {
   XLSX.writeFile(wb, 'Mau_DanhSach_SinhVien.xlsx')
 }
 
+function getInitials(name = '') {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'GV'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[parts.length - 2][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase()
+}
+
+function exportClassStudentsExcel(currentClass, studentList) {
+  const rows = [
+    ['STT', 'Mã SV', 'Họ và tên', 'Email', 'Trạng thái tài khoản', 'Tình trạng học'],
+    ...studentList.map((s, idx) => [
+      idx + 1,
+      s.studentCode || s.StudentCode || s.code || '',
+      s.fullName || s.FullName || s.name || '',
+      s.email || s.Email || s.userEmail || '',
+      s.isActive ? 'Đã kích hoạt' : s.activationPending ? 'Chưa kích hoạt' : 'Đã khóa',
+      s.status === 'Dropped' ? 'Đã thôi học' : 'Đang học',
+    ]),
+  ]
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.aoa_to_sheet(rows)
+  ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 28 }, { wch: 32 }, { wch: 20 }, { wch: 16 }]
+  XLSX.utils.book_append_sheet(wb, ws, 'DanhSachSinhVien')
+  const safeCode = (currentClass?.classCode || 'LopHoc').replace(/[^A-Za-z0-9_-]/g, '_')
+  XLSX.writeFile(wb, `DanhSach_${safeCode}.xlsx`)
+}
+
+async function previewRosterFile(file, enrolledLookup) {
+  try {
+    const buffer = await file.arrayBuffer()
+    const wb = XLSX.read(buffer, { type: 'array' })
+    const sheet = wb.Sheets[wb.SheetNames[0]]
+    if (!sheet) return null
+    const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
+    if (aoa.length <= 1) return { validCount: 0, skippedRows: [] }
+
+    const seenCodes = new Set()
+    const seenEmails = new Set()
+    let validCount = 0
+    const skippedRows = []
+
+    for (let i = 1; i < aoa.length; i += 1) {
+      const row = aoa[i] || []
+      const code = String(row[0] ?? '').trim()
+      const name = String(row[1] ?? '').trim()
+      const email = String(row[2] ?? '').trim().toLowerCase()
+      if (!code && !name && !email) continue
+
+      const rowNumber = i + 1
+      let reason = ''
+      if (!code) reason = 'Thiếu mã SV'
+      else if (!email) reason = 'Thiếu email'
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) reason = 'Email không hợp lệ'
+      else if (enrolledLookup?.codes?.has(code.toLowerCase()) || enrolledLookup?.emails?.has(email)) reason = 'Đã có trong lớp'
+      else if (seenCodes.has(code.toLowerCase()) || seenEmails.has(email)) reason = 'Trùng trong tệp'
+
+      if (reason) {
+        skippedRows.push({ rowNumber, code, name, email, reason })
+      } else {
+        seenCodes.add(code.toLowerCase())
+        seenEmails.add(email)
+        validCount += 1
+      }
+    }
+    return { validCount, skippedRows }
+  } catch {
+    return null
+  }
+}
+
 export default function ImportRosterFaculty() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const [searchParams] = useSearchParams()
   const requestedSemester = searchParams.get('semester') || ''
   const requestedClassId = searchParams.get('classId') || ''
@@ -150,6 +224,11 @@ export default function ImportRosterFaculty() {
   const [selectedClassId, setSelectedClassId] = useState('')
   const [loadingClasses, setLoadingClasses] = useState(true)
   const [selectedSemester, setSelectedSemester] = useState(requestedSemester || 'ALL')
+  const [selectedCourse, setSelectedCourse] = useState('ALL')
+  const [classSearch, setClassSearch] = useState('')
+  const [onlyMissingLecturer, setOnlyMissingLecturer] = useState(false)
+  const [classListPage, setClassListPage] = useState(0)
+  const CLASS_LIST_PAGE_SIZE = 6
 
   // Đồng bộ mã lớp đang chọn lên Dynamic Breadcrumb ở Topbar
   const selectedClassCode = useMemo(
@@ -162,10 +241,17 @@ export default function ImportRosterFaculty() {
   const [students, setStudents] = useState([])
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [studentSearch, setStudentSearch] = useState('')
-  const [showStudents, setShowStudents] = useState(false)
+  const [studentFilter, setStudentFilter] = useState('all')
+  const [studentPage, setStudentPage] = useState(0)
+  const [studentRowsPerPage, setStudentRowsPerPage] = useState(10)
+  const [selectedStudentIds, setSelectedStudentIds] = useState([])
+  const [, setShowStudents] = useState(true)
+  const [importPanelOpen, setImportPanelOpen] = useState(false)
+  const [openChangeLecturerDialog, setOpenChangeLecturerDialog] = useState(false)
 
   // State upload file Excel
   const [selectedFile, setSelectedFile] = useState(null)
+  const [filePreview, setFilePreview] = useState(null)
   const [isDragging, setIsDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [importResult, setImportResult] = useState(null)
@@ -278,13 +364,57 @@ export default function ImportRosterFaculty() {
   }, [classes])
 
   // Lọc danh sách lớp theo học kỳ được chọn
-  const filteredClasses = useMemo(() => {
+  const semesterClasses = useMemo(() => {
     if (selectedSemester === 'ALL') {
       return groupedClassesBySemester.flatMap((g) => g.classes)
     }
     const found = groupedClassesBySemester.find((g) => g.semesterCode === selectedSemester)
     return found ? found.classes : []
   }, [selectedSemester, groupedClassesBySemester])
+
+  const coursesList = useMemo(() => {
+    const map = new Map()
+    semesterClasses.forEach((cls) => {
+      const code = cls.courseCode || cls.courseName || ''
+      if (!code) return
+      if (!map.has(code)) {
+        map.set(code, {
+          code,
+          name: cls.courseName || code,
+          count: 1,
+        })
+      } else {
+        map.get(code).count += 1
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.code.localeCompare(b.code))
+  }, [semesterClasses])
+
+  const courseFilteredClasses = useMemo(() => {
+    if (selectedCourse === 'ALL') return semesterClasses
+    return semesterClasses.filter((cls) => (cls.courseCode || cls.courseName || '') === selectedCourse)
+  }, [semesterClasses, selectedCourse])
+
+  const missingLecturerCount = useMemo(
+    () => courseFilteredClasses.filter((cls) => !cls.instructorName && !cls.fullName).length,
+    [courseFilteredClasses]
+  )
+
+  const filteredClasses = useMemo(() => {
+    let list = courseFilteredClasses
+    if (onlyMissingLecturer) {
+      list = list.filter((cls) => !cls.instructorName && !cls.fullName)
+    }
+    const q = classSearch.trim().toLowerCase()
+    if (q) {
+      list = list.filter((cls) =>
+        `${cls.classCode || ''} ${cls.courseName || ''} ${cls.courseCode || ''} ${cls.instructorName || ''}`
+          .toLowerCase()
+          .includes(q)
+      )
+    }
+    return list
+  }, [courseFilteredClasses, onlyMissingLecturer, classSearch])
 
   // Tải danh sách sinh viên thực tế của lớp
   const fetchClassStudents = useCallback(async (classId) => {
@@ -660,50 +790,71 @@ export default function ImportRosterFaculty() {
   }, [studentComboQuery, selectedClassId])
 
   // Khi thay đổi lớp chọn
-  const handleClassChange = (e) => {
-    const newClassId = e.target.value
+  const selectClass = (newClassId) => {
+    if (!newClassId || newClassId === selectedClassId) return
     setSelectedClassId(newClassId)
+    setSelectedFile(null)
+    setFilePreview(null)
     setImportResult(null)
     setImportError('')
     setStudentSearch('')
+    setStudentFilter('all')
+    setStudentPage(0)
+    setSelectedStudentIds([])
     handleClearStudentCombo()
     setAssignedResult(null)
     fetchClassStudents(newClassId)
   }
 
-  // Danh sách sinh viên sau khi lọc theo từ khóa tìm kiếm
+  // Danh sách sinh viên sau khi lọc theo tab trạng thái và từ khóa tìm kiếm
   const filteredStudents = useMemo(() => {
-    if (!studentSearch.trim()) return students
+    let list = students
+    if (studentFilter === 'pending') {
+      list = list.filter((s) => Boolean(s.activationPending))
+    }
+    if (!studentSearch.trim()) return list
     const query = studentSearch.trim().toLowerCase()
-    return students.filter((s) => {
+    return list.filter((s) => {
       const code = String(s.studentCode || s.StudentCode || s.code || s.studentId || '').toLowerCase()
       const name = String(s.fullName || s.FullName || s.name || s.studentName || '').toLowerCase()
       const email = String(s.email || s.Email || s.userEmail || '').toLowerCase()
       return code.includes(query) || name.includes(query) || email.includes(query)
     })
-  }, [students, studentSearch])
+  }, [students, studentSearch, studentFilter])
+
+  const safeStudentPage = Math.min(studentPage, Math.max(0, Math.ceil(filteredStudents.length / studentRowsPerPage) - 1))
+  const pagedStudents = useMemo(
+    () => filteredStudents.slice(safeStudentPage * studentRowsPerPage, safeStudentPage * studentRowsPerPage + studentRowsPerPage),
+    [filteredStudents, safeStudentPage, studentRowsPerPage]
+  )
 
   // Chọn file Excel
-  const processSelectedFile = (file) => {
+  const processSelectedFile = async (file) => {
     if (!file) return
     if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
       setImportError('Chỉ hỗ trợ tệp .xlsx, .xls hoặc .csv')
       setSelectedFile(null)
+      setFilePreview(null)
       return
     }
     if (file.size === 0) {
       setImportError('Tệp danh sách rỗng')
       setSelectedFile(null)
+      setFilePreview(null)
       return
     }
     if (file.size > 5 * 1024 * 1024) {
       setImportError('Tệp danh sách tối đa 5 MB')
       setSelectedFile(null)
+      setFilePreview(null)
       return
     }
     setSelectedFile(file)
     setImportResult(null)
     setImportError('')
+    setImportPanelOpen(true)
+    const preview = await previewRosterFile(file, enrolledStudentLookup)
+    setFilePreview(preview)
   }
 
   const handleFileChange = (e) => {
@@ -736,6 +887,8 @@ export default function ImportRosterFaculty() {
       }
       const res = await academicService.importRoster(selectedClassId, fileToUpload)
       setImportResult(res)
+      setSelectedFile(null)
+      setFilePreview(null)
       setShowStudents(true)
       setToast({ open: true, message: importSummary(res), severity: importSeverity(res) })
       // Cập nhật lại số sinh viên trong danh sách lớp và tải lại danh sách sinh viên thực tế
@@ -1179,6 +1332,7 @@ export default function ImportRosterFaculty() {
       academicTitle: res?.academicTitle || payload.academicTitle || 'Giảng viên',
     })
     setOpenAssignDialog(false)
+    setOpenChangeLecturerDialog(false)
     setToast({
       open: true,
       message: res?.previousInstructorName
@@ -1276,6 +1430,7 @@ export default function ImportRosterFaculty() {
     } catch (err) {
       if (err.cause?.response?.status === 409) {
         setOpenAssignDialog(false)
+    setOpenChangeLecturerDialog(false)
         setReplaceConfirm({ message: err.message, payload })
       } else {
         setNewInstructorErrors({ submit: err.message || 'Không thể phân công giảng viên.' })
@@ -1316,949 +1471,1427 @@ export default function ImportRosterFaculty() {
     }
   }
 
-  return (
-    <Box>
-      {/* Class Selector Bar */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: 2,
-          mb: 2.5,
-          borderRadius: 2,
-          border: '1px solid #e4e6ef',
-          bgcolor: 'background.paper',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          flexWrap: 'wrap',
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 320, flexWrap: 'wrap' }}>
-          {/* Phân loại theo kỳ học */}
-          <Box sx={{ minWidth: 190 }}>
-            <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, mb: 0.5 }}>
-              Học kỳ
-            </Typography>
-            <Select
-              fullWidth
-              size="small"
-              value={selectedSemester}
-              onChange={handleSemesterChange}
-              sx={{ borderRadius: 1.5, height: 40, fontSize: 13, bgcolor: '#fafbff' }}
-            >
-              <MenuItem value="ALL" sx={{ fontSize: 13, fontWeight: 700 }}>
-                Tất cả các kỳ ({classes.length} lớp)
-              </MenuItem>
-              {semestersList.map((sem) => (
-                <MenuItem key={sem.code} value={sem.code} sx={{ fontSize: 13 }}>
-                  Kỳ {sem.code} ({sem.count} lớp)
-                </MenuItem>
-              ))}
-            </Select>
-          </Box>
+  const safeClassListPage = Math.min(
+    classListPage,
+    Math.max(0, Math.ceil(filteredClasses.length / CLASS_LIST_PAGE_SIZE) - 1)
+  )
+  const totalClassListPages = Math.max(1, Math.ceil(filteredClasses.length / CLASS_LIST_PAGE_SIZE))
+  const pagedLeftClasses = useMemo(
+    () =>
+      filteredClasses.slice(
+        safeClassListPage * CLASS_LIST_PAGE_SIZE,
+        safeClassListPage * CLASS_LIST_PAGE_SIZE + CLASS_LIST_PAGE_SIZE
+      ),
+    [filteredClasses, safeClassListPage]
+  )
 
-          {/* Chọn lớp môn học */}
-          <Box sx={{ flex: 1, minWidth: 260 }}>
-            <Typography variant="caption" sx={{ color: '#6b7280', fontWeight: 700, display: 'block', fontSize: 11, mb: 0.5 }}>
-              Lớp
-            </Typography>
-            {loadingClasses ? (
-              <CircularProgress size={20} />
-            ) : (
-              <Select
-                fullWidth
-                size="small"
-                value={selectedClassId}
-                onChange={handleClassChange}
-                sx={{ borderRadius: 1.5, height: 40, fontSize: 13, bgcolor: '#fafbff' }}
-                displayEmpty
+  const activeStudentCount = students.filter((s) => s.status !== 'Dropped').length
+  const maxStudents = Math.max(1, Number(currentClass?.maxStudents || 30))
+  const remainingSeats = Math.max(0, maxStudents - activeStudentCount)
+  const capacityPct = Math.min(100, Math.round((activeStudentCount / maxStudents) * 100))
+
+  const allPagedSelected =
+    pagedStudents.length > 0 &&
+    pagedStudents.every((s) => selectedStudentIds.includes(s.studentProfileId || s.id || s.studentCode))
+
+  const toggleSelectAllPaged = () => {
+    const pageIds = pagedStudents.map((s) => s.studentProfileId || s.id || s.studentCode)
+    if (allPagedSelected) {
+      setSelectedStudentIds((prev) => prev.filter((id) => !pageIds.includes(id)))
+    } else {
+      setSelectedStudentIds((prev) => [...new Set([...prev, ...pageIds])])
+    }
+  }
+
+  const toggleSelectStudent = (id) => {
+    setSelectedStudentIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+  }
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', lg: '296px minmax(0, 1fr)' },
+        gap: 2.5,
+        alignItems: 'start',
+      }}
+    >
+      {/* Left Rail: Danh sách lớp học */}
+      <Box sx={{ minWidth: 0 }}>
+        {/* Hàng lọc kỳ + tìm mã lớp */}
+        <Box sx={{ display: 'flex', gap: 1, mb: 1.25 }}>
+          <Select
+            size="small"
+            value={selectedSemester}
+            onChange={(e) => {
+              setSelectedCourse('ALL')
+              setClassListPage(0)
+              handleSemesterChange(e)
+            }}
+            sx={{
+              minWidth: 104,
+              borderRadius: '10px',
+              fontSize: 13,
+              fontWeight: 600,
+              bgcolor: 'background.paper',
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
+            }}
+          >
+            <MenuItem value="ALL" sx={{ fontSize: 13, fontWeight: 600 }}>
+              Mọi kỳ
+            </MenuItem>
+            {semestersList.map((sem) => (
+              <MenuItem key={sem.code} value={sem.code} sx={{ fontSize: 13 }}>
+                {sem.code}
+              </MenuItem>
+            ))}
+          </Select>
+
+          <TextField
+            size="small"
+            fullWidth
+            placeholder="Tìm mã lớp, tên môn"
+            value={classSearch}
+            onChange={(e) => {
+              setClassSearch(e.target.value)
+              setClassListPage(0)
+            }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '10px',
+                fontSize: 13,
+                bgcolor: 'background.paper',
+              },
+            }}
+          />
+        </Box>
+
+        {/* Lọc theo Môn học + toggle Thiếu giảng viên */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+          <Select
+            size="small"
+            value={selectedCourse}
+            onChange={(e) => {
+              setSelectedCourse(e.target.value)
+              setClassListPage(0)
+            }}
+            MenuProps={{
+              anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+              transformOrigin: { vertical: 'top', horizontal: 'left' },
+              PaperProps: { sx: { mt: 0.5, maxWidth: 296 } },
+            }}
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              borderRadius: '10px',
+              fontSize: 12.5,
+              fontWeight: 600,
+              bgcolor: 'background.paper',
+              '& .MuiSelect-select': { py: 0.65 },
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
+            }}
+          >
+            <MenuItem value="ALL" sx={{ fontSize: 13, fontWeight: 600 }}>
+              Tất cả môn
+            </MenuItem>
+            {coursesList.map((course) => (
+              <MenuItem
+                key={course.code}
+                value={course.code}
+                title={course.name}
+                sx={{ fontSize: 13, whiteSpace: 'normal', lineHeight: 1.35 }}
               >
-                {filteredClasses.length === 0 && (
-                  <MenuItem value="" disabled>
-                    Không có lớp nào trong kỳ này
-                  </MenuItem>
-                )}
-                {selectedSemester === 'ALL'
-                  ? groupedClassesBySemester.map((group) => [
-                      <ListSubheader
-                        key={`header-${group.semesterCode}`}
-                        sx={{
-                          bgcolor: '#f1f5f9',
-                          color: '#0058be',
-                          fontWeight: 800,
-                          fontSize: 11,
-                          lineHeight: '32px',
-                          borderBottom: '1px solid #e2e8f0',
-                        }}
-                      >
-                        📅 HỌC KỲ {group.semesterCode} ({group.classes.length} LỚP)
-                      </ListSubheader>,
-                      ...group.classes.map((cls) => (
-                        <MenuItem key={cls.classId} value={cls.classId} sx={{ fontSize: 13, pl: 3 }}>
-                          <strong>{cls.classCode}</strong> - {cls.courseName || cls.courseCode} | Sĩ số: {cls.currentStudents || 0}/{cls.maxStudents || 30}
-                        </MenuItem>
-                      )),
-                    ])
-                  : filteredClasses.map((cls) => (
-                      <MenuItem key={cls.classId} value={cls.classId} sx={{ fontSize: 13 }}>
-                        <strong>{cls.classCode}</strong> - {cls.courseName || cls.courseCode} ({cls.semesterCode || 'Học kỳ'}) | Sĩ số: {cls.currentStudents || 0}/{cls.maxStudents || 30}
-                      </MenuItem>
-                    ))}
-              </Select>
-            )}
+                {course.name}
+              </MenuItem>
+            ))}
+          </Select>
+
+          <Box
+            component="button"
+            type="button"
+            onClick={() => {
+              setOnlyMissingLecturer((prev) => !prev)
+              setClassListPage(0)
+            }}
+            sx={{
+              border: '1px solid',
+              borderColor: onlyMissingLecturer ? '#F59E0B' : 'divider',
+              outline: 'none',
+              cursor: 'pointer',
+              height: 36,
+              px: 1.5,
+              borderRadius: '10px',
+              fontFamily: 'inherit',
+              fontSize: 12.5,
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              bgcolor: onlyMissingLecturer
+                ? isDark
+                  ? 'rgba(245, 158, 11, 0.16)'
+                  : '#FEF3C7'
+                : 'background.paper',
+              color: onlyMissingLecturer
+                ? isDark
+                  ? '#FCD34D'
+                  : '#B45309'
+                : 'text.secondary',
+              transition: 'all 140ms ease',
+              '&:hover': {
+                color: onlyMissingLecturer ? undefined : 'text.primary',
+                borderColor: onlyMissingLecturer ? '#D97706' : 'text.secondary',
+              },
+              '&:focus-visible': {
+                boxShadow: '0 0 0 2px rgba(245, 158, 11, 0.35)',
+              },
+            }}
+          >
+            Thiếu GV ({missingLecturerCount})
           </Box>
         </Box>
 
-      </Paper>
+        {/* Tiêu đề cột danh sách lớp */}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 1.75,
+            pb: 0.75,
+            mb: 0.5,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.4, textTransform: 'uppercase' }}>
+            Danh sách lớp
+          </Typography>
+          <Typography sx={{ fontSize: 11, fontWeight: 700, color: 'text.secondary', letterSpacing: 0.4, textTransform: 'uppercase' }}>
+            Sĩ số
+          </Typography>
+        </Box>
 
-      {/* Main Form Split */}
-      <Grid container spacing={3}>
-        {/* Left Column: Tải file danh sách sinh viên */}
-        <Grid size={{ xs: 12, md: 7 }}>
+        {/* Danh sách các lớp */}
+        {loadingClasses ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}>
+            <CircularProgress size={24} />
+          </Box>
+        ) : filteredClasses.length === 0 ? (
           <Paper
-            elevation={0}
+            variant="outlined"
+            sx={{ p: 3, textAlign: 'center', borderRadius: 2.5, bgcolor: 'background.paper' }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Không tìm thấy lớp học phù hợp.
+            </Typography>
+          </Paper>
+        ) : (
+          <Box
             sx={{
-              p: 3,
-              borderRadius: 2,
-              border: '1px solid #e4e6ef',
-              bgcolor: 'background.paper',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.25,
+              pb: 1.5,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: 'text.primary' }}>
-                Sinh viên
-              </Typography>
-              <Button
-                size="small"
-                startIcon={<DownloadIcon sx={{ fontSize: 16 }} />}
-                onClick={downloadRosterTemplate}
-                sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
-              >
-                Tải tệp mẫu
-              </Button>
-            </Box>
-
-            {/* Drag and Drop Zone */}
-            <Box
-              component="label"
-              onDragEnter={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setIsDragging(true)
-              }}
-              onDragOver={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setIsDragging(true)
-              }}
-              onDragLeave={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setIsDragging(false)
-              }}
-              onDrop={(e) => {
-                e.preventDefault()
-                e.stopPropagation()
-                setIsDragging(false)
-                processSelectedFile(e.dataTransfer.files?.[0])
-              }}
-              sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                p: 2,
-                border: '1.5px dashed',
-                borderColor: isDragging ? '#0B4F96' : '#CBD5E1',
-                borderRadius: '12px',
-                bgcolor: isDragging ? '#EFF6FF' : '#fafbff',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                textAlign: 'center',
-                '&:hover': { borderColor: '#0B4F96', bgcolor: '#EFF6FF' },
-              }}
-            >
-              <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />
-              <CloudUploadIcon sx={{ fontSize: 26, color: '#0058be', mb: 0.5 }} />
-              <Typography variant="body2" sx={{ fontWeight: 700, color: '#0058be', mb: 0.5 }}>
-                {selectedFile ? selectedFile.name : 'Bấm để chọn tệp hoặc kéo thả tệp Excel vào đây'}
-              </Typography>
-              <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
-                Hỗ trợ định dạng .xlsx, .xls, .csv (tối đa 5MB)
-              </Typography>
-            </Box>
-
-            <Box sx={{ mt: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              {selectedFile ? (
-                <Chip
-                  label={`Đã chọn: ${selectedFile.name} (${(selectedFile.size / 1024).toFixed(1)} KB)`}
-                  size="small"
-                  sx={{ bgcolor: '#eaedff', color: '#0058be', fontWeight: 700, fontSize: 11 }}
-                />
-              ) : (
-                <Typography variant="caption" sx={{ color: '#81899a', fontSize: 11 }}>
-                  Chưa có file nào được nạp
-                </Typography>
-              )}
-
-              <Button
-                variant="contained"
-                onClick={handleUploadRoster}
-                disabled={!selectedFile || !selectedClassId || uploading}
-                startIcon={uploading ? <CircularProgress size={16} color="inherit" /> : <CloudUploadIcon />}
-                sx={{
-                  bgcolor: '#0058be',
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: 13,
-                  boxShadow: 'none',
-                  '&:hover': { bgcolor: '#0049a3' },
-                }}
-              >
-                {uploading ? 'Đang nạp tệp...' : 'Tải lên & Ghi danh'}
-              </Button>
-            </Box>
-
-            {importError && (
-              <Alert severity="error" sx={{ mt: 3 }} onClose={() => setImportError('')}>
-                {importError}
-              </Alert>
-            )}
-
-            {/* Import Result Notification */}
-            {importResult && (() => {
-              const failedRows = readImportResult(importResult).rows.filter((row) => row.outcome === 'Failed')
+            {pagedLeftClasses.map((cls) => {
+              const isSelected = cls.classId === selectedClassId
+              const missingGv = !cls.instructorName && !cls.fullName
+              const cur = Number(cls.currentStudents || 0)
+              const max = Number(cls.maxStudents || 30)
 
               return (
-                <Box sx={{ mt: 3 }}>
-                  <Alert
-                    severity={importSeverity(importResult)}
-                    sx={{ borderRadius: 1.5, fontSize: 13, fontWeight: 600 }}
-                  >
-                    {importSummary(importResult)}
-                  </Alert>
-
-                  {failedRows.length > 0 && (
-                    <TableContainer sx={{ mt: 1.5, border: '1px solid #e5e7eb', borderRadius: 1.5, maxHeight: 360 }}>
-                      <Table size="small" stickyHeader>
-                        <TableHead>
-                          <TableRow>
-                            {['Dòng', 'MSSV', 'Họ tên', 'Email', 'Lỗi'].map((h) => (
-                              <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12, bgcolor: 'action.hover' }}>
-                                {h}
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        </TableHead>
-                        <TableBody>
-                          {failedRows.map((row) => (
-                            <TableRow key={row.rowNumber}>
-                              <TableCell sx={{ fontSize: 12 }}>{row.rowNumber}</TableCell>
-                              <TableCell sx={{ fontSize: 12, fontWeight: 600 }}>{row.studentCode || '—'}</TableCell>
-                              <TableCell sx={{ fontSize: 12 }}>{row.fullName || '—'}</TableCell>
-                              <TableCell sx={{ fontSize: 12 }}>{row.email || '—'}</TableCell>
-                              <TableCell sx={{ fontSize: 12, color: '#ef4444' }}>{row.message}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </TableContainer>
-                  )}
-
-                </Box>
-              )
-            })()}
-
-            {canManageRoster && (
-              <Box ref={studentComboRef} sx={{ position: 'relative', mt: 2.5 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Thêm sinh viên vào lớp"
-                  placeholder="Nhập MSSV, họ tên hoặc email để tìm hoặc thêm mới..."
-                  disabled={!selectedClassId || addingStudentFromCombo}
-                  value={studentComboQuery}
-                  onChange={(e) => setStudentComboQuery(e.target.value)}
-                  onFocus={() => {
-                    if (studentComboQuery.trim().length >= 2) {
-                      setStudentComboOpen(true)
-                    }
-                  }}
-                  onKeyDown={handleStudentComboKeyDown}
-                  slotProps={{
-                    inputLabel: { shrink: true },
-                    input: {
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <SearchIcon sx={{ fontSize: 18, color: '#9ca3af' }} />
-                        </InputAdornment>
-                      ),
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          {(searchingStudents || addingStudentFromCombo) && (
-                            <CircularProgress size={16} sx={{ color: '#0058be', mr: studentComboQuery ? 0.5 : 0 }} />
-                          )}
-                          {studentComboQuery && !addingStudentFromCombo && (
-                            <IconButton
-                              size="small"
-                              aria-label="Xóa từ khóa"
-                              onClick={handleClearStudentCombo}
-                              edge="end"
-                              sx={{ p: 0.25, color: '#6b7280' }}
-                            >
-                              <CloseIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          )}
-                        </InputAdornment>
-                      ),
-                    },
-                  }}
+                <Box
+                  key={cls.classId}
+                  onClick={() => selectClass(cls.classId)}
                   sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 1.5,
-                      bgcolor: '#fafbff',
-                      fontSize: 13,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.25,
+                    px: 1.75,
+                    py: 1.15,
+                    minHeight: 48,
+                    borderRadius: '12px',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    bgcolor: isSelected
+                      ? isDark
+                        ? '#334155'
+                        : '#1F3A5F'
+                      : 'transparent',
+                    color: isSelected ? '#FFFFFF' : 'text.primary',
+                    transition: 'background-color 140ms ease',
+                    '&:hover': {
+                      bgcolor: isSelected
+                        ? isDark
+                          ? '#334155'
+                          : '#1F3A5F'
+                        : isDark
+                          ? 'rgba(148,163,184,0.08)'
+                          : 'rgba(15,23,42,0.045)',
                     },
                   }}
-                />
-
-                {studentComboOpen && studentComboQuery.trim().length >= 2 && (
-                  <Paper
-                    elevation={4}
-                    sx={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      top: '100%',
-                      mt: 0.5,
-                      zIndex: 1300,
-                      borderRadius: 1.5,
-                      border: '1px solid #e4e6ef',
-                      bgcolor: '#ffffff',
-                      overflow: 'hidden',
-                      boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08)',
-                    }}
-                  >
-                    <Box sx={{ maxHeight: 260, overflowY: 'auto' }}>
-                      {searchingStudents && studentSearchResults.length === 0 ? (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 2, color: '#64748b' }}>
-                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
-                          <Typography sx={{ fontSize: 12.5 }}>Đang tìm kiếm sinh viên...</Typography>
-                        </Box>
-                      ) : studentComboError ? (
-                        <Box sx={{ px: 2, py: 1.5 }}>
-                          <Typography sx={{ fontSize: 12.5, color: '#ef4444' }}>{studentComboError}</Typography>
-                        </Box>
-                      ) : sortedStudentSearchResults.length === 0 ? (
-                        <Box sx={{ px: 2, py: 1.75 }}>
-                          <Typography sx={{ fontSize: 12.5, color: '#64748b' }}>
-                            Không tìm thấy sinh viên phù hợp với &quot;{studentComboQuery.trim()}&quot;
-                          </Typography>
-                        </Box>
-                      ) : (
-                        sortedStudentSearchResults.map((student, idx) => {
-                          const fullName = student.fullName || student.FullName || student.username || 'Chưa cập nhật tên'
-                          const code =
-                            student.studentCode ||
-                            student.StudentCode ||
-                            student.studentProfile?.studentCode ||
-                            student.username ||
-                            '—'
-                          const email = student.email || student.Email || '—'
-                          const avatarLetter = String(fullName || code).trim().charAt(0).toUpperCase()
-                          const enrolled = isStudentEnrolled(student)
-                          const isHighlighted = idx === highlightedStudentIndex
-
-                          return (
-                            <Box
-                              key={student.userId || `${code}-${idx}`}
-                              onMouseEnter={() => setHighlightedStudentIndex(idx)}
-                              onClick={() => handleSelectStudentFromCombo(student)}
-                              sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: 1.5,
-                                px: 1.75,
-                                py: 1.1,
-                                cursor: enrolled ? 'default' : 'pointer',
-                                opacity: enrolled ? 0.65 : 1,
-                                bgcolor: isHighlighted ? '#f0f4ff' : 'transparent',
-                                borderBottom: '1px solid #f1f5f9',
-                                transition: 'background-color 0.15s',
-                                '&:hover': { bgcolor: enrolled ? '#f8fafc' : '#f0f4ff' },
-                              }}
-                            >
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0, flex: 1 }}>
-                                <Avatar
-                                  sx={{
-                                    width: 32,
-                                    height: 32,
-                                    bgcolor: '#eaedff',
-                                    color: '#0058be',
-                                    fontSize: 13,
-                                    fontWeight: 700,
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {avatarLetter}
-                                </Avatar>
-                                <Box sx={{ minWidth: 0, flex: 1 }}>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                                    <Typography
-                                      sx={{
-                                        fontWeight: 700,
-                                        fontSize: 13,
-                                        color: '#131b2e',
-                                        lineHeight: 1.3,
-                                      }}
-                                    >
-                                      {fullName}
-                                    </Typography>
-                                    <Chip
-                                      label={code}
-                                      size="small"
-                                      sx={{
-                                        height: 20,
-                                        fontSize: 11,
-                                        fontWeight: 700,
-                                        bgcolor: '#eff6ff',
-                                        color: '#1d4ed8',
-                                        borderRadius: 1,
-                                      }}
-                                    />
-                                  </Box>
-                                  <Typography
-                                    sx={{
-                                      fontSize: 11.5,
-                                      color: '#64748b',
-                                      overflow: 'hidden',
-                                      textOverflow: 'ellipsis',
-                                      whiteSpace: 'nowrap',
-                                    }}
-                                  >
-                                    {email}
-                                  </Typography>
-                                </Box>
-                              </Box>
-
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-                                {student.isActive ? (
-                                  <Chip
-                                    size="small"
-                                    label="✓ Đã kích hoạt"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      bgcolor: '#ecfdf5',
-                                      color: '#059669',
-                                    }}
-                                  />
-                                ) : student.activationPending ? (
-                                  <Chip
-                                    size="small"
-                                    label="Chờ kích hoạt"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      bgcolor: '#fffbeb',
-                                      color: '#b45309',
-                                    }}
-                                  />
-                                ) : (
-                                  <Chip
-                                    size="small"
-                                    label="Đã khóa"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      bgcolor: '#fef2f2',
-                                      color: '#ef4444',
-                                    }}
-                                  />
-                                )}
-                                {enrolled && (
-                                  <Chip
-                                    size="small"
-                                    label="Đã trong lớp"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      bgcolor: '#f1f5f9',
-                                      color: '#64748b',
-                                    }}
-                                  />
-                                )}
-                              </Box>
-                            </Box>
-                          )
-                        })
-                      )}
-                    </Box>
-
-                    {/* Nút tạo tài khoản mới ở cuối dropdown: chỉ hiển thị khi chưa có sinh viên khớp chính xác MSSV/Email */}
-                    {!hasExactStudentMatch && (
+                >
+                  <Box sx={{ minWidth: 0, flex: 1, display: 'flex', alignItems: 'center', gap: 0.75 }} title={cls.courseName || cls.courseCode || ''}>
+                    <Typography
+                      sx={{
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        color: isSelected ? '#FFFFFF' : 'text.primary',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {cls.classCode || cls.courseName || 'Chưa rõ lớp'}
+                    </Typography>
+                    {missingGv && (
                       <Box
-                        onMouseEnter={() => setHighlightedStudentIndex(sortedStudentSearchResults.length)}
-                        onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
+                        component="span"
                         sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1,
-                          px: 1.75,
-                          py: 1.25,
-                          borderTop: '1px solid #e4e6ef',
-                          bgcolor: highlightedStudentIndex === sortedStudentSearchResults.length ? '#eaf1ff' : '#fafbff',
-                          color: '#0058be',
-                          cursor: 'pointer',
-                          transition: 'background-color 0.15s',
-                          '&:hover': { bgcolor: '#eaf1ff' },
+                          display: 'inline-block',
+                          flexShrink: 0,
+                          px: 0.75,
+                          py: 0.15,
+                          borderRadius: '6px',
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          whiteSpace: 'nowrap',
+                          bgcolor: isSelected
+                            ? 'rgba(254, 243, 199, 0.22)'
+                            : isDark
+                              ? 'rgba(245, 158, 11, 0.16)'
+                              : '#FEF3C7',
+                          color: isSelected
+                            ? '#FDE68A'
+                            : isDark
+                              ? '#FCD34D'
+                              : '#B45309',
                         }}
                       >
-                        <PersonAddIcon sx={{ fontSize: 17, color: '#0058be', flexShrink: 0 }} />
-                        <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#0058be' }}>
-                          + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
-                        </Typography>
+                        Thiếu GV
                       </Box>
                     )}
-                  </Paper>
-                )}
-              </Box>
-            )}
+                  </Box>
 
-            {/* Danh sách sinh viên thực tế trong lớp */}
-            <Box sx={{ mt: 3, pt: 2.5, borderTop: '1px solid #f0f2f5' }}>
+                  <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                    <Typography
+                      sx={{
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: isSelected ? '#FFFFFF' : 'text.primary',
+                        fontVariantNumeric: 'tabular-nums',
+                        lineHeight: 1.35,
+                      }}
+                    >
+                      {cur}/{max}
+                    </Typography>
+                  </Box>
+                </Box>
+              )
+            })}
+            {totalClassListPages > 1 && (
               <Box
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 1.5,
-                  mb: 1.5,
+                  pt: 1.25,
+                  mt: 0.75,
+                  px: 0.5,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
                 }}
               >
-                <Box
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
-                  onClick={() => setShowStudents((current) => !current)}
-                >
-                  <ExpandMoreIcon
-                    sx={{ fontSize: 20, color: '#0058be', transform: showStudents ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
-                  />
-                  <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14 }}>
-                    {showStudents ? 'Ẩn danh sách sinh viên' : 'Xem danh sách sinh viên'}
-                  </Typography>
-                  <Chip
-                    label={`${students.length} sinh viên`}
+                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+                  Trang {safeClassListPage + 1} / {totalClassListPages}
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 0.75 }}>
+                  <Button
                     size="small"
-                    sx={{
-                      bgcolor: students.length > 0 ? '#ecfdf5' : '#f1f5f9',
-                      color: students.length > 0 ? '#047857' : '#64748b',
-                      fontWeight: 700,
-                      fontSize: 11,
-                      height: 22,
-                    }}
-                  />
+                    variant="outlined"
+                    disabled={safeClassListPage === 0}
+                    onClick={() => setClassListPage((p) => Math.max(0, p - 1))}
+                    sx={{ minWidth: 34, px: 1, py: 0.35, fontSize: 12, fontWeight: 700, borderRadius: '8px', textTransform: 'none' }}
+                  >
+                    Trước
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={safeClassListPage >= totalClassListPages - 1}
+                    onClick={() => setClassListPage((p) => Math.min(totalClassListPages - 1, p + 1))}
+                    sx={{ minWidth: 34, px: 1, py: 0.35, fontSize: 12, fontWeight: 700, borderRadius: '8px', textTransform: 'none' }}
+                  >
+                    Sau
+                  </Button>
                 </Box>
+              </Box>
+            )}
+          </Box>
+        )}
+      </Box>
 
-                {showStudents && students.length > 0 && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {pendingCount > 0 && (
-                    <Button
-                      size="small"
-                      variant="contained"
-                      onClick={() => setActivateOpen(true)}
-                      sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, whiteSpace: 'nowrap', bgcolor: '#0058be' }}
-                    >
-                      Kích hoạt {pendingCount} tài khoản chờ
-                    </Button>
-                  )}
-                  <TextField
-                    size="small"
-                    placeholder="Tìm theo Mã SV, Tên, Email..."
-                    value={studentSearch}
-                    onChange={(e) => setStudentSearch(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          <SearchIcon sx={{ fontSize: 18, color: '#9ca3af' }} />
-                        </InputAdornment>
-                      ),
-                    }}
+      {/* Right Panel: Chi tiết lớp đang chọn */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2, sm: 3 },
+          borderRadius: '16px',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+          minWidth: 0,
+        }}
+      >
+        {!currentClass ? (
+          <Box sx={{ py: 8, textAlign: 'center' }}>
+            <Typography variant="body1" color="text.secondary">
+              Chọn một lớp học ở danh sách bên trái để xem chi tiết sinh viên và giảng viên phụ trách.
+            </Typography>
+          </Box>
+        ) : (
+          <>
+            {/* Header lớp + Thanh sĩ số */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: { xs: 'flex-start', sm: 'center' },
+                justifyContent: 'space-between',
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 2,
+                mb: 2.25,
+              }}
+            >
+              <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
+                <Typography
+                  variant="h5"
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: { xs: 18, sm: 20 },
+                    color: 'text.primary',
+                    lineHeight: 1.25,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  Lớp {currentClass.classCode}
+                </Typography>
+                {currentClass.courseName && (
+                  <Typography
                     sx={{
-                      width: { xs: '100%', sm: 220 },
-                      '& .MuiOutlinedInput-root': {
-                        height: 34,
-                        fontSize: 12,
-                        borderRadius: 1.5,
-                        bgcolor: '#fafbff',
-                      },
+                      fontSize: { xs: 14, sm: 15 },
+                      fontWeight: 500,
+                      color: 'text.secondary',
+                      lineHeight: 1.3,
                     }}
-                  />
-                </Box>
+                  >
+                    · {currentClass.courseName}
+                  </Typography>
                 )}
               </Box>
 
-              <Dialog open={activateOpen} onClose={() => !activating && setActivateOpen(false)} maxWidth="xs" fullWidth>
-                <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Kích hoạt {pendingCount} tài khoản chờ</DialogTitle>
-                <DialogContent dividers>
-                  <Typography sx={{ fontSize: 13, color: '#424754', mb: 2 }}>
-                    Các sinh viên đang chờ kích hoạt của lớp sẽ dùng chung mật khẩu tạm này. Lần đầu đăng nhập phải đổi mật
-                    khẩu. Tài khoản bị khóa giữ nguyên.
+              <Box sx={{ width: { xs: '100%', sm: 210 }, flexShrink: 0 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75 }}>
+                  <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+                    <Box component="span" sx={{ fontSize: 16, fontWeight: 800, color: 'text.primary' }}>
+                      {activeStudentCount}
+                    </Box>
+                    /{maxStudents} sinh viên
                   </Typography>
-                  <TextField
-                    label="Mật khẩu tạm *"
-                    size="small"
-                    fullWidth
-                    autoFocus
-                    value={activatePassword}
-                    onChange={(e) => setActivatePassword(e.target.value)}
-                    error={Boolean(activatePasswordError)}
-                    helperText={activatePasswordError || 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số'}
-                  />
-                </DialogContent>
-                <DialogActions sx={{ p: 2 }}>
-                  <Button onClick={() => setActivateOpen(false)} disabled={activating} sx={{ textTransform: 'none', color: '#6b7280' }}>
-                    Hủy
-                  </Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleActivateClass}
-                    disabled={activating || !activatePassword || Boolean(activatePasswordError)}
-                    sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#0058be' }}
-                  >
-                    {activating ? 'Đang kích hoạt...' : 'Kích hoạt'}
-                  </Button>
-                </DialogActions>
-              </Dialog>
-
-              <Collapse in={showStudents} unmountOnExit>
-              {loadingStudents ? (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4, gap: 1.5 }}>
-                  <CircularProgress size={22} />
-                  <Typography variant="body2" sx={{ color: '#6b7280', fontSize: 13 }}>
-                    Đang tải danh sách sinh viên của lớp...
+                  <Typography sx={{ fontSize: 12, color: remainingSeats === 0 ? 'success.main' : 'text.secondary', fontWeight: 600 }}>
+                    {remainingSeats === 0 ? 'Đã đủ chỗ' : `Còn ${remainingSeats} chỗ`}
                   </Typography>
                 </Box>
-              ) : students.length === 0 ? (
-                <Alert severity="info" sx={{ borderRadius: 1.5, fontSize: 12 }}>
-                  Lớp hiện chưa có sinh viên nào được ghi danh. Vui lòng chọn file Excel và bấm <strong>Tải lên &amp; Ghi danh</strong> ở trên.
-                </Alert>
-              ) : (
-                <>
-                  <TableContainer
-                    sx={{
-                      border: '1px solid #e4e6ef',
-                      borderRadius: 1.5,
-                      maxHeight: 380,
-                      overflowY: 'auto',
-                    }}
-                  >
-                    <Table size="small" stickyHeader sx={{ '& .MuiTableCell-root': { px: 1 } }}>
-                      <TableHead>
-                        <TableRow sx={{ '& th': { bgcolor: 'action.hover', fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' } }}>
-                          <TableCell align="center" sx={{ width: 40 }}>STT</TableCell>
-                          <TableCell>MÃ SV</TableCell>
-                          <TableCell>HỌ VÀ TÊN</TableCell>
-                          <TableCell>EMAIL</TableCell>
-                          <TableCell sx={{ width: 140 }}>TÀI KHOẢN</TableCell>
-                          {canManageRoster && <TableCell sx={{ width: 120 }} />}
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {filteredStudents.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={canManageRoster ? 6 : 5} align="center" sx={{ py: 3, color: '#9ca3af', fontSize: 12 }}>
-                              Không tìm thấy sinh viên nào khớp với từ khóa &quot;{studentSearch}&quot;
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          filteredStudents.map((s, index) => {
-                            const code = s.studentCode || s.StudentCode || s.code || s.studentId || '—'
-                            const name = s.fullName || s.FullName || s.name || s.studentName || '—'
-                            const email = s.email || s.Email || s.userEmail || '—'
-
-                            return (
-                              <TableRow key={s.studentProfileId || s.id || `${code}-${index}`} hover>
-                                <TableCell align="center" sx={{ fontSize: 12, color: 'text.secondary' }}>
-                                  {index + 1}
-                                </TableCell>
-                                <TableCell sx={{ fontWeight: 700, fontSize: 12, color: '#0058be' }}>
-                                  <Chip
-                                    label={code}
-                                    size="small"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      bgcolor: '#eff6ff',
-                                      color: '#1d4ed8',
-                                      borderRadius: 1,
-                                    }}
-                                  />
-                                </TableCell>
-                                <TableCell sx={{ fontWeight: 600, fontSize: 12, color: 'text.primary' }}>
-                                  {name}
-                                </TableCell>
-                                <TableCell sx={{ fontSize: 12, color: 'text.secondary', wordBreak: 'break-all' }}>
-                                  {email}
-                                </TableCell>
-                                <TableCell>
-                                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
-                                    <AccountStatusChip account={s} />
-                                    {s.activationPending && (
-                                      <Tooltip title="Gửi lại mail">
-                                        <span>
-                                          <IconButton
-                                            size="small"
-                                            color="primary"
-                                            aria-label="Gửi lại mail"
-                                            disabled={resendingId === s.userId}
-                                            onClick={() => handleResend(s.userId)}
-                                            sx={{ p: 0.25 }}
-                                          >
-                                            <MailIcon sx={{ fontSize: 18 }} />
-                                          </IconButton>
-                                        </span>
-                                      </Tooltip>
-                                    )}
-                                  </Box>
-                                </TableCell>
-                                {canManageRoster && (
-                                  <TableCell>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
-                                      {s.status === 'Dropped' ? (
-                                        <>
-                                          <Chip size="small" label="Đã thôi học" sx={{ height: 22, fontSize: 11, fontWeight: 700, bgcolor: '#f1f5f9', color: '#64748b' }} />
-                                          <Tooltip title="Cho học lại">
-                                            <span>
-                                              <IconButton
-                                                size="small"
-                                                aria-label="Cho học lại"
-                                                disabled={rosterBusy === s.studentProfileId}
-                                                onClick={() => undoDrop(s)}
-                                                sx={{ p: 0.25 }}
-                                              >
-                                                <UndoIcon sx={{ fontSize: 18 }} />
-                                              </IconButton>
-                                            </span>
-                                          </Tooltip>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Tooltip title="Thôi học">
-                                            <span>
-                                              <IconButton
-                                                size="small"
-                                                color="error"
-                                                aria-label="Thôi học"
-                                                disabled={rosterBusy === s.studentProfileId}
-                                                onClick={() => setDropTarget(s)}
-                                                sx={{ p: 0.25 }}
-                                              >
-                                                <DropIcon sx={{ fontSize: 18 }} />
-                                              </IconButton>
-                                            </span>
-                                          </Tooltip>
-                                        </>
-                                      )}
-                                    </Box>
-                                  </TableCell>
-                                )}
-                              </TableRow>
-                            )
-                          })
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-
-                  {studentSearch && filteredStudents.length > 0 && (
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5, fontSize: 11 }}>
-                      Hiển thị {filteredStudents.length} / {students.length} sinh viên khớp kết quả tìm kiếm
-                    </Typography>
-                  )}
-                </>
-              )}
-              </Collapse>
+                <LinearProgress
+                  variant="determinate"
+                  value={capacityPct}
+                  sx={{
+                    height: 6,
+                    borderRadius: 99,
+                    bgcolor: isDark ? 'rgba(148,163,184,0.18)' : '#E2E8F0',
+                    '& .MuiLinearProgress-bar': {
+                      borderRadius: 99,
+                      bgcolor: capacityPct >= 100 ? '#16A34A' : '#1F3A5F',
+                    },
+                  }}
+                />
+              </Box>
             </Box>
 
-          </Paper>
-        </Grid>
-
-        {/* Right Column: Phân công giảng viên */}
-        <Grid size={{ xs: 12, md: 5 }} sx={{ alignSelf: 'start' }}>
-          <Paper
-            elevation={0}
-            sx={{
-              p: 3,
-              borderRadius: 2,
-              border: '1px solid #e4e6ef',
-              bgcolor: 'background.paper',
-            }}
-          >
-            <Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16, color: 'text.primary' }}>
-                  Giảng viên phụ trách
-                </Typography>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
-                  onClick={handleOpenAddInstructorDialog}
+            {/* Thẻ Giảng viên phụ trách */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 2,
+                flexWrap: 'wrap',
+                px: 2,
+                py: 1.5,
+                mb: 2.75,
+                borderRadius: '12px',
+                bgcolor: isDark ? 'rgba(148,163,184,0.08)' : '#EDF2F7',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                <Avatar
                   sx={{
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    fontSize: 12,
-                    borderRadius: 1.5,
-                    whiteSpace: 'nowrap',
+                    width: 42,
+                    height: 42,
+                    bgcolor: assignedInstructor ? '#1F3A5F' : isDark ? '#334155' : '#CBD5E1',
+                    color: '#FFFFFF',
+                    fontWeight: 800,
+                    fontSize: 14,
                     flexShrink: 0,
                   }}
                 >
-                  Thêm mới
-                </Button>
+                  {assignedInstructor ? getInitials(assignedInstructor.fullName) : <PersonIcon />}
+                </Avatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontSize: 11.5, color: 'text.secondary', lineHeight: 1.3 }}>
+                    Giảng viên phụ trách
+                  </Typography>
+                  <Typography sx={{ fontSize: 14.5, fontWeight: 800, color: 'text.primary', lineHeight: 1.35 }}>
+                    {assignedInstructor ? assignedInstructor.fullName : 'Chưa phân công giảng viên'}
+                  </Typography>
+                </Box>
               </Box>
 
-              {/* Giảng viên hiện tại của lớp */}
-              {assignedInstructor ? (
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    bgcolor: 'action.hover',
-                    border: '1px solid #e2e8f0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    mb: 2.5,
-                  }}
-                >
-                  <Avatar
+              {canManageRoster && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                  <Button
+                    size="small"
+                    variant="text"
+                    startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
+                    onClick={handleOpenAddInstructorDialog}
                     sx={{
-                      width: 44,
-                      height: 44,
-                      bgcolor: '#0058be',
-                      fontWeight: 800,
-                      fontSize: 14,
+                      color: isDark ? '#93C5FD' : '#1F3A5F',
+                      borderRadius: '10px',
+                      px: 1.5,
+                      py: 0.75,
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textTransform: 'none',
                     }}
                   >
-                    <PersonIcon />
-                  </Avatar>
-                  <Box sx={{ flex: 1 }}>
-                    <Typography variant="body1" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 13 }}>
-                      {assignedInstructor.fullName}
-                    </Typography>
-                    <Typography variant="caption" sx={{ color: '#6b7280', fontSize: 11, display: 'block', mb: 0.5 }}>
-                      {assignedInstructor.email || 'Chưa có email trong hồ sơ'}
-                    </Typography>
-                    <Chip
-                      label={assignedInstructor.academicTitle}
-                      size="small"
-                      sx={{
-                        height: 20,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        bgcolor: '#eaedff',
-                        color: '#0058be',
-                        borderRadius: 1,
-                      }}
-                    />
-                  </Box>
-                </Paper>
-              ) : (
-                <Alert severity="info" sx={{ mb: 2.5, fontSize: 12, borderRadius: 1.5 }}>
-                  Lớp chưa có giảng viên phụ trách.
-                </Alert>
-              )}
-
-              {instructorsError && (
-                <Alert
-                  severity="error"
-                  sx={{ mb: 1.5 }}
-                  action={<Button color="inherit" size="small" onClick={() => {
-                    setInstructorsError('')
-                    setLoadingInstructors(true)
-                    setInstructorReload((value) => value + 1)
-                  }}>Thử lại</Button>}
-                >
-                  {instructorsError}
-                </Alert>
-              )}
-              <Autocomplete
-                fullWidth
-                size="small"
-                options={instructors}
-                loading={loadingInstructors}
-                loadingText="Đang tải giảng viên..."
-                value={instructors.find((inst) => inst.code === instructorForm.instructorCode) || null}
-                onChange={(_, selected) => {
-                  handleSelectInstructor(selected)
-                }}
-                getOptionLabel={(inst) => inst.name}
-                isOptionEqualToValue={(option, value) => option.code === value.code}
-                filterOptions={(options, { inputValue }) => {
-                  const q = inputValue.trim().toLowerCase()
-                  if (!q) return options
-                  return options.filter((inst) =>
-                    [inst.name, inst.code, inst.email].some((v) => v && v.toLowerCase().includes(q))
-                  )
-                }}
-                renderOption={(props, inst) => (
-                  <li {...props} key={inst.code}>
-                    <Typography sx={{ fontSize: 13 }}>
-                      <b>{inst.name}</b>
-                      <Box component="span" sx={{ color: '#6b7280', ml: 1 }}>{inst.code} · {inst.email}</Box>
-                    </Typography>
-                  </li>
-                )}
-                noOptionsText="Không tìm thấy giảng viên"
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label={assignedInstructor ? 'Đổi giảng viên' : 'Chọn giảng viên'}
-                    placeholder="Gõ tên, mã hoặc email"
-                    slotProps={{
-                      ...params.slotProps,
-                      inputLabel: { ...params.slotProps?.inputLabel, shrink: true },
+                    Thêm giảng viên
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => {
+                      if (assignedInstructor) {
+                        const matched = instructors.find(
+                          (i) => i.name?.toLowerCase() === assignedInstructor.fullName?.toLowerCase()
+                        )
+                        if (matched) handleSelectInstructor(matched)
+                      } else {
+                        handleSelectInstructor(null)
+                      }
+                      setOpenChangeLecturerDialog(true)
                     }}
-                  />
-                )}
-              />
+                    sx={{
+                      bgcolor: isDark ? 'background.paper' : '#FFFFFF',
+                      color: 'text.primary',
+                      borderColor: 'divider',
+                      borderRadius: '10px',
+                      px: 2,
+                      py: 0.75,
+                      fontWeight: 700,
+                      fontSize: 13,
+                      textTransform: 'none',
+                      '&:hover': {
+                        bgcolor: isDark ? 'action.hover' : '#F8FAFC',
+                        borderColor: 'text.secondary',
+                      },
+                    }}
+                  >
+                    {assignedInstructor ? 'Đổi giảng viên' : 'Phân công'}
+                  </Button>
+                </Box>
+              )}
             </Box>
 
-            {/* Bottom Form Actions */}
-            <Box sx={{ mt: 2, pt: 1.5, borderTop: '1px solid #f0f2f5' }}>
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={handleAssignInstructor}
-                disabled={assigning || !selectedClassId || !instructorForm.instructorCode}
-                startIcon={assigning ? <CircularProgress size={16} color="inherit" /> : <AssignmentIndIcon />}
+            {/* Thanh tiêu đề Sinh viên + Filter pills + Actions */}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 1.5,
+                mb: 1.75,
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => {
+                    setStudentFilter('all')
+                    setStudentPage(0)
+                  }}
+                  sx={{
+                    border: 'none',
+                    cursor: 'pointer',
+                    px: 1.4,
+                    py: 0.55,
+                    borderRadius: '8px',
+                    fontFamily: 'inherit',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    bgcolor:
+                      studentFilter === 'all'
+                        ? isDark
+                          ? 'rgba(147,197,253,0.16)'
+                          : '#E8EFF7'
+                        : 'transparent',
+                    color:
+                      studentFilter === 'all'
+                        ? isDark
+                          ? '#93C5FD'
+                          : '#1F3A5F'
+                        : 'text.secondary',
+                  }}
+                >
+                  Tất cả {students.length}
+                </Box>
+
+                <Box
+                  component="button"
+                  type="button"
+                  onClick={() => {
+                    setStudentFilter('pending')
+                    setStudentPage(0)
+                  }}
+                  sx={{
+                    border: 'none',
+                    cursor: 'pointer',
+                    px: 1.4,
+                    py: 0.55,
+                    borderRadius: '8px',
+                    fontFamily: 'inherit',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    bgcolor:
+                      studentFilter === 'pending'
+                        ? isDark
+                          ? 'rgba(147,197,253,0.16)'
+                          : '#E8EFF7'
+                        : 'transparent',
+                    color:
+                      studentFilter === 'pending'
+                        ? isDark
+                          ? '#93C5FD'
+                          : '#1F3A5F'
+                        : 'text.secondary',
+                  }}
+                >
+                  Chưa kích hoạt {pendingCount}
+                </Box>
+
+                {pendingCount > 0 && canManageRoster && (
+                  <Button
+                    size="small"
+                    variant="text"
+                    onClick={() => setActivateOpen(true)}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      fontSize: 12.5,
+                      color: isDark ? '#93C5FD' : '#1F3A5F',
+                    }}
+                  >
+                    Kích hoạt {pendingCount} TK
+                  </Button>
+                )}
+              </Box>
+
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Button
+                  size="small"
+                  variant="text"
+                  disabled={students.length === 0}
+                  onClick={() => exportClassStudentsExcel(currentClass, students)}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    fontSize: 13,
+                    color: 'text.primary',
+                    px: 1.5,
+                  }}
+                >
+                  Xuất Excel
+                </Button>
+
+                {canManageRoster && (
+                  <Button
+                    size="small"
+                    variant={importPanelOpen ? 'outlined' : 'contained'}
+                    startIcon={!importPanelOpen ? <UploadFileIcon sx={{ fontSize: 16 }} /> : undefined}
+                    onClick={() => setImportPanelOpen((prev) => !prev)}
+                    sx={
+                      importPanelOpen
+                        ? {
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            borderRadius: 2,
+                            px: 2,
+                            bgcolor: isDark ? 'rgba(148,163,184,0.12)' : '#EDF2F7',
+                            borderColor: 'transparent',
+                            color: 'text.primary',
+                            '&:hover': {
+                              bgcolor: isDark ? 'rgba(148,163,184,0.2)' : '#E2E8F0',
+                              borderColor: 'transparent',
+                            },
+                          }
+                        : {
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            fontSize: 13,
+                            borderRadius: 2,
+                            px: 2,
+                            bgcolor: '#1F3A5F',
+                            '&:hover': { bgcolor: '#162B47' },
+                          }
+                    }
+                  >
+                    {importPanelOpen ? 'Đóng' : 'Nhập danh sách'}
+                  </Button>
+                )}
+              </Box>
+            </Box>
+
+            {/* Khu vực nhập Excel & thêm sinh viên (thu gọn / mở ra) */}
+            <Collapse in={importPanelOpen} unmountOnExit>
+              <Box
                 sx={{
-                  bgcolor: '#0058be',
-                  py: 1.2,
-                  borderRadius: 1.5,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: 13,
-                  lineHeight: 1.4,
-                  whiteSpace: 'normal',
-                  boxShadow: 'none',
-                  '&:hover': { bgcolor: '#0049a3' },
+                  mb: 2,
+                  p: 2,
+                  borderRadius: '12px',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  bgcolor: isDark ? 'rgba(148,163,184,0.05)' : '#F8FAFC',
                 }}
               >
-                {assigning ? 'Đang phân công...' : instructorForm.fullName ? `Xác nhận phân công cho ${instructorForm.fullName}` : 'Chọn giảng viên để phân công'}
-              </Button>
-            </Box>
-          </Paper>
-        </Grid>
-      </Grid>
+                {selectedFile ? (
+                  <Box>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 1.5,
+                      }}
+                    >
+                      <Box>
+                        <Typography sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary' }}>
+                          {selectedFile.name}
+                        </Typography>
+                        <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+                          {filePreview
+                            ? `${filePreview.validCount} sinh viên hợp lệ${filePreview.skippedRows.length > 0 ? `, ${filePreview.skippedRows.length} dòng sẽ bị bỏ qua` : ''}`
+                            : `${(selectedFile.size / 1024).toFixed(1)} KB`}
+                        </Typography>
+                      </Box>
+
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Button
+                          size="small"
+                          disabled={uploading}
+                          onClick={() => {
+                            setSelectedFile(null)
+                            setFilePreview(null)
+                            setImportError('')
+                          }}
+                          sx={{ textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}
+                        >
+                          Bỏ tệp này
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          disabled={uploading || (filePreview && filePreview.validCount === 0)}
+                          onClick={handleUploadRoster}
+                          startIcon={uploading ? <CircularProgress size={14} color="inherit" /> : undefined}
+                          sx={{
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            borderRadius: 2,
+                            px: 2,
+                            bgcolor: '#1F3A5F',
+                            '&:hover': { bgcolor: '#162B47' },
+                          }}
+                        >
+                          {uploading
+                            ? 'Đang ghi danh...'
+                            : filePreview
+                              ? `Ghi danh ${filePreview.validCount} sinh viên`
+                              : 'Tải lên & Ghi danh'}
+                        </Button>
+                      </Box>
+                    </Box>
+
+                    {filePreview?.skippedRows?.length > 0 && (
+                      <Box
+                        sx={{
+                          mt: 1.5,
+                          borderRadius: 2,
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          bgcolor: 'background.paper',
+                          maxHeight: 190,
+                          overflowY: 'auto',
+                        }}
+                      >
+                        {filePreview.skippedRows.map((row) => (
+                          <Box
+                            key={`${row.rowNumber}-${row.code}-${row.email}`}
+                            sx={{
+                              display: 'grid',
+                              gridTemplateColumns: '76px minmax(0, 1fr) auto',
+                              alignItems: 'center',
+                              gap: 1.5,
+                              px: 2,
+                              py: 1,
+                              borderBottom: '1px solid',
+                              borderColor: 'divider',
+                              '&:last-of-type': { borderBottom: 'none' },
+                            }}
+                          >
+                            <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+                              Dòng {row.rowNumber}
+                            </Typography>
+                            <Typography
+                              sx={{
+                                fontSize: 13,
+                                fontWeight: 600,
+                                color: 'text.primary',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {row.name || 'Chưa có tên'}
+                              {row.code ? ` (${row.code})` : ''}
+                            </Typography>
+                            <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#B45309', whiteSpace: 'nowrap' }}>
+                              {row.reason}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                ) : (
+                  <Box>
+                    <Box
+                      component="label"
+                      onDragEnter={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsDragging(true)
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsDragging(true)
+                      }}
+                      onDragLeave={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsDragging(false)
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        setIsDragging(false)
+                        processSelectedFile(e.dataTransfer.files?.[0])
+                      }}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 1.5,
+                        p: 1.75,
+                        border: '1.5px dashed',
+                        borderColor: isDragging ? '#1F3A5F' : 'divider',
+                        borderRadius: 2,
+                        bgcolor: isDragging ? 'action.hover' : 'background.paper',
+                        cursor: 'pointer',
+                        transition: 'all 160ms ease',
+                        '&:hover': { borderColor: '#1F3A5F' },
+                      }}
+                    >
+                      <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                        <CloudUploadIcon sx={{ fontSize: 22, color: isDark ? '#93C5FD' : '#1F3A5F' }} />
+                        <Box>
+                          <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.primary' }}>
+                            Chọn tệp hoặc kéo thả danh sách Excel vào đây
+                          </Typography>
+                          <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+                            Hỗ trợ .xlsx, .xls, .csv (tối đa 5MB)
+                          </Typography>
+                        </Box>
+                      </Box>
+                      <Button
+                        size="small"
+                        startIcon={<DownloadIcon sx={{ fontSize: 15 }} />}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          downloadRosterTemplate()
+                        }}
+                        sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12.5 }}
+                      >
+                        Tải tệp mẫu
+                      </Button>
+                    </Box>
+
+                    {/* Thêm nhanh 1 sinh viên */}
+                    <Box ref={studentComboRef} sx={{ position: 'relative', mt: 1.5 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        placeholder="Hoặc gõ MSSV, họ tên, email để thêm nhanh 1 sinh viên..."
+                        disabled={!selectedClassId || addingStudentFromCombo}
+                        value={studentComboQuery}
+                        onChange={(e) => setStudentComboQuery(e.target.value)}
+                        onFocus={() => {
+                          if (studentComboQuery.trim().length >= 2) setStudentComboOpen(true)
+                        }}
+                        onKeyDown={handleStudentComboKeyDown}
+                        slotProps={{
+                          input: {
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <PersonAddIcon sx={{ fontSize: 17, color: 'text.secondary' }} />
+                              </InputAdornment>
+                            ),
+                            endAdornment: (
+                              <InputAdornment position="end">
+                                {(searchingStudents || addingStudentFromCombo) && (
+                                  <CircularProgress size={16} sx={{ mr: studentComboQuery ? 0.5 : 0 }} />
+                                )}
+                                {studentComboQuery && !addingStudentFromCombo && (
+                                  <IconButton size="small" onClick={handleClearStudentCombo} edge="end" sx={{ p: 0.25 }}>
+                                    <CloseIcon sx={{ fontSize: 16 }} />
+                                  </IconButton>
+                                )}
+                              </InputAdornment>
+                            ),
+                          },
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                            bgcolor: 'background.paper',
+                            fontSize: 13,
+                          },
+                        }}
+                      />
+
+                      {studentComboOpen && studentComboQuery.trim().length >= 2 && (
+                        <Paper
+                          elevation={4}
+                          sx={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            top: '100%',
+                            mt: 0.5,
+                            zIndex: 1300,
+                            borderRadius: 2,
+                            border: '1px solid',
+                            borderColor: 'divider',
+                            bgcolor: 'background.paper',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <Box sx={{ maxHeight: 240, overflowY: 'auto' }}>
+                            {searchingStudents && studentSearchResults.length === 0 ? (
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 2, color: 'text.secondary' }}>
+                                <CircularProgress size={16} />
+                                <Typography sx={{ fontSize: 12.5 }}>Đang tìm kiếm sinh viên...</Typography>
+                              </Box>
+                            ) : studentComboError ? (
+                              <Box sx={{ px: 2, py: 1.5 }}>
+                                <Typography sx={{ fontSize: 12.5, color: 'error.main' }}>{studentComboError}</Typography>
+                              </Box>
+                            ) : sortedStudentSearchResults.length === 0 ? (
+                              <Box sx={{ px: 2, py: 1.5 }}>
+                                <Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>
+                                  Không tìm thấy sinh viên khớp &quot;{studentComboQuery.trim()}&quot;
+                                </Typography>
+                              </Box>
+                            ) : (
+                              sortedStudentSearchResults.map((student, idx) => {
+                                const fullName = student.fullName || student.FullName || student.username || 'Chưa cập nhật tên'
+                                const code =
+                                  student.studentCode ||
+                                  student.StudentCode ||
+                                  student.studentProfile?.studentCode ||
+                                  student.username ||
+                                  '—'
+                                const email = student.email || student.Email || '—'
+                                const enrolled = isStudentEnrolled(student)
+                                const isHighlighted = idx === highlightedStudentIndex
+
+                                return (
+                                  <Box
+                                    key={student.userId || `${code}-${idx}`}
+                                    onMouseEnter={() => setHighlightedStudentIndex(idx)}
+                                    onClick={() => handleSelectStudentFromCombo(student)}
+                                    sx={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      gap: 1.5,
+                                      px: 1.75,
+                                      py: 1,
+                                      cursor: enrolled ? 'default' : 'pointer',
+                                      opacity: enrolled ? 0.6 : 1,
+                                      bgcolor: isHighlighted ? 'action.hover' : 'transparent',
+                                      borderBottom: '1px solid',
+                                      borderColor: 'divider',
+                                    }}
+                                  >
+                                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                                      <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
+                                        {fullName}{' '}
+                                        <Box component="span" sx={{ color: isDark ? '#93C5FD' : '#1F3A5F', fontWeight: 700 }}>
+                                          ({code})
+                                        </Box>
+                                      </Typography>
+                                      <Typography sx={{ fontSize: 11.5, color: 'text.secondary' }}>{email}</Typography>
+                                    </Box>
+                                    {enrolled && <Chip size="small" label="Đã trong lớp" sx={{ height: 22, fontSize: 11 }} />}
+                                  </Box>
+                                )
+                              })
+                            )}
+                          </Box>
+
+                          {!hasExactStudentMatch && (
+                            <Box
+                              onMouseEnter={() => setHighlightedStudentIndex(sortedStudentSearchResults.length)}
+                              onClick={() => handleOpenAddStudentDialog(studentComboQuery)}
+                              sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1,
+                                px: 1.75,
+                                py: 1.15,
+                                borderTop: '1px solid',
+                                borderColor: 'divider',
+                                bgcolor: 'action.hover',
+                                color: isDark ? '#93C5FD' : '#1F3A5F',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <PersonAddIcon sx={{ fontSize: 16 }} />
+                              <Typography sx={{ fontSize: 13, fontWeight: 700 }}>
+                                + Tạo tài khoản mới với mã &quot;{studentComboQuery.trim()}&quot;
+                              </Typography>
+                            </Box>
+                          )}
+                        </Paper>
+                      )}
+                    </Box>
+                  </Box>
+                )}
+
+                {importError && (
+                  <Alert severity="error" sx={{ mt: 1.5 }} onClose={() => setImportError('')}>
+                    {importError}
+                  </Alert>
+                )}
+
+                {importResult && (() => {
+                  const failedRows = readImportResult(importResult).rows.filter((row) => row.outcome === 'Failed')
+                  return (
+                    <Box sx={{ mt: 1.5 }}>
+                      <Alert severity={importSeverity(importResult)} onClose={() => setImportResult(null)}>
+                        {importSummary(importResult)}
+                      </Alert>
+                      {failedRows.length > 0 && (
+                        <TableContainer sx={{ mt: 1, border: '1px solid', borderColor: 'divider', borderRadius: 1.5, maxHeight: 220, bgcolor: 'background.paper' }}>
+                          <Table size="small" stickyHeader>
+                            <TableHead>
+                              <TableRow>
+                                {['Dòng', 'MSSV', 'Họ tên', 'Lỗi'].map((h) => (
+                                  <TableCell key={h} sx={{ fontWeight: 700, fontSize: 12 }}>
+                                    {h}
+                                  </TableCell>
+                                ))}
+                              </TableRow>
+                            </TableHead>
+                            <TableBody>
+                              {failedRows.map((row) => (
+                                <TableRow key={row.rowNumber}>
+                                  <TableCell sx={{ fontSize: 12 }}>{row.rowNumber}</TableCell>
+                                  <TableCell sx={{ fontSize: 12, fontWeight: 600 }}>{row.studentCode || '—'}</TableCell>
+                                  <TableCell sx={{ fontSize: 12 }}>{row.fullName || '—'}</TableCell>
+                                  <TableCell sx={{ fontSize: 12, color: 'error.main' }}>{row.message}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </TableContainer>
+                      )}
+                    </Box>
+                  )
+                })()}
+              </Box>
+            </Collapse>
+
+            {/* Ô tìm kiếm sinh viên trong lớp */}
+            <TextField
+              fullWidth
+              size="small"
+              placeholder="Tìm theo tên, mã SV hoặc email trong lớp"
+              value={studentSearch}
+              onChange={(e) => {
+                setStudentSearch(e.target.value)
+                setStudentPage(0)
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              sx={{
+                mb: 1.75,
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                  fontSize: 13,
+                  bgcolor: isDark ? 'rgba(148,163,184,0.06)' : '#F8FAFC',
+                },
+              }}
+            />
+
+            {selectedStudentIds.length > 0 && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  px: 1.5,
+                  py: 0.75,
+                  mb: 1.25,
+                  borderRadius: 2,
+                  bgcolor: isDark ? 'rgba(147,197,253,0.12)' : '#EDF2F7',
+                }}
+              >
+                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
+                  Đã chọn {selectedStudentIds.length} sinh viên
+                </Typography>
+                <Button size="small" onClick={() => setSelectedStudentIds([])} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                  Bỏ chọn
+                </Button>
+              </Box>
+            )}
+
+            {/* Bảng sinh viên */}
+            {loadingStudents ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 5, gap: 1.5 }}>
+                <CircularProgress size={22} />
+                <Typography variant="body2" color="text.secondary">
+                  Đang tải danh sách sinh viên...
+                </Typography>
+              </Box>
+            ) : students.length === 0 ? (
+              <Box sx={{ py: 5, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: 2.5 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  Lớp chưa có sinh viên nào được ghi danh.
+                </Typography>
+                {canManageRoster && !importPanelOpen && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setImportPanelOpen(true)}
+                    sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 2 }}
+                  >
+                    Nhập danh sách sinh viên
+                  </Button>
+                )}
+              </Box>
+            ) : (
+              <>
+                <TableContainer>
+                  <Table size="small" sx={{ '& th, & td': { py: 1.15 } }}>
+                    <TableHead>
+                      <TableRow sx={{ '& th': { bgcolor: 'transparent', fontWeight: 700, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' } }}>
+                        <TableCell padding="checkbox" sx={{ width: 42 }}>
+                          <Checkbox size="small" checked={allPagedSelected} onChange={toggleSelectAllPaged} />
+                        </TableCell>
+                        <TableCell sx={{ width: 52 }}>STT</TableCell>
+                        <TableCell>Mã SV</TableCell>
+                        <TableCell>Họ và tên</TableCell>
+                        <TableCell>Email</TableCell>
+                        <TableCell>Tài khoản</TableCell>
+                        {canManageRoster && <TableCell align="right" sx={{ width: 72 }} />}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {pagedStudents.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={canManageRoster ? 7 : 6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                            Không có sinh viên nào khớp bộ lọc hiện tại.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        pagedStudents.map((s, index) => {
+                          const rowId = s.studentProfileId || s.id || s.studentCode || `${index}`
+                          const code = s.studentCode || s.StudentCode || s.code || s.studentId || '—'
+                          const name = s.fullName || s.FullName || s.name || s.studentName || '—'
+                          const email = s.email || s.Email || s.userEmail || '—'
+                          const checked = selectedStudentIds.includes(rowId)
+
+                          return (
+                            <TableRow key={rowId} hover selected={checked}>
+                              <TableCell padding="checkbox">
+                                <Checkbox size="small" checked={checked} onChange={() => toggleSelectStudent(rowId)} />
+                              </TableCell>
+                              <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>
+                                {safeStudentPage * studentRowsPerPage + index + 1}
+                              </TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: isDark ? '#93C5FD' : '#1F3A5F', whiteSpace: 'nowrap' }}>
+                                {code}
+                              </TableCell>
+                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
+                                {name}
+                              </TableCell>
+                              <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>
+                                {email}
+                              </TableCell>
+                              <TableCell>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
+                                  <AccountStatusChip account={s} />
+                                  {s.activationPending && (
+                                    <Tooltip title="Gửi lại email tài khoản">
+                                      <span>
+                                        <IconButton
+                                          size="small"
+                                          disabled={resendingId === s.userId}
+                                          onClick={() => handleResend(s.userId)}
+                                          sx={{ p: 0.25, color: 'text.secondary' }}
+                                        >
+                                          <MailIcon sx={{ fontSize: 17 }} />
+                                        </IconButton>
+                                      </span>
+                                    </Tooltip>
+                                  )}
+                                </Box>
+                              </TableCell>
+                              {canManageRoster && (
+                                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                                  {s.status === 'Dropped' ? (
+                                    <Tooltip title="Cho học lại">
+                                      <span>
+                                        <IconButton
+                                          size="small"
+                                          disabled={rosterBusy === s.studentProfileId}
+                                          onClick={() => undoDrop(s)}
+                                          sx={{ color: 'text.secondary' }}
+                                        >
+                                          <UndoIcon sx={{ fontSize: 18 }} />
+                                        </IconButton>
+                                      </span>
+                                    </Tooltip>
+                                  ) : (
+                                    <Tooltip title="Cho thôi học">
+                                      <span>
+                                        <IconButton
+                                          size="small"
+                                          disabled={rosterBusy === s.studentProfileId}
+                                          onClick={() => setDropTarget(s)}
+                                          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                                        >
+                                          <DropIcon sx={{ fontSize: 18 }} />
+                                        </IconButton>
+                                      </span>
+                                    </Tooltip>
+                                  )}
+                                </TableCell>
+                              )}
+                            </TableRow>
+                          )
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+
+                {filteredStudents.length > 0 && (
+                  <TablePagination
+                    component="div"
+                    count={filteredStudents.length}
+                    page={safeStudentPage}
+                    onPageChange={(_, nextPage) => setStudentPage(nextPage)}
+                    rowsPerPage={studentRowsPerPage}
+                    onRowsPerPageChange={(e) => {
+                      setStudentRowsPerPage(parseInt(e.target.value, 10))
+                      setStudentPage(0)
+                    }}
+                    rowsPerPageOptions={[10, 20, 50]}
+                    labelRowsPerPage="Số dòng / trang:"
+                    sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Paper>
+
+      {/* Dialog Đổi / Phân công giảng viên */}
+      <Dialog
+        open={openChangeLecturerDialog}
+        onClose={() => !assigning && setOpenChangeLecturerDialog(false)}
+        maxWidth="xs"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 2.5 } } }}
+      >
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>{assignedInstructor ? 'Đổi giảng viên phụ trách' : 'Phân công giảng viên'}</span>
+          <Button
+            size="small"
+            startIcon={<PersonAddIcon sx={{ fontSize: 15 }} />}
+            onClick={() => {
+              setOpenChangeLecturerDialog(false)
+              handleOpenAddInstructorDialog()
+            }}
+            sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12 }}
+          >
+            Tạo mới
+          </Button>
+        </DialogTitle>
+        <DialogContent dividers>
+          {instructorsError && (
+            <Alert
+              severity="error"
+              sx={{ mb: 1.5 }}
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => {
+                    setInstructorsError('')
+                    setLoadingInstructors(true)
+                    setInstructorReload((v) => v + 1)
+                  }}
+                >
+                  Thử lại
+                </Button>
+              }
+            >
+              {instructorsError}
+            </Alert>
+          )}
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+            Chọn giảng viên phụ trách cho lớp <strong>{currentClass?.classCode}</strong>:
+          </Typography>
+          <Autocomplete
+            fullWidth
+            size="small"
+            options={instructors}
+            loading={loadingInstructors}
+            loadingText="Đang tải giảng viên..."
+            value={instructors.find((inst) => inst.code === instructorForm.instructorCode) || null}
+            onChange={(_, selected) => handleSelectInstructor(selected)}
+            getOptionLabel={(inst) => inst.name}
+            isOptionEqualToValue={(option, value) => option.code === value.code}
+            filterOptions={(options, { inputValue }) => {
+              const q = inputValue.trim().toLowerCase()
+              if (!q) return options
+              return options.filter((inst) =>
+                [inst.name, inst.code, inst.email].some((v) => v && v.toLowerCase().includes(q))
+              )
+            }}
+            renderOption={(props, inst) => (
+              <li {...props} key={inst.code}>
+                <Typography sx={{ fontSize: 13 }}>
+                  <b>{inst.name}</b>
+                  <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
+                    {inst.code} · {inst.email}
+                  </Box>
+                </Typography>
+              </li>
+            )}
+            noOptionsText="Không tìm thấy giảng viên"
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Giảng viên"
+                placeholder="Gõ tên, mã hoặc email"
+                slotProps={{
+                  ...params.slotProps,
+                  inputLabel: { ...params.slotProps?.inputLabel, shrink: true },
+                }}
+              />
+            )}
+          />
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setOpenChangeLecturerDialog(false)} disabled={assigning} sx={{ textTransform: 'none' }}>
+            Hủy
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleAssignInstructor}
+            disabled={assigning || !selectedClassId || !instructorForm.instructorCode}
+            startIcon={assigning ? <CircularProgress size={16} color="inherit" /> : <AssignmentIndIcon />}
+            sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#162B47' } }}
+          >
+            {assigning ? 'Đang lưu...' : 'Xác nhận'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dialog kích hoạt tài khoản chờ */}
+      <Dialog open={activateOpen} onClose={() => !activating && setActivateOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Kích hoạt {pendingCount} tài khoản chờ</DialogTitle>
+        <DialogContent dividers>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 2 }}>
+            Các sinh viên đang chờ kích hoạt của lớp sẽ dùng chung mật khẩu tạm này. Lần đầu đăng nhập phải đổi mật khẩu.
+          </Typography>
+          <TextField
+            label="Mật khẩu tạm *"
+            size="small"
+            fullWidth
+            autoFocus
+            value={activatePassword}
+            onChange={(e) => setActivatePassword(e.target.value)}
+            error={Boolean(activatePasswordError)}
+            helperText={activatePasswordError || 'Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số'}
+          />
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setActivateOpen(false)} disabled={activating} sx={{ textTransform: 'none' }}>
+            Hủy
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleActivateClass}
+            disabled={activating || !activatePassword || Boolean(activatePasswordError)}
+            sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#162B47' } }}
+          >
+            {activating ? 'Đang kích hoạt...' : 'Kích hoạt'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Modal Tạo & Thêm Sinh Viên Mới Vào Lớp */}
       <Dialog
@@ -2322,7 +2955,7 @@ export default function ImportRosterFaculty() {
                     input: {
                       endAdornment: checkingStudentCode ? (
                         <InputAdornment position="end">
-                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
+                          <CircularProgress size={16} sx={{ color: '#1F3A5F' }} />
                         </InputAdornment>
                       ) : null,
                     },
@@ -2400,7 +3033,7 @@ export default function ImportRosterFaculty() {
                       readOnly: Boolean(matchedStudentByCode),
                       endAdornment: checkingStudentEmail ? (
                         <InputAdornment position="end">
-                          <CircularProgress size={16} sx={{ color: '#0058be' }} />
+                          <CircularProgress size={16} sx={{ color: '#1F3A5F' }} />
                         </InputAdornment>
                       ) : null,
                     },
@@ -2441,7 +3074,7 @@ export default function ImportRosterFaculty() {
                           border: 'none',
                           background: 'none',
                           p: 0,
-                          color: '#0058be',
+                          color: '#1F3A5F',
                           fontWeight: 700,
                           fontSize: 'inherit',
                           fontFamily: 'inherit',
@@ -2471,7 +3104,7 @@ export default function ImportRosterFaculty() {
               variant="contained"
               disabled={addingStudent || Boolean(matchedStudentByEmail && !matchedStudentByCode)}
               startIcon={addingStudent ? <CircularProgress size={16} color="inherit" /> : <CheckCircleIcon />}
-              sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#0049a3' } }}
+              sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#162B47' } }}
             >
               {addingStudent
                 ? matchedStudentByCode
@@ -2607,7 +3240,7 @@ export default function ImportRosterFaculty() {
             onClick={handleCreateNewInstructor}
             disabled={creatingInstructor}
             startIcon={creatingInstructor ? <CircularProgress size={16} color="inherit" /> : <CheckCircleIcon />}
-            sx={{ bgcolor: '#0058be', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#0049a3' } }}
+            sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700, '&:hover': { bgcolor: '#162B47' } }}
           >
             {creatingInstructor ? 'Đang lưu...' : 'Lưu lựa chọn'}
           </Button>

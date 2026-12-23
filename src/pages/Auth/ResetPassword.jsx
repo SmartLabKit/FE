@@ -114,7 +114,7 @@ export default function ResetPassword() {
             height: 56,
             borderRadius: 2.5,
             bgcolor: isDone ? '#ecfdf5' : '#eaedff',
-            color: isDone ? '#059669' : '#0058be',
+            color: isDone ? '#059669' : '#1F3A5F',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -148,7 +148,7 @@ export default function ResetPassword() {
             endIcon={<ArrowForward />}
             onClick={() => navigate('/login')}
             sx={{
-              bgcolor: '#0058be',
+              bgcolor: '#1F3A5F',
               py: 1.2,
               borderRadius: 1.5,
               textTransform: 'none',
@@ -224,7 +224,7 @@ export default function ResetPassword() {
               disabled={loading}
               endIcon={loading ? <CircularProgress size={16} color="inherit" /> : <ArrowForward />}
               sx={{
-                bgcolor: '#0058be',
+                bgcolor: '#1F3A5F',
                 py: 1.2,
                 borderRadius: 1.5,
                 textTransform: 'none',
@@ -238,7 +238,7 @@ export default function ResetPassword() {
             </Button>
 
             <Box sx={{ mt: 1 }}>
-              <Link to="/login" style={{ color: '#0058be', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
+              <Link to="/login" style={{ color: '#1F3A5F', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
                 Quay lại Đăng nhập
               </Link>
             </Box>

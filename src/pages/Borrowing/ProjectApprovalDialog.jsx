@@ -436,7 +436,7 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                           >
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#0058be' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#1F3A5F' }}>
                                   #{br.requestCode || '—'}
                                 </Typography>
                                 {isSupplementaryPurpose(br.purpose) && (

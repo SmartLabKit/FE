@@ -222,7 +222,7 @@ export default function InventoryLedger() {
             ) : rows.map((row) => (
               <Paper key={row.transactionId} variant="outlined" sx={{ p: 1.5, borderColor: '#e4e6ef', borderRadius: 1.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#0058be' }}>
+                  <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#1F3A5F' }}>
                     {TRANSACTION_TYPES[row.type] || row.type}
                   </Typography>
                   <Typography sx={{ fontWeight: 800, fontSize: 13, color: row.quantityChange < 0 ? '#c62828' : row.quantityChange > 0 ? '#2e7d32' : '#64748b' }}>

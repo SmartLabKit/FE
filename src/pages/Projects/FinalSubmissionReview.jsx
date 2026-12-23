@@ -351,7 +351,7 @@ export default function FinalSubmissionReview() {
                     '&:hover': { bgcolor: 'action.hover' },
                   }}
                 >
-                  <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eef4ff', color: '#0058be', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: '#eef4ff', color: '#1F3A5F', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <SubmissionIcon />
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -417,7 +417,7 @@ export default function FinalSubmissionReview() {
                 target="_blank"
                 rel="noopener noreferrer"
                 endIcon={<OpenIcon sx={{ fontSize: 16 }} />}
-                sx={{ textTransform: 'none', fontWeight: 700, boxShadow: 'none', bgcolor: '#0058be', flexShrink: 0 }}
+                sx={{ textTransform: 'none', fontWeight: 700, boxShadow: 'none', bgcolor: '#1F3A5F', flexShrink: 0 }}
               >
                 Mở báo cáo
               </Button>
