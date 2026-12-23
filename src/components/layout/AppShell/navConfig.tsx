@@ -67,7 +67,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Kho & linh kiện (gom nhóm gọn gàng)
   {
-    label: 'Nghiệp vụ kho',
+    label: 'Vận hành kho',
     icon: <WarehouseIcon fontSize="small" />,
     path: '#group-warehouse',
     children: [
@@ -93,7 +93,7 @@ export const NAV_ITEMS: NavItem[] = [
 
   // Bàn giao, trả đồ & sự cố tại Lab
   {
-    label: 'Xử lý nghiệp vụ',
+    label: 'Vận hành phòng lab',
     icon: <BorrowReturnIcon fontSize="small" />,
     path: '#group-lab-ops',
     children: [
