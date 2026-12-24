@@ -635,56 +635,87 @@ export default function LabBorrowManagement() {
         )}
         {actionError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError('')}>{actionError}</Alert>}
 
-        <SummaryStatCards
-          items={[
-            {
-              label: 'Đơn quá hạn',
-              value: Number(todo?.overdue || 0).toLocaleString('vi-VN'),
-              color: Number(todo?.overdue || 0) > 0 ? '#dc2626' : undefined,
-              active: !showReturnSlipsOnly && overdueFilter,
-              onClick: () => {
-                setShowReturnSlipsOnly(false)
-                setOverdueFilter(true)
-                setStatus('')
-                setPage(1)
-              },
-            },
-            {
-              label: 'Chờ lab xác nhận',
-              value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'),
-              color: '#245B8E',
-              active: !showReturnSlipsOnly && !overdueFilter && status === 'Approved',
-              onClick: () => {
-                setShowReturnSlipsOnly(false)
-                setOverdueFilter(false)
-                setStatus('Approved')
-                setPage(1)
-              },
-            },
-            {
-              label: 'Chờ giao linh kiện',
-              value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'),
-              color: '#8F5212',
-              active: !showReturnSlipsOnly && !overdueFilter && status === 'Ready',
-              onClick: () => {
-                setShowReturnSlipsOnly(false)
-                setOverdueFilter(false)
-                setStatus('Ready')
-                setPage(1)
-              },
-            },
-            {
-              label: 'Phiếu trả chờ xử lý',
-              value: Number(todo?.slips || 0).toLocaleString('vi-VN'),
-              color: '#1F5E40',
-              active: showReturnSlipsOnly,
-              onClick: () => {
-                setShowReturnSlipsOnly(true)
-                setPage(1)
-              },
-            },
-          ]}
-        />
+        {(() => {
+          const resetToAll = () => {
+            setOverdueFilter(false)
+            setStatus('')
+            setShowReturnSlipsOnly(false)
+            setPage(1)
+          }
+          const isOverdueActive = !showReturnSlipsOnly && overdueFilter
+          const isApprovedActive = !showReturnSlipsOnly && !overdueFilter && status === 'Approved'
+          const isReadyActive = !showReturnSlipsOnly && !overdueFilter && status === 'Ready'
+          const isSlipsActive = showReturnSlipsOnly
+
+          return (
+            <SummaryStatCards
+              items={[
+                {
+                  label: 'Đơn quá hạn',
+                  value: Number(todo?.overdue || 0).toLocaleString('vi-VN'),
+                  color: Number(todo?.overdue || 0) > 0 ? '#dc2626' : undefined,
+                  active: isOverdueActive,
+                  onClick: () => {
+                    if (isOverdueActive) {
+                      resetToAll()
+                      return
+                    }
+                    setShowReturnSlipsOnly(false)
+                    setOverdueFilter(true)
+                    setStatus('')
+                    setPage(1)
+                  },
+                },
+                {
+                  label: 'Chờ lab xác nhận',
+                  value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'),
+                  color: '#245B8E',
+                  active: isApprovedActive,
+                  onClick: () => {
+                    if (isApprovedActive) {
+                      resetToAll()
+                      return
+                    }
+                    setShowReturnSlipsOnly(false)
+                    setOverdueFilter(false)
+                    setStatus('Approved')
+                    setPage(1)
+                  },
+                },
+                {
+                  label: 'Chờ giao linh kiện',
+                  value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'),
+                  color: '#8F5212',
+                  active: isReadyActive,
+                  onClick: () => {
+                    if (isReadyActive) {
+                      resetToAll()
+                      return
+                    }
+                    setShowReturnSlipsOnly(false)
+                    setOverdueFilter(false)
+                    setStatus('Ready')
+                    setPage(1)
+                  },
+                },
+                {
+                  label: 'Phiếu trả chờ xử lý',
+                  value: Number(todo?.slips || 0).toLocaleString('vi-VN'),
+                  color: '#1F5E40',
+                  active: isSlipsActive,
+                  onClick: () => {
+                    if (isSlipsActive) {
+                      resetToAll()
+                      return
+                    }
+                    setShowReturnSlipsOnly(true)
+                    setPage(1)
+                  },
+                },
+              ]}
+            />
+          )
+        })()}
 
         {(showReturnSlipsOnly || todo.slips > 0) && (
           <Paper variant="outlined" sx={{ mb: 2, overflow: 'hidden' }}>
@@ -886,10 +917,10 @@ export default function LabBorrowManagement() {
               <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '22%' : '20%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '23%' : '20%' }}>
                       <TableSortLabel {...getRequestSortProps('requestCode')}>Mã đơn</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '24%' : '21%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '25%' : '22%' }}>
                       <TableSortLabel {...getRequestSortProps('requesterName')}>Sinh viên</TableSortLabel>
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '14%' : '12%' }}>
@@ -903,7 +934,7 @@ export default function LabBorrowManagement() {
                     <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '16%' : '15%' }}>
                       <TableSortLabel {...getRequestSortProps('dueDate', 'asc')}>Hạn trả</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '24%' : '22%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '22%' : '21%' }}>
                       <TableSortLabel {...getRequestSortProps('status')}>Trạng thái</TableSortLabel>
                     </TableCell>
                   </TableRow>
@@ -989,7 +1020,7 @@ export default function LabBorrowManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
                           <DotStatus color={meta.dotColor} label={meta.label} />
                           {overdueRow && (
                             <Button

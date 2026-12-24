@@ -9,6 +9,34 @@ function getRows(result) {
   return []
 }
 
+function getRowId(row) {
+  return row?.borrowRequestId || row?.id
+}
+
+function mergeOverdueFirst(overdueRows, mainRows) {
+  if (!overdueRows.length) return mainRows
+  const seenIds = new Set()
+  const normalizedOverdue = []
+
+  for (const row of overdueRows) {
+    const id = getRowId(row)
+    if (id) {
+      if (seenIds.has(id)) continue
+      seenIds.add(id)
+    }
+    normalizedOverdue.push(
+      row?.isOverdue || row?.status === 'Overdue' ? row : { ...row, isOverdue: true },
+    )
+  }
+
+  const remainingMain = mainRows.filter((row) => {
+    const id = getRowId(row)
+    return !id || !seenIds.has(id)
+  })
+
+  return [...normalizedOverdue, ...remainingMain]
+}
+
 export function useLabBorrowRequests({ status, overdue, search, page, size = 20 }) {
   const [requests, setRequests] = useState([])
   const [requestResult, setRequestResult] = useState(null)
@@ -22,15 +50,31 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20 
     setLoading(true)
     setError('')
     try {
-      const requestsResponse = await borrowService.getLabBorrowRequests({
-        status: status || undefined,
-        overdue: overdue ? true : undefined,
-        search: search || undefined,
-        page,
-        size,
-      })
+      const shouldPrependOverdue = !status && !overdue && page === 1
+      const [requestsResponse, overdueResponse] = await Promise.all([
+        borrowService.getLabBorrowRequests({
+          status: status || undefined,
+          overdue: overdue ? true : undefined,
+          search: search || undefined,
+          page,
+          size,
+        }),
+        shouldPrependOverdue
+          ? borrowService
+            .getLabBorrowRequests({
+              overdue: true,
+              search: search || undefined,
+              page: 1,
+              size,
+            })
+            .catch(() => null)
+          : Promise.resolve(null),
+      ])
+
+      const mainRows = getRows(requestsResponse)
+      const overdueRows = overdueResponse ? getRows(overdueResponse) : []
       setRequestResult(requestsResponse)
-      setRequests(getRows(requestsResponse))
+      setRequests(shouldPrependOverdue ? mergeOverdueFirst(overdueRows, mainRows) : mainRows)
     } catch (loadError) {
       setError(loadError.message || 'Không thể tải dữ liệu đơn mượn Lab.')
     } finally {
