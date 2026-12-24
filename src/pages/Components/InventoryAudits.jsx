@@ -30,7 +30,6 @@ import {
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
-import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
@@ -538,11 +537,8 @@ export default function InventoryAudits({ embedded = false }) {
             label="Trạng thái"
             value={status}
             onChange={(event) => {
-              const val = event.target.value
-              runViewModeTransition(() => {
-                setStatus(val)
-                setPage(1)
-              })
+              setStatus(event.target.value)
+              setPage(1)
             }}
             slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{ minWidth: 180 }}

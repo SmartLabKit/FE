@@ -24,7 +24,6 @@ import {
   Typography,
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
-import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
@@ -235,11 +234,8 @@ export default function IssueReports() {
                     label="Phòng Lab"
                     value={roomId}
                     onChange={(event) => {
-                      const val = event.target.value
-                      runViewModeTransition(() => {
-                        setRoomId(val)
-                        setPage(1)
-                      })
+                      setRoomId(event.target.value)
+                      setPage(1)
                     }}
                     slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                     sx={{ minWidth: 165 }}
@@ -258,11 +254,8 @@ export default function IssueReports() {
                   label="Loại sự cố"
                   value={issueType}
                   onChange={(event) => {
-                    const val = event.target.value
-                    runViewModeTransition(() => {
-                      setIssueType(val)
-                      setPage(1)
-                    })
+                    setIssueType(event.target.value)
+                    setPage(1)
                   }}
                   slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                   sx={{ minWidth: 140 }}
@@ -276,11 +269,8 @@ export default function IssueReports() {
                   label="Trạng thái"
                   value={statusFilter}
                   onChange={(event) => {
-                    const val = event.target.value
-                    runViewModeTransition(() => {
-                      setStatusFilter(val)
-                      setPage(1)
-                    })
+                    setStatusFilter(event.target.value)
+                    setPage(1)
                   }}
                   slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
                   sx={{ minWidth: 155 }}

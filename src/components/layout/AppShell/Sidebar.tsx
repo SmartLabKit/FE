@@ -142,19 +142,27 @@ export default function Sidebar({
       setPillRect(null)
       return
     }
-    setPillRect({
-      top: aRect.top - cRect.top + container.scrollTop,
-      left: aRect.left - cRect.left + container.scrollLeft,
-      width: aRect.width,
-      height: aRect.height,
+    const nextRect = {
+      top: Math.round(aRect.top - cRect.top + container.scrollTop),
+      left: Math.round(aRect.left - cRect.left + container.scrollLeft),
+      width: Math.round(aRect.width),
+      height: Math.round(aRect.height),
       radius: isCollapsed ? '50%' : getComputedStyle(activeEl).borderRadius || '10px',
-    })
+    }
+    setPillRect((prev) =>
+      prev &&
+      prev.top === nextRect.top &&
+      prev.left === nextRect.left &&
+      prev.width === nextRect.width &&
+      prev.height === nextRect.height &&
+      prev.radius === nextRect.radius
+        ? prev
+        : nextRect
+    )
   }, [isCollapsed])
 
   useLayoutEffect(() => {
     measureActivePill()
-    const timer = window.setTimeout(measureActivePill, 260)
-    return () => window.clearTimeout(timer)
   }, [measureActivePill, items, openGroups, isActive])
 
   useEffect(() => {

@@ -66,7 +66,7 @@ function AnimatedStatValue({ value }) {
       return undefined
     }
 
-    const duration = 520
+    const duration = 320
     let startTime = null
     let frameId = null
 

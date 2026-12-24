@@ -40,7 +40,6 @@ import CloseIcon from '@mui/icons-material/Close'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import PortalLayout from '../../components/layout/PortalLayout'
-import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import OriginDialog, { getClickOrigin } from '../../components/common/OriginDialog'
@@ -761,11 +760,9 @@ export default function LabBorrowManagement() {
                     onChange={(event) => {
                       const chosen = ORDER_STATUS_FILTERS.find((opt) => opt.key === event.target.value)
                       if (!chosen) return
-                      runViewModeTransition(() => {
-                        setPage(1)
-                        setStatus(chosen.status)
-                        setOverdueFilter(chosen.overdue)
-                      })
+                      setPage(1)
+                      setStatus(chosen.status)
+                      setOverdueFilter(chosen.overdue)
                     }}
                     slotProps={{ inputLabel: { shrink: true } }}
                     sx={{ minWidth: 175 }}
