@@ -332,7 +332,7 @@ export default function SemesterClassManager({ onNext }) {
     }
     const semesterDays = (Date.parse(semesterForm.endDate) - Date.parse(semesterForm.startDate)) / 86400000
     if (semesterDays > MAX_SEMESTER_DAYS) {
-      setSemesterError('Kỳ học dài tối đa 6 tháng, hãy kiểm tra lại ngày kết thúc')
+      setSemesterError('Học kỳ dài tối đa 6 tháng, hãy kiểm tra lại ngày kết thúc')
       return
     }
     const todayVn = getVietnamDateInputValue()
@@ -340,7 +340,7 @@ export default function SemesterClassManager({ onNext }) {
     if ((isCreate || semesterForm.startDate !== originalDates.startDate) && semesterForm.startDate < todayVn) {
       setSemesterError(
         isCreate
-          ? 'Không thể tạo kỳ học trong quá khứ: ngày bắt đầu phải từ hôm nay trở đi'
+          ? 'Không thể tạo học kỳ trong quá khứ: ngày bắt đầu phải từ hôm nay trở đi'
           : 'Ngày bắt đầu mới không được ở quá khứ'
       )
       return
@@ -487,7 +487,7 @@ export default function SemesterClassManager({ onNext }) {
     try {
       if (itemToDelete.type === 'semester') {
         await academicService.deleteSemester(itemToDelete.id)
-        showToast(`Đã xóa kỳ học ${itemToDelete.name}`, 'success')
+        showToast(`Đã xóa học kỳ ${itemToDelete.name}`, 'success')
         const updatedSems = await academicService.getSemesters()
         setSemesters(updatedSems || [])
         if (selectedSemesterId === itemToDelete.id) {
@@ -607,7 +607,7 @@ export default function SemesterClassManager({ onNext }) {
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 15 }}>
-              Chọn kỳ học
+              Chọn học kỳ
             </Typography>
             <FormControl size="small" sx={{ minWidth: 118 }}>
               <Select
@@ -868,11 +868,11 @@ export default function SemesterClassManager({ onNext }) {
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <Typography variant="h5" sx={{ fontWeight: 800, fontSize: 22, color: 'text.primary', lineHeight: 1.2 }}>
-                {currentSemester ? currentSemester.semesterCode : 'Chưa chọn kỳ học'}
+                {currentSemester ? currentSemester.semesterCode : 'Chưa chọn học kỳ'}
               </Typography>
               {currentSemester && (
                 <>
-                  <Tooltip title="Chỉnh sửa kỳ học">
+                  <Tooltip title="Chỉnh sửa học kỳ">
                     <IconButton
                       size="small"
                       onClick={() => handleOpenEditSemester(currentSemester)}
@@ -881,7 +881,7 @@ export default function SemesterClassManager({ onNext }) {
                       <EditIcon sx={{ fontSize: 16 }} />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="Xóa kỳ học">
+                  <Tooltip title="Xóa học kỳ">
                     <IconButton
                       size="small"
                       onClick={() => {

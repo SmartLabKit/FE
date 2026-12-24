@@ -4,7 +4,7 @@ export const academicService = {
   // ===================== KỲ HỌC (SEMESTERS) =====================
 
   /**
-   * Lấy danh sách tất cả kỳ học
+   * Lấy danh sách tất cả học kỳ
    * GET /api/semesters
    * Quyền: Đăng nhập
    * Trả về (200): SemesterResponse[]
@@ -14,12 +14,12 @@ export const academicService = {
       const response = await api.get('/api/semesters')
       return response.data?.data || response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải danh sách kỳ học'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể tải danh sách học kỳ'), { cause: error })
     }
   },
 
   /**
-   * Lấy chi tiết một kỳ học
+   * Lấy chi tiết một học kỳ
    * GET /api/semesters/{id}
    * Quyền: Đăng nhập
    * Path: id (guid)
@@ -30,12 +30,12 @@ export const academicService = {
       const response = await api.get(`/api/semesters/${id}`)
       return response.data?.data || response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Không thể tải chi tiết kỳ học'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Không thể tải chi tiết học kỳ'), { cause: error })
     }
   },
 
   /**
-   * Tạo kỳ học mới
+   * Tạo học kỳ mới
    * POST /api/semesters
    * Quyền: ACADEMIC_MANAGE (Admin)
    * Body (JSON): CreateSemesterRequest { semesterCode, term, year, startDate, endDate, isActive }
@@ -46,12 +46,12 @@ export const academicService = {
       const response = await api.post('/api/semesters', data)
       return response.data?.data || response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Tạo kỳ học không thành công'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Tạo học kỳ không thành công'), { cause: error })
     }
   },
 
   /**
-   * Cập nhật kỳ học
+   * Cập nhật học kỳ
    * PUT /api/semesters/{id}
    * Quyền: ACADEMIC_MANAGE (Admin)
    * Path: id (guid)
@@ -63,12 +63,12 @@ export const academicService = {
       const response = await api.put(`/api/semesters/${id}`, data)
       return response.data?.data || response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Cập nhật kỳ học không thành công'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Cập nhật học kỳ không thành công'), { cause: error })
     }
   },
 
   /**
-   * Xóa kỳ học (chỉ khi không có lớp)
+   * Xóa học kỳ (chỉ khi không có lớp)
    * DELETE /api/semesters/{id}
    * Quyền: ACADEMIC_MANAGE (Admin)
    * Path: id (guid)
@@ -79,7 +79,7 @@ export const academicService = {
       const response = await api.delete(`/api/semesters/${id}`)
       return response.data
     } catch (error) {
-      throw new Error(extractErrorMessage(error, 'Xóa kỳ học không thành công'), { cause: error })
+      throw new Error(extractErrorMessage(error, 'Xóa học kỳ không thành công'), { cause: error })
     }
   },
 

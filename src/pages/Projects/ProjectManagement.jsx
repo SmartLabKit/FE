@@ -2005,7 +2005,7 @@ export default function ProjectManagement() {
                   }}
                 >
                   <Box>
-                    <Typography variant="caption" color="text.secondary" display="block">Kỳ học</Typography>
+                    <Typography variant="caption" color="text.secondary" display="block">Học kỳ</Typography>
                     <Typography variant="body2" sx={{ fontWeight: 700, color: '#1e293b' }}>
                       {borrowDeadline.semesterCode || '—'}
                     </Typography>

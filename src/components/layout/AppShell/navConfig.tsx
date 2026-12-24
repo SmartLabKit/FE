@@ -46,7 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '#group-admin-academic',
     roles: ['Admin'],
     children: [
-      { label: 'Kỳ học & lớp học', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
+      { label: 'Học kỳ & lớp học', icon: <SchoolIcon fontSize="small" />, path: '/class-setup/admin/semesters', roles: ['Admin'] },
       { label: 'Danh mục môn học', icon: <MenuBookIcon fontSize="small" />, path: '/class-setup/admin/courses', roles: ['Admin'] },
       { label: 'Danh sách lớp & phân công', icon: <ApprovalsIcon fontSize="small" />, path: '/class-setup/admin/roster', roles: ['Admin'] },
     ],

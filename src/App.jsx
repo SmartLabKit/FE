@@ -5,7 +5,6 @@ import { Box, CircularProgress } from '@mui/material'
 import { AuthProvider } from './context/AuthContext'
 import { BreadcrumbProvider } from './context/BreadcrumbContext'
 import RequireRole from './components/common/RequireRole'
-import TopProgressBar from './components/common/TopProgressBar'
 
 const HomePage = lazy(() => import('./pages/HomePage'))
 const Login = lazy(() => import('./pages/Login/Login.jsx'))
@@ -60,7 +59,6 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <TopProgressBar />
         <BreadcrumbProvider>
           <Suspense fallback={<RouteFallback />}>
             <Routes>

@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { keyframes } from '@mui/system'
 import {
   ArrowForward,
+  CheckCircleOutlined,
   HelpOutlined,
   LockOutlined,
   PersonOutlined,
@@ -43,22 +44,42 @@ const laserScan = keyframes`
   100% { left: 100%; opacity: 0; }
 `;
 
+const loginFadeUp = keyframes`
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+`;
+
+const loginShake = keyframes`
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+`;
+
 function Login() {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberLogin, setRememberLogin] = useState(true)
   const [loading, setLoading] = useState(false)
+  const [enteringPortal, setEnteringPortal] = useState(false)
+  const [shakeCount, setShakeCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState('')
   const [fieldError, setFieldError] = useState(null) // 'identifier' | 'password' | null
   const [infoModal, setInfoModal] = useState(null) // 'support' | 'privacy' | 'terms' | null
 
   const identifierRef = useRef(null)
   const passwordRef = useRef(null)
+  const enterTimerRef = useRef(null)
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'))
 
   const navigate = useNavigate()
   const { login } = useAuth()
+
+  useEffect(() => () => {
+    if (enterTimerRef.current) clearTimeout(enterTimerRef.current)
+  }, [])
 
   const clearError = () => {
     if (errorMessage) setErrorMessage('')
@@ -100,12 +121,22 @@ function Login() {
     try {
       const result = await login(identifier.trim(), password)
       if (result.success && result.user) {
-        navigate(result.user.defaultRoute || '/class-setup')
+        const targetRoute = result.user.defaultRoute || '/class-setup'
+        try {
+          sessionStorage.setItem('sk_login_sweep', '1')
+        } catch {
+          // ignore storage errors
+        }
+        setEnteringPortal(true)
+        navigate(targetRoute, { replace: true })
+        return
       } else {
         setErrorMessage(result.error || 'Email/username hoặc mật khẩu không chính xác')
+        setShakeCount((c) => c + 1)
       }
     } catch (err) {
       setErrorMessage(err.message || 'Đăng nhập không thành công. Vui lòng kiểm tra lại.')
+      setShakeCount((c) => c + 1)
     } finally {
       setLoading(false)
     }
@@ -114,10 +145,12 @@ function Login() {
   return (
     <Box
       sx={{
+        position: 'relative',
         display: 'grid',
         gridTemplateColumns: { xs: '1fr', lg: '45% 55%' },
         minHeight: '100vh',
         bgcolor: '#FFFFFF',
+        overflow: 'hidden',
       }}
     >
       {isDesktop && (
@@ -340,6 +373,7 @@ function Login() {
               display: { xs: 'flex', lg: 'none' },
               alignItems: 'center',
               mb: 3,
+              animation: `${loginFadeUp} 360ms cubic-bezier(0.22, 1, 0.36, 1) both`,
             }}
           >
             <BrandLogo size={32} />
@@ -354,6 +388,7 @@ function Login() {
               fontWeight: 600,
               letterSpacing: '-0.025em',
               lineHeight: 1.2,
+              animation: `${loginFadeUp} 380ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both`,
             }}
           >
             Đăng nhập
@@ -361,12 +396,28 @@ function Login() {
           
 
           {errorMessage && (
-            <Alert severity="error" sx={{ mb: 2.25, borderRadius: '8px', fontSize: 13 }}>
+            <Alert
+              key={`err-${shakeCount}`}
+              severity="error"
+              sx={{
+                mb: 2.25,
+                borderRadius: '8px',
+                fontSize: 13,
+                animation: `${loginShake} 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both`,
+              }}
+            >
               {errorMessage}
             </Alert>
           )}
 
-          <Box component="form" onSubmit={handleSubmit} noValidate>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+            noValidate
+            sx={{
+              animation: `${loginFadeUp} 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both`,
+            }}
+          >
             <Typography
               component="label"
               htmlFor="login-email"
@@ -567,8 +618,16 @@ function Login() {
               type="submit"
               fullWidth
               variant="contained"
-              disabled={loading}
-              endIcon={loading ? <CircularProgress size={16} color="inherit" /> : <ArrowForward />}
+              disabled={loading || enteringPortal}
+              endIcon={
+                enteringPortal ? (
+                  <CheckCircleOutlined />
+                ) : loading ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : (
+                  <ArrowForward />
+                )
+              }
               sx={{
                 minHeight: 44,
                 borderRadius: '8px',
@@ -576,11 +635,11 @@ function Login() {
                 fontSize: 14,
                 fontWeight: 600,
                 color: '#FFFFFF',
-                bgcolor: '#0B4F96',
+                bgcolor: enteringPortal ? '#15803D' : '#0B4F96',
                 boxShadow: 'none',
-                transition: 'background-color 0.15s ease, transform 0.1s ease',
+                transition: 'background-color 0.2s ease, transform 0.15s ease',
                 '&:hover': {
-                  bgcolor: '#083D75',
+                  bgcolor: enteringPortal ? '#15803D' : '#083D75',
                   boxShadow: 'none',
                 },
                 '&:active': {
@@ -588,12 +647,12 @@ function Login() {
                   boxShadow: 'none',
                 },
                 '&.Mui-disabled': {
-                  bgcolor: '#94A3B8',
-                  color: 'rgba(255, 255, 255, 0.85)',
+                  bgcolor: enteringPortal ? '#15803D' : '#94A3B8',
+                  color: enteringPortal ? '#FFFFFF' : 'rgba(255, 255, 255, 0.85)',
                 },
               }}
             >
-              {loading ? 'Đang xác thực...' : 'Đăng nhập'}
+              {enteringPortal ? 'Đang vào hệ thống...' : loading ? 'Đang xác thực...' : 'Đăng nhập'}
             </Button>
           </Box>
         </Box>
