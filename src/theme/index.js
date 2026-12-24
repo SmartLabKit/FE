@@ -287,6 +287,7 @@ export function createSmartLabTheme(mode = 'light') {
           },
           '& .MuiTableSortLabel-icon': {
             transform: 'none !important',
+            opacity: 0,
             width: 18,
             height: 18,
             minWidth: 18,
@@ -294,12 +295,15 @@ export function createSmartLabTheme(mode = 'light') {
             marginRight: 0,
             transition: 'opacity 140ms ease',
           },
-          '&:hover .MuiTableSortLabel-icon': {
+          '&:hover .MuiTableSortLabel-icon, &:focus-visible .MuiTableSortLabel-icon': {
             opacity: 0.78,
           },
           '&.Mui-active .MuiTableSortLabel-icon': {
-            opacity: 1,
+            opacity: 0,
             color: isDark ? '#93C5FD' : '#1F3A5F',
+          },
+          '&.Mui-active:hover .MuiTableSortLabel-icon, &.Mui-active:focus-visible .MuiTableSortLabel-icon': {
+            opacity: 1,
           },
           '&.Mui-active .MuiTableSortLabel-iconDirectionAsc .sort-chevron-down': {
             opacity: 0.24,
