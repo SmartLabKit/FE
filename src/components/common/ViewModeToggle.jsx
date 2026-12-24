@@ -35,9 +35,10 @@ export function toViewTransitionId(prefix, id) {
   return `${prefix}-${String(id ?? '').replace(/[^a-zA-Z0-9_-]/g, '_')}`
 }
 
-export function runViewModeTransition(updateFn) {
+export function runViewModeTransition(updateFn, kind = 'quick') {
   if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
     document.documentElement.dataset.catalogMorphing = 'true'
+    document.documentElement.dataset.viewMorph = kind
     const transition = document.startViewTransition(() => {
       flushSync(() => {
         updateFn()
@@ -45,6 +46,7 @@ export function runViewModeTransition(updateFn) {
     })
     transition.finished.finally(() => {
       delete document.documentElement.dataset.catalogMorphing
+      delete document.documentElement.dataset.viewMorph
     })
     return
   }
@@ -112,6 +114,7 @@ export default function ViewModeToggle({
     onBeforeChange?.(nextMode)
     if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
       document.documentElement.dataset.catalogMorphing = 'true'
+      document.documentElement.dataset.viewMorph = 'layout'
       const transition = document.startViewTransition(() => {
         flushSync(() => {
           onChange(nextMode)
@@ -119,6 +122,7 @@ export default function ViewModeToggle({
       })
       transition.finished.finally(() => {
         delete document.documentElement.dataset.catalogMorphing
+        delete document.documentElement.dataset.viewMorph
         onAfterChange?.(nextMode)
       })
       return
