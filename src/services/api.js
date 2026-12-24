@@ -15,62 +15,24 @@ const api = axios.create({
   timeout: 30000,
 })
 
-let activeRequests = 0
-const loadingListeners = new Set()
-
-function notifyApiLoading() {
-  loadingListeners.forEach((listener) => {
-    try {
-      listener(activeRequests)
-    } catch {
-      // ignore listener errors
-    }
-  })
-}
-
-export function subscribeApiLoading(listener) {
-  loadingListeners.add(listener)
-  return () => {
-    loadingListeners.delete(listener)
-  }
-}
-
-function trackRequestEnd(config) {
-  if (config?.__trackedProgress) {
-    config.__trackedProgress = false
-    activeRequests = Math.max(0, activeRequests - 1)
-    notifyApiLoading()
-  }
-}
-
 // Request Interceptor: Tự động đính kèm JWT Access Token nếu có
 api.interceptors.request.use(
   (config) => {
-    if (!config.skipProgressBar) {
-      config.__trackedProgress = true
-      activeRequests += 1
-      notifyApiLoading()
-    }
     const token = localStorage.getItem('smartlabkit_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
-  (error) => {
-    trackRequestEnd(error?.config)
-    return Promise.reject(error)
-  }
+  (error) => Promise.reject(error)
 )
 
 // Response Interceptor: Trích xuất data từ ApiResponse<T> hoặc xử lý lỗi tập trung
 api.interceptors.response.use(
   (response) => {
-    trackRequestEnd(response?.config)
     return response
   },
   (error) => {
-    trackRequestEnd(error?.config)
     // Phiên hết hạn cần xóa token; chỉ điều hướng về /login khi đang ở trang cần đăng nhập.
     if (error.response && error.response.status === 401) {
       const pathname = window.location.pathname

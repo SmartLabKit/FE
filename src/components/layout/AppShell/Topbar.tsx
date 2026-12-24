@@ -81,17 +81,13 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 1.5,
-        bgcolor: scrolled
-          ? (mode === 'dark' ? 'rgba(30, 39, 56, 0.82)' : 'rgba(255, 255, 255, 0.82)')
-          : 'background.paper',
-        backdropFilter: scrolled ? 'blur(12px) saturate(160%)' : 'none',
-        WebkitBackdropFilter: scrolled ? 'blur(12px) saturate(160%)' : 'none',
+        bgcolor: 'background.paper',
         borderBottom: '1px solid',
         borderColor: 'divider',
         boxShadow: scrolled
-          ? (mode === 'dark' ? '0 6px 20px rgba(0, 0, 0, 0.32)' : '0 4px 16px rgba(15, 23, 42, 0.06)')
+          ? (mode === 'dark' ? '0 4px 16px rgba(0, 0, 0, 0.35)' : '0 4px 14px rgba(15, 23, 42, 0.06)')
           : 'none',
-        transition: 'background-color 220ms ease, box-shadow 220ms ease, backdrop-filter 220ms ease',
+        transition: 'box-shadow 180ms ease',
         position: 'sticky',
         top: 0,
         zIndex: 10,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Box, Drawer } from '@mui/material'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext'
@@ -81,6 +81,24 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
     if (shouldBlockLeave(homePath)) return
     navigate(homePath)
   }
+  const [loginSweepActive, setLoginSweepActive] = useState(() => {
+    try {
+      if (sessionStorage.getItem('sk_login_sweep') === '1') {
+        sessionStorage.removeItem('sk_login_sweep')
+        return true
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return false
+  })
+
+  useEffect(() => {
+    if (!loginSweepActive) return
+    const timer = window.setTimeout(() => setLoginSweepActive(false), 620)
+    return () => window.clearTimeout(timer)
+  }, [loginSweepActive])
+
   const sidebarWidth = collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
   const isSubPage = /(\/(new|edit|import|create|stock-inwards|review)\b|\/[0-9a-f]{8}-[0-9a-f]{4}-)/i.test(location.pathname)
   const pageAnimation =
@@ -92,6 +110,25 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+      {loginSweepActive && (
+        <Box
+          aria-hidden="true"
+          sx={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            pointerEvents: 'none',
+            background: 'linear-gradient(90deg, #0F172A 0%, #162033 88%, #1E3A5F 100%)',
+            borderLeft: '2px solid rgba(96, 165, 250, 0.7)',
+            willChange: 'transform',
+            '@keyframes skLoginSweepOut': {
+              from: { transform: 'translate3d(0%, 0, 0)' },
+              to: { transform: 'translate3d(100%, 0, 0)' },
+            },
+            animation: 'skLoginSweepOut 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+          }}
+        />
+      )}
       {/* Mobile: drawer luôn mở rộng */}
       <Drawer
         variant="temporary"

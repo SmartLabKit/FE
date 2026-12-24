@@ -33,7 +33,7 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
 
   // Học vụ & lớp học
   '/class-setup': { label: 'Thiết lập lớp học' },
-  '/class-setup/admin/semesters': { label: 'Kỳ học & lớp học' },
+  '/class-setup/admin/semesters': { label: 'Học kỳ & lớp học' },
   '/class-setup/admin/courses': { label: 'Danh mục môn học' },
   '/class-setup/admin/roster': { label: 'Danh sách lớp & phân công' },
   '/class-setup/lecturer/classes': { label: 'Lớp giảng dạy & nhóm' },

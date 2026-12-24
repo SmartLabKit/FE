@@ -111,7 +111,7 @@ export default function AdminDashboard() {
 
   const groups = [
     {
-      key: 'classes', label: 'Lớp chưa có giảng viên', hint: 'Kỳ học đang mở', icon: ClassIcon, tone: 'warning',
+      key: 'classes', label: 'Lớp chưa có giảng viên', hint: 'Học kỳ đang mở', icon: ClassIcon, tone: 'warning',
       ...classReading, count: unassigned.length,
       rows: pageOf(unassigned, filter === 'classes' ? page : 1)
         .map((row) => ({
