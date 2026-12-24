@@ -742,25 +742,25 @@ export default function TeamFormationTab({
           Nhóm trong lớp ({overview.teamCount ?? 0})
         </Typography>
 
-        <TableContainer sx={{ border: '1px solid #f1f5f9', borderRadius: 1.5 }}>
-          <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
+        <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.5, overflowX: 'auto' }}>
+          <Table size="small" sx={{ '& th, & td': { px: 0.7, whiteSpace: 'nowrap' }, '& td': { fontSize: 13 } }}>
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>NHÓM</TableCell>
-                <TableCell sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>TRƯỞNG NHÓM</TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                  THÀNH VIÊN
+                <TableCell sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>NHÓM</TableCell>
+                <TableCell sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>TRƯỞNG NHÓM</TableCell>
+                <TableCell align="center" sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>
+                  SĨ SỐ
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
-                  LỜI MỜI CHỜ
+                <TableCell align="center" sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>
+                  MỜI CHỜ
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                <TableCell sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>
                   TÌNH TRẠNG
                 </TableCell>
-                <TableCell align="center" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>
                   ĐỀ TÀI
                 </TableCell>
-                <TableCell align="right" sx={{ py: 1.2, fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                <TableCell align="right" sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>
                   THAO TÁC
                 </TableCell>
               </TableRow>
@@ -786,7 +786,7 @@ export default function TeamFormationTab({
                       </TableCell>
 
                       {/* Cột 2: TRƯỞNG NHÓM */}
-                      <TableCell sx={{ py: 1.3, color: 'text.secondary' }}>
+                      <TableCell sx={{ py: 1.3, color: 'text.secondary', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {team.leaderFullName || '—'}
                       </TableCell>
 

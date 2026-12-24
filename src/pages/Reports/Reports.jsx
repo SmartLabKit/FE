@@ -154,7 +154,7 @@ export default function Reports() {
                 slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
                 sx={{ minWidth: 185 }}
               >
-                <MenuItem value="">Tùy chọn ngày</MenuItem>
+                <MenuItem value="">Tùy chọn kỳ</MenuItem>
                 {semesters.map((s) => (
                   <MenuItem key={s.semesterId} value={s.semesterId}>
                     {s.term} {s.year} ({s.semesterCode})

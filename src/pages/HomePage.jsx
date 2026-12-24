@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../services/api'
 import landingHeroVideo from '../assets/landing-hero.mp4'
+import LiquidLogo from '../components/common/LiquidLogo'
 import logoWhiteUrl from '../assets/logo-white.svg'
+
+const LabHero3D = lazy(() => import('../components/common/LabHero3D'))
 
 const formatCount = (value) => (typeof value === 'number' ? value.toLocaleString('vi-VN') : '—')
 
@@ -118,12 +121,7 @@ export default function HomePage() {
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer shrink-0"
           >
-            <img
-              src={logoWhiteUrl}
-              alt="SmartLabKit"
-              draggable={false}
-              className="w-7 h-7 object-contain shrink-0 block"
-            />
+            <LiquidLogo size={34} variant="white" />
             <span className="text-[16px] font-medium tracking-tight text-white">SmartLabKit</span>
           </button>
 
@@ -367,14 +365,56 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* SECTION 2B: INTERACTIVE 3D HARDWARE SHOWCASE */}
+      <section className="relative border-t border-white/10 bg-[#0B0C0E] py-20 lg:py-28">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5">
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-sky-400">
+                02 · THIẾT BỊ LAB CHUYÊN DỤNG
+              </span>
+              <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold uppercase tracking-tight leading-[1.08]">
+                KIỂM SOÁT CHẶT CHẼ
+                <br />
+                THIẾT BỊ GIÁ TRỊ CAO.
+              </h2>
+              <p className="mt-4 text-sm sm:text-[15px] text-white/65 leading-relaxed max-w-md">
+                Từ kit nhúng, cảm biến đến cánh tay robot và thiết bị thực hành chuyên dụng — mỗi tài sản đều có mã định danh riêng, lưu vết người mượn, ảnh bàn giao và lịch sử kiểm kê minh bạch theo từng học kỳ.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {['Định danh từng thiết bị', 'Lưu ảnh bàn giao', 'Truy vết hỏng / mất'].map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.04] text-xs font-medium text-white/75"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="lg:col-span-7">
+              <Suspense
+                fallback={
+                  <div className="w-full h-[400px] sm:h-[460px] lg:h-[500px] rounded-3xl border border-white/10 bg-[#111317] flex items-center justify-center text-xs font-mono text-white/50">
+                    Đang tải mô hình 3D...
+                  </div>
+                }
+              >
+                <LabHero3D />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* SECTION 3: ASYMMETRIC PLATFORM SHOWCASE ("YOUR DATA ONE APP") */}
-      <section id="platform" className="relative border-t border-white/10 bg-[#0B0C0E] py-20 lg:py-28">
+      <section id="platform" className="relative border-t border-white/10 bg-[#08090B] py-20 lg:py-28">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Copy & White Pill CTA */}
             <div className="lg:col-span-5">
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-400">
-                02 · TRUNG TÂM ĐIỀU HÀNH
+                03 · TRUNG TÂM ĐIỀU HÀNH
               </span>
               <h2 className="mt-4 text-3xl sm:text-5xl font-extrabold uppercase tracking-tight leading-[1.02]">
                 MỌI DỮ LIỆU.

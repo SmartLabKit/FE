@@ -172,7 +172,28 @@ export default function BorrowReportsTab({ filters }) {
       )}
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, lg: 7 }}>
+        {isLecturerOnly && (
+          <Grid size={12}>
+            <ReportSection
+              title="Tình trạng linh kiện các lớp phụ trách"
+              subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
+              loading={byClass.loading}
+              error={byClass.error}
+            >
+              <ShareDonut
+                title="Tỉ lệ tình trạng linh kiện"
+                parts={[
+                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
+                  { name: 'Đang giữ', value: holdingTotal, color: '#1F3A5F' },
+                  { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
+                ].filter((part) => part.value > 0)}
+                format={(value) => `${formatNumber(value)} món`}
+                emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
+              />
+            </ReportSection>
+          </Grid>
+        )}
+        <Grid size={{ xs: 12, lg: isLecturerOnly ? 12 : 7 }}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
             subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
@@ -218,27 +239,7 @@ export default function BorrowReportsTab({ filters }) {
             />
           </ReportSection>
         </Grid>
-        {isLecturerOnly ? (
-          <Grid size={{ xs: 12, lg: 5 }}>
-            <ReportSection
-              title="Tình trạng linh kiện các lớp phụ trách"
-              subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
-              loading={byClass.loading}
-              error={byClass.error}
-            >
-              <ShareDonut
-                title="Tỉ lệ tình trạng linh kiện"
-                parts={[
-                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
-                  { name: 'Đang giữ', value: holdingTotal, color: '#1F3A5F' },
-                  { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
-                ].filter((part) => part.value > 0)}
-                format={(value) => `${formatNumber(value)} món`}
-                emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
-              />
-            </ReportSection>
-          </Grid>
-        ) : (
+        {!isLecturerOnly && (
           <Grid size={{ xs: 12, lg: 5 }}>
             <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
               {(() => {

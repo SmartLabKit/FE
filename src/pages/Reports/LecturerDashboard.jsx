@@ -350,9 +350,14 @@ export default function LecturerDashboard() {
                     <Typography variant="caption" color="text.secondary">
                       Hiển thị {formatNumber(tasks.length)} / {formatNumber(orderedTasks.length)} việc
                     </Typography>
-                    {orderedTasks.length > limit && (
-                      <Button size="small" onClick={() => setLimit((value) => value + PREVIEW_SIZE)}>Xem thêm</Button>
-                    )}
+                    <Stack direction="row" spacing={1}>
+                      {limit > PREVIEW_SIZE && orderedTasks.length > PREVIEW_SIZE && (
+                        <Button size="small" onClick={() => setLimit(PREVIEW_SIZE)}>Thu gọn</Button>
+                      )}
+                      {orderedTasks.length > limit && (
+                        <Button size="small" onClick={() => setLimit((value) => value + PREVIEW_SIZE)}>Xem thêm</Button>
+                      )}
+                    </Stack>
                   </Stack>
                 )}
               </Box>
@@ -437,11 +442,11 @@ export default function LecturerDashboard() {
                   </Box>
                 ),
               },
-              { key: 'teamCount', label: 'Nhóm đã mượn', align: 'right', render: (row) => formatNumber(row.teamCount) },
-              { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
-              { key: 'holdingQuantity', label: 'SL đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
+              { key: 'teamCount', label: 'Nhóm mượn (30 ngày)', align: 'right', render: (row) => formatNumber(row.teamCount) },
+              { key: 'requestCount', label: 'Tổng đơn (30 ngày)', align: 'right', render: (row) => formatNumber(row.requestCount) },
+              { key: 'holdingQuantity', label: 'Đang giữ hiện tại', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
               {
-                key: 'overdue', label: 'Đơn quá hạn', align: 'right',
+                key: 'overdue', label: 'Đang quá hạn', align: 'right',
                 render: (row) => row.overdue == null ? (active.loading ? '…' : '—') : (
                   <Typography variant="body2" color={row.overdue ? 'error.main' : 'text.primary'} sx={{ fontWeight: row.overdue ? 700 : 400 }}>
                     {formatNumber(row.overdue)}
@@ -449,7 +454,7 @@ export default function LecturerDashboard() {
                 ),
               },
               {
-                key: 'damage', label: 'Hỏng / mất', align: 'right',
+                key: 'damage', label: 'Hỏng / mất (30 ngày)', align: 'right',
                 sortValue: (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0),
                 render: (row) => formatNumber(row.damagedUnits) + ' / ' + formatNumber(row.lostUnits),
               },

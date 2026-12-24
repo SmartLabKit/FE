@@ -193,7 +193,7 @@ export default function FinalSubmissionReview() {
   }
 
   return (
-    <PortalLayout headerTitle="Duyệt nộp cuối kỳ" headerSubtitle="Bài nộp cuối kỳ đang chờ xác nhận, nộp sớm nhất lên trước">
+    <PortalLayout headerTitle="Duyệt bài cuối kỳ" headerSubtitle="Bài nộp cuối kỳ đang chờ xác nhận, cũ nhất lên trước">
       <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
         {!isLecturer && (
           <Alert severity="info" sx={{ mb: 2 }}>
@@ -248,7 +248,7 @@ export default function FinalSubmissionReview() {
                     : undefined,
                 },
                 {
-                  label: 'Bài nộp sớm nhất cần duyệt',
+                  label: 'Bài nộp cũ nhất cần duyệt',
                   value: oldestSubmission ? (oldestSubmission.teamName || oldestSubmission.title || '—') : 'Không có',
                   hint: oldestSubmission
                     ? `${oldestSubmission.classCode ? `${oldestSubmission.classCode} · ` : ''}Nộp ${formatDateTime(oldestSubmission.finalSubmittedAt)}`
@@ -314,8 +314,8 @@ export default function FinalSubmissionReview() {
             onChange={(event) => setSortOrder(event.target.value)}
             sx={{ minWidth: 175 }}
           >
-            <MenuItem value="oldest">Nộp sớm nhất</MenuItem>
-            <MenuItem value="newest">Nộp mới nhất</MenuItem>
+            <MenuItem value="oldest">Cũ nhất trước</MenuItem>
+            <MenuItem value="newest">Mới nhất trước</MenuItem>
             <MenuItem value="title">Tên đề tài (A–Z)</MenuItem>
             <MenuItem value="class">Lớp (A–Z)</MenuItem>
           </TextField>

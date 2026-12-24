@@ -36,8 +36,8 @@ export const ROUTE_LABELS: Record<string, RouteConfig> = {
   '/class-setup/admin/semesters': { label: 'Học kỳ & lớp học' },
   '/class-setup/admin/courses': { label: 'Danh mục môn học' },
   '/class-setup/admin/roster': { label: 'Danh sách lớp & phân công' },
-  '/class-setup/lecturer/classes': { label: 'Lớp giảng dạy & nhóm' },
-  '/class-setup/lecturer/final-submissions': { label: 'Duyệt nộp cuối kỳ' },
+  '/class-setup/lecturer/classes': { label: 'Lớp học & nhóm' },
+  '/class-setup/lecturer/final-submissions': { label: 'Duyệt bài cuối kỳ' },
   '/class-setup/student/groups': { label: 'Nhóm & lời mời' },
   '/class-setup/student/project': { label: 'Đề tài của tôi' },
 

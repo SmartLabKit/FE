@@ -29,6 +29,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import BrandLogo from '../../components/common/BrandLogo'
+import LiquidLogo from '../../components/common/LiquidLogo'
 import loginHeroVideo from '../../assets/login-hero.mp4'
 
 const laserReveal = keyframes`
@@ -200,7 +201,7 @@ function Login() {
               position: 'relative',
             }}
           >
-            <BrandLogo collapsed size={34} variant="white" />
+            <LiquidLogo size={42} variant="white" />
             <Box>
               <Typography variant="h6" sx={{ fontWeight: 700, letterSpacing: -0.2, lineHeight: 1.2 }}>
                 SmartLabKit
