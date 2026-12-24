@@ -21,7 +21,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
   switch (norm) {
     case 'ClosedWithLoss':
       return {
-        label: 'Đã đóng (có mất mát)',
+        label: 'Đã đóng',
         dotColor: BORROW_DOT_COLORS.Closed,
         color: 'error',
         sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
@@ -32,7 +32,7 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
     case 'Đã trả':
       if (req?.allItemsLost || req?.hasLostItems) {
         return {
-          label: 'Đã đóng (có mất mát)',
+          label: 'Đã đóng',
           dotColor: BORROW_DOT_COLORS.Closed,
           color: 'error',
           sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
@@ -147,10 +147,10 @@ export function borrowProgressOf(request) {
     case 'Borrowing':
       return { key: 'borrowing', label: `Đang mượn - hạn ${formatShortDate(request.dueDate)}`, dotColor: BORROW_DOT_COLORS.Borrowing }
     case 'ClosedWithLoss':
-      return { key: 'closedWithLoss', label: 'Đã đóng (có mất mát)', dotColor: BORROW_DOT_COLORS.Closed }
+      return { key: 'closedWithLoss', label: 'Đã đóng', dotColor: BORROW_DOT_COLORS.Closed }
     case 'Returned':
       if (request.allItemsLost || request.hasLostItems) {
-        return { key: 'closedWithLoss', label: 'Đã đóng (có mất mát)', dotColor: BORROW_DOT_COLORS.Closed }
+        return { key: 'closedWithLoss', label: 'Đã đóng', dotColor: BORROW_DOT_COLORS.Closed }
       }
       return { key: 'returned', label: 'Đã trả', dotColor: BORROW_DOT_COLORS.Returned }
     case 'Rejected':

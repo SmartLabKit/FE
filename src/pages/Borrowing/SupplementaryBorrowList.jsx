@@ -547,7 +547,7 @@ export default function SupplementaryBorrowList() {
                 <MenuItem value="borrow:borrowing">Đang mượn ({statusCounts.borrowing})</MenuItem>
                 <MenuItem value="borrow:overdue">Quá hạn ({statusCounts.overdue})</MenuItem>
                 <MenuItem value="borrow:returned">Đã trả ({statusCounts.returned})</MenuItem>
-                <MenuItem value="borrow:closedWithLoss">Đã đóng (có mất mát) ({statusCounts.closedWithLoss})</MenuItem>
+                <MenuItem value="borrow:closedWithLoss">Đã đóng ({statusCounts.closedWithLoss})</MenuItem>
                 <MenuItem value="Approved">Đã duyệt ({statusCounts.approved})</MenuItem>
                 <MenuItem value="Rejected">Bị từ chối ({statusCounts.rejected})</MenuItem>
               </TextField>

@@ -72,7 +72,7 @@ const ORDER_STATUS_FILTERS = [
   { key: 'Borrowing', label: 'Đang mượn', status: 'Borrowing', overdue: false },
   { key: 'Overdue', label: 'Quá hạn', status: '', overdue: true },
   { key: 'Returned', label: 'Đã trả', status: 'Returned', overdue: false },
-  { key: 'ClosedWithLoss', label: 'Đóng (có mất mát)', status: 'ClosedWithLoss', overdue: false },
+  { key: 'ClosedWithLoss', label: 'Đã đóng', status: 'ClosedWithLoss', overdue: false },
   { key: 'Rejected', label: 'Từ chối', status: 'Rejected', overdue: false },
   { key: 'Cancelled', label: 'Đã hủy', status: 'Cancelled', overdue: false },
 ]

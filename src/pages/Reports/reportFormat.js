@@ -29,7 +29,7 @@ const LABELS = {
   Rejected: 'Từ chối',
   Borrowing: 'Đang mượn',
   Returned: 'Đã trả',
-  ClosedWithLoss: 'Đã đóng (có mất mát)',
+  ClosedWithLoss: 'Đã đóng',
   Overdue: 'Quá hạn',
   Cancelled: 'Đã hủy',
   Open: 'Đang mở',
