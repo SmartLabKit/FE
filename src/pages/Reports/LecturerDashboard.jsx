@@ -293,12 +293,7 @@ export default function LecturerDashboard() {
     <PortalLayout>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ mb: 2.5, justifyContent: 'space-between', gap: 2 }}>
-          <Box>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}>Tổng quan giảng dạy</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Duyệt đề tài, theo dõi mượn linh kiện và nộp cuối kỳ
-            </Typography>
-          </Box>
+          
           <LecturerClassFilter
             label="Lớp phụ trách"
             classList={classList}
