@@ -34,6 +34,7 @@ import { useTableSort } from '../../hooks/useTableSort'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import DotStatus from '../../components/common/DotStatus'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import ViewModeToggle, { runViewModeTransition, toViewTransitionId, usePersistedViewMode } from '../../components/common/ViewModeToggle'
 import { inventoryService } from '../../services/inventoryService'
@@ -378,28 +379,18 @@ export default function Components() {
           </Alert>
         )}
 
-        <Grid container spacing={2} sx={{ mb: 2 }}>
-          {[
-            ['Tổng linh kiện', scopedComponents.length, <InventoryIcon />, '#0865ce'],
-            ['Tổng tồn kho', totalQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#0865ce'],
-            ['Đang giữ chỗ', reservedQuantity.toLocaleString('vi-VN'), <InventoryIcon />, reservedQuantity > 0 ? '#b45309' : '#64748b'],
-            ['Có thể mượn', borrowableQuantity.toLocaleString('vi-VN'), <InventoryIcon />, '#059669'],
-          ].map(([label, value, icon, color]) => (
-            <Grid key={label} size={{ xs: 12, sm: 6, md: 3 }}>
-              <Card variant="outlined" sx={{ borderColor: '#d8dced', boxShadow: 'none' }}>
-                <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Box sx={{ color }}>{icon}</Box>
-                  <Box>
-                    <Typography color="text.secondary" fontSize={12}>{label}</Typography>
-                    <Typography fontWeight={800} fontSize={21} sx={{ color: label === 'Đang giữ chỗ' && reservedQuantity > 0 ? '#b45309' : 'inherit' }}>
-                      {value}
-                    </Typography>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+        <SummaryStatCards
+          items={[
+            { label: 'Tổng linh kiện', value: scopedComponents.length, color: '#245B8E' },
+            { label: 'Tổng tồn kho', value: totalQuantity.toLocaleString('vi-VN'), color: '#245B8E' },
+            {
+              label: 'Đang giữ chỗ',
+              value: reservedQuantity.toLocaleString('vi-VN'),
+              color: reservedQuantity > 0 ? '#B45309' : undefined,
+            },
+            { label: 'Có thể mượn', value: borrowableQuantity.toLocaleString('vi-VN'), color: '#15803d' },
+          ]}
+        />
 
         <Box
           sx={{

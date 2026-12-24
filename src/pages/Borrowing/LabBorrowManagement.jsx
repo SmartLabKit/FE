@@ -72,6 +72,7 @@ const ORDER_STATUS_FILTERS = [
   { key: 'Borrowing', label: 'Đang mượn', status: 'Borrowing', overdue: false },
   { key: 'Overdue', label: 'Quá hạn', status: '', overdue: true },
   { key: 'Returned', label: 'Đã trả', status: 'Returned', overdue: false },
+  { key: 'ClosedWithLoss', label: 'Đóng (có mất mát)', status: 'ClosedWithLoss', overdue: false },
   { key: 'Rejected', label: 'Từ chối', status: 'Rejected', overdue: false },
   { key: 'Cancelled', label: 'Đã hủy', status: 'Cancelled', overdue: false },
 ]
@@ -577,39 +578,12 @@ export default function LabBorrowManagement() {
   }
 
 
-  const actionSortedRequests = useMemo(() => {
-    return [...requests].sort((a, b) => {
-      if (status || overdueFilter) {
-        if (overdueFilter) {
-          return getDaysOverdue(b.dueDate) - getDaysOverdue(a.dueDate)
-        }
-        return 0
-      }
-      const rank = (r) => {
-        if (isOverdue(r)) return 0
-        if (r.status === 'Approved') return 1
-        if (r.status === 'Ready') return 2
-        if (r.status === 'Borrowing') {
-          const hasActiveSlip = Array.isArray(r.returnSlips) && r.returnSlips.some((s) => ['Pending', 'Approved'].includes(s.status))
-          return hasActiveSlip ? 2 : 3
-        }
-        if (r.status === 'Pending') return 4
-        return 5
-      }
-      const diff = rank(a) - rank(b)
-      if (diff !== 0) return diff
-      if (rank(a) === 0) {
-        return getDaysOverdue(b.dueDate) - getDaysOverdue(a.dueDate)
-      }
-      return 0
-    })
-  }, [requests, status, overdueFilter])
-
   const borrowSortAccessors = useMemo(() => ({
     requestCode: (r) => r.requestCode || '',
     requesterName: (r) => r.requesterName || '',
     classCode: (r) => r.classCode || '',
     lab: (r) => labCode(r, ''),
+    requestDate: { get: (r) => r.requestDate, type: 'date' },
     dueDate: { get: (r) => r.dueDate, type: 'date' },
     status: (r) => (isOverdue(r) ? 'Overdue' : r.status || ''),
   }), [])
@@ -617,7 +591,7 @@ export default function LabBorrowManagement() {
   const {
     sortedRows: sortedRequests,
     getSortProps: getRequestSortProps,
-  } = useTableSort(actionSortedRequests, borrowSortAccessors, { defaultBy: null })
+  } = useTableSort(requests, borrowSortAccessors, { defaultBy: 'requestDate', defaultDir: 'asc' })
 
   return (
     <PortalLayout
@@ -858,7 +832,7 @@ export default function LabBorrowManagement() {
               ) : (
                 sortedRequests.map((request) => {
                   const overdueRow = isOverdue(request)
-                  const isMutedDueDate = ['Returned', 'Cancelled'].includes(request.status)
+                  const isMutedDueDate = ['Returned', 'ClosedWithLoss', 'Cancelled'].includes(request.status)
                   const meta = getBorrowRequestStatusMeta(overdueRow ? 'Overdue' : request.status, request)
                   return (
                     <Paper
@@ -917,32 +891,38 @@ export default function LabBorrowManagement() {
               <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '23%' : '20%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '19%' : '17%' }}>
                       <TableSortLabel {...getRequestSortProps('requestCode')}>Mã đơn</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '25%' : '22%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '21%' : '19%' }}>
                       <TableSortLabel {...getRequestSortProps('requesterName')}>Sinh viên</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '14%' : '12%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '12%' : '10%' }}>
                       <TableSortLabel {...getRequestSortProps('classCode')}>Lớp</TableSortLabel>
                     </TableCell>
                     {!hideLabColumn && (
-                      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: '10%' }}>
+                      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: '8%' }}>
                         <TableSortLabel {...getRequestSortProps('lab')}>Lab</TableSortLabel>
                       </TableCell>
                     )}
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '16%' : '15%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '12%' : '11%' }}>
+                      <TableSortLabel {...getRequestSortProps('requestDate', 'asc')}>Ngày gửi</TableSortLabel>
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '12%' : '12%' }}>
                       <TableSortLabel {...getRequestSortProps('dueDate', 'asc')}>Hạn trả</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '22%' : '21%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '13%' : '13%' }}>
                       <TableSortLabel {...getRequestSortProps('status')}>Trạng thái</TableSortLabel>
+                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '11%' : '10%' }}>
+                      Thao tác
                     </TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {sortedRequests.map((request) => {
                     const overdueRow = isOverdue(request)
-                    const isMutedDueDate = ['Returned', 'Cancelled'].includes(request.status)
+                    const isMutedDueDate = ['Returned', 'ClosedWithLoss', 'Cancelled'].includes(request.status)
                     const meta = getBorrowRequestStatusMeta(overdueRow ? 'Overdue' : request.status, request)
                     return (
                     <TableRow
@@ -1001,6 +981,9 @@ export default function LabBorrowManagement() {
                         {request.classCode || '—'}
                       </TableCell>
                       {!hideLabColumn && <TableCell title={labName(request)} sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{labCode(request)}</TableCell>}
+                      <TableCell className="tabular-nums" sx={{ whiteSpace: 'nowrap', fontSize: 13, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                        {formatVietnamDate(request.requestDate)}
+                      </TableCell>
                       <TableCell className="tabular-nums" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                         <Typography
                           className="tabular-nums"
@@ -1020,30 +1003,45 @@ export default function LabBorrowManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
-                          <DotStatus color={meta.dotColor} label={meta.label} />
-                          {overdueRow && (
-                            <Button
-                              size="small"
-                              color="error"
-                              variant="outlined"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                openCloseLost({ id: getId(request), requestCode: request.requestCode })
-                              }}
-                              sx={{ textTransform: 'none', fontWeight: 700, py: 0.25, px: 1.25, minHeight: 26, fontSize: 12.5, whiteSpace: 'nowrap' }}
-                            >
-                              Chốt mất
-                            </Button>
-                          )}
-                        </Box>
+                        <DotStatus color={meta.dotColor} label={meta.label} />
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {overdueRow ? (
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openCloseLost({ id: getId(request), requestCode: request.requestCode })
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 700, py: 0.25, px: 1.25, minHeight: 26, fontSize: 12.5, whiteSpace: 'nowrap' }}
+                          >
+                            Chốt mất
+                          </Button>
+                        ) : (
+                          <Button
+                            size="small"
+                            variant="text"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              const requestId = getId(request)
+                              setDetailOrigin(getClickOrigin(e))
+                              setSelectedRequestId(requestId)
+                              loadDetail(requestId)
+                            }}
+                            sx={{ textTransform: 'none', fontWeight: 600 }}
+                          >
+                            Chi tiết
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                     )
                   })}
                   {!requests.length && (
                     <TableRow>
-                      <TableCell colSpan={hideLabColumn ? 5 : 6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={hideLabColumn ? 7 : 8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         {status === 'Ready' && !search
                           ? 'Không có đơn nào đang chờ giao linh kiện.'
                           : status === 'Approved' && !search
@@ -1344,6 +1342,11 @@ export default function LabBorrowManagement() {
                               </TableCell>
                               <TableCell>
                                 <DotStatus color={statusInfo.textColor || 'default'} label={statusInfo.label} />
+                                {item.disposalCode && (
+                                  <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mt: 0.25, fontWeight: 600 }}>
+                                    Phiếu hủy: {item.disposalCode}
+                                  </Typography>
+                                )}
                               </TableCell>
                             {showLineActions && (
                             <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>

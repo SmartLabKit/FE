@@ -28,6 +28,7 @@ const FILTERS = [
   { key: 'borrowing', label: 'Đang mượn' },
   { key: 'overdue', label: 'Quá hạn' },
   { key: 'returned', label: 'Đã trả' },
+  { key: 'closedWithLoss', label: 'Đã đóng (có mất mát)' },
 ]
 
 const headCellSx = { fontWeight: 800, fontSize: 11, color: '#6b7280' }

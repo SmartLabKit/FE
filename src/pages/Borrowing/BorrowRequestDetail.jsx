@@ -23,7 +23,8 @@ function itemStatus(item, request) {
   const result = returnResult(item, item.status, item.quantity)
   if (result) {
     const day = item.returnedAt ? ` ${shortDate(item.returnedAt)}` : ''
-    return { ...result, text: `${result.text}${day}` }
+    const disposal = item.disposalCode ? ` · Phiếu hủy ${item.disposalCode}` : ''
+    return { ...result, text: `${result.text}${day}${disposal}` }
   }
   if (item.status === 'Issued') return null
   if (isBorrowed(request)) return { text: 'Thiết bị thay thế, chờ giao', color: COLORS.blue }
@@ -258,7 +259,9 @@ export default function BorrowRequestDetail() {
                         ? 'Đơn chưa có linh kiện.'
                         : consumableOut.length > 0
                           ? 'Không còn thiết bị bắt buộc trả.'
-                          : 'Đã trả hết linh kiện.'}
+                          : request?.status === 'ClosedWithLoss'
+                            ? 'Đơn đã đóng (có linh kiện mất mát).'
+                            : 'Đã trả hết linh kiện.'}
                     </Typography>
                   )}
                 </RowGroup>

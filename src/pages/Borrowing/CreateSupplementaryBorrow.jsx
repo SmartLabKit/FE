@@ -111,7 +111,7 @@ export default function CreateSupplementaryBorrow() {
       ])
       setApprovedProjects(list)
       const overdueList = (Array.isArray(myBorrows) ? myBorrows : []).filter((b) => {
-        if (!b || ['Returned', 'Cancelled', 'Rejected'].includes(b.status)) return false
+        if (!b || ['Returned', 'ClosedWithLoss', 'Cancelled', 'Rejected'].includes(b.status)) return false
         if (b.status === 'Overdue' || b.isOverdue) return true
         return b.dueDate ? new Date(b.dueDate).getTime() < Date.now() : false
       })
@@ -224,7 +224,7 @@ export default function CreateSupplementaryBorrow() {
   const overdueBorrows = useMemo(() => {
     const projectBorrows = Array.isArray(selectedProject?.borrowRequests) ? selectedProject.borrowRequests : []
     const projectOverdue = projectBorrows.filter((b) => {
-      if (!b || ['Returned', 'Cancelled', 'Rejected'].includes(b.status)) return false
+      if (!b || ['Returned', 'ClosedWithLoss', 'Cancelled', 'Rejected'].includes(b.status)) return false
       if (b.status === 'Overdue' || b.isOverdue) return true
       return b.dueDate ? new Date(b.dueDate).getTime() < Date.now() : false
     })

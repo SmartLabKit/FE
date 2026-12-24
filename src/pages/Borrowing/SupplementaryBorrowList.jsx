@@ -47,7 +47,7 @@ import StudentBorrowSummary from './StudentBorrowSummary'
 import { labCode, labLabel, labName } from '../../utils/labLabel'
 
 const ACTIVE_BORROW_STATUSES = ['Pending', 'PendingApproval', 'PendingLecturer', 'Submitted', 'Approved', 'Ready', 'Borrowing']
-const HISTORY_BORROW_STATUSES = ['Returned', 'Cancelled', 'Rejected']
+const HISTORY_BORROW_STATUSES = ['Returned', 'ClosedWithLoss', 'Cancelled', 'Rejected']
 
 function isRequestOverdue(borrow) {
   if (!borrow) return false
@@ -235,6 +235,7 @@ export default function SupplementaryBorrowList() {
       borrowing: 0,
       overdue: 0,
       returned: 0,
+      closedWithLoss: 0,
       approved: 0,
       rejected: 0,
     }
@@ -256,6 +257,7 @@ export default function SupplementaryBorrowList() {
         case 'borrowing': return 4
         case 'approved': return 5
         case 'returned': return 6
+        case 'closedWithLoss': return 6
         case 'rejected': return 7
         default: return 8
       }
@@ -273,6 +275,7 @@ export default function SupplementaryBorrowList() {
           if (projectStatusFilter === 'borrow:borrowing' && statusKey !== 'borrowing') return false
           if (projectStatusFilter === 'borrow:overdue' && statusKey !== 'overdue') return false
           if (projectStatusFilter === 'borrow:returned' && statusKey !== 'returned') return false
+          if (projectStatusFilter === 'borrow:closedWithLoss' && statusKey !== 'closedWithLoss') return false
         }
 
         // Tìm kiếm từ khóa
@@ -544,6 +547,7 @@ export default function SupplementaryBorrowList() {
                 <MenuItem value="borrow:borrowing">Đang mượn ({statusCounts.borrowing})</MenuItem>
                 <MenuItem value="borrow:overdue">Quá hạn ({statusCounts.overdue})</MenuItem>
                 <MenuItem value="borrow:returned">Đã trả ({statusCounts.returned})</MenuItem>
+                <MenuItem value="borrow:closedWithLoss">Đã đóng (có mất mát) ({statusCounts.closedWithLoss})</MenuItem>
                 <MenuItem value="Approved">Đã duyệt ({statusCounts.approved})</MenuItem>
                 <MenuItem value="Rejected">Bị từ chối ({statusCounts.rejected})</MenuItem>
               </TextField>

@@ -19,13 +19,20 @@ export function getBorrowRequestStatusMeta(statusOrRequest, extra) {
   const rawStatus = typeof statusOrRequest === 'object' && statusOrRequest !== null ? statusOrRequest.status : statusOrRequest
   const norm = String(rawStatus || '').trim()
   switch (norm) {
+    case 'ClosedWithLoss':
+      return {
+        label: 'Đã đóng (có mất mát)',
+        dotColor: BORROW_DOT_COLORS.Closed,
+        color: 'error',
+        sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
+      }
     case 'Returned':
     case 'Return':
     case 'đã trả':
     case 'Đã trả':
       if (req?.allItemsLost || req?.hasLostItems) {
         return {
-          label: 'Đã đóng',
+          label: 'Đã đóng (có mất mát)',
           dotColor: BORROW_DOT_COLORS.Closed,
           color: 'error',
           sx: { bgcolor: '#fee2e2', color: '#dc2626', fontWeight: 700 },
@@ -139,7 +146,12 @@ export function borrowProgressOf(request) {
       return { key: 'ready', label: 'Chờ nhận linh kiện', dotColor: BORROW_DOT_COLORS.Ready }
     case 'Borrowing':
       return { key: 'borrowing', label: `Đang mượn - hạn ${formatShortDate(request.dueDate)}`, dotColor: BORROW_DOT_COLORS.Borrowing }
+    case 'ClosedWithLoss':
+      return { key: 'closedWithLoss', label: 'Đã đóng (có mất mát)', dotColor: BORROW_DOT_COLORS.Closed }
     case 'Returned':
+      if (request.allItemsLost || request.hasLostItems) {
+        return { key: 'closedWithLoss', label: 'Đã đóng (có mất mát)', dotColor: BORROW_DOT_COLORS.Closed }
+      }
       return { key: 'returned', label: 'Đã trả', dotColor: BORROW_DOT_COLORS.Returned }
     case 'Rejected':
       return { key: 'closed', label: 'Bị từ chối', dotColor: BORROW_DOT_COLORS.Rejected }
@@ -157,7 +169,7 @@ function formatShortDate(value) {
 /** Đơn đại diện cho tình trạng mượn của một đề tài: đơn đang mở (hạn trả gần nhất) trước, không có thì đơn mới nhất. */
 export function currentRequestOfProject(requests, projectId) {
   const own = requests.filter((r) => r.projectId === projectId && r.status !== 'Cancelled' && r.status !== 'Rejected')
-  const open = own.filter((r) => r.status !== 'Returned')
+  const open = own.filter((r) => r.status !== 'Returned' && r.status !== 'ClosedWithLoss')
   if (open.length > 0) {
     return [...open].sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))[0]
   }

@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import {
-  AccessTime, AssignmentReturnOutlined, LocalShippingOutlined, MoveToInboxOutlined, NorthEast,
+  AccessTime, ArrowForward, AssignmentReturnOutlined, EventNoteOutlined, FactCheckOutlined,
+  MoveToInboxOutlined, NorthEast, OutboxOutlined, ReportProblemOutlined,
 } from '@mui/icons-material'
-import { Alert, Box, Button, Grid, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
+import { alpha } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router-dom'
-import DotStatus from '../../components/common/DotStatus'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { borrowService } from '../../services/borrowService'
 import { inventoryService } from '../../services/inventoryService'
+import { issueReportService } from '../../services/issueReportService'
 import { returnSlipService } from '../../services/returnSlipService'
 import { formatVietnamDateTime, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { DashboardFrame, DashboardReportLinks, DashboardWork, DashboardWorkRow } from './OperationsDashboardUi'
@@ -183,6 +185,130 @@ async function loadAssignedStock(roomId) {
   }))
 }
 
+function daysUntilVietnamDay(dueDate, todayYmd) {
+  if (!dueDate || !todayYmd) return null
+  const dueYmd = getVietnamDateInputValue(dueDate)
+  if (!dueYmd) return null
+  const [y1, m1, d1] = todayYmd.split('-').map(Number)
+  const [y2, m2, d2] = dueYmd.split('-').map(Number)
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000)
+}
+
+function OperationalPulseCard({ title, count, loading, subtitle, actionLabel, to, icon: Icon, tone }) {
+  const active = !loading && count > 0
+  return (
+    <Box
+      component={Link}
+      to={to}
+      sx={(theme) => {
+        const accent = theme.palette[tone]?.main || theme.palette.primary.main
+        return {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5,
+          p: 1.75,
+          height: '100%',
+          borderRadius: 2.5,
+          textDecoration: 'none',
+          color: 'inherit',
+          position: 'relative',
+          overflow: 'hidden',
+          border: '1px solid',
+          borderColor: active ? alpha(accent, 0.35) : 'divider',
+          bgcolor: active ? alpha(accent, theme.palette.mode === 'dark' ? 0.12 : 0.05) : 'background.paper',
+          transition: 'transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease',
+          '&::before': active ? {
+            content: '""',
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 3.5,
+            bgcolor: accent,
+          } : undefined,
+          '&:hover': {
+            transform: 'translateY(-2px)',
+            borderColor: alpha(accent, 0.55),
+            boxShadow: theme.palette.mode === 'dark'
+              ? '0 8px 20px rgba(0, 0, 0, 0.32)'
+              : '0 8px 20px rgba(15, 23, 42, 0.07)',
+            '& .pulse-arrow': { transform: 'translateX(3px)' },
+          },
+        }
+      }}
+    >
+      <Box
+        sx={(theme) => {
+          const accent = theme.palette[tone]?.main || theme.palette.primary.main
+          return {
+            width: 42,
+            height: 42,
+            borderRadius: 2,
+            flexShrink: 0,
+            display: 'grid',
+            placeItems: 'center',
+            color: active ? accent : theme.palette.text.secondary,
+            bgcolor: active ? alpha(accent, 0.14) : theme.palette.action.hover,
+          }
+        }}
+      >
+        <Icon fontSize="small" />
+      </Box>
+
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }} noWrap>
+            {title}
+          </Typography>
+          {active && (
+            <Box
+              sx={(theme) => ({
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                flexShrink: 0,
+                bgcolor: theme.palette[tone]?.main || theme.palette.primary.main,
+                boxShadow: `0 0 0 3px ${alpha(theme.palette[tone]?.main || theme.palette.primary.main, 0.22)}`,
+              })}
+            />
+          )}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }} noWrap>
+          {subtitle}
+        </Typography>
+      </Box>
+
+      <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
+        <Typography
+          sx={(theme) => ({
+            fontSize: 22,
+            fontWeight: 800,
+            lineHeight: 1.1,
+            fontVariantNumeric: 'tabular-nums',
+            color: active ? (theme.palette[tone]?.main || 'text.primary') : 'text.secondary',
+          })}
+        >
+          {loading ? '…' : formatNumber(count)}
+        </Typography>
+        <Stack
+          direction="row"
+          spacing={0.25}
+          sx={(theme) => ({
+            alignItems: 'center',
+            mt: 0.35,
+            fontSize: 11.5,
+            fontWeight: 700,
+            color: active ? (theme.palette[tone]?.main || 'primary.main') : 'text.secondary',
+          })}
+        >
+          <span>{actionLabel}</span>
+          <ArrowForward className="pulse-arrow" sx={{ fontSize: 13, transition: 'transform 0.18s ease' }} />
+        </Stack>
+      </Stack>
+    </Box>
+  )
+}
+
 export default function LabStaffDashboard() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [selected, setSelected] = useState('')
@@ -201,17 +327,26 @@ export default function LabStaffDashboard() {
     getAllPages(borrowService.getLabBorrowRequests, { status })
   ))), [revision], hasLabs)
   const slips = useReport(() => Promise.all(['Pending', 'Approved'].map((status) => returnSlipService.getAll({ status }))), [revision], hasLabs)
+  const openIssuesReport = useReport(() => getAllPages(issueReportService.getIssueReports, { status: 'Open' }), [revision], hasLabs)
+  const openAuditsReport = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'InProgress' }), [revision], hasLabs)
   const [approved = [], ready = [], borrowing = [], overdue = []] = borrows.data ?? []
   const [pendingSlips = [], approvedSlips = []] = slips.data ?? []
   const inScope = (row) => activeRoomIds.has(row.roomId)
   const activeById = new Map([...borrowing, ...overdue].filter(inScope).map((row) => [row.borrowRequestId, row]))
   const active = [...activeById.values()]
   const overdueOrders = active.filter((row) => row.isOverdue).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))
+  const dueSoonOrders = active.filter((row) => {
+    if (row.isOverdue) return false
+    const left = daysUntilVietnamDay(row.dueDate, today)
+    return left !== null && left >= 0 && left <= 3
+  })
+  const openIssues = (openIssuesReport.data ?? []).filter((row) => !row.roomId || activeRoomIds.has(row.roomId))
+  const openAudits = (openAuditsReport.data ?? []).filter((row) => !row.roomId || activeRoomIds.has(row.roomId))
 
   const pickupSchedule = ready.filter(inScope).flatMap((order) => {
     const day = getVietnamDateInputValue(order.borrowDate ?? '')
     return day ? [{
-      ...borrowTask(order, 'Ready', day < today ? 'Trễ hẹn bàn giao' : 'Bàn giao', 'Hẹn nhận ' + formatDate(day), LocalShippingOutlined, day < today ? 'error' : 'secondary'),
+      ...borrowTask(order, 'Ready', day < today ? 'Trễ hẹn bàn giao' : 'Bàn giao', 'Hẹn nhận ' + formatDate(day), OutboxOutlined, day < today ? 'error' : 'secondary'),
       day,
     }] : []
   }).sort((a, b) => a.day.localeCompare(b.day))
@@ -229,7 +364,7 @@ export default function LabStaffDashboard() {
       )),
     },
     {
-      key: 'ready', label: 'Đến lịch bàn giao', hint: 'Hôm nay hoặc trễ hẹn', icon: LocalShippingOutlined, tone: 'secondary', report: borrows,
+      key: 'ready', label: 'Đến lịch bàn giao', hint: 'Hôm nay hoặc trễ hẹn', icon: OutboxOutlined, tone: 'secondary', report: borrows,
       rows: pickupSchedule.filter(({ day }) => day <= today),
     },
     {
@@ -295,6 +430,62 @@ export default function LabStaffDashboard() {
     >
       {labs.error && <Alert severity="error" sx={{ mb: 2 }}>{labs.error}</Alert>}
       {!labs.loading && !labs.error && !hasLabs && <Alert severity="info" sx={{ mb: 2 }}>Bạn chưa được phân công phòng lab.</Alert>}
+      {hasLabs && (
+        <Grid container spacing={2} sx={{ mb: 2.5 }}>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <OperationalPulseCard
+              title="Sự cố chờ xác nhận"
+              count={openIssues.length}
+              loading={labs.loading || openIssuesReport.loading}
+              subtitle={
+                openIssues.length > 0
+                  ? `${openIssues[0].componentName || openIssues[0].itemCode || 'Báo cáo sự cố'} đang chờ xử lý`
+                  : 'Không có sự cố tồn đọng'
+              }
+              actionLabel={openIssues.length > 0 ? 'Xử lý ngay' : 'Xem sự cố'}
+              to="/issue-reports"
+              icon={ReportProblemOutlined}
+              tone="error"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <OperationalPulseCard
+              title="Đợt kiểm kê cần đếm"
+              count={openAudits.length}
+              loading={labs.loading || openAuditsReport.loading}
+              subtitle={
+                openAudits.length > 0
+                  ? `${openAudits[0].auditCode}${openAudits[0].roomCode ? ` · ${openAudits[0].roomCode}` : ''} đang chờ đếm`
+                  : 'Chưa có đợt kiểm kê mở'
+              }
+              actionLabel={openAudits.length > 0 ? 'Vào đếm ngay' : 'Xem kiểm kê'}
+              to={
+                openAudits.length === 1 && openAudits[0].auditId
+                  ? `/class-setup/admin/inventory-audits/${openAudits[0].auditId}`
+                  : '/class-setup/admin/inventory-audits'
+              }
+              icon={FactCheckOutlined}
+              tone="warning"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 4 }}>
+            <OperationalPulseCard
+              title="Sắp đến hạn trả (≤ 3 ngày)"
+              count={dueSoonOrders.length}
+              loading={labs.loading || borrows.loading}
+              subtitle={
+                dueSoonOrders.length > 0
+                  ? `Chuẩn bị quầy nhận trả cho ${formatNumber(dueSoonOrders.length)} đơn sắp hạn`
+                  : 'Không có đơn sắp đến hạn'
+              }
+              actionLabel="Xem đơn mượn"
+              to="/borrow/lab-orders?status=Borrowing"
+              icon={EventNoteOutlined}
+              tone="info"
+            />
+          </Grid>
+        </Grid>
+      )}
       <Grid container spacing={2.5} alignItems="stretch">
         <Grid size={{ xs: 12, lg: 7 }}>
           <DashboardWork

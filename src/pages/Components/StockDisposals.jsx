@@ -1437,7 +1437,12 @@ export default function StockDisposals() {
                           <TableCell><TrackingTypeBadge type={item.trackingType} /></TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.cabinetCode}</TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                            {item.itemCode ? `${item.itemCode}${item.serialNumber ? ` (${item.serialNumber})` : ''}` : '—'}
+                            <Box>{item.itemCode ? `${item.itemCode}${item.serialNumber ? ` (${item.serialNumber})` : ''}` : '—'}</Box>
+                            {item.borrowRequestCode && (
+                              <Typography variant="caption" sx={{ display: 'block', color: 'error.main', fontWeight: 600, mt: 0.25 }}>
+                                Đơn {item.borrowRequestCode}{item.borrowerName ? ` · ${item.borrowerName}` : ''}
+                              </Typography>
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             <Chip size="small" color="info" label={item.quantity} sx={{ fontSize: 11.5 }} />

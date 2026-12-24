@@ -3,7 +3,7 @@ import { Box, Step, StepLabel, Stepper, Typography } from '@mui/material'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { projectService } from '../../services/projectService'
 
-const RECEIVED_STATUSES = ['Borrowing', 'Overdue', 'Returned']
+const RECEIVED_STATUSES = ['Borrowing', 'Overdue', 'Returned', 'ClosedWithLoss']
 const LAB_ACCEPTED_STATUSES = ['Ready', ...RECEIVED_STATUSES]
 const DROPPED_STATUSES = ['Cancelled', 'Rejected']
 
