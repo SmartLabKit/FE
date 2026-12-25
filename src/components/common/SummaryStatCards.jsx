@@ -140,6 +140,7 @@ export default function SummaryStatCards({ items = [] }) {
                 bgcolor: item.active ? 'action.hover' : 'background.paper',
                 height: '100%',
                 cursor: item.onClick ? 'pointer' : 'default',
+                userSelect: item.onClick ? 'none' : 'auto',
                 transition: 'border-color 180ms ease, background-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease',
                 '&::after': {
                   content: '""',

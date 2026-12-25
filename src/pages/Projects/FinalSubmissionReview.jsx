@@ -91,7 +91,15 @@ export default function FinalSubmissionReview() {
     let active = true
     const loadClasses = isLecturer ? academicService.getMyClasses() : academicService.getClasses()
     loadClasses
-      .then((data) => { if (active) setClasses(Array.isArray(data) ? data : data?.items || []) })
+      .then((data) => {
+        if (!active) return
+        const list = Array.isArray(data) ? data : data?.items || []
+        list.sort((a, b) =>
+          String(a.semesterCode || '').localeCompare(String(b.semesterCode || '')) ||
+          String(a.classCode || '').localeCompare(String(b.classCode || ''), 'vi', { numeric: true })
+        )
+        setClasses(list)
+      })
       .catch(() => { if (active) setClasses([]) })
     return () => { active = false }
   }, [isLecturer])
@@ -297,12 +305,24 @@ export default function FinalSubmissionReview() {
               setParams(next, { replace: true })
               setPage(1)
             }}
-            sx={{ minWidth: 200 }}
+            slotProps={{
+              inputLabel: { shrink: true },
+              select: {
+                displayEmpty: true,
+                MenuProps: {
+                  disableScrollLock: true,
+                  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                  transformOrigin: { vertical: 'top', horizontal: 'left' },
+                  PaperProps: { sx: { mt: 0.5, maxHeight: 280, maxWidth: 280 } },
+                },
+              },
+            }}
+            sx={{ minWidth: 205 }}
           >
-            <MenuItem value="">Tất cả lớp</MenuItem>
+            <MenuItem value="">{isLecturer ? 'Tất cả lớp phụ trách' : 'Tất cả lớp'}</MenuItem>
             {classes.map((classItem) => (
               <MenuItem key={classItem.classId} value={classItem.classId}>
-                {classItem.classCode}{classItem.courseName ? ` · ${classItem.courseName}` : ''}
+                {classItem.classCode}{classItem.semesterCode ? ` · ${classItem.semesterCode}` : ''}
               </MenuItem>
             ))}
           </TextField>

@@ -126,6 +126,7 @@ export default function LecturerClassManagement() {
   const [semesters, setSemesters] = useState([])
   const [semesterId, setSemesterId] = useState('')
   const [classes, setClasses] = useState([])
+  const [classSearch, setClassSearch] = useState('')
   const [selectedClassId, setSelectedClassId] = useState('')
   const [teamFilter, setTeamFilter] = useState('')
   const [students, setStudents] = useState([])
@@ -492,67 +493,106 @@ export default function LecturerClassManagement() {
         <Paper
           variant="outlined"
           sx={{
-            p: 2,
+            p: 1.75,
             borderColor: 'divider',
             borderRadius: 2.5,
             minWidth: 0,
-            height: '100%',
+            position: { lg: 'sticky' },
+            top: { lg: 76 },
+            maxHeight: { lg: 'calc(100vh - 96px)' },
             display: 'flex',
             flexDirection: 'column',
+            gap: 1.25,
           }}
         >
-          <Stack spacing={1.75}>
-            <FormControl fullWidth size="small">
-              <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
-              <Select
-                labelId="lecturer-semester-label"
-                label="Học kỳ"
-                displayEmpty
-                value={semesterId}
-                onChange={(e) => {
-                  setTeamFilter('')
-                  handleSemesterChange(e)
-                }}
-              >
-                <MenuItem value="">Tất cả học kỳ</MenuItem>
-                {semesters.map((semester) => (
-                  <MenuItem key={semester.semesterId} value={semester.semesterId}>
-                    {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+          <FormControl fullWidth size="small" sx={{ flexShrink: 0 }}>
+            <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
+            <Select
+              labelId="lecturer-semester-label"
+              label="Học kỳ"
+              displayEmpty
+              value={semesterId}
+              onChange={(e) => {
+                setTeamFilter('')
+                setClassSearch('')
+                handleSemesterChange(e)
+              }}
+              MenuProps={{
+                disableScrollLock: true,
+                PaperProps: { sx: { maxHeight: 280 } },
+              }}
+            >
+              <MenuItem value="">Tất cả học kỳ</MenuItem>
+              {semesters.map((semester) => (
+                <MenuItem key={semester.semesterId} value={semester.semesterId}>
+                  {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
-            <Box sx={{ px: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 14.5, color: 'text.primary' }}>
-                Lớp của tôi
-              </Typography>
-              <Box
-                component="span"
-                sx={{
-                  px: 1,
-                  py: 0.2,
-                  borderRadius: '999px',
-                  bgcolor: 'action.hover',
-                  color: 'text.secondary',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                {classes.length} lớp
-              </Box>
+          <Box sx={{ px: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary' }}>
+              Lớp của tôi
+            </Typography>
+            <Box
+              component="span"
+              sx={{
+                px: 1,
+                py: 0.2,
+                borderRadius: '999px',
+                bgcolor: 'action.hover',
+                color: 'text.secondary',
+                fontSize: 11.5,
+                fontWeight: 700,
+              }}
+            >
+              {classes.length} lớp
             </Box>
+          </Box>
 
-            {loadingClasses ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={28} />
-              </Box>
-            ) : !classes.length ? (
-              <Alert severity="info">Không có lớp được phân công trong học kỳ này.</Alert>
-            ) : (
-              <Stack spacing={1}>
-                {classes.map((classItem) => {
+          {classes.length > 5 && (
+            <TextField
+              size="small"
+              placeholder="Tìm mã lớp, môn..."
+              value={classSearch}
+              onChange={(e) => setClassSearch(e.target.value)}
+              sx={{
+                flexShrink: 0,
+                '& .MuiOutlinedInput-root': { borderRadius: 1.75, fontSize: 12.5, height: 34 },
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          )}
+
+          {loadingClasses ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={28} />
+            </Box>
+          ) : !classes.length ? (
+            <Alert severity="info">Không có lớp được phân công trong học kỳ này.</Alert>
+          ) : (() => {
+            const q = classSearch.trim().toLowerCase()
+            const filteredList = q
+              ? classes.filter((c) => `${c.classCode || ''} ${c.courseName || ''} ${c.courseCode || ''}`.toLowerCase().includes(q))
+              : classes
+            return (
+              <Stack spacing={0.75} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', pr: 0.5 }}>
+                {filteredList.length === 0 ? (
+                  <Typography variant="caption" color="text.secondary" align="center" sx={{ py: 2 }}>
+                    Không tìm thấy lớp phù hợp
+                  </Typography>
+                ) : filteredList.map((classItem) => {
                   const isSelected = selectedClassId === classItem.classId
+                  const studentCount = classItem.currentStudents ?? classItem.studentCount ?? 0
                   return (
                     <Box
                       key={classItem.classId}
@@ -561,16 +601,18 @@ export default function LecturerClassManagement() {
                       aria-pressed={isSelected}
                       onClick={() => handleSelectClass(classItem.classId)}
                       sx={{
-                        p: 1.5,
+                        px: 1.25,
+                        py: 0.9,
                         cursor: 'pointer',
                         width: '100%',
                         minWidth: 0,
+                        flexShrink: 0,
                         textAlign: 'left',
                         fontFamily: 'inherit',
                         color: 'inherit',
                         appearance: 'none',
                         border: '1px solid',
-                        borderRadius: 2,
+                        borderRadius: 1.75,
                         borderColor: isSelected ? 'primary.main' : 'divider',
                         bgcolor: isSelected ? 'rgba(0, 88, 190, 0.06)' : 'background.paper',
                         transition: 'all 150ms ease',
@@ -580,33 +622,33 @@ export default function LecturerClassManagement() {
                         },
                       }}
                     >
-                      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 800, fontSize: 13.5, color: isSelected ? 'primary.main' : 'text.primary', lineHeight: 1.35 }} noWrap>
-                            {classItem.classCode}
+                      <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: 13, color: isSelected ? 'primary.main' : 'text.primary', lineHeight: 1.3 }} noWrap>
+                          {classItem.classCode}
+                          {!semesterId && classItem.semesterCode ? ` · ${classItem.semesterCode}` : ''}
+                        </Typography>
+                        <Stack direction="row" spacing={0.25} alignItems="center" sx={{ flexShrink: 0 }}>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, fontSize: 11.5 }}>
+                            {studentCount}{classItem.maxStudents ? `/${classItem.maxStudents}` : ' SV'}
                           </Typography>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            noWrap
-                            title={classItem.courseName || classItem.courseCode || 'Môn học'}
-                            sx={{ display: 'block', mt: 0.2 }}
-                          >
-                            {classItem.courseName || classItem.courseCode || 'Môn học'}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, fontWeight: 600 }}>
-                            {classItem.semesterCode || '—'} · {classItem.currentStudents ?? classItem.studentCount ?? 0}
-                            {classItem.maxStudents ? `/${classItem.maxStudents} SV` : ' SV'}
-                          </Typography>
-                        </Box>
-                        <ChevronRightIcon fontSize="small" color={isSelected ? 'primary' : 'disabled'} />
+                          <ChevronRightIcon sx={{ fontSize: 16 }} color={isSelected ? 'primary' : 'disabled'} />
+                        </Stack>
                       </Stack>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        noWrap
+                        title={classItem.courseName || classItem.courseCode || 'Môn học'}
+                        sx={{ display: 'block', mt: 0.15, fontSize: 11.5 }}
+                      >
+                        {classItem.courseName || classItem.courseCode || 'Môn học'}
+                      </Typography>
                     </Box>
                   )
                 })}
               </Stack>
-            )}
-          </Stack>
+            )
+          })()}
         </Paper>
 
         {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2x2 */}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { exportDisposalDocumentPdf } from '../../utils/officialDocumentPdf'
 import {
@@ -663,21 +664,46 @@ export default function StockDisposals() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng phiếu xuất hủy', value: displayedDisposals.length.toLocaleString('vi-VN') },
+            {
+              label: 'Tổng danh sách',
+              value: (
+                displayedDisposals.length + (pendingIssuesLoading || pendingIssuesError ? 0 : filteredPendingIssues.length)
+              ).toLocaleString('vi-VN'),
+              active: statusFilter === '',
+              onClick: () => {
+                setStatusFilter('')
+                setPage(1)
+              },
+            },
             {
               label: 'Chờ lập phiếu',
-              value: pendingIssueCount,
+              value: pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : filteredPendingIssues.length.toLocaleString('vi-VN'),
               color: '#B45309',
+              active: statusFilter === PENDING_DISPOSAL_ISSUE,
+              onClick: () => {
+                setStatusFilter((prev) => (prev === PENDING_DISPOSAL_ISSUE ? '' : PENDING_DISPOSAL_ISSUE))
+                setPage(1)
+              },
             },
             {
               label: 'Hoàn tất',
               value: displayedDisposals.filter((d) => d.status === 'Completed').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: statusFilter === 'Completed',
+              onClick: () => {
+                setStatusFilter((prev) => (prev === 'Completed' ? '' : 'Completed'))
+                setPage(1)
+              },
             },
             {
               label: 'Đã hủy',
               value: displayedDisposals.filter((d) => d.status === 'Cancelled').length.toLocaleString('vi-VN'),
               color: '#64748B',
+              active: statusFilter === 'Cancelled',
+              onClick: () => {
+                setStatusFilter((prev) => (prev === 'Cancelled' ? '' : 'Cancelled'))
+                setPage(1)
+              },
             },
           ]}
         />
@@ -720,23 +746,19 @@ export default function StockDisposals() {
               <MenuItem value="Completed">Hoàn tất</MenuItem>
               <MenuItem value="Cancelled">Đã hủy</MenuItem>
             </TextField>
-            <TextField
-              type="date"
+            <VietnameseDateField
               size="small"
               label="Từ ngày"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: 150 }}
+              sx={{ width: 155 }}
             />
-            <TextField
-              type="date"
+            <VietnameseDateField
               size="small"
               label="Đến ngày"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: 150 }}
+              sx={{ width: 155 }}
             />
             <TextField
               size="small"
@@ -830,7 +852,7 @@ export default function StockDisposals() {
                       Mã phiếu
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 700, minWidth: 210 }}>Linh kiện & lý do</TableCell>
+                  <TableCell sx={{ fontWeight: 700, minWidth: 200 }}>Linh kiện</TableCell>
                   <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }} align="right">
                     <TableSortLabel
                       active={sortBy === 'itemCount'}
@@ -883,10 +905,6 @@ export default function StockDisposals() {
                   return pagedRows.map((entry, rowIndex) => {
                     if (entry.kind === 'pending') {
                       const issue = entry.data
-                      const cleanReason =
-                        String(issue.description || '').trim().replace(/^Chốt\s+(mất|hỏng)\s+đơn\s+[^:]+:\s*/i, '').trim() ||
-                        issue.description ||
-                        ''
                       return (
                         <TableRow key={`pending-${issue.issueReportId}`} hover>
                           <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
@@ -913,21 +931,6 @@ export default function StockDisposals() {
                             >
                               {issue.componentName || '—'}
                             </Typography>
-                            {cleanReason && (
-                              <Typography
-                                variant="caption"
-                                title={cleanReason}
-                                sx={{
-                                  color: 'text.secondary',
-                                  display: 'block',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {cleanReason}
-                              </Typography>
-                            )}
                           </TableCell>
                           <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                             <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
@@ -938,9 +941,6 @@ export default function StockDisposals() {
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
                             <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary' }}>
                               {formatDateTime(issue.reportedAt || issue.createdAt)}
-                            </Typography>
-                            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
-                              {issue.reportedBy?.fullName || '—'}
                             </Typography>
                           </TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -1008,21 +1008,6 @@ export default function StockDisposals() {
                           >
                             {summaryText}
                           </Typography>
-                          {row.reason && (
-                            <Typography
-                              variant="caption"
-                              title={row.reason}
-                              sx={{
-                                color: 'text.secondary',
-                                display: 'block',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {row.reason}
-                            </Typography>
-                          )}
                         </TableCell>
                         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                           <Chip size="small" color="info" label={`${row.totalQuantity ?? row.itemCount ?? 0}`} sx={{ fontSize: 11 }} />
@@ -1033,9 +1018,6 @@ export default function StockDisposals() {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary' }}>
                             {formatDateTime(row.createdAt)}
-                          </Typography>
-                          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
-                            {row.createdByName || '—'}
                           </Typography>
                         </TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{statusChip(row.status)}</TableCell>

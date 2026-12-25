@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  IconButton, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
+  FormControl, IconButton, InputAdornment, MenuItem, Paper, Select, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { useTableSort } from '../../hooks/useTableSort'
-import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon } from '@mui/icons-material'
+import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon, Search as SearchIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
@@ -59,10 +59,30 @@ export default function LabRoomManagement() {
   const roomFilter = params.get('roomId')
 
   const [rooms, setRooms] = useState([])
-  const visibleRooms = useMemo(
-    () => (roomFilter ? rooms.filter((room) => String(getRoomId(room)) === roomFilter) : rooms),
-    [rooms, roomFilter]
-  )
+  const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive' | 'unassigned'
+  const [roomSearch, setRoomSearch] = useState('')
+  const hasAssignedStaff = (room) => {
+    const list = Array.isArray(room.assignedStaff) ? room.assignedStaff : (Array.isArray(room.staff) ? room.staff : [])
+    return list.length > 0 || Number(room.staffCount || 0) > 0
+  }
+  const statRooms = useMemo(() => {
+    const q = roomSearch.trim().toLowerCase()
+    let list = roomFilter ? rooms.filter((room) => String(getRoomId(room)) === roomFilter) : rooms
+    if (q) {
+      list = list.filter((room) => {
+        const staffList = Array.isArray(room.assignedStaff) ? room.assignedStaff : (Array.isArray(room.staff) ? room.staff : [])
+        const staffText = staffList.map((s) => `${getStaffUsername(s)} ${getStaffName(s)}`).join(' ')
+        return `${getRoomCode(room)} ${getRoomName(room)} ${staffText}`.toLowerCase().includes(q)
+      })
+    }
+    return list
+  }, [rooms, roomFilter, roomSearch])
+  const visibleRooms = useMemo(() => {
+    if (statusFilter === 'active') return statRooms.filter(isLabRoomActive)
+    if (statusFilter === 'inactive') return statRooms.filter((r) => !isLabRoomActive(r))
+    if (statusFilter === 'unassigned') return statRooms.filter((r) => !hasAssignedStaff(r))
+    return statRooms
+  }, [statRooms, statusFilter])
   const roomSortAccessors = useMemo(() => ({
     code: (r) => getRoomCode(r),
     name: (r) => getRoomName(r),
@@ -313,30 +333,37 @@ export default function LabRoomManagement() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng phòng lab', value: rooms.length.toLocaleString('vi-VN') },
+            {
+              label: 'Tổng phòng lab',
+              value: statRooms.length.toLocaleString('vi-VN'),
+              active: statusFilter === 'all',
+              onClick: () => setStatusFilter('all'),
+            },
             {
               label: 'Đang hoạt động',
-              value: rooms.filter(isLabRoomActive).length.toLocaleString('vi-VN'),
+              value: statRooms.filter(isLabRoomActive).length.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: statusFilter === 'active',
+              onClick: () => setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active')),
             },
             {
               label: 'Tổng số tủ',
-              value: rooms
+              value: visibleRooms
                 .reduce((sum, r) => sum + Number(r.cabinetCount ?? r.activeCabinetCount ?? r.cabinetsCount ?? 0), 0)
                 .toLocaleString('vi-VN'),
               color: '#245B8E',
             },
             {
-              label: 'Tổng linh kiện',
-              value: rooms.reduce((sum, r) => sum + Number(r.componentCount ?? 0), 0).toLocaleString('vi-VN'),
+              label: 'Loại linh kiện theo lab',
+              value: visibleRooms.reduce((sum, r) => sum + Number(r.componentCount ?? 0), 0).toLocaleString('vi-VN'),
             },
           ]}
         />
 
-        <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
-          <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
-            <Box>
-              <Typography sx={{ fontWeight: 800, color: '#182238', fontSize: 16 }}>Danh sách phòng lab</Typography>
+        <Paper variant="outlined" sx={{ borderColor: 'divider', overflow: 'hidden' }}>
+          <Box sx={{ p: 2, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography sx={{ fontWeight: 800, color: 'text.primary', fontSize: 16 }}>Danh sách phòng lab</Typography>
               {roomFilter && (
                 <Button
                   size="small"
@@ -346,20 +373,69 @@ export default function LabRoomManagement() {
                     setParams(next, { replace: true })
                   }}
                 >
-                  Xem tất cả phòng lab
+                  Xem tất cả
                 </Button>
               )}
             </Box>
-            {canEditRooms && (
-              <Button
-                startIcon={<AddIcon />}
-                variant="contained"
-                onClick={openCreateRoom}
-                sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', whiteSpace: 'nowrap' }}
-              >
-                Tạo phòng
-              </Button>
-            )}
+
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25 }}>
+              <FormControl size="small" sx={{ minWidth: 165, bgcolor: 'background.paper' }}>
+                <Select
+                  value={statusFilter}
+                  displayEmpty
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  MenuProps={{
+                    disableScrollLock: true,
+                    anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                    transformOrigin: { vertical: 'top', horizontal: 'left' },
+                    PaperProps: { sx: { mt: 0.5, maxHeight: 280 } },
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    fontSize: 12.5,
+                    height: 36,
+                    fontWeight: statusFilter === 'all' ? 500 : 600,
+                  }}
+                >
+                  <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>Tất cả trạng thái</MenuItem>
+                  <MenuItem value="active" sx={{ fontSize: 13 }}>Hoạt động</MenuItem>
+                  <MenuItem value="inactive" sx={{ fontSize: 13 }}>Ngừng hoạt động</MenuItem>
+                  <MenuItem value="unassigned" sx={{ fontSize: 13 }}>Chưa phân công</MenuItem>
+                </Select>
+              </FormControl>
+
+              <TextField
+                size="small"
+                placeholder="Tìm mã phòng, tên lab, nhân viên..."
+                value={roomSearch}
+                onChange={(e) => setRoomSearch(e.target.value)}
+                sx={{
+                  width: { xs: '100%', sm: 235 },
+                  bgcolor: 'background.paper',
+                  '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12.5, height: 36 },
+                }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon sx={{ color: 'text.secondary', fontSize: 17 }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+
+              {canEditRooms && (
+                <Button
+                  startIcon={<AddIcon />}
+                  variant="contained"
+                  onClick={openCreateRoom}
+                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', whiteSpace: 'nowrap', height: 36, borderRadius: 2 }}
+                >
+                  Tạo phòng
+                </Button>
+              )}
+            </Box>
           </Box>
 
           <TableContainer>
@@ -411,7 +487,22 @@ export default function LabRoomManagement() {
                       <TableCell>
                         {staffLabels.length > 0 && staffLabels.join(', ')}
                         {staffLabels.length === 0 && !canManageStaff && (room.staffCount ?? 0) > 0 && `${room.staffCount} nhân viên`}
-                        {staffLabels.length === 0 && (canManageStaff || !(room.staffCount > 0)) && 'Chưa phân công'}
+                        {staffLabels.length === 0 && (canManageStaff || !(room.staffCount > 0)) && (
+                          <Chip
+                            size="small"
+                            label="Chưa phân công"
+                            onClick={canManageStaff ? () => openAssignmentDialog(room) : undefined}
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 12,
+                              bgcolor: '#fef3c7',
+                              color: '#92400e',
+                              border: '1px solid #fde68a',
+                              cursor: canManageStaff ? 'pointer' : 'default',
+                              '&:hover': canManageStaff ? { bgcolor: '#fde68a' } : undefined,
+                            }}
+                          />
+                        )}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <DotStatus

@@ -235,21 +235,24 @@ export default function Roles() {
           <Paper
             elevation={0}
             sx={{
-              p: 2,
+              p: 1.5,
               bgcolor: 'background.paper',
-              border: '1px solid #e2e8f0',
+              border: '1px solid',
+              borderColor: 'divider',
               borderRadius: 2,
               position: { lg: 'sticky' },
-              top: { lg: 80 },
+              top: { lg: 76 },
+              maxHeight: { lg: 'calc(100vh - 92px)' },
+              overflowY: { lg: 'auto' },
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-              <ShieldIcon sx={{ color: '#1F3A5F', fontSize: 20 }} />
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 15 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
+              <ShieldIcon sx={{ color: '#1F3A5F', fontSize: 19 }} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14.5 }}>
                 Nhóm vai trò ({roles.length})
               </Typography>
             </Box>
-            <Typography variant="caption" sx={{ color: '#64748b', display: 'block', mb: 2 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.25 }}>
               Chọn vai trò để xem và bật/tắt quyền hạn
             </Typography>
 
@@ -258,7 +261,7 @@ export default function Roles() {
                 <CircularProgress size={26} />
               </Box>
             ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 {roles.map((role) => {
                   const isSelected = role.roleId === selectedRoleId
                   const color = ROLE_COLORS[role.roleName] || '#1F3A5F'
@@ -269,9 +272,10 @@ export default function Roles() {
                       key={role.roleId}
                       onClick={() => setSelectedRoleId(role.roleId)}
                       sx={{
-                        p: 1.5,
+                        px: 1.25,
+                        py: 1,
                         cursor: 'pointer',
-                        borderRadius: 1.75,
+                        borderRadius: 1.5,
                         border: '1.5px solid',
                         borderColor: isSelected ? color : 'divider',
                         bgcolor: isSelected ? `${color}14` : 'background.paper',
@@ -282,42 +286,43 @@ export default function Roles() {
                         },
                       }}
                     >
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.5 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.25 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.85, minWidth: 0 }}>
                           <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
                           <Typography
                             variant="subtitle2"
                             noWrap
-                            sx={{ fontWeight: 700, color: isSelected ? color : 'text.primary', fontSize: 13.5 }}
+                            sx={{ fontWeight: 700, color: isSelected ? color : 'text.primary', fontSize: 13 }}
                           >
                             {getRoleLabel(role.roleName)}
                           </Typography>
                         </Box>
                         {role.roleName === 'Admin' && (
-                          <LockIcon sx={{ fontSize: 14, color: '#94a3b8', flexShrink: 0 }} />
+                          <LockIcon sx={{ fontSize: 14, color: 'text.secondary', flexShrink: 0 }} />
                         )}
                       </Box>
 
                       <Typography
                         variant="caption"
+                        title={role.description || ''}
                         sx={{
-                          color: '#64748b',
+                          color: 'text.secondary',
                           fontSize: 11.5,
-                          lineHeight: 1.4,
+                          lineHeight: 1.35,
                           display: '-webkit-box',
-                          WebkitLineClamp: 2,
+                          WebkitLineClamp: 1,
                           WebkitBoxOrient: 'vertical',
                           overflow: 'hidden',
-                          mb: 1,
+                          mb: 0.65,
                         }}
                       >
                         {role.description || 'Chưa có mô tả chi tiết'}
                       </Typography>
 
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5, borderTop: '1px dashed #e2e8f0' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <GroupIcon sx={{ fontSize: 13, color: '#94a3b8' }} />
-                          <Typography variant="caption" sx={{ color: '#475569', fontWeight: 600, fontSize: 11.5 }}>
+                          <GroupIcon sx={{ fontSize: 13, color: 'text.secondary' }} />
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: 11.5 }}>
                             {role.userCount || 0} tài khoản
                           </Typography>
                         </Box>

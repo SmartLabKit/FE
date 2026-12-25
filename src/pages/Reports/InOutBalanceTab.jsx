@@ -117,23 +117,6 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
             label="Chỉ hiện có phát sinh/tồn"
             sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: 13 } }}
           />
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<DownloadIcon />}
-            onClick={() =>
-              reportService.exportInOutBalance({
-                fromDate,
-                toDate,
-                roomId,
-                search: search.trim() || undefined,
-                onlyWithActivity,
-              })
-            }
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            Xuất Excel
-          </Button>
         </Box>
       }
     >

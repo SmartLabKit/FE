@@ -39,11 +39,13 @@ const GROUP_BY_OPTIONS = [
 ]
 
 /** Tab "Nhập kho & hao hụt" (chỉ Admin / InventoryManager vì có số tiền). */
-export default function ReceiptLossReportsTab({ filters }) {
+export default function ReceiptLossReportsTab({ filters, groupBy: controlledGroupBy, onGroupByChange }) {
   const { fromDate, toDate, roomId } = filters
   const navigate = useNavigate()
 
-  const [groupBy, setGroupBy] = useState('month')
+  const [localGroupBy, setLocalGroupBy] = useState('month')
+  const groupBy = controlledGroupBy ?? localGroupBy
+  const setGroupBy = onGroupByChange ?? setLocalGroupBy
   const receipts = useReport(
     () => reportService.getReceiptReport({ fromDate, toDate, roomId, groupBy }),
     [fromDate, toDate, roomId, groupBy],
@@ -104,16 +106,6 @@ export default function ReceiptLossReportsTab({ filters }) {
         subtitle="Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · sắp xếp theo giá trị giảm dần"
         loading={losses.loading}
         error={losses.error}
-        action={
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<DownloadIcon />}
-            onClick={() => reportService.exportLosses({ fromDate, toDate, roomId })}
-          >
-            Xuất Excel
-          </Button>
-        }
       >
         {losses.data && (
           <>

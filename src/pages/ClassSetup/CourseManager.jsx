@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import DotStatus from '../../components/common/DotStatus'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
@@ -10,10 +11,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControl,
+  FormControlLabel,
   IconButton,
   InputAdornment,
   Paper,
+  Select,
   Snackbar,
+  Switch,
   Table,
   TableBody,
   TableCell,
@@ -52,6 +57,8 @@ export default function CourseManager() {
   const [courses, setCourses] = useState([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive' | 'unassignedLab'
+  const [labFilter, setLabFilter] = useState('all')
 
   // State Modal Thêm / Sửa môn học
   const [openModal, setOpenModal] = useState(false)
@@ -248,15 +255,46 @@ export default function CourseManager() {
     }
   }
 
-  // Lọc theo từ khóa tìm kiếm
+  // Thống kê nhanh cho 4 thẻ tổng quan
+  const courseStats = useMemo(() => {
+    const total = courses.length
+    const active = courses.filter((c) => c.isActive !== false).length
+    const inactive = total - active
+    const unassignedLab = courses.filter((c) => !c.roomId).length
+    const linkedLabIds = new Set(courses.map((c) => c.roomId).filter(Boolean))
+    return {
+      total,
+      active,
+      inactive,
+      unassignedLab,
+      linkedLabCount: linkedLabIds.size,
+    }
+  }, [courses])
+
+  // Danh sách phòng lab có gắn với môn học để lọc
+  const labFilterOptions = useMemo(() => {
+    const roomIds = new Set(courses.map((c) => c.roomId).filter(Boolean))
+    return labs
+      .filter((l) => roomIds.has(l.roomId))
+      .sort((a, b) => (a.roomCode || '').localeCompare(b.roomCode || ''))
+  }, [courses, labs])
+
+  // Lọc theo trạng thái thẻ KPI + phòng lab + từ khóa tìm kiếm
   const filteredCourses = useMemo(() => {
-    const q = search.toLowerCase()
-    return courses.filter((c) => (
-      c.courseCode?.toLowerCase().includes(q) ||
-      c.courseName?.toLowerCase().includes(q) ||
-      c.description?.toLowerCase().includes(q)
-    ))
-  }, [courses, search])
+    const q = search.trim().toLowerCase()
+    return courses.filter((c) => {
+      if (statusFilter === 'active' && c.isActive === false) return false
+      if (statusFilter === 'inactive' && c.isActive !== false) return false
+      if (statusFilter === 'unassignedLab' && c.roomId) return false
+      if (labFilter !== 'all' && c.roomId !== labFilter) return false
+      if (!q) return true
+      return (
+        c.courseCode?.toLowerCase().includes(q) ||
+        c.courseName?.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q)
+      )
+    })
+  }, [courses, search, statusFilter, labFilter])
 
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
@@ -282,12 +320,69 @@ export default function CourseManager() {
 
   return (
     <Box>
-      {/* Thanh công cụ tìm kiếm và Thêm môn học */}
+      <SummaryStatCards
+        items={[
+          {
+            label: 'Tổng môn học',
+            value: courseStats.total,
+            hint: 'Toàn bộ danh mục',
+            active: statusFilter === 'all' && labFilter === 'all',
+            onClick: () => {
+              setStatusFilter('all')
+              setLabFilter('all')
+              setPage(0)
+            },
+          },
+          {
+            label: 'Đang mở',
+            value: courseStats.active,
+            color: '#15803d',
+            hint: 'Sẵn sàng mở lớp',
+            active: statusFilter === 'active',
+            onClick: () => {
+              setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active'))
+              setPage(0)
+            },
+          },
+          {
+            label: 'Tạm đóng',
+            value: courseStats.inactive,
+            color: courseStats.inactive > 0 ? '#B45309' : undefined,
+            hint: 'Ngừng áp dụng',
+            active: statusFilter === 'inactive',
+            onClick: () => {
+              setStatusFilter((prev) => (prev === 'inactive' ? 'all' : 'inactive'))
+              setPage(0)
+            },
+          },
+          courseStats.unassignedLab > 0
+            ? {
+                label: 'Chưa gán lab',
+                value: courseStats.unassignedLab,
+                color: '#B45309',
+                hint: 'Cần gán phòng phụ trách',
+                active: statusFilter === 'unassignedLab',
+                onClick: () => {
+                  setStatusFilter((prev) => (prev === 'unassignedLab' ? 'all' : 'unassignedLab'))
+                  setLabFilter('all')
+                  setPage(0)
+                },
+              }
+            : {
+                label: 'Phòng lab phụ trách',
+                value: `${courseStats.linkedLabCount} phòng`,
+                color: '#245B8E',
+                hint: 'Đang liên kết môn học',
+              },
+        ]}
+      />
+
+      {/* Thanh công cụ tìm kiếm, lọc lab và Thêm môn học */}
       <Paper
         elevation={0}
         sx={{
-          p: 2.5,
-          mb: 3,
+          p: 2,
+          mb: 2.5,
           bgcolor: 'background.paper',
           border: '1px solid #e4e6ef',
           borderRadius: 2,
@@ -295,17 +390,20 @@ export default function CourseManager() {
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 2,
+          gap: 1.5,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, flexGrow: 1 }}>
           <TextField
             size="small"
             placeholder="Tìm theo mã môn, tên môn học..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(0)
+            }}
             sx={{
-              minWidth: { xs: '100%', sm: 300 },
+              minWidth: { xs: '100%', sm: 280 },
               '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 },
             }}
             slotProps={{
@@ -318,6 +416,56 @@ export default function CourseManager() {
               },
             }}
           />
+
+          {labFilterOptions.length > 0 && (
+            <FormControl size="small" sx={{ minWidth: 180, maxWidth: 250, bgcolor: 'background.paper' }}>
+              <Select
+                value={labFilter}
+                displayEmpty
+                onChange={(e) => {
+                  setLabFilter(e.target.value)
+                  setPage(0)
+                }}
+                renderValue={(val) => {
+                  if (val === 'all') return 'Tất cả phòng lab'
+                  const lab = labFilterOptions.find((l) => l.roomId === val)
+                  return lab ? (lab.roomName || lab.roomCode) : val
+                }}
+                MenuProps={{
+                  disableScrollLock: true,
+                  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                  transformOrigin: { vertical: 'top', horizontal: 'left' },
+                  PaperProps: {
+                    sx: {
+                      mt: 0.5,
+                      maxHeight: 280,
+                      maxWidth: 300,
+                    },
+                  },
+                }}
+                sx={{
+                  borderRadius: 1.5,
+                  fontSize: 13,
+                  '& .MuiSelect-select': {
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  },
+                }}
+              >
+                <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>
+                  Tất cả phòng lab
+                </MenuItem>
+                {labFilterOptions.map((lab) => (
+                  <MenuItem key={lab.roomId} value={lab.roomId} sx={{ fontSize: 13 }}>
+                    <Typography variant="body2" noWrap sx={{ fontSize: 13, maxWidth: 260 }}>
+                      {lab.roomName || lab.roomCode}
+                    </Typography>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
         </Box>
 
         <Button
@@ -543,6 +691,23 @@ export default function CourseManager() {
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
+
+              {modalMode === 'edit' && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={Boolean(form.isActive)}
+                      onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                      color="success"
+                    />
+                  }
+                  label={
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
+                      {form.isActive ? 'Đang mở (cho phép mở lớp)' : 'Tạm khóa (ngừng áp dụng)'}
+                    </Typography>
+                  }
+                />
+              )}
             </Box>
           </DialogContent>
           <DialogActions sx={{ p: 2 }}>

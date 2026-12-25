@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert,
@@ -136,6 +137,13 @@ export default function InventoryLedger() {
     onClick: () => handleSort(field, defaultDir),
   })
 
+  const [directionFilter, setDirectionFilter] = useState('') // '' | 'in' | 'out'
+  const visibleRows = useMemo(() => {
+    if (directionFilter === 'in') return rows.filter((r) => Number(r.quantityChange || 0) > 0)
+    if (directionFilter === 'out') return rows.filter((r) => Number(r.quantityChange || 0) < 0)
+    return rows
+  }, [rows, directionFilter])
+
   return (
     <PortalLayout headerTitle="Sổ kho" headerSubtitle="Từng lần nhập, mượn, trả, chuyển tủ, điều chỉnh và thanh lý">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
@@ -157,9 +165,26 @@ export default function InventoryLedger() {
                   ? `−${Math.abs(net).toLocaleString('vi-VN')}`
                   : '0'
             return [
-              { label: 'Tổng giao dịch', value: totalTx.toLocaleString('vi-VN') },
-              { label: 'Tổng tăng kho', value: totalInc != null ? `+${totalInc.toLocaleString('vi-VN')}` : '—', color: '#1F5E40' },
-              { label: 'Tổng giảm kho', value: totalDec != null ? `−${totalDec.toLocaleString('vi-VN')}` : '—', color: '#9C3434' },
+              {
+                label: 'Tổng giao dịch',
+                value: totalTx.toLocaleString('vi-VN'),
+                active: directionFilter === '',
+                onClick: () => setDirectionFilter(''),
+              },
+              {
+                label: 'Tổng tăng kho',
+                value: totalInc != null ? `+${totalInc.toLocaleString('vi-VN')}` : '—',
+                color: '#1F5E40',
+                active: directionFilter === 'in',
+                onClick: () => setDirectionFilter((prev) => (prev === 'in' ? '' : 'in')),
+              },
+              {
+                label: 'Tổng giảm kho',
+                value: totalDec != null ? `−${totalDec.toLocaleString('vi-VN')}` : '—',
+                color: '#9C3434',
+                active: directionFilter === 'out',
+                onClick: () => setDirectionFilter((prev) => (prev === 'out' ? '' : 'out')),
+              },
               {
                 label: 'Biến động ròng',
                 value: netFormatted,
@@ -199,16 +224,15 @@ export default function InventoryLedger() {
             <MenuItem value="">Tất cả loại</MenuItem>
             {Object.entries(TRANSACTION_TYPES).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
-          <TextField type="date" size="small" label="Từ ngày" value={filters.fromDate} onChange={(event) => update({ fromDate: event.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField
-            type="date"
+          <VietnameseDateField size="small" label="Từ ngày" value={filters.fromDate} onChange={(event) => update({ fromDate: event.target.value })} sx={{ width: 158 }} />
+          <VietnameseDateField
             size="small"
             label="Đến ngày"
             value={filters.toDate}
             onChange={(event) => update({ toDate: event.target.value })}
             error={invalidRange}
             helperText={invalidRange ? 'Phải sau hoặc bằng từ ngày' : ''}
-            slotProps={{ inputLabel: { shrink: true } }}
+            sx={{ width: 158 }}
           />
           <Button onClick={() => update(EMPTY_FILTERS)} sx={{ textTransform: 'none', height: 40 }}>Xóa bộ lọc</Button>
         </Box>
@@ -217,9 +241,9 @@ export default function InventoryLedger() {
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
             {loading ? (
               <Box sx={{ py: 5, textAlign: 'center' }}><CircularProgress size={26} /></Box>
-            ) : rows.length === 0 ? (
+            ) : visibleRows.length === 0 ? (
               <Typography align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có dòng nào.</Typography>
-            ) : rows.map((row) => (
+            ) : visibleRows.map((row) => (
               <Paper key={row.transactionId} variant="outlined" sx={{ p: 1.5, borderColor: '#e4e6ef', borderRadius: 1.5 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
                   <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#1F3A5F' }}>
@@ -256,7 +280,7 @@ export default function InventoryLedger() {
               <TableBody>
                 {loading ? (
                   <TableRow><TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 5 }}><CircularProgress size={26} /></TableCell></TableRow>
-                ) : rows.map((row) => (
+                ) : visibleRows.map((row) => (
                   <TableRow key={row.transactionId} hover>
                     <TableCell sx={{ fontSize: 12.5 }}>{formatDateTime(row.createdAt)}</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap', fontSize: 12.5 }}>{TRANSACTION_TYPES[row.type] || row.type}</TableCell>

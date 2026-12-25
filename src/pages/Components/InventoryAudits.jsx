@@ -492,7 +492,17 @@ export default function InventoryAudits({ embedded = false }) {
     discrepancy: { get: (a) => a.discrepancyCount ?? a.discrepancies ?? 0, type: 'number' },
     status: (a) => a.status || '',
   }), [])
-  const { sortedRows: sortedAudits, getSortProps: getAuditSortProps } = useTableSort(audits, auditSortAccessors)
+  const [extraFilter, setExtraFilter] = useState('') // '' | 'unresolved' | 'clean'
+  const visibleAudits = useMemo(() => {
+    if (extraFilter === 'unresolved') {
+      return audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0)
+    }
+    if (extraFilter === 'clean') {
+      return audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) === 0)
+    }
+    return audits
+  }, [audits, extraFilter])
+  const { sortedRows: sortedAudits, getSortProps: getAuditSortProps } = useTableSort(visibleAudits, auditSortAccessors)
 
   const content = (
     <>
@@ -500,21 +510,48 @@ export default function InventoryAudits({ embedded = false }) {
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <SummaryStatCards
           items={[
-            { label: 'Phiên kiểm kê', value: (result?.totalCount ?? audits.length).toLocaleString('vi-VN') },
+            {
+              label: 'Phiên kiểm kê',
+              value: (result?.totalCount ?? audits.length).toLocaleString('vi-VN'),
+              active: status === '' && extraFilter === '',
+              onClick: () => {
+                setStatus('')
+                setExtraFilter('')
+                setPage(1)
+              },
+            },
             {
               label: 'Chờ duyệt',
               value: audits.filter((a) => a.status === 'Submitted').length.toLocaleString('vi-VN'),
               color: '#245B8E',
+              active: status === 'Submitted' && extraFilter === '',
+              onClick: () => {
+                setExtraFilter('')
+                setStatus((prev) => (prev === 'Submitted' ? '' : 'Submitted'))
+                setPage(1)
+              },
             },
             {
               label: 'Chờ xử lý thừa',
               value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0).length.toLocaleString('vi-VN'),
               color: '#8F5212',
+              active: extraFilter === 'unresolved',
+              onClick: () => {
+                setStatus('Completed')
+                setExtraFilter((prev) => (prev === 'unresolved' ? '' : 'unresolved'))
+                setPage(1)
+              },
             },
             {
               label: 'Hoàn tất',
               value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) === 0).length.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: extraFilter === 'clean',
+              onClick: () => {
+                setStatus('Completed')
+                setExtraFilter((prev) => (prev === 'clean' ? '' : 'clean'))
+                setPage(1)
+              },
             },
           ]}
         />
@@ -538,6 +575,7 @@ export default function InventoryAudits({ embedded = false }) {
             value={status}
             onChange={(event) => {
               setStatus(event.target.value)
+              setExtraFilter('')
               setPage(1)
             }}
             slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}

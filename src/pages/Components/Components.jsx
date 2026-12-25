@@ -295,10 +295,17 @@ export default function Components() {
     setPage(0)
   }
 
+  const [stockCardFilter, setStockCardFilter] = useState('') // '' | 'reserved' | 'borrowable'
   const filtered = useMemo(() => {
     const normQuery = normalizeSearchText(query)
     const receiptLines = receiptByComponent(receiptDetail?.receiptId === receiptId ? receiptDetail : null)
     return applyReceivedFilter(scopedComponents, receivedFilter, { receiptLines, createdIds }).filter((component) => {
+      if (stockCardFilter === 'reserved' && getComponentStockSummary(component).reserved <= 0) {
+        return false
+      }
+      if (stockCardFilter === 'borrowable' && getComponentStockSummary(component).borrowable <= 0) {
+        return false
+      }
       // 1. Lọc theo Danh mục linh kiện
       if (categoryFilter) {
         const compCatId = component.categoryId || component.CategoryId || ''
@@ -329,7 +336,7 @@ export default function Components() {
 
       return true
     })
-  }, [scopedComponents, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds])
+  }, [scopedComponents, categoryFilter, typeFilter, roomFilter, query, receivedFilter, receiptId, receiptDetail, createdIds, stockCardFilter])
 
   const componentSortAccessors = useMemo(() => ({
     name: (c) => c.componentName || '',
@@ -381,14 +388,37 @@ export default function Components() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng linh kiện', value: scopedComponents.length, color: '#245B8E' },
+            {
+              label: 'Tổng linh kiện',
+              value: scopedComponents.length,
+              color: '#245B8E',
+              active: stockCardFilter === '',
+              onClick: () => {
+                setStockCardFilter('')
+                setPage(0)
+              },
+            },
             { label: 'Tổng tồn kho', value: totalQuantity.toLocaleString('vi-VN'), color: '#245B8E' },
             {
               label: 'Đang giữ chỗ',
               value: reservedQuantity.toLocaleString('vi-VN'),
               color: reservedQuantity > 0 ? '#B45309' : undefined,
+              active: stockCardFilter === 'reserved',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'reserved' ? '' : 'reserved'))
+                setPage(0)
+              },
             },
-            { label: 'Có thể mượn', value: borrowableQuantity.toLocaleString('vi-VN'), color: '#15803d' },
+            {
+              label: 'Có thể mượn',
+              value: borrowableQuantity.toLocaleString('vi-VN'),
+              color: '#15803d',
+              active: stockCardFilter === 'borrowable',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'borrowable' ? '' : 'borrowable'))
+                setPage(0)
+              },
+            },
           ]}
         />
 

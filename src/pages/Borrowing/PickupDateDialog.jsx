@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 
 /**
@@ -35,9 +36,8 @@ export default function PickupDateDialog({ request, onClose, onSave }) {
       <DialogTitle sx={{ fontWeight: 800 }}>{changing ? 'Đổi ngày hẹn nhận' : 'Xác nhận sẵn sàng'}</DialogTitle>
       <DialogContent>
         {!changing && <Typography sx={{ mb: 1 }}>Đã kiểm tra đủ hàng. Sinh viên sẽ được báo đến nhận vào ngày:</Typography>}
-        <TextField
+        <VietnameseDateField
           fullWidth
-          type="date"
           value={date}
           onChange={(event) => {
             setDate(event.target.value)

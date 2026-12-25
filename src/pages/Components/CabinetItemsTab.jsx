@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
@@ -91,12 +92,10 @@ function EditItemDialog({ itemId, onClose, onSaved }) {
           <Stack spacing={2} sx={{ pt: 1 }}>
             <TextField label="Số sê-ri" value={form.serialNumber} onChange={(event) => update('serialNumber', event.target.value)} fullWidth />
             <TextField label="Phiên bản phần cứng" value={form.hardwareVersion} onChange={(event) => update('hardwareVersion', event.target.value)} fullWidth />
-            <TextField
-              type="date"
+            <VietnameseDateField
               label="Hết hạn bảo hành"
               value={form.warrantyExpiresAt}
               onChange={(event) => update('warrantyExpiresAt', event.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
               fullWidth
             />
             <TextField label="Tình trạng" value={form.condition} onChange={(event) => update('condition', event.target.value)} fullWidth />

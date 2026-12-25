@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Box, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
+import { Box, Button, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Download as DownloadIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
@@ -7,6 +9,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
 import { isValidYmdDate } from '../../utils/dateFormatting'
 import { PERIOD_PRESETS, defaultPeriod, formatDayString } from './reportFormat'
+import { exportActiveReportTab } from './exportReportExcel'
 import InventoryReportsTab from './InventoryReportsTab'
 import InOutBalanceTab from './InOutBalanceTab'
 import PeriodSummaryTab from './PeriodSummaryTab'
@@ -51,6 +54,10 @@ export default function Reports() {
   const [semesterId, setSemesterId] = useState('')
   const [semesters, setSemesters] = useState([])
   const [labRooms, setLabRooms] = useState([])
+  const [receiptGroupBy, setReceiptGroupBy] = useState('month')
+  const [exporting, setExporting] = useState(false)
+  const isLecturerOnly = hasRole?.('Lecturer') && !isAdminOrManager && !isLabStaff
+  const canExportTab = tab !== 'movements'
   const requestedRoom = searchParams.get('roomId')
   const roomId = labRooms.some((room) => room.roomId === requestedRoom) ? requestedRoom : ''
   const changeRoom = (id) => {
@@ -91,10 +98,42 @@ export default function Reports() {
     roomId: roomId || undefined,
   }
 
+  const exportButton = canExportTab ? (
+    <Button
+      variant="outlined"
+      size="small"
+      startIcon={<DownloadIcon fontSize="small" />}
+      disabled={exporting}
+      onClick={async () => {
+        setExporting(true)
+        try {
+          await exportActiveReportTab({ tab, filters, isLecturerOnly, canSeeMoney: isAdminOrManager, receiptGroupBy })
+        } finally {
+          setExporting(false)
+        }
+      }}
+      sx={{
+        textTransform: 'none',
+        fontWeight: 700,
+        fontSize: 12.5,
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        height: 40,
+        px: 1.75,
+        borderRadius: 1.5,
+        borderColor: 'divider',
+        color: 'text.primary',
+        '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+      }}
+    >
+      {exporting ? 'Đang xuất...' : 'Xuất Excel'}
+    </Button>
+  ) : null
+
   return (
     <PortalLayout headerTitle="Báo cáo" headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Paper variant="outlined" sx={{ mb: 2, borderColor: '#d8dced' }}>
+        <Paper variant="outlined" sx={{ mb: 2, borderColor: 'divider' }}>
           {tabs.length > 1 && (
             <Tabs
               value={tab}
@@ -152,7 +191,7 @@ export default function Reports() {
                   }
                 }}
                 slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 185 }}
+                sx={{ minWidth: 165 }}
               >
                 <MenuItem value="">Tùy chọn kỳ</MenuItem>
                 {semesters.map((s) => (
@@ -162,8 +201,7 @@ export default function Reports() {
                 ))}
               </TextField>
             )}
-            {usesPeriod && <TextField
-              type="date"
+            {usesPeriod && <VietnameseDateField
               size="small"
               label="Từ ngày"
               value={period.fromDate}
@@ -171,10 +209,9 @@ export default function Reports() {
                 setSemesterId('')
                 changePeriod({ ...period, fromDate: event.target.value, days: null })
               }}
-              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ width: 148 }}
             />}
-            {usesPeriod && <TextField
-              type="date"
+            {usesPeriod && <VietnameseDateField
               size="small"
               label="Đến ngày"
               value={period.toDate}
@@ -182,7 +219,7 @@ export default function Reports() {
                 setSemesterId('')
                 changePeriod({ ...period, toDate: event.target.value, days: null })
               }}
-              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ width: 148 }}
             />}
             {labRooms.length > 1 && (
               <TextField
@@ -202,6 +239,7 @@ export default function Reports() {
                 ))}
               </TextField>
             )}
+            {exportButton}
             <Typography sx={{ color: '#697386', fontSize: 12, width: '100%' }}>
               {usesPeriod
                 ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
@@ -214,7 +252,7 @@ export default function Reports() {
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} />}
-        {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} />}
+        {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} groupBy={receiptGroupBy} onGroupByChange={setReceiptGroupBy} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
         {tab === 'borrowing' && <BorrowReportsTab filters={filters} />}
         {tab === 'issues' && <IssueReportsTab filters={filters} />}

@@ -158,7 +158,6 @@ export default function Users() {
       .getUsers({
         search,
         role: selectedRole,
-        isActive: selectedStatus === '' ? undefined : selectedStatus === 'active',
         page: 1,
         size: 500,
       })
@@ -182,7 +181,6 @@ export default function Users() {
       .getUsers({
         search,
         role: selectedRole,
-        isActive: selectedStatus === '' ? undefined : selectedStatus === 'active',
         page: 1,
         size: 500,
       })
@@ -202,7 +200,7 @@ export default function Users() {
     return () => {
       ignore = true
     }
-  }, [search, selectedRole, selectedStatus])
+  }, [search, selectedRole])
 
   // Tài khoản vừa được kích hoạt thì cập nhật ngay, không cần tải lại trang
   const reloadQuietly = useCallback(() => {
@@ -530,6 +528,13 @@ export default function Users() {
     return found ? found.color : '#1F3A5F'
   }
 
+  const filteredUsers = useMemo(() => {
+    if (selectedStatus === 'active') return users.filter((u) => u.isActive)
+    if (selectedStatus === 'pending') return users.filter((u) => !u.isActive && u.activationPending)
+    if (selectedStatus === 'inactive') return users.filter((u) => !u.isActive && !u.activationPending)
+    return users
+  }, [users, selectedStatus])
+
   const userSortAccessors = useMemo(() => ({
     fullName: (u) => u.fullName || u.username || '',
     email: (u) => u.email || '',
@@ -537,7 +542,7 @@ export default function Users() {
     status: (u) => (u.isActive ? '2' : u.activationPending ? '1' : '0'),
     lastLoginAt: { get: (u) => u.lastLoginAt || u.lastLogin, type: 'date' },
   }), [])
-  const { sortedRows: sortedUsers, getSortProps: getUserSortProps } = useTableSort(users, userSortAccessors, {
+  const { sortedRows: sortedUsers, getSortProps: getUserSortProps } = useTableSort(filteredUsers, userSortAccessors, {
     defaultBy: null,
     onSortChange: () => setPage(0),
   })
@@ -550,6 +555,11 @@ export default function Users() {
   const pendingActivationCount = useMemo(() => users.filter((u) => !u.isActive && u.activationPending).length, [users])
   const lockedUserCount = useMemo(() => users.filter((u) => !u.isActive && !u.activationPending).length, [users])
 
+  const toggleStatusCard = (nextStatus) => {
+    setSelectedStatus((prev) => (prev === nextStatus ? '' : nextStatus))
+    setPage(0)
+  }
+
   return (
     <PortalLayout
       headerTitle="Quản lý Người dùng & Tài khoản"
@@ -558,21 +568,35 @@ export default function Users() {
       <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
         <SummaryStatCards
           items={[
-            { label: 'Tổng tài khoản', value: Number(totalItems || users.length).toLocaleString('vi-VN') },
+            {
+              label: 'Tổng tài khoản',
+              value: Number(totalItems || users.length).toLocaleString('vi-VN'),
+              active: selectedStatus === '',
+              onClick: () => {
+                setSelectedStatus('')
+                setPage(0)
+              },
+            },
             {
               label: 'Đang hoạt động',
               value: activeUserCount.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: selectedStatus === 'active',
+              onClick: () => toggleStatusCard('active'),
             },
             {
               label: 'Chờ kích hoạt',
               value: pendingActivationCount.toLocaleString('vi-VN'),
               color: '#8F5212',
+              active: selectedStatus === 'pending',
+              onClick: () => toggleStatusCard('pending'),
             },
             {
               label: 'Đã khóa',
               value: lockedUserCount.toLocaleString('vi-VN'),
               color: '#9C3434',
+              active: selectedStatus === 'inactive',
+              onClick: () => toggleStatusCard('inactive'),
             },
           ]}
         />
@@ -669,6 +693,9 @@ export default function Users() {
                   </MenuItem>
                   <MenuItem value="active" sx={{ fontSize: 13 }}>
                     Đang hoạt động
+                  </MenuItem>
+                  <MenuItem value="pending" sx={{ fontSize: 13 }}>
+                    Chờ kích hoạt
                   </MenuItem>
                   <MenuItem value="inactive" sx={{ fontSize: 13 }}>
                     Đã khóa

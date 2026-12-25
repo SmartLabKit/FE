@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Chip, Grid, Typography } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, Chip, Grid, Typography } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
@@ -18,13 +17,7 @@ const sumOf = (rows, pick) => rows.reduce((total, row) => total + Number(pick(ro
 
 const PAGE_SIZE = 10
 
-const componentCell = (row) => (
-  <>
-    <b>{row.componentName}</b>
-    <br />
-    <Box component="span" sx={{ color: '#1F3A5F', fontSize: 12 }}>{row.componentCode}</Box>
-  </>
-)
+const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
 export default function BorrowReportsTab({ filters }) {
@@ -193,7 +186,7 @@ export default function BorrowReportsTab({ filters }) {
             </ReportSection>
           </Grid>
         )}
-        <Grid size={{ xs: 12, lg: isLecturerOnly ? 12 : 7 }}>
+        <Grid size={12}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
             subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
@@ -240,7 +233,7 @@ export default function BorrowReportsTab({ filters }) {
           </ReportSection>
         </Grid>
         {!isLecturerOnly && (
-          <Grid size={{ xs: 12, lg: 5 }}>
+          <Grid size={12}>
             <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
               {(() => {
                 const topItems = getRows(topComponents.data).slice(0, TOP_COMPONENTS)
@@ -272,19 +265,9 @@ export default function BorrowReportsTab({ filters }) {
 
       <ReportSection
         title="Đơn mượn quá hạn"
-        subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước"
+        subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước · Bấm vào đơn để xem chi tiết linh kiện chưa trả"
         loading={overdue.loading}
         error={overdue.error}
-        action={
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<DownloadIcon />}
-            onClick={() => reportService.exportOverdueBorrows({ roomId })}
-          >
-            Xuất Excel
-          </Button>
-        }
       >
         <ReportTable
           rows={getRows(overdue.data)}
@@ -293,24 +276,23 @@ export default function BorrowReportsTab({ filters }) {
           emptyText="Không có đơn mượn quá hạn."
           columns={[
             { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
-            { key: 'requesterName', label: 'Người mượn', render: (row) => <>{row.requesterName}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.requesterUsername}</Box></> },
-            { key: 'classCode', label: 'Lớp / Đề tài', render: (row) => <>{row.classCode || '—'}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.projectTitle || ''}</Box></> },
+            { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
+            { key: 'classCode', label: 'Lớp', render: (row) => <Box component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{row.classCode || '—'}</Box> },
+            { key: 'projectTitle', label: 'Đề tài', render: (row) => row.projectTitle || '—' },
             { key: 'roomCode', label: 'Lab' },
             { key: 'dueDate', label: 'Hạn trả', render: (row) => formatDate(row.dueDate) },
             { key: 'daysOverdue', label: 'Trễ', align: 'right', render: (row) => <Chip size="small" color="error" label={`${row.daysOverdue} ngày`} /> },
-            {
-              key: 'outstandingItems',
-              label: 'Chưa trả',
-              render: (row) => (row.outstandingItems || [])
-                .map((item) => `${item.componentName}${item.itemCode ? ` (${item.itemCode})` : ''} x${item.quantity}`)
-                .join(', '),
-            },
           ]}
           pagination={{ page: overduePage, size: PAGE_SIZE, totalCount: overdue.data?.totalCount, onPageChange: setOverduePage }}
         />
       </ReportSection>
 
-      <ReportSection title="Linh kiện hư hỏng / mất khi trả" subtitle="Theo ngày trả trong kỳ, chỉ thống kê, không bồi thường" loading={damages.loading} error={damages.error}>
+      <ReportSection
+        title="Linh kiện hư hỏng / mất khi trả"
+        subtitle="Theo ngày trả trong kỳ, chỉ thống kê, không bồi thường"
+        loading={damages.loading}
+        error={damages.error}
+      >
         <ReportTable
           rows={getRows(damages.data)}
           onRowClick={openBorrowRequest}
@@ -318,7 +300,7 @@ export default function BorrowReportsTab({ filters }) {
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
           columns={[
             { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
-            { key: 'requesterName', label: 'Người mượn', render: (row) => <>{row.requesterName}<br /><Box component="span" sx={{ color: '#697386', fontSize: 12 }}>{row.requesterUsername}</Box></> },
+            { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
             { key: 'classCode', label: 'Lớp', render: (row) => row.classCode || '—' },
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'itemCode', label: 'Mã thiết bị', render: (row) => row.itemCode || '—' },

@@ -54,13 +54,7 @@ function stockChip(row) {
   return <Chip size="small" color="success" label="Còn hàng" />
 }
 
-const componentCell = (row) => (
-  <>
-    <b>{row.componentName}</b>
-    <br />
-    <Box component="span" sx={{ color: '#64748b', fontSize: 12 }}>{row.componentCode}</Box>
-  </>
-)
+const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Tồn kho": tồn theo linh kiện, sắp hết, sắp hết bảo hành, giá trị kho (chỉ role xem được tiền). */
 export default function InventoryReportsTab({ filters, canSeeMoney }) {
@@ -207,17 +201,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               }}
               sx={{ minWidth: 220 }}
             />
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<DownloadIcon />}
-              disabled={summary.loading || !!summary.error}
-              onClick={() => exportFromRows
-                ? exportFilteredStock(getRows(summary.data))
-                : reportService.exportStockSummary(summaryParams)}
-            >
-              Xuất Excel
-            </Button>
           </Box>
         }
       >

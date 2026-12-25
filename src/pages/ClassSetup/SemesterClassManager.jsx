@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useTableSort } from '../../hooks/useTableSort'
 import DotStatus from '../../components/common/DotStatus'
@@ -195,6 +196,7 @@ export default function SemesterClassManager({ onNext }) {
   const [statusFilter, setStatusFilter] = useState('open')
   const [selectedSemesterId, setSelectedSemesterId] = useState('')
   const [classSearch, setClassSearch] = useState('')
+  const [courseFilter, setCourseFilter] = useState('all')
 
   // State Modal Kỳ học (Thêm / Sửa)
   const [semesterModalOpen, setSemesterModalOpen] = useState(false)
@@ -387,7 +389,7 @@ export default function SemesterClassManager({ onNext }) {
     setEditingClassId(null)
     setClassForm({
       classCode: '',
-      courseId: courses[0]?.courseId || '',
+      courseId: courses.find((c) => c.isActive !== false)?.courseId || '',
       semesterId: selectedSemesterId || semesters[0]?.semesterId || '',
       maxStudents: 30,
       instructorName: '',
@@ -507,24 +509,48 @@ export default function SemesterClassManager({ onNext }) {
     }
   }
 
-  const [onlyUnassigned, setOnlyUnassigned] = useState(false)
+  const [instructorFilter, setInstructorFilter] = useState('all') // 'all' | 'assigned' | 'unassigned'
   const [classPage, setClassPage] = useState(0)
   const [classRowsPerPage, setClassRowsPerPage] = useState(10)
 
-  const unassignedCount = useMemo(
-    () => classes.filter((c) => !c.instructorName).length,
-    [classes]
-  )
   const totalStudentsInSemester = useMemo(
     () => classes.reduce((sum, c) => sum + Number(c.currentStudents || 0), 0),
     [classes]
   )
 
-  // Lọc lớp theo từ khóa tìm kiếm + bộ lọc "chưa có giảng viên"
+  const availableCourseOptions = useMemo(() => {
+    const map = new Map()
+    for (const c of classes) {
+      const key = c.courseCode || c.courseId
+      if (!key) continue
+      const existing = map.get(key)
+      if (existing) {
+        existing.count += 1
+      } else {
+        map.set(key, {
+          key,
+          courseCode: c.courseCode || '',
+          courseName: c.courseName || '',
+          count: 1,
+        })
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.courseCode.localeCompare(b.courseCode))
+  }, [classes])
+
+  const effectiveCourseFilter = availableCourseOptions.some((o) => o.key === courseFilter)
+    ? courseFilter
+    : 'all'
+
+  // Lọc lớp theo môn học + phân công giảng viên + từ khóa tìm kiếm
   const filteredClasses = useMemo(() => {
     const q = classSearch.trim().toLowerCase()
     return classes.filter((c) => {
-      if (onlyUnassigned && c.instructorName) return false
+      if (instructorFilter === 'unassigned' && c.instructorName) return false
+      if (instructorFilter === 'assigned' && !c.instructorName) return false
+      if (effectiveCourseFilter !== 'all' && (c.courseCode || c.courseId) !== effectiveCourseFilter) {
+        return false
+      }
       if (!q) return true
       return (
         c.classCode?.toLowerCase().includes(q) ||
@@ -533,7 +559,7 @@ export default function SemesterClassManager({ onNext }) {
         c.instructorName?.toLowerCase().includes(q)
       )
     })
-  }, [classes, classSearch, onlyUnassigned])
+  }, [classes, classSearch, instructorFilter, effectiveCourseFilter])
 
   const classSortAccessors = useMemo(() => ({
     classCode: (c) => c.classCode || '',
@@ -911,14 +937,14 @@ export default function SemesterClassManager({ onNext }) {
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.25, width: { xs: '100%', md: 'auto' } }}>
             <TextField
               size="small"
-              placeholder="Tìm lớp, môn, giảng viên"
+              placeholder="Tìm lớp, giảng viên..."
               value={classSearch}
               onChange={(e) => {
                 setClassSearch(e.target.value)
                 setClassPage(0)
               }}
               sx={{
-                flex: { xs: '1 1 180px', sm: '0 0 220px' },
+                flex: { xs: '1 1 180px', sm: '0 0 205px' },
                 minWidth: 0,
                 bgcolor: 'background.paper',
                 '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12.5, height: 36 },
@@ -934,31 +960,84 @@ export default function SemesterClassManager({ onNext }) {
               }}
             />
 
-            {unassignedCount > 0 && (
-              <Button
-                size="small"
-                onClick={() => {
-                  setOnlyUnassigned((prev) => !prev)
+            {availableCourseOptions.length > 0 && (
+              <FormControl size="small" sx={{ minWidth: 165, maxWidth: 230, bgcolor: 'background.paper' }}>
+                <Select
+                  value={effectiveCourseFilter}
+                  displayEmpty
+                  onChange={(e) => {
+                    setCourseFilter(e.target.value)
+                    setClassPage(0)
+                  }}
+                  renderValue={(val) => {
+                    if (val === 'all') return 'Tất cả môn'
+                    const opt = availableCourseOptions.find((o) => o.key === val)
+                    return opt ? (opt.courseName || opt.courseCode) : val
+                  }}
+                  MenuProps={{
+                    disableScrollLock: true,
+                    anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                    transformOrigin: { vertical: 'top', horizontal: 'left' },
+                    PaperProps: {
+                      sx: {
+                        mt: 0.5,
+                        maxHeight: 280,
+                        maxWidth: 300,
+                      },
+                    },
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    fontSize: 12.5,
+                    height: 36,
+                    fontWeight: effectiveCourseFilter === 'all' ? 500 : 600,
+                    '& .MuiSelect-select': {
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    },
+                  }}
+                >
+                  <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>
+                    Tất cả môn
+                  </MenuItem>
+                  {availableCourseOptions.map((opt) => (
+                    <MenuItem key={opt.key} value={opt.key} sx={{ fontSize: 13 }}>
+                      <Typography variant="body2" noWrap sx={{ fontSize: 13, maxWidth: 260 }}>
+                        {opt.courseName || opt.courseCode}
+                      </Typography>
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+
+            <FormControl size="small" sx={{ minWidth: 160, bgcolor: 'background.paper' }}>
+              <Select
+                value={instructorFilter}
+                displayEmpty
+                onChange={(e) => {
+                  setInstructorFilter(e.target.value)
                   setClassPage(0)
                 }}
+                MenuProps={{
+                  disableScrollLock: true,
+                  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                  transformOrigin: { vertical: 'top', horizontal: 'left' },
+                  PaperProps: { sx: { mt: 0.5, maxHeight: 280 } },
+                }}
                 sx={{
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  fontSize: 12,
-                  height: 36,
-                  px: 1.75,
                   borderRadius: 2,
-                  whiteSpace: 'nowrap',
-                  bgcolor: onlyUnassigned ? '#b45309' : '#fef3c7',
-                  color: onlyUnassigned ? '#ffffff' : '#92400e',
-                  border: '1px solid',
-                  borderColor: onlyUnassigned ? '#b45309' : '#fde68a',
-                  '&:hover': { bgcolor: onlyUnassigned ? '#92400e' : '#fde68a' },
+                  fontSize: 12.5,
+                  height: 36,
+                  fontWeight: instructorFilter === 'all' ? 500 : 600,
                 }}
               >
-                {unassignedCount} lớp chưa có giảng viên
-              </Button>
-            )}
+                <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>Tất cả phân công</MenuItem>
+                <MenuItem value="assigned" sx={{ fontSize: 13 }}>Đã có giảng viên</MenuItem>
+                <MenuItem value="unassigned" sx={{ fontSize: 13 }}>Chưa phân công</MenuItem>
+              </Select>
+            </FormControl>
 
             <Button
               variant="contained"
@@ -1023,13 +1102,13 @@ export default function SemesterClassManager({ onNext }) {
                     <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
                       <ClassIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                        {onlyUnassigned
+                        {instructorFilter === 'unassigned'
                           ? 'Tất cả lớp trong kỳ đều đã có giảng viên'
-                          : 'Chưa có lớp học nào trong học kỳ này'}
+                          : 'Không có lớp học nào khớp bộ lọc'}
                       </Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {onlyUnassigned
-                          ? 'Bấm lại bộ lọc để xem toàn bộ lớp học'
+                        {instructorFilter !== 'all' || effectiveCourseFilter !== 'all' || classSearch.trim()
+                          ? 'Thử đổi bộ lọc để xem các lớp học khác'
                           : 'Bấm nút "Thêm lớp" để tạo lớp học mới'}
                       </Typography>
                     </TableCell>
@@ -1222,11 +1301,9 @@ export default function SemesterClassManager({ onNext }) {
                 onChange={(e) => setSemesterForm({ ...semesterForm, semesterCode: e.target.value.toUpperCase() })}
               />
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                <TextField
+                <VietnameseDateField
                   label="Ngày bắt đầu *"
-                  type="date"
                   size="small"
-                  InputLabelProps={{ shrink: true }}
                   value={semesterForm.startDate}
                   onChange={(e) => setSemesterForm({ ...semesterForm, startDate: e.target.value })}
                   slotProps={{
@@ -1234,11 +1311,9 @@ export default function SemesterClassManager({ onNext }) {
                   }}
                   helperText={showSemesterHints && semesterModalMode === 'create' ? 'Từ hôm nay trở đi' : undefined}
                 />
-                <TextField
+                <VietnameseDateField
                   label="Ngày kết thúc *"
-                  type="date"
                   size="small"
-                  InputLabelProps={{ shrink: true }}
                   value={semesterForm.endDate}
                   onChange={(e) => setSemesterForm({ ...semesterForm, endDate: e.target.value })}
                   slotProps={{
@@ -1311,11 +1386,14 @@ export default function SemesterClassManager({ onNext }) {
                   label="Môn học liên kết *"
                   onChange={(e) => setClassForm({ ...classForm, courseId: e.target.value })}
                 >
-                  {courses.map((course) => (
-                    <MenuItem key={course.courseId} value={course.courseId}>
-                      {course.courseCode} - {course.courseName} ({course.credits} TC)
-                    </MenuItem>
-                  ))}
+                  {courses
+                    .filter((course) => course.isActive !== false || (classModalMode === 'edit' && course.courseId === classForm.courseId))
+                    .map((course) => (
+                      <MenuItem key={course.courseId} value={course.courseId}>
+                        {course.courseCode} - {course.courseName} ({course.credits} TC)
+                        {course.isActive === false ? ' · Tạm khóa' : ''}
+                      </MenuItem>
+                    ))}
                 </Select>
                 {classErrors.courseId && (
                   <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>

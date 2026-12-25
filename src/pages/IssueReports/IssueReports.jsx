@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useSearchParams } from 'react-router-dom'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { ReportProblem as ReportIcon, Search as SearchIcon } from '@mui/icons-material'
@@ -147,8 +148,18 @@ export default function IssueReports() {
     }
   }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, reloadKey])
 
-  const items = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
-  const statSource = summaryItems ?? items
+  const [disposalCardFilter, setDisposalCardFilter] = useState('') // '' | 'pending' | 'disposed'
+  const rawItems = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
+  const items = useMemo(() => {
+    if (disposalCardFilter === 'pending') {
+      return rawItems.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy')
+    }
+    if (disposalCardFilter === 'disposed') {
+      return rawItems.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy')
+    }
+    return rawItems
+  }, [rawItems, disposalCardFilter])
+  const statSource = summaryItems ?? rawItems
   const handleIssueSort = (field, defaultDir = 'asc') => {
     if (sortBy === field) {
       setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
@@ -188,21 +199,53 @@ export default function IssueReports() {
 
         <SummaryStatCards
           items={[
-            { label: 'Tổng sự cố', value: Number(result?.totalCount ?? statSource.length).toLocaleString('vi-VN') },
+            {
+              label: 'Tổng sự cố',
+              value: Number(result?.totalCount ?? statSource.length).toLocaleString('vi-VN'),
+              active: !statusFilter && !issueType && !disposalCardFilter,
+              onClick: () => {
+                setStatusFilter('')
+                setIssueType('')
+                setDisposalCardFilter('')
+                setPage(1)
+              },
+            },
             {
               label: 'Chờ xuất hủy',
               value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy').length.toLocaleString('vi-VN'),
               color: '#8F5212',
+              active: disposalCardFilter === 'pending',
+              onClick: () => {
+                const next = disposalCardFilter === 'pending' ? '' : 'pending'
+                setDisposalCardFilter(next)
+                setStatusFilter(next ? 'Confirmed' : '')
+                setIssueType('')
+                setPage(1)
+              },
             },
             {
               label: 'Đã xuất hủy',
               value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: disposalCardFilter === 'disposed',
+              onClick: () => {
+                const next = disposalCardFilter === 'disposed' ? '' : 'disposed'
+                setDisposalCardFilter(next)
+                setStatusFilter(next ? 'Confirmed' : '')
+                setIssueType('')
+                setPage(1)
+              },
             },
             {
               label: 'Mất linh kiện',
               value: statSource.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
               color: '#9C3434',
+              active: issueType === 'Lost' && !disposalCardFilter,
+              onClick: () => {
+                setDisposalCardFilter('')
+                setIssueType((prev) => (prev === 'Lost' ? '' : 'Lost'))
+                setPage(1)
+              },
             },
           ]}
         />
@@ -278,8 +321,7 @@ export default function IssueReports() {
                   <MenuItem value="">Tất cả trạng thái</MenuItem>
                   {ISSUE_STATUSES.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
                 </TextField>
-                <TextField
-                  type="date"
+                <VietnameseDateField
                   size="small"
                   label="Từ ngày"
                   value={fromDate}
@@ -287,11 +329,9 @@ export default function IssueReports() {
                     setFromDate(event.target.value)
                     setPage(1)
                   }}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  sx={{ width: 155 }}
+                  sx={{ width: 158 }}
                 />
-                <TextField
-                  type="date"
+                <VietnameseDateField
                   size="small"
                   label="Đến ngày"
                   value={toDate}
@@ -299,8 +339,7 @@ export default function IssueReports() {
                     setToDate(event.target.value)
                     setPage(1)
                   }}
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  sx={{ width: 155 }}
+                  sx={{ width: 158 }}
                 />
                 <Box
                   component="form"

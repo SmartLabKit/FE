@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import {
   Add as AddIcon,
   ArrowBack as BackIcon,
@@ -1297,24 +1298,21 @@ export default function StockInwards() {
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
-                <TextField
+                <VietnameseDateField
                   fullWidth
                   required
-                  type="date"
                   label="Ngày nhập kho (thực tế)"
                   value={receivedAt}
                   onChange={(event) => setReceivedAt(event.target.value)}
                   helperText={showFieldHints ? 'Ngày thực tế hàng về kho Lab và được cộng vào tồn kho (≤ hôm nay).' : undefined}
                   slotProps={{
-                    inputLabel: { shrink: true },
                     htmlInput: { max: todayVn },
                   }}
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
-                <TextField
+                <VietnameseDateField
                   fullWidth
-                  type="date"
                   label="Ngày xuất hóa đơn"
                   value={invoiceDate}
                   onChange={(event) => setInvoiceDate(event.target.value)}
@@ -1327,7 +1325,6 @@ export default function StockInwards() {
                         : undefined
                   }
                   slotProps={{
-                    inputLabel: { shrink: true },
                     htmlInput: { max: receivedAt || todayVn },
                   }}
                 />
@@ -1759,9 +1756,8 @@ export default function StockInwards() {
                                       helperText={lineErrors[line.key]?.version || ''}
                                       onChange={(event) => updateLine(line.key, { version: event.target.value })}
                                     />
-                                    <TextField
+                                    <VietnameseDateField
                                       required
-                                      type="date"
                                       size="small"
                                       label="Bảo hành đến"
                                       value={line.warrantyExpiresAt}
@@ -1771,7 +1767,6 @@ export default function StockInwards() {
                                         updateLine(line.key, { warrantyExpiresAt: event.target.value })
                                       }
                                       slotProps={{
-                                        inputLabel: { shrink: true },
                                         htmlInput: { min: receivedAt || undefined },
                                       }}
                                     />

@@ -46,13 +46,13 @@ function RoboticArmModel({ pointerTarget, onReady }) {
         box.getCenter(center)
 
         const maxDim = Math.max(size.x, size.y, size.z) || 1
-        const targetSize = 2.85
+        const targetSize = 2.4
         const scale = targetSize / maxDim
 
         root.scale.setScalar(scale)
         root.position.set(
-          -center.x * scale + 0.18,
-          -center.y * scale - 0.15,
+          -center.x * scale + 0.12,
+          -center.y * scale - 0.58,
           -center.z * scale,
         )
 
@@ -130,8 +130,8 @@ function RoboticArmModel({ pointerTarget, onReady }) {
     <group ref={pivotRef}>
       {modelRoot && <primitive object={modelRoot} />}
       {/* Soft studio ground shadow */}
-      <mesh position={[0.18, shadowY, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.92, 48]} />
+      <mesh position={[-0.06, shadowY, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.78, 48]} />
         <meshBasicMaterial color="#0f172a" transparent opacity={0.11} depthWrite={false} />
       </mesh>
     </group>
@@ -182,7 +182,7 @@ export default function LabHero3D({ className = '' }) {
         <Canvas
           frameloop={inView ? 'always' : 'never'}
           dpr={[1, 2]}
-          camera={{ position: [0, 0.55, 6.2], fov: 36 }}
+          camera={{ position: [0, 0.72, 7.4], fov: 36 }}
           gl={{
             antialias: true,
             alpha: true,

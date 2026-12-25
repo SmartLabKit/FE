@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import {
   Alert, Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel,
@@ -404,11 +405,11 @@ export default function AuditLogs() {
                   <>
                     <Box>
                       <FilterLabel>Từ ngày</FilterLabel>
-                      <TextField type="date" fullWidth size="small" value={draft.fromDate} onChange={setField('fromDate')} />
+                      <VietnameseDateField fullWidth size="small" value={draft.fromDate} onChange={setField('fromDate')} />
                     </Box>
                     <Box>
                       <FilterLabel>Đến ngày</FilterLabel>
-                      <TextField type="date" fullWidth size="small" value={draft.toDate} onChange={setField('toDate')} />
+                      <VietnameseDateField fullWidth size="small" value={draft.toDate} onChange={setField('toDate')} />
                     </Box>
                   </>
                 )}
@@ -439,12 +440,28 @@ export default function AuditLogs() {
         <Box sx={{ flex: 1, minWidth: 0, width: { xs: '100%', xl: 'auto' } }}>
           <SummaryStatCards
             items={[
-              { label: 'Tổng nhật ký', value: Number(logs.data?.totalCount ?? logs.data?.items?.length ?? 0).toLocaleString('vi-VN') },
+              {
+                label: 'Tổng nhật ký',
+                value: Number(logs.data?.totalCount ?? logs.data?.items?.length ?? 0).toLocaleString('vi-VN'),
+                active: applied.result === '',
+                onClick: () => {
+                  setDraft((prev) => ({ ...prev, result: '' }))
+                  setApplied((prev) => ({ ...prev, result: '' }))
+                  setPage(1)
+                },
+              },
               { label: 'Đang hiển thị', value: Number(logs.data?.items?.length ?? 0).toLocaleString('vi-VN') },
               {
                 label: 'Thành công (trang này)',
                 value: (logs.data?.items || []).filter((l) => l.status === 'Success' || l.isSuccess !== false).length.toLocaleString('vi-VN'),
                 color: '#1F5E40',
+                active: applied.result === 'success',
+                onClick: () => {
+                  const next = applied.result === 'success' ? '' : 'success'
+                  setDraft((prev) => ({ ...prev, result: next }))
+                  setApplied((prev) => ({ ...prev, result: next }))
+                  setPage(1)
+                },
               },
             ]}
           />

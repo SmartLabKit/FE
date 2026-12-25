@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
@@ -268,16 +269,34 @@ export default function StockReceipts() {
         {/* Thẻ tổng quan nhập kho */}
         <SummaryStatCards
           items={[
-            { label: 'Tổng phiếu nhập', value: receipts.length.toLocaleString('vi-VN') },
+            {
+              label: 'Tổng phiếu nhập',
+              value: receipts.length.toLocaleString('vi-VN'),
+              active: statusFilter === '',
+              onClick: () => {
+                setStatusFilter('')
+                setPage(0)
+              },
+            },
             {
               label: 'Đã nhập kho',
               value: receipts.filter((r) => r.status === 'Completed').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
+              active: statusFilter === 'Completed',
+              onClick: () => {
+                setStatusFilter((prev) => (prev === 'Completed' ? '' : 'Completed'))
+                setPage(0)
+              },
             },
             {
               label: 'Đã hủy',
               value: receipts.filter((r) => r.status === 'Cancelled').length.toLocaleString('vi-VN'),
               color: '#64748B',
+              active: statusFilter === 'Cancelled',
+              onClick: () => {
+                setStatusFilter((prev) => (prev === 'Cancelled' ? '' : 'Cancelled'))
+                setPage(0)
+              },
             },
             {
               label: 'Tổng giá trị đã nhập',
@@ -331,29 +350,25 @@ export default function StockReceipts() {
                 </TextField>
               </Grid>
               <Grid size={{ xs: 6, sm: 4, lg: 1.75 }}>
-                <TextField
+                <VietnameseDateField
                   fullWidth
                   size="small"
-                  type="date"
                   label="Từ ngày nhận"
                   value={fromDate}
                   onChange={handleFromDateChange}
                   slotProps={{
-                    inputLabel: { shrink: true },
                     htmlInput: { max: toDate || getVietnamDateInputValue() },
                   }}
                 />
               </Grid>
               <Grid size={{ xs: 6, sm: 4, lg: 1.75 }}>
-                <TextField
+                <VietnameseDateField
                   fullWidth
                   size="small"
-                  type="date"
                   label="Đến ngày nhận"
                   value={toDate}
                   onChange={handleToDateChange}
                   slotProps={{
-                    inputLabel: { shrink: true },
                     htmlInput: {
                       min: fromDate || undefined,
                       max: getVietnamDateInputValue(),

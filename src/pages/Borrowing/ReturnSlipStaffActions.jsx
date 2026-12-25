@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import VietnameseDateField from '../../components/common/VietnameseDateField'
 import ReturnBorrowModal from '../../components/borrowing/ReturnBorrowModal'
 import { borrowService } from '../../services/borrowService'
 import { returnSlipService } from '../../services/returnSlipService'
@@ -41,9 +42,8 @@ function AppointmentDialog({ slip, approving, onClose, onSave }) {
         <Typography sx={{ fontSize: 14, color: COLORS.grey, mb: 2 }}>
           {slip.items.length} thiết bị · hạn trả {formatVietnamDate(slip.dueDate)}. Sinh viên được báo mang linh kiện lên ngày:
         </Typography>
-        <TextField
+        <VietnameseDateField
           fullWidth
-          type="date"
           label="Ngày mang lên"
           value={date}
           onChange={(event) => {
