@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import {
   ArrowForward as ArrowIcon,
+  DeleteSweepOutlined as DisposalIcon,
   GroupsOutlined as StaffIcon,
+  HowToRegOutlined as PendingUserIcon,
   LocationCityOutlined as SystemIcon,
+  PersonAddAltOutlined as EmptyClassIcon,
   Schedule as OverdueIcon,
   SchoolOutlined as ClassIcon,
 } from '@mui/icons-material'
@@ -15,6 +18,8 @@ import { academicService } from '../../services/academicService'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
+import { stockDisposalService } from '../../services/stockDisposalService'
+import { userService } from '../../services/userService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
 import { formatDate, formatNumber, getRows } from './reportFormat'
@@ -26,6 +31,8 @@ const PAGE_SIZE = 4
 const ROSTER = '/class-setup/admin/roster'
 const LAB_ROOMS = '/class-setup/admin/lab-room-management'
 const BORROW_ORDERS = '/borrow/lab-orders'
+const STOCK_DISPOSALS = '/class-setup/admin/stock-disposals'
+const USERS_PATH = '/admin/users'
 const REPORTS = [
   { label: 'Tổng kết kỳ', to: '/reports?tab=summary' },
   { label: 'Mượn trả', to: '/reports?tab=borrowing' },
@@ -90,6 +97,8 @@ export default function AdminDashboard() {
   const semesters = useReport(() => academicService.getSemesters(), [revision])
   const classes = useReport(() => academicService.getClasses(), [revision])
   const rooms = useReport(() => inventoryService.getLabRooms(), [revision])
+  const users = useReport(() => userService.getUsers({ page: 1, size: 500 }), [revision])
+  const pendingDisposals = useReport(() => stockDisposalService.getDisposals({ status: 'Pending' }), [revision])
   const dashboard = useReport(() => reportService.getDashboard(), [revision])
   const { balance: inventory, balanceTo, tiles: monthlyStockTiles, receiptsTo } = useMonthlyStock(dashboard.data, { revision })
   const incidents = useReport(() => issueReportService.getIssueReports({
@@ -105,8 +114,11 @@ export default function AdminDashboard() {
   const openSemesterIds = new Set(openSemesters.map((semester) => semester.semesterId))
   const openClasses = getRows(classes.data).filter((row) => openSemesterIds.has(row.semesterId))
   const unassigned = openClasses.filter((row) => !row.instructorId)
+  const emptyClasses = openClasses.filter((row) => Number(row.currentStudents ?? 0) === 0)
   const activeRooms = getRows(rooms.data).filter(isLabRoomActive)
   const unstaffed = activeRooms.filter((row) => row.staffCount === 0)
+  const pendingDisposalRows = getRows(pendingDisposals.data)
+  const pendingUsers = getRows(users.data).filter((u) => !u.isActive && u.activationPending)
   const classReading = { loading: semesters.loading || classes.loading, error: semesters.error || classes.error }
 
   const groups = [
@@ -139,6 +151,41 @@ export default function AdminDashboard() {
         status: row.daysOverdue > 0 ? 'Quá hạn ' + formatNumber(row.daysOverdue) + ' ngày' : 'Quá hạn',
         to: borrowPath('Overdue', row.borrowRequestId),
       })),
+    },
+    {
+      key: 'disposals', label: 'Phiếu xuất hủy chờ duyệt', hint: 'Chờ duyệt trừ tồn kho', icon: DisposalIcon, tone: 'warning',
+      ...pendingDisposals, count: pendingDisposals.data?.totalCount ?? pendingDisposalRows.length,
+      rows: pageOf(pendingDisposalRows, filter === 'disposals' ? page : 1)
+        .map((row) => ({
+          id: row.disposalId,
+          title: [row.disposalCode, row.componentSummary].filter(Boolean).join(' · '),
+          meta: [row.roomCode, row.createdByName, row.createdAt && formatDate(row.createdAt)].filter(Boolean).join(' · '),
+          status: 'Chờ duyệt',
+          to: STOCK_DISPOSALS + '?' + new URLSearchParams({ open: row.disposalId }),
+        })),
+    },
+    {
+      key: 'activation', label: 'Tài khoản chờ kích hoạt', hint: 'Chưa đổi mật khẩu lần đầu', icon: PendingUserIcon, tone: 'info',
+      ...users, count: pendingUsers.length,
+      rows: pageOf(pendingUsers, filter === 'activation' ? page : 1)
+        .map((u) => ({
+          id: u.userId,
+          title: u.fullName || u.username || u.email,
+          meta: [u.email, u.studentCode || (Array.isArray(u.roles) ? u.roles.join(', ') : '')].filter(Boolean).join(' · '),
+          status: 'Chờ kích hoạt',
+          to: USERS_PATH,
+        })),
+    },
+    {
+      key: 'empty-classes', label: 'Lớp chưa có sinh viên', hint: 'Chưa import danh sách lớp', icon: EmptyClassIcon, tone: 'primary',
+      ...classReading, count: emptyClasses.length,
+      rows: pageOf(emptyClasses, filter === 'empty-classes' ? page : 1)
+        .map((row) => ({
+          id: row.classId, title: row.classCode,
+          meta: [row.courseName, row.semesterCode].filter(Boolean).join(' · '),
+          status: '0 sinh viên',
+          to: ROSTER + '?' + new URLSearchParams({ classId: row.classId, semester: row.semesterCode }),
+        })),
     },
   ]
 
@@ -191,7 +238,7 @@ export default function AdminDashboard() {
           {groups.map((group) => {
             const Icon = group.icon
             return (
-              <Grid key={group.key} size={{ xs: 12, sm: 4 }}>
+              <Grid key={group.key} size={{ xs: 12, sm: 6, md: 4 }}>
                 <StatTile
                   icon={<Icon fontSize="small" />} color={group.tone + '.main'} label={group.label}
                   value={metricValue(group, group.count)}

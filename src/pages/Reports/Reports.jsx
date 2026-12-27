@@ -107,7 +107,7 @@ export default function Reports() {
       onClick={async () => {
         setExporting(true)
         try {
-          await exportActiveReportTab({ tab, filters, isLecturerOnly, canSeeMoney: isAdminOrManager, receiptGroupBy })
+          await exportActiveReportTab({ tab, filters, isLecturerOnly, canSeeMoney: isAdminOrManager, receiptGroupBy, labRooms })
         } finally {
           setExporting(false)
         }
@@ -251,7 +251,7 @@ export default function Reports() {
 
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
-        {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} />}
+        {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} labRooms={labRooms} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} groupBy={receiptGroupBy} onGroupByChange={setReceiptGroupBy} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
         {tab === 'borrowing' && <BorrowReportsTab filters={filters} />}

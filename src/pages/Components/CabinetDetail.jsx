@@ -2,14 +2,15 @@ import { useEffect, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, Button, Card, CardContent, Chip, Snackbar, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material'
-import { ArrowBack as BackIcon, FactCheck as AuditIcon } from '@mui/icons-material'
+import { ArrowBack as BackIcon, FactCheck as AuditIcon, SwapHoriz as MoveIcon } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import DotStatus from '../../components/common/DotStatus'
-import CabinetItemsTab from './CabinetItemsTab'
+import CabinetConsumablesTab from './CabinetConsumablesTab'
+import CabinetItemsTab, { BulkMovePickerDialog } from './CabinetItemsTab'
 import { rowsOf } from './inventoryLabels'
 import { labName } from '../../utils/labLabel'
 
@@ -27,11 +28,13 @@ export default function CabinetDetail() {
   const [cabinets, setCabinets] = useState([])
   const [rooms, setRooms] = useState([])
   const [startingAudit, setStartingAudit] = useState(false)
+  const [movePickerOpen, setMovePickerOpen] = useState(false)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
 
   const isManager = hasRole('Admin') || hasRole('InventoryManager')
   const canManageItems = isManager || hasPermission('COMPONENT_MANAGE')
   const ownLab = rooms.some((room) => room.isMine && room.roomId === cabinet?.roomId)
+  const canMove = hasRole('Admin') || (ownLab && hasRole('LabStaff'))
   const canAudit = ownLab && hasRole('LabStaff')
   // Tủ trống thì không có gì để kiểm
   const cabinetEmpty = Number(cabinet?.unitCount ?? 1) === 0 && Number(cabinet?.consumableQuantity ?? 1) === 0
@@ -121,14 +124,37 @@ export default function CabinetDetail() {
                 cabinet={cabinet}
                 cabinets={targetCabinets}
                 canManage={canManageItems}
+                canMove={canMove}
                 canReport={canReport}
                 onChanged={() => setReloadKey((key) => key + 1)}
                 showToast={showToast}
               />
             )}
-            {(!showsItems || tab === 'overview') && (
+            {!showsItems && (
+              <CabinetConsumablesTab
+                cabinet={cabinet}
+                cabinets={targetCabinets}
+                canMove={canMove}
+                onChanged={() => setReloadKey((key) => key + 1)}
+                showToast={showToast}
+              />
+            )}
+            {showsItems && tab === 'overview' && (
             <CardContent>
-              <Typography sx={{ mb: 1.5, fontWeight: 800 }}>Hàng trong tủ ({contents.length} loại linh kiện)</Typography>
+              <Box sx={{ mb: 1.5, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                <Typography sx={{ fontWeight: 800 }}>Hàng trong tủ ({contents.length} loại linh kiện)</Typography>
+                {canMove && !cabinetEmpty && (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<MoveIcon fontSize="small" />}
+                    onClick={() => setMovePickerOpen(true)}
+                    sx={{ textTransform: 'none', fontWeight: 600 }}
+                  >
+                    Chuyển tủ
+                  </Button>
+                )}
+              </Box>
               <TableContainer>
                 <Table size="small">
                   <TableHead>
@@ -179,6 +205,18 @@ export default function CabinetDetail() {
           </Card>
         </>}
       </Box>
+      {movePickerOpen && cabinet && (
+        <BulkMovePickerDialog
+          cabinet={cabinet}
+          cabinets={targetCabinets}
+          onClose={() => setMovePickerOpen(false)}
+          onSaved={(message, severity = 'success') => {
+            setMovePickerOpen(false)
+            showToast(message, severity)
+            setReloadKey((key) => key + 1)
+          }}
+        />
+      )}
       <Snackbar
         open={toast.open}
         autoHideDuration={6000}

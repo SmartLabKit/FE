@@ -6,12 +6,14 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   MenuItem,
   Stack,
   Table,
@@ -23,8 +25,10 @@ import {
   TableRow,
   TableSortLabel,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material'
+import { ErrorOutlineOutlined as GuideIcon, SwapHoriz as MoveIcon } from '@mui/icons-material'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import CreateIssueReportDialog from '../IssueReports/CreateIssueReportDialog'
@@ -33,6 +37,12 @@ import { cabinetAccepts, cabinetLabel, formatDate, itemStatusOf, rowsOf, toDateI
 
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700, color: '#334155' }
+const SELECT_MENU_PROPS = {
+  disableScrollLock: true,
+  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+  transformOrigin: { vertical: 'top', horizontal: 'left' },
+  PaperProps: { sx: { mt: 0.5, maxHeight: 280 } },
+}
 
 function EditItemDialog({ itemId, onClose, onSaved }) {
   const [form, setForm] = useState(null)
@@ -113,57 +123,368 @@ function EditItemDialog({ itemId, onClose, onSaved }) {
   )
 }
 
-function MoveItemDialog({ item, cabinets, onClose, onSaved }) {
+export function BulkMovePickerDialog({ cabinet, cabinets, onClose, onSaved }) {
+  const [availableItems, setAvailableItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [search, setSearch] = useState('')
+  const [selectedIds, setSelectedIds] = useState([])
   const [toCabinetId, setToCabinetId] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const targets = cabinets.filter((cabinet) => cabinet.cabinetId !== item.cabinetId && cabinetAccepts(cabinet, item.trackingType))
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setLoadError('')
+    inventoryService
+      .getComponentItems({ cabinetId: cabinet.cabinetId, status: 'Available', page: 1, size: 500 })
+      .then((data) => {
+        if (active) setAvailableItems(rowsOf(data))
+      })
+      .catch((err) => {
+        if (active) setLoadError(extractErrorMessage(err, 'Không thể tải danh sách thiết bị sẵn sàng.'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [cabinet.cabinetId])
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return availableItems
+    return availableItems.filter(
+      (item) =>
+        (item.itemCode || '').toLowerCase().includes(q) ||
+        (item.componentName || '').toLowerCase().includes(q) ||
+        (item.serialNumber || '').toLowerCase().includes(q),
+    )
+  }, [availableItems, search])
+
+  const selectedItems = useMemo(
+    () => availableItems.filter((item) => selectedIds.includes(item.itemId)),
+    [availableItems, selectedIds],
+  )
+
+  const trackingTypes = useMemo(() => {
+    const source = selectedItems.length > 0 ? selectedItems : availableItems
+    const types = [...new Set(source.map((item) => item.trackingType).filter(Boolean))]
+    if (types.length === 0 && cabinet.trackingType) return [cabinet.trackingType]
+    return types
+  }, [selectedItems, availableItems, cabinet.trackingType])
+
+  const targets = useMemo(
+    () =>
+      cabinets.filter(
+        (c) =>
+          c.cabinetId !== cabinet.cabinetId &&
+          c.status !== 'Inactive' &&
+          trackingTypes.every((type) => cabinetAccepts(c, type)),
+      ),
+    [cabinets, cabinet.cabinetId, trackingTypes],
+  )
+
+  const filteredIds = filteredItems.map((i) => i.itemId)
+  const allFilteredChecked = filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id))
+  const someFilteredChecked = filteredIds.some((id) => selectedIds.includes(id)) && !allFilteredChecked
+
+  const toggleAllFiltered = () => {
+    if (allFilteredChecked) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredIds.includes(id)))
+    } else {
+      setSelectedIds((prev) => [...new Set([...prev, ...filteredIds])])
+    }
+  }
+
+  const toggleOne = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
 
   const save = async () => {
     setSaving(true)
     setError('')
-    try {
-      await inventoryService.moveComponentItems({
-        componentId: item.componentId,
-        fromCabinetId: item.cabinetId,
-        fromStatus: item.status,
-        itemIds: [item.itemId],
-        toCabinetId,
-        reason: reason.trim() || null,
-      })
-      onSaved(`Đã chuyển ${item.itemCode} sang tủ mới.`)
-    } catch (saveError) {
-      setError(extractErrorMessage(saveError, 'Không thể chuyển thiết bị.'))
-    } finally {
-      setSaving(false)
+    const byComponent = new Map()
+    for (const item of selectedItems) {
+      if (!byComponent.has(item.componentId)) byComponent.set(item.componentId, [])
+      byComponent.get(item.componentId).push(item)
+    }
+
+    const failed = []
+    let movedCount = 0
+    for (const [, group] of byComponent.entries()) {
+      try {
+        await inventoryService.moveComponentItems({
+          componentId: group[0].componentId,
+          fromCabinetId: cabinet.cabinetId,
+          fromStatus: 'Available',
+          itemIds: group.map((i) => i.itemId),
+          toCabinetId,
+          reason: reason.trim() || null,
+        })
+        movedCount += group.length
+      } catch (saveError) {
+        failed.push(`${group[0].componentName || group[0].itemCode}: ${extractErrorMessage(saveError, 'không chuyển được')}`)
+      }
+    }
+    setSaving(false)
+    const target = targets.find((c) => c.cabinetId === toCabinetId)
+    const targetName = target?.cabinetCode || 'tủ mới'
+    if (failed.length === 0) {
+      onSaved(`Đã chuyển ${movedCount} thiết bị sang tủ ${targetName}.`)
+      return
+    }
+    setError(
+      movedCount > 0
+        ? `Đã chuyển ${movedCount}/${selectedItems.length} thiết bị. Chưa chuyển được:\n${failed.join('\n')}`
+        : failed.join('\n'),
+    )
+  }
+
+  return (
+    <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="md">
+      <DialogTitle sx={{ fontWeight: 800 }}>Chuyển tủ · {cabinet.cabinetCode}</DialogTitle>
+      <DialogContent>
+        {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
+        {error && <Alert severity="error" sx={{ mb: 2, whiteSpace: 'pre-line' }}>{error}</Alert>}
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          {targets.length === 0 && (
+            <Alert severity="info">
+              Phòng lab này chưa có tủ cùng loại khác đang hoạt động để chuyển sang.
+            </Alert>
+          )}
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <TextField
+              select
+              size="small"
+              label="Chuyển đến tủ"
+              value={toCabinetId}
+              onChange={(event) => setToCabinetId(event.target.value)}
+              disabled={targets.length === 0 || saving}
+              slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
+              required
+              sx={{ flex: '1 1 240px' }}
+            >
+              {targets.map((c) => (
+                <MenuItem key={c.cabinetId} value={c.cabinetId}>{cabinetLabel(c)}</MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Lý do (không bắt buộc)"
+              placeholder="VD: Sắp xếp lại tủ..."
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={saving}
+              sx={{ flex: '1 1 220px' }}
+            />
+          </Box>
+
+          <Box sx={{ border: '1px solid #e2e8f0', borderRadius: 1.5, overflow: 'hidden' }}>
+            <Box
+              sx={{
+                px: 1.5,
+                py: 1,
+                bgcolor: '#f8fafc',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1.5,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Checkbox
+                  size="small"
+                  checked={allFilteredChecked}
+                  indeterminate={someFilteredChecked}
+                  disabled={filteredItems.length === 0 || loading}
+                  onChange={toggleAllFiltered}
+                />
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  Chọn thiết bị sẵn sàng ({selectedItems.length}/{availableItems.length})
+                </Typography>
+              </Box>
+              <TextField
+                size="small"
+                placeholder="Tìm mã thiết bị hoặc tên linh kiện..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                sx={{ minWidth: 230, bgcolor: 'background.paper' }}
+              />
+            </Box>
+
+            {loading ? (
+              <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+                <CircularProgress size={24} />
+              </Box>
+            ) : filteredItems.length === 0 ? (
+              <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
+                {availableItems.length === 0
+                  ? 'Tủ hiện không có thiết bị nào ở trạng thái Sẵn sàng để chuyển.'
+                  : 'Không tìm thấy thiết bị phù hợp.'}
+              </Typography>
+            ) : (
+              <TableContainer sx={{ maxHeight: 300 }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell padding="checkbox" sx={{ bgcolor: '#faf9ff' }} />
+                      <TableCell sx={{ ...headCellSx, bgcolor: '#faf9ff' }}>Mã thiết bị</TableCell>
+                      <TableCell sx={{ ...headCellSx, bgcolor: '#faf9ff' }}>Linh kiện</TableCell>
+                      <TableCell sx={{ ...headCellSx, bgcolor: '#faf9ff' }}>Tình trạng</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {filteredItems.map((item) => {
+                      const checked = selectedIds.includes(item.itemId)
+                      return (
+                        <TableRow
+                          key={item.itemId}
+                          hover
+                          selected={checked}
+                          onClick={() => toggleOne(item.itemId)}
+                          sx={{ cursor: 'pointer' }}
+                        >
+                          <TableCell padding="checkbox">
+                            <Checkbox size="small" checked={checked} />
+                          </TableCell>
+                          <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{item.itemCode}</TableCell>
+                          <TableCell>{item.componentName}</TableCell>
+                          <TableCell>{item.condition || 'Tốt'}</TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button onClick={onClose} disabled={saving}>Đóng</Button>
+        <Button
+          variant="contained"
+          startIcon={<MoveIcon fontSize="small" />}
+          onClick={save}
+          disabled={saving || !toCabinetId || selectedItems.length === 0 || targets.length === 0}
+          sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
+        >
+          {saving ? 'Đang chuyển...' : `Chuyển ${selectedItems.length} thiết bị`}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function MoveItemsDialog({ cabinet, items, cabinets, onClose, onSaved }) {
+  const [toCabinetId, setToCabinetId] = useState('')
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const trackingTypes = [...new Set(items.map((item) => item.trackingType).filter(Boolean))]
+  const targets = cabinets.filter(
+    (c) =>
+      c.cabinetId !== cabinet.cabinetId &&
+      c.status !== 'Inactive' &&
+      trackingTypes.every((type) => cabinetAccepts(c, type)),
+  )
+  const isSingle = items.length === 1
+  const title = isSingle ? `Chuyển tủ · ${items[0].itemCode}` : `Chuyển tủ · ${items.length} thiết bị`
+
+  const save = async () => {
+    setSaving(true)
+    setError('')
+    const byComponent = new Map()
+    for (const item of items) {
+      const key = item.componentId
+      if (!byComponent.has(key)) byComponent.set(key, [])
+      byComponent.get(key).push(item)
+    }
+
+    const failed = []
+    let movedCount = 0
+    for (const [, group] of byComponent.entries()) {
+      try {
+        await inventoryService.moveComponentItems({
+          componentId: group[0].componentId,
+          fromCabinetId: cabinet.cabinetId,
+          fromStatus: group[0].status,
+          itemIds: group.map((i) => i.itemId),
+          toCabinetId,
+          reason: reason.trim() || null,
+        })
+        movedCount += group.length
+      } catch (saveError) {
+        failed.push(`${group[0].componentName || group[0].itemCode}: ${extractErrorMessage(saveError, 'không chuyển được')}`)
+      }
+    }
+    setSaving(false)
+    const target = targets.find((c) => c.cabinetId === toCabinetId)
+    const targetName = target?.cabinetCode || 'tủ mới'
+    if (failed.length === 0) {
+      onSaved(
+        isSingle
+          ? `Đã chuyển ${items[0].itemCode} sang tủ ${targetName}.`
+          : `Đã chuyển ${movedCount} thiết bị sang tủ ${targetName}.`,
+      )
+      return
+    }
+    if (movedCount > 0) {
+      setError(`Đã chuyển ${movedCount}/${items.length} thiết bị. Chưa chuyển được:\n${failed.join('\n')}`)
+    } else {
+      setError(failed.join('\n'))
     }
   }
 
   return (
     <Dialog open onClose={() => !saving && onClose()} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontWeight: 800 }}>Chuyển tủ · {item.itemCode}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>
       <DialogContent>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <Alert severity="error" sx={{ mb: 2, whiteSpace: 'pre-line' }}>{error}</Alert>}
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField select label="Tủ đích" value={toCabinetId} onChange={(event) => setToCabinetId(event.target.value)} required fullWidth>
-            {targets.map((cabinet) => (
-              <MenuItem key={cabinet.cabinetId} value={cabinet.cabinetId}>{cabinetLabel(cabinet)}</MenuItem>
+          <Typography variant="body2" color="text.secondary">
+            Từ tủ <b>{cabinet.cabinetCode}</b> → chọn tủ đích cùng phòng lab
+            {!isSingle ? ` (${items.length} thiết bị đang Sẵn sàng)` : ` (${items[0].componentName})`}.
+          </Typography>
+          {targets.length === 0 && (
+            <Alert severity="info">
+              Phòng lab này chưa có tủ cùng loại khác đang hoạt động để chuyển sang.
+            </Alert>
+          )}
+          <TextField
+            select
+            label="Chuyển đến tủ"
+            value={toCabinetId}
+            onChange={(event) => setToCabinetId(event.target.value)}
+            helperText="Chỉ hiện tủ đang hoạt động cùng loại trong cùng phòng lab"
+            disabled={targets.length === 0 || saving}
+            slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
+            required
+            fullWidth
+          >
+            {targets.map((c) => (
+              <MenuItem key={c.cabinetId} value={c.cabinetId}>{cabinetLabel(c)}</MenuItem>
             ))}
           </TextField>
           <TextField
             label="Lý do (không bắt buộc)"
+            placeholder="VD: Sắp xếp lại tủ, tách thiết bị theo nhóm..."
             value={reason}
             onChange={(event) => setReason(event.target.value)}
+            disabled={saving}
             fullWidth
           />
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={onClose} disabled={saving}>Đóng</Button>
-        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId} sx={{ bgcolor: '#1F3A5F' }}>
-          {saving ? 'Đang chuyển...' : 'Chuyển tủ'}
+        <Button variant="contained" onClick={save} disabled={saving || !toCabinetId || targets.length === 0} sx={{ bgcolor: '#1F3A5F' }}>
+          {saving ? 'Đang chuyển...' : isSingle ? 'Chuyển tủ' : `Chuyển ${items.length} thiết bị`}
         </Button>
       </DialogActions>
     </Dialog>
@@ -235,6 +556,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
   useEntityChanged(bumpReload)
   const [dialog, setDialog] = useState(null)
+  const [selectedIds, setSelectedIds] = useState([])
 
   useEffect(() => {
     let active = true
@@ -248,7 +570,10 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
           page,
           size: PAGE_SIZE,
         })
-        if (active) setResult(data)
+        if (active) {
+          setResult(data)
+          setSelectedIds([])
+        }
       } catch (loadError) {
         if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách thiết bị.'))
       } finally {
@@ -262,7 +587,22 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
   }, [cabinet.cabinetId, status, page, reloadKey])
 
   const items = useMemo(() => rowsOf(result), [result])
+  const movableItems = useMemo(() => items.filter((item) => item.status === 'Available'), [items])
+  const selectedItems = useMemo(
+    () => movableItems.filter((item) => selectedIds.includes(item.itemId)),
+    [movableItems, selectedIds],
+  )
+  const allMovableSelected = movableItems.length > 0 && selectedItems.length === movableItems.length
+  const someMovableSelected = selectedItems.length > 0 && selectedItems.length < movableItems.length
+  const toggleSelectAll = () => {
+    setSelectedIds(allMovableSelected ? [] : movableItems.map((item) => item.itemId))
+  }
+  const toggleSelectOne = (itemId) => {
+    setSelectedIds((prev) => (prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId]))
+  }
+
   const hasSerial = items.some((item) => item.serialNumber)
+  const colCount = (hasSerial ? 7 : 6) + (canMove ? 1 : 0)
   const itemSortAccessors = useMemo(() => ({
     itemCode: (i) => i.itemCode || '',
     componentName: (i) => i.componentName || '',
@@ -275,6 +615,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
 
   const handleSaved = (message, severity = 'success') => {
     setDialog(null)
+    setSelectedIds([])
     showToast(message, severity)
     setReloadKey((key) => key + 1)
     onChanged()
@@ -298,27 +639,94 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
 
   return (
     <>
-      <Box sx={{ p: 2, display: 'flex', gap: 1.5, borderBottom: '1px solid #eef0f6' }}>
-        <TextField
-          select
-          size="small"
-          label="Trạng thái"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
-            setPage(1)
-          }}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">Tất cả trạng thái</MenuItem>
-          {['Available', 'Borrowed', 'Lost'].map((value) => <MenuItem key={value} value={value}>{itemStatusOf(value).label}</MenuItem>)}
-        </TextField>
+      <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #eef0f6' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TextField
+            select
+            size="small"
+            label="Trạng thái"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value)
+              setPage(1)
+            }}
+            slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
+            sx={{ minWidth: 180 }}
+          >
+            <MenuItem value="">Tất cả trạng thái</MenuItem>
+            {['Available', 'Borrowed', 'Lost'].map((value) => <MenuItem key={value} value={value}>{itemStatusOf(value).label}</MenuItem>)}
+          </TextField>
+          {canMove && (
+            <Tooltip
+              arrow
+              placement="right"
+              title={
+                <Box sx={{ fontSize: 12.5, lineHeight: 1.55, py: 0.25 }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: 12.5, mb: 0.5 }}>Hướng dẫn chuyển tủ</Typography>
+                  <div>• <b>Chuyển lẻ:</b> bấm <i>Chuyển tủ</i> ở cuối dòng thiết bị đang <i>Sẵn sàng</i>.</div>
+                  <div>• <b>Chuyển hàng loạt:</b> tích ô vuông nhiều thiết bị đang <i>Sẵn sàng</i> rồi bấm <i>Chuyển tủ</i>.</div>
+                  <div>• <b>Lưu ý:</b> chỉ chuyển giữa các tủ cùng loại đang hoạt động trong cùng phòng lab.</div>
+                </Box>
+              }
+            >
+              <IconButton size="small" aria-label="Hướng dẫn chuyển tủ" sx={{ color: 'warning.main', p: 0.4 }}>
+                <GuideIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+
+        {canMove && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            {selectedItems.length > 0 ? (
+              <>
+                <Button size="small" onClick={() => setSelectedIds([])} sx={{ textTransform: 'none' }}>
+                  Bỏ chọn
+                </Button>
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<MoveIcon fontSize="small" />}
+                  onClick={() => setDialog({ type: 'move', items: selectedItems })}
+                  sx={{ bgcolor: '#1F3A5F', textTransform: 'none', fontWeight: 700 }}
+                >
+                  Chuyển tủ ({selectedItems.length} thiết bị)
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<MoveIcon fontSize="small" />}
+                onClick={() => setDialog({ type: 'picker' })}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                Chuyển tủ
+              </Button>
+            )}
+          </Box>
+        )}
       </Box>
       {error && <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>}
       <TableContainer>
         <Table size="small">
           <TableHead>
             <TableRow sx={{ bgcolor: '#faf9ff' }}>
+              {canMove && (
+                <TableCell padding="checkbox" sx={headCellSx}>
+                  <Tooltip title="Chọn tất cả thiết bị đang Sẵn sàng trên trang này">
+                    <span>
+                      <Checkbox
+                        size="small"
+                        checked={allMovableSelected}
+                        indeterminate={someMovableSelected}
+                        disabled={movableItems.length === 0}
+                        onChange={toggleSelectAll}
+                      />
+                    </span>
+                  </Tooltip>
+                </TableCell>
+              )}
               <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('itemCode')}>Mã thiết bị</TableSortLabel></TableCell>
               <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('componentName')}>Linh kiện</TableSortLabel></TableCell>
               {hasSerial && <TableCell sx={headCellSx}><TableSortLabel {...getItemSortProps('serialNumber')}>Số sê-ri</TableSortLabel></TableCell>}
@@ -330,11 +738,27 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
           </TableHead>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={hasSerial ? 7 : 6} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={colCount} align="center" sx={{ py: 4 }}><CircularProgress size={24} /></TableCell></TableRow>
             ) : sortedItems.map((item) => {
               const itemStatus = itemStatusOf(item.status)
+              const isMovable = item.status === 'Available'
+              const isChecked = selectedIds.includes(item.itemId)
               return (
-                <TableRow key={item.itemId} hover>
+                <TableRow key={item.itemId} hover selected={isChecked}>
+                  {canMove && (
+                    <TableCell padding="checkbox">
+                      <Tooltip title={isMovable ? 'Chọn để chuyển tủ hàng loạt' : 'Chỉ chuyển được thiết bị đang Sẵn sàng'}>
+                        <span>
+                          <Checkbox
+                            size="small"
+                            checked={isChecked}
+                            disabled={!isMovable}
+                            onChange={() => toggleSelectOne(item.itemId)}
+                          />
+                        </span>
+                      </Tooltip>
+                    </TableCell>
+                  )}
                   <TableCell sx={{ color: '#1F3A5F', fontWeight: 600 }}>{item.itemCode}</TableCell>
                   <TableCell>{item.componentName}</TableCell>
                   {hasSerial && <TableCell>{item.serialNumber || '—'}</TableCell>}
@@ -344,6 +768,15 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
                     <DotStatus color={itemStatus.color} label={itemStatus.label} />
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                    {canMove && isMovable && (
+                      <Button
+                        size="small"
+                        onClick={() => setDialog({ type: 'move', items: [item] })}
+                        sx={{ textTransform: 'none', fontWeight: 600 }}
+                      >
+                        Chuyển tủ
+                      </Button>
+                    )}
                     {canManage && (
                       <Button size="small" onClick={() => setDialog({ type: 'edit', item })} sx={{ textTransform: 'none' }}>Sửa</Button>
                     )}
@@ -366,7 +799,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
             })}
             {!loading && items.length === 0 && (
               <TableRow>
-                <TableCell colSpan={hasSerial ? 7 : 6} align="center" sx={{ py: 4, color: 'text.secondary' }}>Tủ không có thiết bị quản lý theo từng chiếc.</TableCell>
+                <TableCell colSpan={colCount} align="center" sx={{ py: 4, color: 'text.secondary' }}>Tủ không có thiết bị quản lý theo từng chiếc.</TableCell>
               </TableRow>
             )}
           </TableBody>
@@ -383,7 +816,12 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
       />
 
       {dialog?.type === 'edit' && <EditItemDialog itemId={dialog.item.itemId} onClose={() => setDialog(null)} onSaved={handleSaved} />}
-      {dialog?.type === 'move' && <MoveItemDialog item={dialog.item} cabinets={cabinets} onClose={() => setDialog(null)} onSaved={handleSaved} />}
+      {dialog?.type === 'picker' && (
+        <BulkMovePickerDialog cabinet={cabinet} cabinets={cabinets} onClose={() => setDialog(null)} onSaved={handleSaved} />
+      )}
+      {dialog?.type === 'move' && (
+        <MoveItemsDialog cabinet={cabinet} items={dialog.items} cabinets={cabinets} onClose={() => setDialog(null)} onSaved={handleSaved} />
+      )}
       {dialog?.type === 'issue' && (
         <CreateIssueReportDialog
           initialCode={dialog.item.itemCode}

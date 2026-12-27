@@ -182,22 +182,123 @@ export async function exportActiveReportTab({
   isLecturerOnly = false,
   canSeeMoney = false,
   receiptGroupBy = 'month',
+  labRooms = [],
 }) {
   const { fromDate, toDate, roomId } = filters || {}
   const period = { fromDate, toDate, roomId }
   const suffix = fileSuffix(fromDate, toDate)
   const pLabel = periodText(fromDate, toDate)
 
-  if (tab === 'in-out-balance') {
-    await reportService.exportInOutBalance({ fromDate, toDate, roomId })
-    return
-  }
-
   const ExcelJSModule = await import('exceljs')
   const ExcelJS = ExcelJSModule.default || ExcelJSModule
   const wb = new ExcelJS.Workbook()
   wb.creator = 'SmartLabKit'
   wb.created = new Date()
+
+  if (tab === 'in-out-balance') {
+    const activeLabs = (labRooms || []).filter((r) => r.isActive !== false)
+    const [balanceRes, labRows] = await Promise.all([
+      reportService.getInOutBalance({ fromDate, toDate, roomId, onlyWithActivity: true, page: 1, size: 1000 }),
+      !roomId && activeLabs.length > 1
+        ? Promise.all(
+            activeLabs.map(async (room) => {
+              const res = await reportService.getInOutBalance({
+                fromDate,
+                toDate,
+                roomId: room.roomId,
+                onlyWithActivity: false,
+                page: 1,
+                size: 1,
+              })
+              const openingQty = Number(res?.totalOpeningQty || 0)
+              const inQty = Number(res?.totalInQty || 0)
+              const outQty = Number(res?.totalOutQty || 0)
+              const closingQty = Number(res?.totalClosingQty || 0)
+              const avgStock = (openingQty + closingQty) / 2
+              const turnover = avgStock > 0 ? outQty / avgStock : 0
+              return {
+                roomCode: room.roomCode || '',
+                roomName: room.roomName || '',
+                openingQty,
+                inQty,
+                outQty,
+                closingQty,
+                avgStock,
+                turnover,
+              }
+            }),
+          ).then((list) => list.sort((a, b) => b.turnover - a.turnover))
+        : Promise.resolve([]),
+    ])
+
+    const items = balanceRes?.items?.items || []
+    const balanceCols = [
+      { key: 'stt', header: 'STT', width: 7, align: 'center' },
+      { key: 'componentCode', header: 'Mã linh kiện', width: 18 },
+      { key: 'componentName', header: 'Tên linh kiện', width: 38, wrap: true },
+      { key: 'unit', header: 'ĐVT', width: 10, align: 'center' },
+      { key: 'openingQty', header: 'Tồn đầu kỳ', width: 13, align: 'right', numFmt: '#,##0' },
+      { key: 'inQty', header: 'Nhập trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
+      { key: 'outQty', header: 'Xuất trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
+      { key: 'closingQty', header: 'Tồn cuối kỳ', width: 13, align: 'right', numFmt: '#,##0' },
+      { key: 'turnover', header: 'Hệ số quay vòng', width: 17, align: 'right', numFmt: '0.00', sum: false },
+      ...(canSeeMoney
+        ? [{ key: 'closingValue', header: 'Giá trị cuối kỳ (₫)', width: 20, align: 'right', numFmt: '#,##0' }]
+        : []),
+    ]
+
+    addStyledSheet(
+      wb,
+      'XuatNhapTon',
+      'BÁO CÁO XUẤT – NHẬP – TỒN KHO',
+      pLabel,
+      balanceCols,
+      items.map((row, idx) => {
+        const avg = (Number(row.openingQty || 0) + Number(row.closingQty || 0)) / 2
+        const turnover = avg > 0 ? Number(row.outQty || 0) / avg : 0
+        return {
+          stt: idx + 1,
+          componentCode: row.componentCode || '',
+          componentName: row.componentName || '',
+          unit: row.unit || '',
+          openingQty: Number(row.openingQty || 0),
+          inQty: Number(row.inQty || 0),
+          outQty: Number(row.outQty || 0),
+          closingQty: Number(row.closingQty || 0),
+          turnover: Number(turnover.toFixed(2)),
+          ...(canSeeMoney ? { closingValue: Number(row.closingValue || 0) } : {}),
+        }
+      })
+    )
+
+    if (labRows.length > 0) {
+      addStyledSheet(
+        wb,
+        'VongQuayTheoLab',
+        'HỆ SỐ QUAY VÒNG KHO THEO PHÒNG LAB',
+        pLabel,
+        [
+          { key: 'stt', header: 'STT', width: 7, align: 'center' },
+          { key: 'roomCode', header: 'Mã Lab', width: 12, align: 'center' },
+          { key: 'roomName', header: 'Tên phòng Lab', width: 32, wrap: true },
+          { key: 'openingQty', header: 'Tồn đầu kỳ', width: 13, align: 'right', numFmt: '#,##0' },
+          { key: 'inQty', header: 'Nhập trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
+          { key: 'outQty', header: 'Xuất trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
+          { key: 'closingQty', header: 'Tồn cuối kỳ', width: 13, align: 'right', numFmt: '#,##0' },
+          { key: 'avgStock', header: 'Tồn bình quân', width: 15, align: 'right', numFmt: '#,##0.0', sum: false },
+          { key: 'turnover', header: 'Hệ số quay vòng', width: 17, align: 'right', numFmt: '0.00', sum: false },
+        ],
+        labRows.map((row, idx) => ({
+          stt: idx + 1,
+          ...row,
+          turnover: Number(row.turnover.toFixed(2)),
+        }))
+      )
+    }
+
+    await downloadWorkbook(wb, `BaoCao_XuatNhapTon_${suffix}.xlsx`)
+    return
+  }
 
   if (tab === 'borrowing') {
     const [byClassRes, topRes, overdueRes, damagesRes] = await Promise.all([

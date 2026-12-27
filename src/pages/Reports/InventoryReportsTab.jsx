@@ -54,6 +54,13 @@ function stockChip(row) {
   return <Chip size="small" color="success" label="Còn hàng" />
 }
 
+const SELECT_MENU_PROPS = {
+  disableScrollLock: true,
+  anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+  transformOrigin: { vertical: 'top', horizontal: 'left' },
+  PaperProps: { sx: { mt: 0.5, maxHeight: 280 } },
+}
+
 const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Tồn kho": tồn theo linh kiện, sắp hết, sắp hết bảo hành, giá trị kho (chỉ role xem được tiền). */
@@ -187,6 +194,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
                 setSearchParams(next, { replace: true })
                 setSummaryPage(1)
               }}
+              slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
               sx={{ minWidth: 180 }}
             >
               {STOCK_FILTERS.map((item) => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
@@ -270,9 +278,10 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             label="Trong vòng"
             value={warrantyDays}
             onChange={(event) => {
-              setWarrantyDays(event.target.value)
+              setWarrantyDays(Number(event.target.value))
               setWarrantyPage(1)
             }}
+            slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
             sx={{ minWidth: 140 }}
           >
             {[7, 30, 60, 90, 180].map((days) => <MenuItem key={days} value={days}>{days} ngày</MenuItem>)}
