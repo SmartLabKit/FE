@@ -497,20 +497,25 @@ export default function LecturerClassManagement() {
         {/* Cột trái: Học kỳ + Danh sách lớp */}
         <Box
           sx={{
-            p: 2,
             minWidth: 0,
-            position: { lg: 'sticky' },
-            top: { lg: 76 },
-            maxHeight: { lg: 'calc(100vh - 96px)' },
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1.5,
-            borderRight: { lg: '1px solid' },
-            borderBottom: { xs: '1px solid', lg: 0 },
-            borderColor: 'divider',
+            alignSelf: 'stretch',
+            borderRight: { xs: 'none', lg: '1px solid' },
+            borderBottom: { xs: '1px solid', lg: 'none' },
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
             bgcolor: isDark ? 'rgba(255, 255, 255, 0.015)' : 'rgba(248, 250, 252, 0.65)',
           }}
         >
+          <Box
+            sx={{
+              p: 2,
+              position: { lg: 'sticky' },
+              top: { lg: 76 },
+              maxHeight: { lg: 'calc(100vh - 96px)' },
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1.5,
+            }}
+          >
           <Box sx={{ flexShrink: 0 }}>
             <Typography
               component="label"
@@ -676,6 +681,7 @@ export default function LecturerClassManagement() {
               </Stack>
             )
           })()}
+          </Box>
         </Box>
 
         {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2 cột */}
