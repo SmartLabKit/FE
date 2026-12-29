@@ -115,7 +115,7 @@ export default function StockMovementTab({ filters }) {
       {data && (
         <>
           <FlatMetricGrid
-            columns={{ xs: 2, md: 4 }}
+            columns={{ xs: 1, sm: 2, md: 4 }}
             items={[
               { label: 'Tồn đầu kỳ', value: `${formatNumber(data.openingBalance)}${unit}` },
               { label: 'Nhập', value: `${signed(data.totalIn, '+') || 0}${unit}`, valueColor: data.totalIn > 0 ? '#2e7d32' : undefined },

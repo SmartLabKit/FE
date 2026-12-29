@@ -203,7 +203,7 @@ export default function Reports() {
 
   const exportButton = canExportTab ? (
     <Button
-      variant="outlined"
+      variant="text"
       size="small"
       startIcon={<DownloadIcon fontSize="small" />}
       disabled={exporting}
@@ -217,22 +217,28 @@ export default function Reports() {
       }}
       sx={{
         textTransform: 'none',
-        fontWeight: 700,
+        fontWeight: 600,
         fontSize: 13,
         whiteSpace: 'nowrap',
         flexShrink: 0,
         ml: 'auto',
         height: 32,
-        px: 1.5,
-        mb: 0.5,
+        px: 1.25,
+        py: 0,
         borderRadius: '6px',
-        border: `1px solid ${isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1'}`,
+        border: 'none',
         boxShadow: 'none',
         bgcolor: 'transparent',
-        color: isDark ? '#E4E4E7' : '#0F172A',
+        color: isDark ? '#60A5FA' : '#0B4F96',
+        transition: 'background-color 160ms ease',
         '&:hover': {
-          borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1',
-          bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
+          border: 'none',
+          bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+          boxShadow: 'none',
+        },
+        '&:focus-visible': {
+          border: 'none',
+          bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
           boxShadow: 'none',
         },
       }}
@@ -291,8 +297,10 @@ export default function Reports() {
                 p: 2,
                 display: 'flex',
                 flexWrap: { xs: 'wrap', lg: 'nowrap' },
+                justifyContent: { xs: 'flex-start', lg: 'space-between' },
                 gap: '12px',
                 alignItems: 'flex-end',
+                width: '100%',
                 ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
               }}
             >

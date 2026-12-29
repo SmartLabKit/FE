@@ -23,7 +23,7 @@ export default function IssueReportsTab({ filters }) {
       {data && (
         <>
           <FlatMetricGrid
-            columns={{ xs: 2, md: 4 }}
+            columns={{ xs: 1, sm: 2, md: 4 }}
             items={[
               { label: 'Tổng sự cố', value: formatNumber(data.totalIssues) },
               ...['Damaged', 'Burnt', 'Lost'].map((type) => ({

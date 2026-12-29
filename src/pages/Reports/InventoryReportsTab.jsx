@@ -112,7 +112,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
           {stockValue.data && (
             <>
               <FlatMetricGrid
-                columns={{ xs: 2, md: 3 }}
+                columns={{ xs: 1, sm: 2, md: 3 }}
                 items={[
                   { label: 'Tổng giá trị', value: formatMoney(stockValue.data.totalValue) },
                   { label: 'Thiết bị (trong kho và đang mượn)', value: formatMoney(stockValue.data.unitValue) },

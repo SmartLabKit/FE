@@ -74,7 +74,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
         {receipts.data && (
           <>
             <FlatMetricGrid
-              columns={{ xs: 2, md: 2 }}
+              columns={{ xs: 1, sm: 2, md: 2 }}
               items={[
                 { label: 'Số phiếu nhập', value: formatNumber(receipts.data.receiptCount) },
                 { label: 'Tổng tiền nhập', value: formatMoney(receipts.data.totalAmount) },
@@ -112,7 +112,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
         {losses.data && (
           <>
             <FlatMetricGrid
-              columns={{ xs: 2, md: 4 }}
+              columns={{ xs: 1, sm: 2, md: 2 }}
               items={[
                 { label: 'Thiết bị mất', value: formatNumber(losses.data.lostUnits), valueColor: losses.data.lostUnits > 0 ? '#c62828' : undefined },
                 { label: 'Thiết bị thanh lý', value: formatNumber(losses.data.retiredUnits) },

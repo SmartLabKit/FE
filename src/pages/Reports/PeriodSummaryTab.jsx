@@ -197,7 +197,7 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
         metricBand
       >
         <FlatMetricGrid
-          columns={{ xs: 2, md: columns }}
+          columns={{ xs: 1, sm: 2, md: columns }}
           items={metrics}
         />
       </ReportSection>

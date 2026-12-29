@@ -264,7 +264,7 @@ export default function BorrowReportsTab({ filters }) {
           {summary.data && (
             <>
               <FlatMetricGrid
-                columns={{ xs: 2, md: 3 }}
+                columns={{ xs: 1, sm: 2, md: 3 }}
                 items={[
                   { label: 'Đơn tạo trong kỳ', value: formatNumber(summary.data.totalRequests) },
                   { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity) },

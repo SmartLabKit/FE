@@ -46,7 +46,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#CBD5E1') : borderColor}`,
+          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0') : borderColor}`,
         }}
       >
         <Box>
@@ -74,7 +74,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
 export function FlatMetricGrid({ items, columns }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
-  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
+  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0'
   const labelColor = isDark ? '#A1A1AA' : '#475569'
   const valueColor = isDark ? '#FAFAFA' : '#0F172A'
   const breakpoints = Object.entries(columns)
