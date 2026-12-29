@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { Box, Button, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, Button, Menu, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
+import { Download as DownloadIcon, ExpandMore as ExpandMoreIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
@@ -59,6 +59,7 @@ export default function Reports() {
   const [labRooms, setLabRooms] = useState([])
   const [receiptGroupBy, setReceiptGroupBy] = useState('month')
   const [exporting, setExporting] = useState(false)
+  const [roomMenuAnchor, setRoomMenuAnchor] = useState(null)
   const isLecturerOnly = hasRole?.('Lecturer') && !isAdminOrManager && !isLabStaff
   const canExportTab = tab !== 'movements'
   const requestedRoom = searchParams.get('roomId')
@@ -107,7 +108,98 @@ export default function Reports() {
   const headerMeta = labRooms.length === 1
     ? `${periodText} · ${labRooms[0].roomCode} · ${labRooms[0].roomName}`
     : periodText
-  useBreadcrumbMeta(headerMeta)
+  useBreadcrumbMeta(tab === 'inventory' ? null : headerMeta)
+
+  const selectedRoom = labRooms.find((room) => room.roomId === roomId)
+  const roomScopeSwitcher = tab === 'inventory' ? (
+    <>
+      <Box
+        component="button"
+        type="button"
+        aria-label="Chọn phòng Lab"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(roomMenuAnchor)}
+        onClick={(event) => setRoomMenuAnchor(event.currentTarget)}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          minWidth: 0,
+          maxWidth: { xs: 180, sm: 320, md: 360 },
+          p: '4px 8px',
+          border: 'none',
+          borderRadius: '7px',
+          bgcolor: 'transparent',
+          boxShadow: 'none',
+          color: isDark ? '#FAFAFA' : '#0F172A',
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: { xs: 14, sm: 16 },
+          fontWeight: 600,
+          lineHeight: 1.4,
+          '&:hover, &[aria-expanded="true"]': {
+            bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
+          },
+          '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
+        }}
+      >
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {selectedRoom ? `${selectedRoom.roomCode} · ${selectedRoom.roomName}` : 'Tất cả phòng Lab'}
+        </Box>
+        <ExpandMoreIcon
+          sx={{
+            flexShrink: 0,
+            fontSize: 18,
+            transform: roomMenuAnchor ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 150ms ease',
+          }}
+        />
+      </Box>
+      <Menu
+        anchorEl={roomMenuAnchor}
+        open={Boolean(roomMenuAnchor)}
+        onClose={() => setRoomMenuAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              minWidth: 220,
+              maxWidth: 360,
+              borderRadius: '8px',
+              bgcolor: isDark ? '#18181B' : '#FFFFFF',
+              color: isDark ? '#FAFAFA' : '#0F172A',
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0',
+            },
+          },
+        }}
+      >
+        <MenuItem
+          selected={!roomId}
+          onClick={() => {
+            changeRoom('')
+            setRoomMenuAnchor(null)
+          }}
+        >
+          Tất cả phòng Lab
+        </MenuItem>
+        {labRooms.map((room) => (
+          <MenuItem
+            key={room.roomId}
+            selected={roomId === room.roomId}
+            onClick={() => {
+              changeRoom(room.roomId)
+              setRoomMenuAnchor(null)
+            }}
+          >
+            {room.roomCode} · {room.roomName}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  ) : null
 
   const exportButton = canExportTab ? (
     <Button
@@ -150,7 +242,11 @@ export default function Reports() {
   ) : null
 
   return (
-    <PortalLayout headerTitle="Báo cáo" headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ">
+    <PortalLayout
+      headerTitle="Báo cáo"
+      headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ"
+      headerActions={roomScopeSwitcher}
+    >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Paper
           elevation={0}
@@ -189,17 +285,17 @@ export default function Reports() {
               {exportButton}
             </Box>
           )}
-          <Box
-            sx={{
-              p: 2,
-              display: 'flex',
-              flexWrap: { xs: 'wrap', lg: 'nowrap' },
-              gap: '12px',
-              alignItems: 'flex-end',
-              ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
-            }}
-          >
-            {usesPeriod && (
+          {usesPeriod && (
+            <Box
+              sx={{
+                p: 2,
+                display: 'flex',
+                flexWrap: { xs: 'wrap', lg: 'nowrap' },
+                gap: '12px',
+                alignItems: 'flex-end',
+                ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
+              }}
+            >
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 'max-content', flexShrink: 0 }}>
                 <Typography
                   component="label"
@@ -270,8 +366,7 @@ export default function Reports() {
                   ))}
                 </ToggleButtonGroup>
               </Box>
-            )}
-            {usesPeriod && semesters.length > 0 && (
+            {semesters.length > 0 && (
               <Box
                 sx={{
                   display: 'flex',
@@ -315,7 +410,6 @@ export default function Reports() {
                 </TextField>
               </Box>
             )}
-            {usesPeriod && (
               <Box
                 sx={{
                   display: 'flex',
@@ -364,7 +458,6 @@ export default function Reports() {
                   />
                 </Box>
               </Box>
-            )}
             {labRooms.length > 1 && (
               <Box
                 sx={{
@@ -401,6 +494,7 @@ export default function Reports() {
               </Box>
             )}
           </Box>
+          )}
         </Paper>
 
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
