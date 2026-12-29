@@ -5,13 +5,13 @@ import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
+import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, getRows, toLabel } from './reportFormat'
 import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
+import BorrowedComponentsReport from './BorrowedComponentsReport'
 
 const CHART_MAX_CLASSES = 6
 const CLASS_PAGE_SIZE = 8
-const TOP_COMPONENTS = 5
 const brokenOf = (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0)
 const sumOf = (rows, pick) => rows.reduce((total, row) => total + Number(pick(row) || 0), 0)
 
@@ -91,7 +91,6 @@ export default function BorrowReportsTab({ filters }) {
     [previousPeriod?.fromDate, previousPeriod?.toDate, roomId],
     isLecturerOnly && Boolean(previousPeriod),
   )
-  const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId], !isLecturerOnly)
 
   const [classPage, setClassPage] = useState(1)
   const [overduePage, setOverduePage] = useState(1)
@@ -406,31 +405,7 @@ export default function BorrowReportsTab({ filters }) {
         </Grid>
         {!isLecturerOnly && (
           <Grid size={12}>
-            <ReportSection title="Linh kiện mượn nhiều nhất" subtitle={`Top ${TOP_COMPONENTS} trong kỳ`} loading={topComponents.loading} error={topComponents.error}>
-              {(() => {
-                const topItems = getRows(topComponents.data).slice(0, TOP_COMPONENTS)
-                if (topItems.length === 0) {
-                  return <Typography sx={{ p: 2, color: 'text.secondary', fontSize: 13 }}>Không có gì được mượn trong kỳ.</Typography>
-                }
-                return (
-                  <BarChart
-                    categories={topItems.map((row) => row.componentCode || row.componentName)}
-                    series={[{
-                      name: 'Số lượng mượn',
-                      color: CHART_COLORS[0],
-                      values: topItems.map((row) => Number(row.totalQuantity || 0)),
-                    }]}
-                    height={320}
-                    showValues
-                    tooltip={(index) => {
-                      const row = topItems[index]
-                      const qty = String(formatQuantityUnit(row.totalQuantity, row.unit)).trim()
-                      return `${row.componentName}${row.componentCode ? ` (${row.componentCode})` : ''}: ${qty} · ${formatNumber(row.timesBorrowed)} đơn`
-                    }}
-                  />
-                )
-              })()}
-            </ReportSection>
+            <BorrowedComponentsReport {...period} />
           </Grid>
         )}
       </Grid>
