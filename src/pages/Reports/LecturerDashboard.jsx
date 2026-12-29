@@ -315,7 +315,7 @@ export default function LecturerDashboard() {
 
   const scopeSubtitle = selectedClass
     ? [selectedClass.classCode, selectedClass.courseName, selectedTerm ? 'Học kỳ ' + selectedTerm : ''].filter(Boolean).join(' · ')
-    : 'Tất cả lớp được phân công'
+    : 'Tất cả lớp'
   const surfaceSx = (theme) => ({
     bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
     borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0',
@@ -441,7 +441,6 @@ export default function LecturerDashboard() {
           <Grid size={{ xs: 12, lg: 7 }}>
             <ReportSection
               title="Việc cần xử lý"
-              subtitle={selectedGroup?.type.label || 'Các việc nổi bật trong phạm vi đang xem'}
               action={category && <Button size="small" onClick={() => chooseCategory('')}>Bỏ lọc</Button>}
               sx={[(theme) => surfaceSx(theme), { mb: 0, height: '100%', display: 'flex', flexDirection: 'column' }]}
             >
@@ -530,7 +529,6 @@ export default function LecturerDashboard() {
           <Grid size={{ xs: 12, lg: 5 }}>
             <ReportSection
               title="Lớp phụ trách và tình hình mượn"
-              subtitle={selectedClass ? 'Đang xem lớp ' + selectedClass.classCode : 'Tất cả lớp được phân công'}
               sx={[(theme) => surfaceSx(theme), { mb: 0, height: '100%', display: 'flex', flexDirection: 'column' }]}
             >
               {[...new Set([classes.error, active.error, usage.error].filter(Boolean))].map((error) => (
@@ -606,7 +604,7 @@ export default function LecturerDashboard() {
 
         <ReportSection
           title="Mượn linh kiện theo lớp"
-          subtitle="Nhóm, số đơn đã giao và hỏng/mất trong 30 ngày · Đang giữ và quá hạn tính hiện tại"
+          subtitle="Nhóm, số đơn đã giao và hỏng/mất trong 30 ngày gần nhất"
           loading={classes.loading || usage.loading}
           error={classes.error || usage.error}
           sx={[(theme) => surfaceSx(theme), { mb: 0 }]}

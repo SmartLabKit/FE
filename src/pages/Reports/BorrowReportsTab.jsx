@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Chip, Grid, Paper, Typography, useTheme } from '@mui/material'
+import { Box, Chip, Grid, Paper, Tooltip, Typography, useTheme } from '@mui/material'
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
@@ -19,6 +19,58 @@ const PAGE_SIZE = 10
 
 const componentCell = (row) => <b>{row.componentName}</b>
 
+const getPreviousPeriod = (fromDate, toDate) => {
+  if (!fromDate || !toDate) return null
+  const start = Date.parse(`${fromDate}T00:00:00Z`)
+  const end = Date.parse(`${toDate}T00:00:00Z`)
+  const dayMs = 24 * 60 * 60 * 1000
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null
+
+  const days = Math.floor((end - start) / dayMs) + 1
+  return {
+    fromDate: new Date(start - days * dayMs).toISOString().slice(0, 10),
+    toDate: new Date(start - dayMs).toISOString().slice(0, 10),
+    days,
+  }
+}
+
+function KpiPill({ label, tooltip, isDark, tone = 'neutral' }) {
+  const colors = {
+    neutral: isDark
+      ? { bgcolor: 'rgba(255,255,255,0.08)', color: '#A1A1AA' }
+      : { bgcolor: '#F1F5F9', color: '#475569' },
+    warning: isDark
+      ? { bgcolor: 'rgba(245,158,11,0.16)', color: '#FBBF24' }
+      : { bgcolor: 'rgba(245,158,11,0.12)', color: '#B45309' },
+    danger: isDark
+      ? { bgcolor: 'rgba(239,68,68,0.16)', color: '#FCA5A5' }
+      : { bgcolor: 'rgba(239,68,68,0.10)', color: '#B91C1C' },
+  }
+
+  return (
+    <Tooltip title={tooltip} arrow>
+      <Box
+        component="span"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          height: 22,
+          px: 1,
+          borderRadius: '6px',
+          fontSize: 12,
+          fontWeight: 500,
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap',
+          cursor: 'help',
+          ...colors[tone],
+        }}
+      >
+        {label}
+      </Box>
+    </Tooltip>
+  )
+}
+
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
 export default function BorrowReportsTab({ filters }) {
   const theme = useTheme()
@@ -30,9 +82,15 @@ export default function BorrowReportsTab({ filters }) {
   const navigate = useNavigate()
   const openBorrowRequest = (row) => navigate(`/borrow/requests/${row.borrowRequestId}`)
   const period = { fromDate, toDate, roomId }
+  const previousPeriod = getPreviousPeriod(fromDate, toDate)
 
   const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId], !isLecturerOnly)
   const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId])
+  const previousByClass = useReport(
+    () => reportService.getClassUsage({ fromDate: previousPeriod.fromDate, toDate: previousPeriod.toDate, roomId }),
+    [previousPeriod?.fromDate, previousPeriod?.toDate, roomId],
+    isLecturerOnly && Boolean(previousPeriod),
+  )
   const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId], !isLecturerOnly)
 
   const [classPage, setClassPage] = useState(1)
@@ -52,6 +110,31 @@ export default function BorrowReportsTab({ filters }) {
   const chartClasses = classRows.slice(0, CHART_MAX_CLASSES)
   const classTotal = (pick) => (byClass.data ? formatNumber(sumOf(classRows, pick)) : '—')
   const brokenTotal = sumOf(classRows, brokenOf)
+  const issuedTotal = sumOf(classRows, (row) => row.issuedQuantity)
+  const currentRequestTotal = sumOf(classRows, (row) => row.requestCount)
+  const previousRequestTotal = sumOf(getRows(previousByClass.data), (row) => row.requestCount)
+  let requestChangePill = null
+  if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.error) {
+    requestChangePill = {
+      label: 'Lỗi so sánh',
+      tooltip: `Không thể tải dữ liệu kỳ trước: ${previousByClass.error}`,
+      tone: 'warning',
+    }
+  } else if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.data) {
+    if (previousRequestTotal === 0 && currentRequestTotal > 0) {
+      requestChangePill = {
+        label: 'Mới',
+        tooltip: `So với khoảng ${previousPeriod.days} ngày trước (0 → ${formatNumber(currentRequestTotal)} đơn)`,
+      }
+    } else if (previousRequestTotal > 0) {
+      const change = ((currentRequestTotal - previousRequestTotal) / previousRequestTotal) * 100
+      const roundedChange = Number(change.toFixed(1))
+      requestChangePill = {
+        label: `${roundedChange > 0 ? '+' : ''}${formatPercent(roundedChange)}`,
+        tooltip: `So với khoảng ${previousPeriod.days} ngày trước (${formatNumber(previousRequestTotal)} → ${formatNumber(currentRequestTotal)} đơn)`,
+      }
+    }
+  }
   const returnedTotal = sumOf(classRows, (row) => row.returnedQuantity)
   const holdingTotal = sumOf(classRows, (row) => row.holdingQuantity)
   const overdueTotal = Number(overdue.data?.totalCount ?? getRows(overdue.data).length ?? 0)
@@ -87,21 +170,42 @@ export default function BorrowReportsTab({ filters }) {
             {
               label: 'Đơn đã giao trong kỳ',
               value: classTotal((row) => row.requestCount),
+              pills: [
+                ...(byClass.data && !byClass.loading ? [{
+                  label: `${formatNumber(classRows.length)} lớp`,
+                  tooltip: `Tổng đơn đã giao từ ${formatNumber(classRows.length)} lớp trong kỳ đang xem`,
+                }] : []),
+                ...(requestChangePill ? [requestChangePill] : []),
+              ],
               dotColor: isDark ? '#60A5FA' : '#0B4F96',
             },
             {
               label: 'Linh kiện đang giữ',
               value: formatNumber(holdingTotal),
+              pills: issuedTotal > 0 ? [{
+                label: formatPercent((holdingTotal / issuedTotal) * 100),
+                tooltip: `Đang giữ ${formatNumber(holdingTotal)} / ${formatNumber(issuedTotal)} món đã giao trong kỳ`,
+              }] : [],
               dotColor: isDark ? '#3B82F6' : '#0B4F96',
             },
             {
               label: 'Đơn đang quá hạn',
               value: overdue.loading ? '…' : formatNumber(overdueTotal),
+              pills: overdueTotal > 0 ? [{
+                label: 'Hiện tại',
+                tooltip: 'Số đơn quá hạn tại thời điểm hiện tại, không phụ thuộc khoảng thời gian đang xem.',
+                tone: 'danger',
+              }] : [],
               dotColor: overdueTotal > 0 ? '#EF4444' : isDark ? '#52525B' : '#94A3B8',
             },
             {
               label: 'Trả hỏng / mất',
               value: byClass.data ? formatNumber(brokenTotal) : '—',
+              pills: issuedTotal > 0 && brokenTotal > 0 ? [{
+                label: formatPercent((brokenTotal / issuedTotal) * 100),
+                tooltip: `${formatNumber(brokenTotal)} / ${formatNumber(issuedTotal)} món đã giao trong kỳ bị hỏng hoặc mất`,
+                tone: 'warning',
+              }] : [],
               dotColor: brokenTotal > 0 ? '#F59E0B' : isDark ? '#52525B' : '#94A3B8',
             },
           ].map((kpi, idx) => (
@@ -146,6 +250,9 @@ export default function BorrowReportsTab({ filters }) {
                 >
                   {kpi.value}
                 </Typography>
+                {kpi.pills?.map((pill) => (
+                  <KpiPill key={`${kpi.label}-${pill.label}`} {...pill} isDark={isDark} />
+                ))}
               </Box>
             </Box>
           ))}
