@@ -122,7 +122,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
     >
       {data && (
         <FlatMetricGrid
-          columns={{ xs: 2, sm: 3, md: canSeeMoney ? 5 : 4 }}
+          columns={{ xs: 2, md: canSeeMoney ? 5 : 4 }}
           items={[
             { label: 'Tổng tồn đầu kỳ', value: formatNumber(data.totalOpeningQty) },
             { label: 'Tổng nhập trong kỳ', value: `+${formatNumber(data.totalInQty)}`, valueColor: '#2e7d32' },

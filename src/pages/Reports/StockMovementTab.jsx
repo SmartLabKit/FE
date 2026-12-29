@@ -82,9 +82,6 @@ export default function StockMovementTab({ filters }) {
   return (
     <ReportSection
       title={data?.componentName || component?.componentName || 'Thẻ kho'}
-      subtitle={data?.componentCode || component
-        ? `${data?.componentCode || getDisplayCode(component)} · tối đa 366 ngày`
-        : 'Tối đa 366 ngày, mặc định 30 ngày gần nhất'}
       loading={movements.loading}
       error={movements.error}
       metricBand

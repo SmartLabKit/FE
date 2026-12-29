@@ -260,11 +260,11 @@ export default function BorrowReportsTab({ filters }) {
       )}
 
       {!isLecturerOnly && (
-        <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error} metricBand>
+        <ReportSection title="Thống kê đơn mượn"  loading={summary.loading} error={summary.error} metricBand>
           {summary.data && (
             <>
               <FlatMetricGrid
-                columns={{ xs: 2, lg: 3 }}
+                columns={{ xs: 2, md: 3 }}
                 items={[
                   { label: 'Đơn tạo trong kỳ', value: formatNumber(summary.data.totalRequests) },
                   { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity) },

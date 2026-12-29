@@ -1,11 +1,10 @@
-import { Box, Chip } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
+import { Chip } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { formatMoney, formatNumber, formatPercent } from './reportFormat'
-import { ReportSection, ReportTable } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 
 function countByKey(list, key) {
   const found = (list || []).find((item) => item.key === key)
@@ -22,7 +21,6 @@ function getAuditRows(result) {
  * theo đúng khoảng thời gian và phòng Lab đang chọn trên bộ lọc.
  */
 export default function PeriodSummaryTab({ filters, canSeeMoney }) {
-  const theme = useTheme()
   const { fromDate, toDate, roomId } = filters
 
   const stockValue = useReport(
@@ -189,7 +187,6 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     },
   ]
   const columns = canSeeMoney ? 4 : 2
-  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
 
   return (
     <>
@@ -197,40 +194,12 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
         title="Tổng kết vận hành kho theo kỳ"
         loading={loading}
         error={error}
+        metricBand
       >
-        <Box
-          sx={{
-            p: 2,
-            display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${columns}, minmax(0, 1fr))` },
-          }}
-        >
-          {metrics.map((metric, index) => (
-            <Box
-              key={metric.label}
-              sx={{
-                minWidth: 0,
-                p: 2,
-                borderRight: {
-                  xs: index % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
-                  md: index % columns === columns - 1 ? 'none' : `1px solid ${dividerColor}`,
-                },
-                borderBottom: {
-                  xs: index < metrics.length - 2 ? `1px solid ${dividerColor}` : 'none',
-                  md: index < metrics.length - columns ? `1px solid ${dividerColor}` : 'none',
-                },
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Box sx={{ color: 'text.secondary', fontSize: 12 }}>{metric.label}</Box>
-                <Box sx={{ color: metric.valueColor || 'text.primary', fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
-                  {metric.value}
-                </Box>
-                {metric.hint && <Box sx={{ color: 'text.secondary', fontSize: 11 }}>{metric.hint}</Box>}
-              </Box>
-            </Box>
-          ))}
-        </Box>
+        <FlatMetricGrid
+          columns={{ xs: 2, md: columns }}
+          items={metrics}
+        />
       </ReportSection>
 
       <ReportSection

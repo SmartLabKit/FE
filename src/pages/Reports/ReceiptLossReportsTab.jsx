@@ -62,7 +62,6 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
     <>
       <ReportSection
         title="Nhập kho trong kỳ"
-        subtitle="Chỉ tính phiếu nhập đã hoàn tất, theo ngày nhận hàng"
         loading={receipts.loading}
         error={receipts.error}
         metricBand
@@ -75,7 +74,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
         {receipts.data && (
           <>
             <FlatMetricGrid
-              columns={{ xs: 2 }}
+              columns={{ xs: 2, md: 2 }}
               items={[
                 { label: 'Số phiếu nhập', value: formatNumber(receipts.data.receiptCount) },
                 { label: 'Tổng tiền nhập', value: formatMoney(receipts.data.totalAmount) },
@@ -106,7 +105,6 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
 
       <ReportSection
         title="Hao hụt trong kỳ"
-        subtitle="Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · sắp xếp theo giá trị giảm dần"
         loading={losses.loading}
         error={losses.error}
         metricBand

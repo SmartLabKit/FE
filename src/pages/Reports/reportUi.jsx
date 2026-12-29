@@ -46,7 +46,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0') : borderColor}`,
+          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#CBD5E1') : borderColor}`,
         }}
       >
         <Box>
@@ -74,26 +74,20 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
 export function FlatMetricGrid({ items, columns }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
-  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0'
+  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
   const labelColor = isDark ? '#A1A1AA' : '#475569'
   const valueColor = isDark ? '#FAFAFA' : '#0F172A'
-  const compact = items.length <= 3
-  const breakpointCounts = compact && !Object.prototype.hasOwnProperty.call(columns, 'md')
-    ? { ...columns, md: items.length }
-    : columns
-  const breakpoints = Object.entries(breakpointCounts)
+  const breakpoints = Object.entries(columns)
 
   return (
     <Box
       sx={{
         display: 'grid',
+        width: '100%',
         gridTemplateColumns: Object.fromEntries(breakpoints.map(([breakpoint, count]) => [
           breakpoint,
-          breakpoint === 'md' && compact
-            ? `repeat(${items.length}, minmax(200px, 230px))`
-            : `repeat(${count}, minmax(0, 1fr))`,
+          `repeat(${count}, minmax(0, 1fr))`,
         ])),
-        ...(compact ? { justifyContent: { md: 'start' } } : {}),
         borderBottom: `1px solid ${dividerColor}`,
       }}
     >
@@ -102,9 +96,7 @@ export function FlatMetricGrid({ items, columns }) {
         const borderBottom = {}
         breakpoints.forEach(([breakpoint, count]) => {
           const lastRowStart = items.length - (items.length % count || count)
-          borderRight[breakpoint] = compact && breakpoint === 'md'
-            ? `1px solid ${dividerColor}`
-            : index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
+          borderRight[breakpoint] = index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
           borderBottom[breakpoint] = index < lastRowStart ? `1px solid ${dividerColor}` : 'none'
         })
 
@@ -113,21 +105,28 @@ export function FlatMetricGrid({ items, columns }) {
             key={item.label}
             sx={{
               minWidth: 0,
-              px: 3,
-              py: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              textAlign: 'center',
+              p: '18px 20px',
+              gap: '6px',
               borderRight,
               borderBottom,
             }}
           >
-            <Typography sx={{ color: labelColor, fontSize: 13 }}>{item.label}</Typography>
+            <Typography sx={{ color: labelColor, fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}>
+              {item.label}
+            </Typography>
             <Typography
               sx={{
                 fontWeight: 700,
-                fontSize: 26,
+                fontSize: 'clamp(18px, 1.6vw, 24px)',
                 lineHeight: 1.2,
                 color: item.valueColor || valueColor,
                 fontVariantNumeric: 'tabular-nums',
-                overflowWrap: 'anywhere',
+                whiteSpace: 'nowrap',
               }}
             >
               {item.value}
