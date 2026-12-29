@@ -9,8 +9,6 @@ import { formatNumber, toLabel } from './reportFormat'
 import { useTableSort } from '../../hooks/useTableSort'
 
 
-const headCellSx = { fontWeight: 700, color: 'text.primary' }
-
 export function WarrantyRemainingChip({ daysLeft }) {
   const label = daysLeft <= 0 ? 'hôm nay' : `${daysLeft} ngày`
   const color = daysLeft <= 7 ? 'error' : daysLeft <= 30 ? 'warning' : 'default'
@@ -120,6 +118,7 @@ export function ReportTable({
   clientPagination,
   onRowClick,
   compactEmpty = false,
+  emptyIcon: EmptyIcon = InboxOutlined,
   hideEmptyPagination = false,
   alignPaginationRight = false,
   comfortableEdges = false,
@@ -175,7 +174,6 @@ export function ReportTable({
                     key={column.key}
                     align={column.align}
                     sx={{
-                      ...headCellSx,
                       whiteSpace: 'nowrap',
                       bgcolor: 'transparent',
                       borderBottom: `1px solid ${dividerColor}`,
@@ -192,7 +190,12 @@ export function ReportTable({
                     {canSort ? (
                       <TableSortLabel
                         {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}
-                        sx={column.sortLabelSx}
+                        sx={{
+                          color: isDark ? '#A1A1AA' : '#64748B',
+                          '&:hover': { color: isDark ? '#A1A1AA' : '#64748B' },
+                          '&.Mui-active': { color: isDark ? '#A1A1AA' : '#64748B' },
+                          ...column.sortLabelSx,
+                        }}
                       >
                         {column.label}
                       </TableSortLabel>
@@ -239,7 +242,7 @@ export function ReportTable({
                 <TableCell colSpan={columns.length} align="center" sx={{ py: compactEmpty ? 2 : 4, color: 'text.secondary', borderBottom: 'none' }}>
                   {compactEmpty ? (
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
-                      <InboxOutlined sx={{ fontSize: 22, color: 'text.disabled' }} />
+                      <EmptyIcon sx={{ fontSize: 22, color: 'text.disabled' }} />
                       <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{emptyText}</Typography>
                     </Box>
                   ) : emptyText}

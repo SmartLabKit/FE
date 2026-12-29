@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Box, Chip, Grid, Paper, Typography, useTheme } from '@mui/material'
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
@@ -224,7 +225,7 @@ export default function BorrowReportsTab({ filters }) {
 
       <Grid container spacing={2}>
         {isLecturerOnly && (
-          <Grid size={12}>
+          <Grid size={{ xs: 12, lg: 4 }}>
             <ReportSection
               title="Tỉ lệ tình trạng linh kiện"
               subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
@@ -239,12 +240,11 @@ export default function BorrowReportsTab({ filters }) {
                 ].filter((part) => part.value > 0)}
                 format={(value) => `${formatNumber(value)} món`}
                 emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
-                horizontal
               />
             </ReportSection>
           </Grid>
         )}
-        <Grid size={12}>
+        <Grid size={isLecturerOnly ? { xs: 12, lg: 8 } : 12}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
             subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
@@ -268,30 +268,32 @@ export default function BorrowReportsTab({ filters }) {
                 centerSingleBars
               />
             )}
-            <Box sx={{ mt: chartClasses.length > 0 ? 1 : 0, borderTop: chartClasses.length > 0 ? `1px solid ${dividerColor}` : 'none' }}>
-              <ReportTable
-                rows={pagedClassRows}
-                rowKey={(row) => row.classId}
-                emptyText="Không lớp nào mượn linh kiện trong kỳ."
-                pagination={classRows.length > CLASS_PAGE_SIZE ? {
-                  page: safeClassPage,
-                  size: CLASS_PAGE_SIZE,
-                  totalCount: classRows.length,
-                  onPageChange: setClassPage,
-                } : undefined}
-                comfortableEdges
-                columns={[
-                  { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
-                  { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
-                  { key: 'teamCount', label: 'Số nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
-                  { key: 'issuedQuantity', label: 'Đã giao', align: 'right', render: (row) => formatNumber(row.issuedQuantity) },
-                  { key: 'returnedQuantity', label: 'Đã trả', align: 'right', render: (row) => formatNumber(row.returnedQuantity) },
-                  { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
-                  { key: 'damagedUnits', label: 'Hỏng', align: 'right', render: (row) => formatNumber(row.damagedUnits) },
-                  { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
-                ]}
-              />
-            </Box>
+          </ReportSection>
+        </Grid>
+        <Grid size={12}>
+          <ReportSection title="Số liệu theo lớp" loading={byClass.loading} error={byClass.error}>
+            <ReportTable
+              rows={pagedClassRows}
+              rowKey={(row) => row.classId}
+              emptyText="Không lớp nào mượn linh kiện trong kỳ."
+              pagination={classRows.length > CLASS_PAGE_SIZE ? {
+                page: safeClassPage,
+                size: CLASS_PAGE_SIZE,
+                totalCount: classRows.length,
+                onPageChange: setClassPage,
+              } : undefined}
+              comfortableEdges
+              columns={[
+                { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
+                { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                { key: 'teamCount', label: 'Số nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
+                { key: 'issuedQuantity', label: 'Đã giao', align: 'right', render: (row) => formatNumber(row.issuedQuantity) },
+                { key: 'returnedQuantity', label: 'Đã trả', align: 'right', render: (row) => formatNumber(row.returnedQuantity) },
+                { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
+                { key: 'damagedUnits', label: 'Hỏng', align: 'right', render: (row) => formatNumber(row.damagedUnits) },
+                { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
+              ]}
+            />
           </ReportSection>
         </Grid>
         {!isLecturerOnly && (
@@ -336,6 +338,7 @@ export default function BorrowReportsTab({ filters }) {
           rowKey={(row) => row.borrowRequestId}
           onRowClick={openBorrowRequest}
           emptyText="Không có đơn mượn quá hạn."
+          emptyIcon={CheckCircleOutlined}
           compactEmpty
           hideEmptyPagination
           alignPaginationRight
@@ -364,6 +367,7 @@ export default function BorrowReportsTab({ filters }) {
           onRowClick={openBorrowRequest}
           rowKey={(row) => `${row.borrowRequestId}-${row.componentCode}-${row.itemCode || ''}-${row.returnedAt}`}
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
+          emptyIcon={CheckCircleOutlined}
           compactEmpty
           hideEmptyPagination
           alignPaginationRight
