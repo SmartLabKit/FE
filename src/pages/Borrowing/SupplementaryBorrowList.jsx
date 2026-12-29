@@ -29,7 +29,7 @@ import {
   Add as AddIcon,
   Search as SearchIcon,
 } from '@mui/icons-material'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import DotStatus from '../../components/common/DotStatus'
@@ -61,6 +61,7 @@ function isRequestOverdue(borrow) {
  */
 export default function SupplementaryBorrowList() {
   const navigate = useNavigate()
+  const location = useLocation()
   const theme = useTheme()
   const { user } = useAuth()
   const isDark = theme.palette.mode === 'dark'
@@ -1342,6 +1343,7 @@ export default function SupplementaryBorrowList() {
           key={selectedProject?.pendingBorrowRequestId || selectedProject?.projectId || 'closed'}
           project={selectedProject}
           open={Boolean(selectedProject)}
+          darkRequestDetailStyles={isLecturer && location.pathname === '/borrow/my-requests'}
           onClose={() => setSelectedProject(null)}
           onReviewed={(message) => {
             setSelectedProject(null)

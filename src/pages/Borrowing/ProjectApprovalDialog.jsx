@@ -31,7 +31,23 @@ import { trackingTypeLabel } from '../../utils/trackingTypeLabel'
 
 const COMMENT_MAX_LENGTH = 255
 
-export default function ProjectApprovalDialog({ project, open, onClose, onReviewed }) {
+function getDarkStatusChipSx(color) {
+  const tones = {
+    warning: ['245, 158, 11', '#FCD34D'],
+    success: ['34, 197, 94', '#4ADE80'],
+    primary: ['59, 130, 246', '#93C5FD'],
+    error: ['239, 68, 68', '#FCA5A5'],
+    default: ['161, 161, 170', '#D4D4D8'],
+  }
+  const [rgb, textColor] = tones[color] || tones.default
+  return {
+    bgcolor: `rgba(${rgb}, 0.14)`,
+    border: `1px solid rgba(${rgb}, 0.28)`,
+    color: textColor,
+  }
+}
+
+export default function ProjectApprovalDialog({ project, open, onClose, onReviewed, darkRequestDetailStyles = false }) {
   const navigate = useNavigate()
   const [detail, setDetail] = useState(null)
   const [pendingBorrowDetail, setPendingBorrowDetail] = useState(null)
@@ -368,7 +384,12 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                         >
                           <Chip
                             label={`${item.componentName} ×${item.quantity}`}
-                            sx={{ bgcolor: '#f1f5f9', color: '#1e293b', border: 0, fontWeight: 600 }}
+                            sx={(theme) => ({
+                              bgcolor: darkRequestDetailStyles && theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.06)' : '#f1f5f9',
+                              color: darkRequestDetailStyles && theme.palette.mode === 'dark' ? '#E4E4E7' : '#1e293b',
+                              border: darkRequestDetailStyles && theme.palette.mode === 'dark' ? '1px solid rgba(255, 255, 255, 0.12)' : 0,
+                              fontWeight: 600,
+                            })}
                           />
                         </Tooltip>
                       ))}
@@ -425,8 +446,18 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                             sx={{
                               p: 1.5,
                               borderRadius: 1.5,
-                              borderColor: br.status === 'Pending' ? '#fcd34d' : '#e2e8f0',
-                              bgcolor: br.status === 'Pending' ? '#fffbeb' : '#f8fafc',
+                              border: (theme) =>
+                                darkRequestDetailStyles && theme.palette.mode === 'dark'
+                                  ? '1px solid rgba(255, 255, 255, 0.08)'
+                                  : undefined,
+                              borderColor: (theme) =>
+                                darkRequestDetailStyles && theme.palette.mode === 'dark'
+                                  ? undefined
+                                  : br.status === 'Pending' ? '#fcd34d' : '#e2e8f0',
+                              bgcolor: (theme) =>
+                                darkRequestDetailStyles && theme.palette.mode === 'dark'
+                                  ? 'rgba(255, 255, 255, 0.02)'
+                                  : br.status === 'Pending' ? '#fffbeb' : '#f8fafc',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
@@ -436,13 +467,38 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                           >
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                                <Typography variant="body2" sx={{ fontWeight: 800, color: '#1F3A5F' }}>
+                                <Typography
+                                  variant="body2"
+                                  sx={{
+                                    fontWeight: 800,
+                                    color: (theme) =>
+                                      darkRequestDetailStyles && theme.palette.mode === 'dark' ? '#60A5FA' : '#1F3A5F',
+                                    fontVariantNumeric: 'tabular-nums',
+                                  }}
+                                >
                                   #{br.requestCode || '—'}
                                 </Typography>
                                 {isSupplementaryPurpose(br.purpose) && (
-                                  <Chip label="Mượn thêm" size="small" sx={{ bgcolor: '#fef3c7', color: '#b45309', fontWeight: 700 }} />
+                                  <Chip
+                                    label="Mượn thêm"
+                                    size="small"
+                                    sx={(theme) => ({
+                                      bgcolor: darkRequestDetailStyles && theme.palette.mode === 'dark' ? 'rgba(245, 158, 11, 0.14)' : '#fef3c7',
+                                      border: darkRequestDetailStyles && theme.palette.mode === 'dark' ? '1px solid rgba(245, 158, 11, 0.28)' : undefined,
+                                      color: darkRequestDetailStyles && theme.palette.mode === 'dark' ? '#FCD34D' : '#b45309',
+                                      fontWeight: 700,
+                                    })}
+                                  />
                                 )}
-                                <Chip label={meta.label} size="small" sx={meta.sx} />
+                                <Chip
+                                  label={meta.label}
+                                  size="small"
+                                  sx={(theme) => ({
+                                    ...meta.sx,
+                                    ...(darkRequestDetailStyles && theme.palette.mode === 'dark' ? getDarkStatusChipSx(meta.color) : {}),
+                                    fontWeight: 700,
+                                  })}
+                                />
                                 {labCode(br, '') && (
                                   <Typography variant="caption" title={labName(br)} sx={{ color: 'text.secondary' }}>
                                     · {labCode(br)}
@@ -462,7 +518,19 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                                 onClose()
                                 navigate(`/borrow/requests/${br.borrowRequestId}`)
                               }}
-                              sx={{ textTransform: 'none', fontWeight: 700, fontSize: 12, borderRadius: 1.25 }}
+                              sx={(theme) => ({
+                                textTransform: 'none',
+                                fontWeight: 700,
+                                fontSize: 12,
+                                borderRadius: 1.25,
+                                ...(darkRequestDetailStyles && theme.palette.mode === 'dark'
+                                  ? {
+                                      color: '#60A5FA',
+                                      border: '1px solid rgba(255, 255, 255, 0.14)',
+                                      '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' },
+                                    }
+                                  : {}),
+                              })}
                             >
                               Chi tiết đơn
                             </Button>
@@ -603,7 +671,16 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2, flexWrap: 'wrap' }}>
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: 'none' }}>
+        <Button
+          onClick={onClose}
+          disabled={busy}
+          sx={(theme) => ({
+            textTransform: 'none',
+            ...(darkRequestDetailStyles && theme.palette.mode === 'dark'
+              ? { color: '#E4E4E7', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' } }
+              : {}),
+          })}
+        >
           Đóng
         </Button>
         {canReview && (
