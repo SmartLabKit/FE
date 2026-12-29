@@ -17,6 +17,7 @@ import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
+import { DashboardReportLinks } from './OperationsDashboardUi'
 import { formatDate, formatNumber, getRows } from './reportFormat'
 import StockMetrics from './StockMetrics'
 import { ReportSection, StatTile } from './reportUi'
@@ -27,8 +28,12 @@ const ROSTER = '/class-setup/admin/roster'
 const LAB_ROOMS = '/class-setup/admin/lab-room-management'
 const BORROW_ORDERS = '/borrow/lab-orders'
 const REPORTS = [
-  { label: 'Tổng kết kỳ', to: '/reports?tab=summary' },
-  { label: 'Mượn trả', to: '/reports?tab=borrowing' },
+  ['summary', 'Tổng kết kỳ'],
+  ['borrowing', 'Mượn trả'],
+  ['inventory', 'Tồn kho'],
+  ['in-out-balance', 'Xuất – Nhập – Tồn'],
+  ['receipts', 'Nhập kho & hao hụt'],
+  ['issues', 'Sự cố'],
 ]
 
 function borrowPath(status, requestId) {
@@ -322,20 +327,6 @@ export default function AdminDashboard() {
                 { label: 'Phòng lab đang hoạt động', value: metricValue(rooms, activeRooms.length), to: LAB_ROOMS },
                 { label: 'Mã linh kiện đang hoạt động', value: metricValue(dashboard, current?.totalComponents), to: '/reports?tab=inventory&status=All' },
               ]} />
-              <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1}
-                sx={{ px: 2, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}
-              >
-                {REPORTS.map(({ to, label }) => (
-                  <Button
-                    key={to} component={Link} to={to} size="small" endIcon={<ArrowIcon />}
-                    sx={{ justifyContent: 'space-between' }}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </Stack>
             </ReportSection>
           </Grid>
           <Grid size={{ xs: 12, lg: 5 }}>
@@ -354,6 +345,9 @@ export default function AdminDashboard() {
                 internalLinkArrow
               />
             </ReportSection>
+          </Grid>
+          <Grid size={12}>
+            <DashboardReportLinks reports={REPORTS} columns={3} />
           </Grid>
         </Grid>
       </Box>
