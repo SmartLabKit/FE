@@ -1,13 +1,14 @@
-import { useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import { Box, Container } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SemesterClassManager from './SemesterClassManager'
 import CourseManager from './CourseManager'
-import ImportRosterFaculty from './ImportRosterFaculty'
 import GroupInviteManager from './GroupInviteManager'
 import LecturerClassManagement from './LecturerClassManagement'
 import { useAuth } from '../../context/AuthContext'
+
+const ImportRosterFaculty = lazy(() => import('./ImportRosterFaculty'))
 
 /**
  * ClassSetup Component: Giao diện quản lý Học kỳ, Môn học, Lớp & Nhóm (MF2)

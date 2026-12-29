@@ -7,7 +7,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   InputAdornment,
   MenuItem,
@@ -31,12 +30,14 @@ import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
+import { getAllPages } from '../../utils/pagination'
 import CreateIssueReportDialog from './CreateIssueReportDialog'
 import IssueReportDetailDialog from './IssueReportDetailDialog'
 import { ISSUE_STATUSES, ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
 
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700 }
+const DISPOSAL_LABELS = { pending: 'Chờ xuất hủy', disposed: 'Đã xuất hủy' }
 
 /**
  * Danh sách báo cáo sự cố thiết bị theo phạm vi role (BE tự giới hạn):
@@ -52,6 +53,7 @@ export default function IssueReports() {
 
   const [issueType, setIssueType] = useState('')
   const [statusFilter, setStatusFilter] = useState(() => showFilters && searchParams.get('status') === 'Open' ? 'Open' : '')
+  const [disposalCardFilter, setDisposalCardFilter] = useState('')
   const [roomId, setRoomId] = useState('')
   const [labRooms, setLabRooms] = useState([])
   const [fromDate, setFromDate] = useState('')
@@ -62,7 +64,7 @@ export default function IssueReports() {
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('desc')
   const [result, setResult] = useState(null)
-  const [summaryItems, setSummaryItems] = useState(null)
+  const [summaryItems, setSummaryItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -92,24 +94,29 @@ export default function IssueReports() {
     }
   }, [showFilters, isInventoryManager])
 
+  const isDisposalView = Boolean(disposalCardFilter)
+  const serverPage = isDisposalView ? 1 : page
+
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(async () => {
       setLoading(true)
       setError('')
       try {
-        const data = await issueReportService.getIssueReports({
+        const filters = {
           issueType: issueType || undefined,
           status: statusFilter || undefined,
           roomId: roomId || undefined,
           fromDate: fromDate || undefined,
           toDate: toDate || undefined,
           itemCode: itemCode || undefined,
-          page,
-          size: PAGE_SIZE,
           sortBy,
           sortOrder,
-        })
+        }
+        // Trạng thái xuất hủy được xác định ở FE, nên cần lọc trước khi chia trang.
+        const data = isDisposalView
+          ? await getAllPages(issueReportService.getIssueReports, filters)
+          : await issueReportService.getIssueReports({ ...filters, page: serverPage, size: PAGE_SIZE })
         if (active) setResult(data)
       } catch (loadError) {
         if (active) setError(loadError.message)
@@ -121,45 +128,35 @@ export default function IssueReports() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, page, sortBy, sortOrder, reloadKey])
+  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, isDisposalView, serverPage, sortBy, sortOrder, reloadKey])
 
-  // Tải toàn bộ danh sách theo bộ lọc (không phụ thuộc trang hiện tại) để thẻ thống kê luôn đúng tổng số
+  // Các thẻ thống kê dùng cùng phạm vi lab, ngày và mã tìm kiếm, không dùng trạng thái/loại đang lọc bảng.
   useEffect(() => {
     let active = true
-    issueReportService
-      .getIssueReports({
-        issueType: issueType || undefined,
-        status: statusFilter || undefined,
-        roomId: roomId || undefined,
-        fromDate: fromDate || undefined,
-        toDate: toDate || undefined,
-        itemCode: itemCode || undefined,
-        page: 1,
-        size: 500,
+    getAllPages(issueReportService.getIssueReports, {
+      roomId: roomId || undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      itemCode: itemCode || undefined,
+    })
+      .then((rows) => {
+        if (active) setSummaryItems(rows)
       })
-      .then((data) => {
-        if (active) setSummaryItems(Array.isArray(data) ? data : data?.items || [])
-      })
-      .catch(() => {
-        if (active) setSummaryItems(null)
-      })
+      .catch(() => {})
     return () => {
       active = false
     }
-  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, reloadKey])
+  }, [roomId, fromDate, toDate, itemCode, reloadKey])
 
-  const [disposalCardFilter, setDisposalCardFilter] = useState('') // '' | 'pending' | 'disposed'
   const rawItems = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
-  const items = useMemo(() => {
-    if (disposalCardFilter === 'pending') {
-      return rawItems.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy')
-    }
-    if (disposalCardFilter === 'disposed') {
-      return rawItems.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy')
-    }
-    return rawItems
+  const matchingItems = useMemo(() => {
+    const label = DISPOSAL_LABELS[disposalCardFilter]
+    return label ? rawItems.filter((r) => issueStatusOf(r.status, r).label === label) : rawItems
   }, [rawItems, disposalCardFilter])
-  const statSource = summaryItems ?? rawItems
+  const totalRows = isDisposalView ? matchingItems.length : (result?.totalCount ?? rawItems.length)
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(totalRows / PAGE_SIZE)))
+  const items = isDisposalView ? matchingItems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : matchingItems
+  const isLostCardActive = issueType === 'Lost' && !statusFilter && !isDisposalView
   const handleIssueSort = (field, defaultDir = 'asc') => {
     if (sortBy === field) {
       setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
@@ -201,7 +198,7 @@ export default function IssueReports() {
           items={[
             {
               label: 'Tổng sự cố',
-              value: Number(result?.totalCount ?? statSource.length).toLocaleString('vi-VN'),
+              value: summaryItems.length.toLocaleString('vi-VN'),
               active: !statusFilter && !issueType && !disposalCardFilter,
               onClick: () => {
                 setStatusFilter('')
@@ -211,8 +208,8 @@ export default function IssueReports() {
               },
             },
             {
-              label: 'Chờ xuất hủy',
-              value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Chờ xuất hủy').length.toLocaleString('vi-VN'),
+              label: DISPOSAL_LABELS.pending,
+              value: summaryItems.filter((r) => issueStatusOf(r.status, r).label === DISPOSAL_LABELS.pending).length.toLocaleString('vi-VN'),
               color: '#8F5212',
               active: disposalCardFilter === 'pending',
               onClick: () => {
@@ -224,8 +221,8 @@ export default function IssueReports() {
               },
             },
             {
-              label: 'Đã xuất hủy',
-              value: statSource.filter((r) => issueStatusOf(r.status, r).label === 'Đã xuất hủy').length.toLocaleString('vi-VN'),
+              label: DISPOSAL_LABELS.disposed,
+              value: summaryItems.filter((r) => issueStatusOf(r.status, r).label === DISPOSAL_LABELS.disposed).length.toLocaleString('vi-VN'),
               color: '#1F5E40',
               active: disposalCardFilter === 'disposed',
               onClick: () => {
@@ -238,12 +235,13 @@ export default function IssueReports() {
             },
             {
               label: 'Mất linh kiện',
-              value: statSource.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
+              value: summaryItems.filter((r) => r.issueType === 'Lost').length.toLocaleString('vi-VN'),
               color: '#9C3434',
-              active: issueType === 'Lost' && !disposalCardFilter,
+              active: isLostCardActive,
               onClick: () => {
                 setDisposalCardFilter('')
-                setIssueType((prev) => (prev === 'Lost' ? '' : 'Lost'))
+                setStatusFilter('')
+                setIssueType(isLostCardActive ? '' : 'Lost')
                 setPage(1)
               },
             },
@@ -313,6 +311,7 @@ export default function IssueReports() {
                   value={statusFilter}
                   onChange={(event) => {
                     setStatusFilter(event.target.value)
+                    setDisposalCardFilter('')
                     setPage(1)
                   }}
                   slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
@@ -363,12 +362,13 @@ export default function IssueReports() {
                     }}
                   />
                 </Box>
-                {(issueType || statusFilter || roomId || fromDate || toDate || itemCode || itemCodeInput) && (
+                {(issueType || statusFilter || isDisposalView || roomId || fromDate || toDate || itemCode || itemCodeInput) && (
                   <Button
                     size="small"
                     onClick={() => {
                       setIssueType('')
                       setStatusFilter('')
+                      setDisposalCardFilter('')
                       setRoomId('')
                       setFromDate('')
                       setToDate('')
@@ -476,7 +476,7 @@ export default function IssueReports() {
                   const reportStatus = issueStatusOf(report.status, report)
                   return (
                     <TableRow key={report.issueReportId} hover onClick={() => setSelectedId(report.issueReportId)} sx={{ cursor: 'pointer' }}>
-                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(currentPage - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(report.createdAt)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap', fontWeight: 600, color: 'text.secondary' }}>
                         {report.itemCode || report.componentCode || '—'}
@@ -509,8 +509,8 @@ export default function IssueReports() {
           </TableContainer>
           <TablePagination
             component="div"
-            count={result?.totalCount || 0}
-            page={page - 1}
+            count={totalRows}
+            page={currentPage - 1}
             onPageChange={(_, nextPage) => setPage(nextPage + 1)}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}

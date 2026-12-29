@@ -311,7 +311,7 @@ export default function LabBorrowManagement() {
   } = useLabBorrowRequests({ status, overdue: overdueFilter, semesterId: semesterId || undefined, search, page, size: PAGE_SIZE })
 
   // Đơn mới tới lab = GV đã duyệt, lab chưa xác nhận: hiện số trên nút lọc và chữ "Mới" trên từng dòng
-  const todo = useLabTodo(true)
+  const todo = useLabTodo(true, { includeBorrowing: true })
   const newOrderCount = todo.toAccept
 
   // SV đến nhầm lab: tìm không ra ở lab mình thì xem đơn có ở lab khác không để hướng dẫn qua đúng lab
@@ -616,70 +616,57 @@ export default function LabBorrowManagement() {
             setShowReturnSlipsOnly(false)
             setPage(1)
           }
-          const isOverdueActive = !showReturnSlipsOnly && overdueFilter
-          const isApprovedActive = !showReturnSlipsOnly && !overdueFilter && status === 'Approved'
-          const isReadyActive = !showReturnSlipsOnly && !overdueFilter && status === 'Ready'
-          const isSlipsActive = showReturnSlipsOnly
+          const orderCard = ({ label, value, color, nextStatus = '', overdue = false }) => {
+            const active = !showReturnSlipsOnly && overdueFilter === overdue && (overdue || status === nextStatus)
+            return {
+              label,
+              value: value.toLocaleString('vi-VN'),
+              color,
+              active,
+              onClick: () => {
+                if (active) {
+                  resetToAll()
+                  return
+                }
+                setShowReturnSlipsOnly(false)
+                setOverdueFilter(overdue)
+                setStatus(nextStatus)
+                setPage(1)
+              },
+            }
+          }
 
           return (
             <SummaryStatCards
               variant="flush"
+              columns={5}
+              wrapLabels
               items={[
-                {
-                  label: 'Đơn quá hạn',
-                  value: Number(todo?.overdue || 0).toLocaleString('vi-VN'),
-                  color: Number(todo?.overdue || 0) > 0 ? '#dc2626' : undefined,
-                  active: isOverdueActive,
-                  onClick: () => {
-                    if (isOverdueActive) {
-                      resetToAll()
-                      return
-                    }
-                    setShowReturnSlipsOnly(false)
-                    setOverdueFilter(true)
-                    setStatus('')
-                    setPage(1)
-                  },
-                },
-                {
+                orderCard({
                   label: 'Chờ lab xác nhận',
-                  value: Number(todo?.toAccept || 0).toLocaleString('vi-VN'),
+                  value: todo.toAccept,
                   color: '#245B8E',
-                  active: isApprovedActive,
-                  onClick: () => {
-                    if (isApprovedActive) {
-                      resetToAll()
-                      return
-                    }
-                    setShowReturnSlipsOnly(false)
-                    setOverdueFilter(false)
-                    setStatus('Approved')
-                    setPage(1)
-                  },
-                },
-                {
+                  nextStatus: 'Approved',
+                }),
+                orderCard({
                   label: 'Chờ giao linh kiện',
-                  value: Number(todo?.toHandOver || 0).toLocaleString('vi-VN'),
+                  value: todo.toHandOver,
                   color: '#8F5212',
-                  active: isReadyActive,
-                  onClick: () => {
-                    if (isReadyActive) {
-                      resetToAll()
-                      return
-                    }
-                    setShowReturnSlipsOnly(false)
-                    setOverdueFilter(false)
-                    setStatus('Ready')
-                    setPage(1)
-                  },
-                },
+                  nextStatus: 'Ready',
+                }),
+                orderCard({
+                  label: 'Đơn đang mượn',
+                  value: todo.borrowing,
+                  color: '#1F3A5F',
+                  nextStatus: 'Borrowing',
+                }),
                 {
                   label: 'Phiếu trả chờ xử lý',
                   value: Number(todo?.slips || 0).toLocaleString('vi-VN'),
                   color: '#1F5E40',
-                  active: isSlipsActive,
+                  active: showReturnSlipsOnly,
                   onClick: () => {
-                    if (isSlipsActive) {
+                    if (showReturnSlipsOnly) {
                       resetToAll()
                       return
                     }
@@ -687,6 +674,12 @@ export default function LabBorrowManagement() {
                     setPage(1)
                   },
                 },
+                orderCard({
+                  label: 'Đơn quá hạn',
+                  value: todo.overdue,
+                  color: todo.overdue > 0 ? '#dc2626' : undefined,
+                  overdue: true,
+                }),
               ]}
             />
           )

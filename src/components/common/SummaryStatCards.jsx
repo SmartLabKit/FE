@@ -114,6 +114,7 @@ export default function SummaryStatCards({
   columns = 4,
   showActiveIndicator = true,
   flushValueSize = 'clamp(20px, 1.8vw, 26px)',
+  wrapLabels = false,
 }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -200,7 +201,7 @@ export default function SummaryStatCards({
                     fontSize: 13,
                     fontWeight: 500,
                     lineHeight: 1.35,
-                    whiteSpace: 'nowrap',
+                    whiteSpace: wrapLabels ? 'normal' : 'nowrap',
                   }}
                 >
                   {item.label}
