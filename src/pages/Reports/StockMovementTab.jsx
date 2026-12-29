@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Autocomplete, Box, Button, Grid, TextField } from '@mui/material'
+import { Alert, Autocomplete, Box, Button, TextField } from '@mui/material'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
@@ -8,7 +8,7 @@ import { reportService } from '../../services/reportService'
 import { filterComponentsByText, getDisplayCode } from '../Components/componentHelpers'
 import { formatDateTime } from '../Components/inventoryLabels'
 import { formatNumber, movementLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 
 const signed = (value, sign) => (Number(value) > 0 ? `${sign}${formatNumber(value)}` : '')
 
@@ -116,12 +116,15 @@ export default function StockMovementTab({ filters }) {
       {!componentId && <Alert severity="info" sx={{ m: 2 }}>Chọn một linh kiện để xem thẻ kho.</Alert>}
       {data && (
         <>
-          <Grid container spacing={2} sx={{ p: 2 }}>
-            <Grid size={{ xs: 6, md: 3 }}><StatTile label="Tồn đầu kỳ" value={`${formatNumber(data.openingBalance)}${unit}`} /></Grid>
-            <Grid size={{ xs: 6, md: 3 }}><StatTile label="Nhập" value={`${signed(data.totalIn, '+') || 0}${unit}`} valueColor={data.totalIn > 0 ? '#2e7d32' : undefined} /></Grid>
-            <Grid size={{ xs: 6, md: 3 }}><StatTile label="Xuất" value={`${signed(data.totalOut, '−') || 0}${unit}`} valueColor={data.totalOut > 0 ? '#c62828' : undefined} /></Grid>
-            <Grid size={{ xs: 6, md: 3 }}><StatTile label="Tồn cuối kỳ" value={`${formatNumber(data.closingBalance)}${unit}`} /></Grid>
-          </Grid>
+          <FlatMetricGrid
+            columns={{ xs: 2, md: 4 }}
+            items={[
+              { label: 'Tồn đầu kỳ', value: `${formatNumber(data.openingBalance)}${unit}` },
+              { label: 'Nhập', value: `${signed(data.totalIn, '+') || 0}${unit}`, valueColor: data.totalIn > 0 ? '#2e7d32' : undefined },
+              { label: 'Xuất', value: `${signed(data.totalOut, '−') || 0}${unit}`, valueColor: data.totalOut > 0 ? '#c62828' : undefined },
+              { label: 'Tồn cuối kỳ', value: `${formatNumber(data.closingBalance)}${unit}` },
+            ]}
+          />
           <Alert severity="info" sx={{ mx: 2, mb: 2, py: 0 }}>
             {limitedToLab ? 'Chuyển giữa các tủ trong lab này không tính là nhập, xuất.' : 'Chuyển giữa các tủ, các lab không tính là nhập, xuất.'}
             {' '}Phiếu nhập đã hủy cũng không tính.

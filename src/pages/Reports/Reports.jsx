@@ -155,32 +155,38 @@ export default function Reports() {
             overflow: 'hidden',
           }}
         >
-          {tabs.length > 1 && (
-            <Tabs
-              value={tab}
-              onChange={(_, value) => {
-                const params = new URLSearchParams({ tab: value })
-                if (roomId) params.set('roomId', roomId)
-                if (linkedPeriod) {
-                  params.set('fromDate', linkedPeriod.fromDate)
-                  params.set('toDate', linkedPeriod.toDate)
-                }
-                setSearchParams(params, { replace: true })
-              }}
-              variant="scrollable"
-              allowScrollButtonsMobile
-              aria-label="Nhóm báo cáo"
-            >
-              {tabs.map((item) => (
-                <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
-              ))}
-            </Tabs>
+          {(tabs.length > 1 || exportButton) && (
+            <Box sx={{ px: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              {tabs.length > 1 && (
+                <Tabs
+                  value={tab}
+                  onChange={(_, value) => {
+                    const params = new URLSearchParams({ tab: value })
+                    if (roomId) params.set('roomId', roomId)
+                    if (linkedPeriod) {
+                      params.set('fromDate', linkedPeriod.fromDate)
+                      params.set('toDate', linkedPeriod.toDate)
+                    }
+                    setSearchParams(params, { replace: true })
+                  }}
+                  variant="scrollable"
+                  allowScrollButtonsMobile
+                  aria-label="Nhóm báo cáo"
+                  sx={{ flex: 1, minWidth: 0 }}
+                >
+                  {tabs.map((item) => (
+                    <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
+                  ))}
+                </Tabs>
+              )}
+              {exportButton}
+            </Box>
           )}
           <Box
             sx={{
               p: 2,
               display: 'flex',
-              flexWrap: 'wrap',
+              flexWrap: { xs: 'wrap', lg: 'nowrap' },
               gap: '12px',
               alignItems: 'flex-end',
               ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
@@ -385,21 +391,6 @@ export default function Reports() {
                     </MenuItem>
                   ))}
                 </TextField>
-              </Box>
-            )}
-            {exportButton && (
-              <Box
-                sx={{
-                  ml: 'auto',
-                  pl: 2,
-                  borderLeft: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}`,
-                  height: 40,
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                {exportButton}
               </Box>
             )}
           </Box>

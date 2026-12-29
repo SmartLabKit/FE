@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 
 const CHART_MAX_CLASSES = 6
@@ -263,21 +263,22 @@ export default function BorrowReportsTab({ filters }) {
         <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
           {summary.data && (
             <>
-              <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Linh kiện đang mượn" value={classTotal((row) => row.holdingQuantity)} hint="số món, tính tại lúc này" /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}>
-                  <StatTile
-                    label="Trả hỏng hoặc mất"
-                    hint="trong kỳ"
-                    value={classTotal(brokenOf)}
-                    valueColor={!byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32'}
-                  />
-                </Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Tỉ lệ từ chối" value={formatPercent(summary.data.rejectionRate)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thời gian duyệt trung bình" value={formatDuration(summary.data.averageApprovalHours)} /></Grid>
-              </Grid>
+              <FlatMetricGrid
+                columns={{ xs: 2, lg: 3 }}
+                items={[
+                  { label: 'Đơn tạo trong kỳ', value: formatNumber(summary.data.totalRequests) },
+                  { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity) },
+                  { label: 'Linh kiện đang mượn', value: classTotal((row) => row.holdingQuantity), hint: 'số món, tính tại lúc này' },
+                  {
+                    label: 'Trả hỏng hoặc mất',
+                    hint: 'trong kỳ',
+                    value: classTotal(brokenOf),
+                    valueColor: !byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32',
+                  },
+                  { label: 'Tỉ lệ từ chối', value: formatPercent(summary.data.rejectionRate) },
+                  { label: 'Thời gian duyệt trung bình', value: formatDuration(summary.data.averageApprovalHours) },
+                ]}
+              />
               <Grid container>
                 <Grid size={{ xs: 12, md: 5 }}>
                   <ShareDonut

@@ -71,6 +71,61 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
   )
 }
 
+export function FlatMetricGrid({ items, columns }) {
+  const theme = useTheme()
+  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
+  const breakpoints = Object.entries(columns)
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: Object.fromEntries(breakpoints.map(([breakpoint, count]) => [
+          breakpoint,
+          `repeat(${count}, minmax(0, 1fr))`,
+        ])),
+        borderBottom: `1px solid ${dividerColor}`,
+      }}
+    >
+      {items.map((item, index) => {
+        const borderRight = {}
+        const borderBottom = {}
+        breakpoints.forEach(([breakpoint, count]) => {
+          const lastRowStart = items.length - (items.length % count || count)
+          borderRight[breakpoint] = index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
+          borderBottom[breakpoint] = index < lastRowStart ? `1px solid ${dividerColor}` : 'none'
+        })
+
+        return (
+          <Box
+            key={item.label}
+            sx={{
+              minWidth: 0,
+              p: 2,
+              borderRight,
+              borderBottom,
+            }}
+          >
+            <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{item.label}</Typography>
+            <Typography
+              sx={{
+                fontWeight: 800,
+                fontSize: 20,
+                color: item.valueColor || 'text.primary',
+                fontVariantNumeric: 'tabular-nums',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {item.value}
+            </Typography>
+            {item.hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{item.hint}</Typography>}
+          </Box>
+        )
+      })}
+    </Box>
+  )
+}
+
 /** Ô số liệu (dùng cho Tổng quan và phần tóm tắt từng báo cáo). */
 /** Ô số liệu; có onClick thì bấm được (dẫn tới danh sách chi tiết). */
 export function StatTile({ label, value, icon, color = '#0865ce', valueColor = 'text.primary', hint, onClick, selected, to }) {

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Checkbox, FormControlLabel, Grid, TextField } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, Checkbox, FormControlLabel, TextField } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { formatMoney, formatNumber, stockCardPath } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 15
 
@@ -121,25 +120,16 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
       }
     >
       {data && (
-        <Grid container spacing={2} sx={{ p: 2 }}>
-          <Grid size={{ xs: 6, md: canSeeMoney ? 2.4 : 3 }}>
-            <StatTile label="Tổng tồn đầu kỳ" value={formatNumber(data.totalOpeningQty)} />
-          </Grid>
-          <Grid size={{ xs: 6, md: canSeeMoney ? 2.4 : 3 }}>
-            <StatTile label="Tổng nhập trong kỳ" value={`+${formatNumber(data.totalInQty)}`} valueColor="#2e7d32" />
-          </Grid>
-          <Grid size={{ xs: 6, md: canSeeMoney ? 2.4 : 3 }}>
-            <StatTile label="Tổng xuất trong kỳ" value={`−${formatNumber(data.totalOutQty)}`} valueColor="#c62828" />
-          </Grid>
-          <Grid size={{ xs: 6, md: canSeeMoney ? 2.4 : 3 }}>
-            <StatTile label="Tổng tồn cuối kỳ" value={formatNumber(data.totalClosingQty)} />
-          </Grid>
-          {canSeeMoney && (
-            <Grid size={{ xs: 12, md: 2.4 }}>
-              <StatTile label="Giá trị tồn cuối kỳ" value={formatMoney(data.totalClosingValue || 0)} />
-            </Grid>
-          )}
-        </Grid>
+        <FlatMetricGrid
+          columns={{ xs: 2, sm: 3, md: canSeeMoney ? 5 : 4 }}
+          items={[
+            { label: 'Tổng tồn đầu kỳ', value: formatNumber(data.totalOpeningQty) },
+            { label: 'Tổng nhập trong kỳ', value: `+${formatNumber(data.totalInQty)}`, valueColor: '#2e7d32' },
+            { label: 'Tổng xuất trong kỳ', value: `−${formatNumber(data.totalOutQty)}`, valueColor: '#c62828' },
+            { label: 'Tổng tồn cuối kỳ', value: formatNumber(data.totalClosingQty) },
+            ...(canSeeMoney ? [{ label: 'Giá trị tồn cuối kỳ', value: formatMoney(data.totalClosingValue || 0) }] : []),
+          ]}
+        />
       )}
       <ReportTable
         rows={rows}
