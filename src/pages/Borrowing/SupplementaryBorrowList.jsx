@@ -23,6 +23,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   Add as AddIcon,
@@ -31,7 +32,6 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { runViewModeTransition } from '../../components/common/ViewModeToggle'
-import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
@@ -61,7 +61,9 @@ function isRequestOverdue(borrow) {
  */
 export default function SupplementaryBorrowList() {
   const navigate = useNavigate()
+  const theme = useTheme()
   const { user } = useAuth()
+  const isDark = theme.palette.mode === 'dark'
 
   const isLecturer = user?.roleLabel === 'LECTURER' || user?.roles?.includes('Lecturer')
 
@@ -446,37 +448,98 @@ export default function SupplementaryBorrowList() {
         </Box>
 
         {isLecturer && (
-          <SummaryStatCards
-            items={[
+          <Paper
+            elevation={0}
+            sx={{
+              mb: 2,
+              borderRadius: '14px',
+              bgcolor: isDark ? '#18181B' : '#FFFFFF',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}`,
+              overflow: 'hidden',
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            }}
+          >
+            {[
               {
                 label: 'Tổng đề tài',
                 value: classProjects.length.toLocaleString('vi-VN'),
                 active: projectStatusFilter === 'all',
+                dotColor: isDark ? '#60A5FA' : '#0B4F96',
                 onClick: () => { setProjectStatusFilter('all'); setProjectPage(0) },
               },
               {
                 label: 'Chờ GV duyệt',
                 value: statusCounts.pending.toLocaleString('vi-VN'),
-                color: statusCounts.pending > 0 ? '#8F5212' : 'text.primary',
+                color: statusCounts.pending > 0 ? (isDark ? '#FBBF24' : '#B45309') : null,
+                dotColor: statusCounts.pending > 0 ? '#F59E0B' : (isDark ? '#52525B' : '#94A3B8'),
                 active: projectStatusFilter === 'Submitted',
                 onClick: () => { setProjectStatusFilter('Submitted'); setProjectPage(0) },
               },
               {
                 label: 'Đang mượn',
                 value: statusCounts.borrowing.toLocaleString('vi-VN'),
-                color: '#245B8E',
+                color: statusCounts.borrowing > 0 ? (isDark ? '#60A5FA' : '#0B4F96') : null,
+                dotColor: isDark ? '#3B82F6' : '#0B4F96',
                 active: projectStatusFilter === 'borrow:borrowing',
                 onClick: () => { setProjectStatusFilter('borrow:borrowing'); setProjectPage(0) },
               },
               {
                 label: 'Quá hạn',
                 value: statusCounts.overdue.toLocaleString('vi-VN'),
-                color: statusCounts.overdue > 0 ? '#dc2626' : 'text.primary',
+                color: statusCounts.overdue > 0 ? (isDark ? '#F87171' : '#B91C1C') : null,
+                dotColor: statusCounts.overdue > 0 ? '#EF4444' : (isDark ? '#52525B' : '#94A3B8'),
                 active: projectStatusFilter === 'borrow:overdue',
                 onClick: () => { setProjectStatusFilter('borrow:overdue'); setProjectPage(0) },
               },
-            ]}
-          />
+            ].map((kpi, idx) => (
+              <Box
+                key={kpi.label}
+                onClick={kpi.onClick}
+                sx={{
+                  px: 2.5,
+                  py: 2.25,
+                  minWidth: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  bgcolor: kpi.active ? 'action.hover' : 'transparent',
+                  transition: 'background-color 160ms ease',
+                  '&:hover': { bgcolor: 'action.hover' },
+                  borderRight: {
+                    xs: idx % 2 === 0 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
+                    md: idx < 3 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
+                  },
+                  borderBottom: {
+                    xs: idx < 2 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
+                    md: 'none',
+                  },
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
+                  <Typography sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B' }} noWrap>
+                    {kpi.label}
+                  </Typography>
+                </Box>
+                <Typography
+                  sx={{
+                    mt: 1.5,
+                    fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    letterSpacing: '-0.02em',
+                    color: kpi.color || (isDark ? '#FAFAFA' : '#0F172A'),
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {kpi.value}
+                </Typography>
+              </Box>
+            ))}
+          </Paper>
         )}
 
         {isLecturer && (
@@ -669,7 +732,14 @@ export default function SupplementaryBorrowList() {
                 </Box>
 
                 <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
-                  <Table size="small">
+                  <Table size="small" sx={{ width: '100%', tableLayout: 'fixed' }}>
+                    <colgroup>
+                      <col style={{ width: '34%' }} />
+                      <col style={{ width: '20%' }} />
+                      <col style={{ width: '14%' }} />
+                      <col style={{ width: '14%' }} />
+                      <col style={{ width: '18%' }} />
+                    </colgroup>
                     <TableHead>
                       <TableRow sx={{ bgcolor: 'action.hover' }}>
                         <TableCell sx={{ fontWeight: 700 }}>
@@ -687,13 +757,12 @@ export default function SupplementaryBorrowList() {
                         <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                           <TableSortLabel {...getLecturerSortProps('status')}>Trạng thái</TableSortLabel>
                         </TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Thao tác</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       {sortedLecturerProjects.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                          <TableCell colSpan={5} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                             {projectSearch
                               ? 'Không tìm thấy đề tài nào phù hợp với từ khóa.'
                               : 'Không có đề tài nào trong danh mục này.'}
@@ -725,6 +794,7 @@ export default function SupplementaryBorrowList() {
                               onClick={() => setSelectedProject(project)}
                               sx={{
                                 cursor: 'pointer',
+                                '&:hover': { bgcolor: 'action.hover' },
                                 ...(isPending && {
                                   bgcolor: 'rgba(245, 158, 11, 0.05)',
                                   '& td:first-of-type': {
@@ -762,10 +832,10 @@ export default function SupplementaryBorrowList() {
                                   {project.classCode || '—'}
                                 </Typography>
                               </TableCell>
-                              <TableCell sx={{ fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                                 {formatVietnamDate(project.submittedAt)}
                               </TableCell>
-                              <TableCell sx={{ fontSize: 13, color: borrowProgress?.key === 'overdue' ? 'error.main' : 'text.primary', fontWeight: borrowProgress?.key === 'overdue' ? 700 : 500, whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontSize: 13, color: borrowProgress?.key === 'overdue' ? 'error.main' : 'text.primary', fontWeight: borrowProgress?.key === 'overdue' ? 700 : 500, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                                 {formatVietnamDate(displayDueDate)}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -778,45 +848,6 @@ export default function SupplementaryBorrowList() {
                                   />
                                 ) : (
                                   getProjectStatusChip(project.status)
-                                )}
-                              </TableCell>
-                              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                                {isPending ? (
-                                  <Button
-                                    size="small"
-                                    variant="contained"
-                                    onClick={() => setSelectedProject(project)}
-                                    sx={{
-                                      textTransform: 'none',
-                                      fontWeight: 700,
-                                      fontSize: 11,
-                                      borderRadius: 1.5,
-                                      whiteSpace: 'nowrap',
-                                      bgcolor: '#1F3A5F',
-                                      boxShadow: 'none',
-                                      '&:hover': { bgcolor: '#004ca6' },
-                                    }}
-                                  >
-                                    {isSupplementaryPending ? 'Duyệt mượn thêm' : 'Duyệt'}
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={() => setSelectedProject(project)}
-                                    sx={{
-                                      textTransform: 'none',
-                                      fontWeight: 700,
-                                      fontSize: 11,
-                                      borderRadius: 1.5,
-                                      whiteSpace: 'nowrap',
-                                      borderColor: '#cbd5e1',
-                                      color: 'text.secondary',
-                                      '&:hover': { bgcolor: 'action.hover', borderColor: '#94a3b8' },
-                                    }}
-                                  >
-                                    Chi tiết
-                                  </Button>
                                 )}
                               </TableCell>
                             </TableRow>
