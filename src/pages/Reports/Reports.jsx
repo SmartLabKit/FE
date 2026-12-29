@@ -231,6 +231,7 @@ export default function Reports() {
         bgcolor: 'transparent',
         color: isDark ? '#60A5FA' : '#0B4F96',
         transition: 'background-color 160ms ease',
+        '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
         '&:hover': {
           border: 'none',
           bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
