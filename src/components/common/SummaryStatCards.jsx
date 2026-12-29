@@ -108,7 +108,13 @@ function AnimatedStatValue({ value }) {
  * có hiệu ứng đếm số mượt + spotlight theo con trỏ chuột).
  * items: [{ label, value, color?, hint? }]
  */
-export default function SummaryStatCards({ items = [], variant = 'cards' }) {
+export default function SummaryStatCards({
+  items = [],
+  variant = 'cards',
+  columns = 4,
+  showActiveIndicator = true,
+  flushValueSize = 'clamp(20px, 1.8vw, 26px)',
+}) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   if (!items.length) return null
@@ -139,7 +145,7 @@ export default function SummaryStatCards({ items = [], variant = 'cards' }) {
           boxShadow: 'none',
         }}
       >
-        <Box sx={{ display: 'grid', width: '100%', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' } }}>
+        <Box sx={{ display: 'grid', width: '100%', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${columns}, minmax(0, 1fr))` } }}>
           {items.map((item, index) => {
             const displayColor = resolveColor(item.color)
             const lastTwoColumnRow = items.length - (items.length % 2 || 2)
@@ -164,15 +170,15 @@ export default function SummaryStatCards({ items = [], variant = 'cards' }) {
                   font: 'inherit',
                   border: 'none',
                   borderRight: {
-                    xs: index % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
-                    md: index % 4 < 3 ? `1px solid ${dividerColor}` : 'none',
+                    xs: index % 2 === 0 && index < items.length - 1 ? `1px solid ${dividerColor}` : 'none',
+                    md: index % columns < columns - 1 ? `1px solid ${dividerColor}` : 'none',
                   },
                   borderBottom: {
                     xs: index < lastTwoColumnRow ? `1px solid ${dividerColor}` : 'none',
                     md: 'none',
                   },
                   bgcolor: item.active ? activeBackground : 'transparent',
-                  boxShadow: item.active ? 'inset 0 -2px 0 #0B4F96' : 'none',
+                  boxShadow: item.active && showActiveIndicator ? 'inset 0 -2px 0 #0B4F96' : 'none',
                   color: 'inherit',
                   cursor: item.onClick ? 'pointer' : 'default',
                   userSelect: item.onClick ? 'none' : 'auto',
@@ -204,7 +210,7 @@ export default function SummaryStatCards({ items = [], variant = 'cards' }) {
                   title={typeof item.value === 'string' ? item.value : undefined}
                   sx={{
                     maxWidth: '100%',
-                    fontSize: 'clamp(20px, 1.8vw, 26px)',
+                    fontSize: flushValueSize,
                     fontWeight: 700,
                     lineHeight: 1.3,
                     color: displayColor,

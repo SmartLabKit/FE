@@ -34,6 +34,7 @@ import {
   Avatar,
   CircularProgress,
   Checkbox,
+  useTheme,
 } from '@mui/material'
 import {
   Add as AddIcon,
@@ -74,6 +75,9 @@ const SYSTEM_ROLES = [
 const ASSIGNABLE_ROLES = SYSTEM_ROLES.filter((role) => role.value !== 'Admin')
 
 export default function Users() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+
   // State danh sách người dùng & phân trang
   const [users, setUsers] = useState([])
   const [totalItems, setTotalItems] = useState(0)
@@ -527,6 +531,8 @@ export default function Users() {
     const found = SYSTEM_ROLES.find((r) => r.value.toLowerCase() === (roleName || '').toLowerCase())
     return found ? found.color : '#1F3A5F'
   }
+  const getRoleChipColor = (roleName) =>
+    isDark && (roleName || '').toLowerCase() === 'student' ? '#4ADE80' : getRoleBadge(roleName)
 
   const filteredUsers = useMemo(() => {
     if (selectedStatus === 'active') return users.filter((u) => u.isActive)
@@ -567,6 +573,9 @@ export default function Users() {
     >
       <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
         <SummaryStatCards
+          variant="flush"
+          showActiveIndicator={false}
+          flushValueSize="clamp(20px, 1.8vw, 24px)"
           items={[
             {
               label: 'Tổng tài khoản',
@@ -711,8 +720,9 @@ export default function Users() {
               startIcon={<AddIcon />}
               onClick={handleOpenCreateDialog}
               sx={{
-                bgcolor: '#1F3A5F',
-                borderRadius: 1.5,
+                bgcolor: isDark ? '#2563EB' : '#1F3A5F',
+                border: 'none',
+                borderRadius: isDark ? '8px' : 1.5,
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: 13,
@@ -721,8 +731,11 @@ export default function Users() {
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
                 width: { xs: '100%', sm: 'auto' },
-                boxShadow: 'none',
-                '&:hover': { bgcolor: '#004aa6' },
+                boxShadow: isDark ? 'none' : undefined,
+                '&:hover': {
+                  bgcolor: isDark ? '#1D4ED8' : '#004aa6',
+                  boxShadow: isDark ? 'none' : undefined,
+                },
               }}
             >
               Thêm tài khoản
@@ -806,8 +819,8 @@ export default function Users() {
                             fontWeight: 700,
                             height: 22,
                             flexShrink: 0,
-                            bgcolor: item.isActive ? '#ecfdf5' : '#fef2f2',
-                            color: item.isActive ? '#059669' : '#ef4444',
+                            bgcolor: item.isActive ? (isDark ? 'rgba(34,197,94,0.14)' : '#ecfdf5') : '#fef2f2',
+                            color: item.isActive ? (isDark ? '#4ADE80' : '#059669') : '#ef4444',
                           }}
                         />
                       )}
@@ -826,7 +839,7 @@ export default function Users() {
 
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
                       {(item.roles || []).map((r) => {
-                        const badgeColor = getRoleBadge(r)
+                        const badgeColor = getRoleChipColor(r)
                         return (
                           <Chip
                             key={r}
@@ -988,7 +1001,7 @@ export default function Users() {
                       <TableCell>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.6 }}>
                           {(item.roles || []).map((r) => {
-                            const badgeColor = getRoleBadge(r)
+                            const badgeColor = getRoleChipColor(r)
                             return (
                               <Chip
                                 key={r}
@@ -1014,15 +1027,15 @@ export default function Users() {
                           <AccountStatusChip account={item} />
                         ) : item.isActive ? (
                           <Chip
-                            icon={<ActiveIcon sx={{ '&&': { color: '#059669', fontSize: 14 } }} />}
+                            icon={<ActiveIcon sx={{ '&&': { color: isDark ? '#4ADE80' : '#059669', fontSize: 14 } }} />}
                             label="Hoạt động"
                             size="small"
                             sx={{
                               fontSize: 11,
                               fontWeight: 700,
                               height: 22,
-                              bgcolor: '#ecfdf5',
-                              color: '#059669',
+                              bgcolor: isDark ? 'rgba(34,197,94,0.14)' : '#ecfdf5',
+                              color: isDark ? '#4ADE80' : '#059669',
                             }}
                           />
                         ) : (
@@ -1063,7 +1076,17 @@ export default function Users() {
                             <IconButton
                               size="small"
                               onClick={() => handleOpenEditDialog(item)}
-                              sx={{ color: '#334155', bgcolor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 1.5, '&:hover': { bgcolor: '#eff6ff', color: '#1F3A5F', borderColor: '#bfdbfe' } }}
+                              sx={{
+                                color: isDark ? '#A1A1AA' : '#334155',
+                                bgcolor: isDark ? 'transparent' : '#f8fafc',
+                                border: isDark ? 'none' : '1px solid #e2e8f0',
+                                borderRadius: isDark ? 1 : 1.5,
+                                '&:hover': {
+                                  bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#eff6ff',
+                                  color: isDark ? '#FAFAFA' : '#1F3A5F',
+                                  borderColor: isDark ? 'transparent' : '#bfdbfe',
+                                },
+                              }}
                             >
                               <EditIcon sx={{ fontSize: 16 }} />
                             </IconButton>
@@ -1073,7 +1096,17 @@ export default function Users() {
                               <IconButton
                                 size="small"
                                 onClick={() => openActivateDialog(item)}
-                                sx={{ color: '#059669', bgcolor: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 1.5, '&:hover': { bgcolor: '#d1fae5', borderColor: '#059669' } }}
+                                sx={{
+                                  color: isDark ? '#A1A1AA' : '#059669',
+                                  bgcolor: isDark ? 'transparent' : '#ecfdf5',
+                                  border: isDark ? 'none' : '1px solid #a7f3d0',
+                                  borderRadius: isDark ? 1 : 1.5,
+                                  '&:hover': {
+                                    bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#d1fae5',
+                                    color: isDark ? '#FAFAFA' : '#059669',
+                                    borderColor: isDark ? 'transparent' : '#059669',
+                                  },
+                                }}
                               >
                                 <ActivateIcon sx={{ fontSize: 16 }} />
                               </IconButton>
@@ -1085,7 +1118,17 @@ export default function Users() {
                                 size="small"
                                 disabled={resetSubmitting && resetUserTarget?.userId === item.userId}
                                 onClick={() => setResetConfirmUser(item)}
-                                sx={{ color: '#b45309', bgcolor: '#fffbeb', border: '1px solid #fde68a', borderRadius: 1.5, '&:hover': { bgcolor: '#fef3c7', borderColor: '#d97706' } }}
+                                sx={{
+                                  color: isDark ? '#A1A1AA' : '#b45309',
+                                  bgcolor: isDark ? 'transparent' : '#fffbeb',
+                                  border: isDark ? 'none' : '1px solid #fde68a',
+                                  borderRadius: isDark ? 1 : 1.5,
+                                  '&:hover': {
+                                    bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#fef3c7',
+                                    color: isDark ? '#FAFAFA' : '#b45309',
+                                    borderColor: isDark ? 'transparent' : '#d97706',
+                                  },
+                                }}
                               >
                                 <LockResetIcon sx={{ fontSize: 16 }} />
                               </IconButton>
@@ -1095,7 +1138,17 @@ export default function Users() {
                             <IconButton
                               size="small"
                               onClick={() => handleOpenRoleDialog(item)}
-                              sx={{ color: '#1F3A5F', bgcolor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 1.5, '&:hover': { bgcolor: '#dbeafe', borderColor: '#1F3A5F' } }}
+                              sx={{
+                                color: isDark ? '#A1A1AA' : '#1F3A5F',
+                                bgcolor: isDark ? 'transparent' : '#eff6ff',
+                                border: isDark ? 'none' : '1px solid #bfdbfe',
+                                borderRadius: isDark ? 1 : 1.5,
+                                '&:hover': {
+                                  bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#dbeafe',
+                                  color: isDark ? '#FAFAFA' : '#1F3A5F',
+                                  borderColor: isDark ? 'transparent' : '#1F3A5F',
+                                },
+                              }}
                             >
                               <SecurityIcon sx={{ fontSize: 16 }} />
                             </IconButton>

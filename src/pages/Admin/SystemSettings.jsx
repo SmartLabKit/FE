@@ -3,7 +3,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
   Chip,
   CircularProgress,
   Container,
@@ -12,7 +11,6 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Grid,
   InputAdornment,
   Paper,
   Snackbar,
@@ -24,18 +22,18 @@ import {
   TableRow,
   TextField,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   Edit as EditIcon,
   Tune as TuneIcon,
-  Event as EventIcon,
   NotificationsActive as NotificationsActiveIcon,
   Groups as GroupsIcon,
-  SettingsSuggest as SettingsSuggestIcon,
   Save as SaveIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { systemSettingService } from '../../services/systemSettingService'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 
 /**
  * Cài đặt hệ thống (Admin).
@@ -153,49 +151,10 @@ const SECTIONS = [
   },
 ]
 
-function StatCard({ icon, color, bg, caption, value }) {
-  return (
-    <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-      <Card
-        elevation={0}
-        sx={{
-          p: 2,
-          border: '1px solid #e2e8f0',
-          borderRadius: 2,
-          bgcolor: '#ffffff',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-        }}
-      >
-        <Box
-          sx={{
-            width: 44,
-            height: 44,
-            borderRadius: 1.5,
-            bgcolor: bg,
-            color,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {icon}
-        </Box>
-        <Box>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>
-            {caption}
-          </Typography>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-            {value}
-          </Typography>
-        </Box>
-      </Card>
-    </Grid>
-  )
-}
-
 function SettingSection({ section, items, onEdit, last }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+
   return (
     <Paper
       elevation={0}
@@ -214,7 +173,7 @@ function SettingSection({ section, items, onEdit, last }) {
           justifyContent: 'space-between',
           mb: 2,
           pb: 1.5,
-          borderBottom: '1px solid #f1f5f9',
+          borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9'}`,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -223,8 +182,8 @@ function SettingSection({ section, items, onEdit, last }) {
               width: 32,
               height: 32,
               borderRadius: 1,
-              bgcolor: section.bg,
-              color: section.color,
+              bgcolor: isDark ? 'transparent' : section.bg,
+              color: isDark ? '#A1A1AA' : section.color,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -245,7 +204,11 @@ function SettingSection({ section, items, onEdit, last }) {
         <Chip
           label={`${items.length} cấu hình`}
           size="small"
-          sx={{ bgcolor: section.bg, color: section.color, fontWeight: 700 }}
+          sx={{
+            bgcolor: isDark ? 'rgba(255,255,255,0.08)' : section.bg,
+            color: isDark ? '#E4E4E7' : section.color,
+            fontWeight: 700,
+          }}
         />
       </Box>
 
@@ -268,17 +231,18 @@ function SettingSection({ section, items, onEdit, last }) {
                   <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
                     {item.name}
                   </Typography>
-                  {!HIDDEN_SETTING_KEY_BADGES.has(item.key) && (
+                  {item.name !== item.key && !HIDDEN_SETTING_KEY_BADGES.has(item.key) && (
                     <Typography
                       variant="caption"
                       sx={{
-                        color: section.color,
+                        color: isDark ? '#71717A' : section.color,
                         fontFamily: 'monospace',
-                        bgcolor: section.bg,
-                        px: 0.8,
-                        py: 0.2,
-                        borderRadius: 0.8,
+                        bgcolor: isDark ? 'transparent' : section.bg,
+                        px: isDark ? 0 : 0.8,
+                        py: isDark ? 0 : 0.2,
+                        borderRadius: isDark ? 0 : 0.8,
                         fontWeight: 600,
+                        display: 'block',
                       }}
                     >
                       {item.key}
@@ -316,10 +280,14 @@ function SettingSection({ section, items, onEdit, last }) {
                       fontWeight: 700,
                       fontSize: 12,
                       borderRadius: 1,
-                      borderColor: '#cbd5e1',
-                      color: section.color,
+                      borderColor: isDark ? 'rgba(255,255,255,0.16)' : '#cbd5e1',
+                      color: isDark ? '#E4E4E7' : section.color,
                       whiteSpace: 'nowrap',
-                      '&:hover': { borderColor: section.color, bgcolor: section.bg },
+                      bgcolor: isDark ? 'transparent' : undefined,
+                      '&:hover': {
+                        borderColor: isDark ? 'rgba(255,255,255,0.28)' : section.color,
+                        bgcolor: isDark ? 'rgba(255,255,255,0.06)' : section.bg,
+                      },
                     }}
                   >
                     Chỉnh sửa
@@ -476,36 +444,33 @@ export default function SystemSettings() {
       headerSubtitle="Cấu hình hạn trả, nhắc nhở và sĩ số lớp (Dành cho Quản trị viên)"
     >
       <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
-        <Grid container spacing={2.5} sx={{ mb: 3 }}>
-          <StatCard
-            icon={<EventIcon />}
-            color="#1F3A5F"
-            bg="#eff6ff"
-            caption="HẠN TRẢ TRƯỚC HẾT KỲ"
-            value={statValue('BORROW_DAYS_BEFORE_SEMESTER_END', ' ngày')}
-          />
-          <StatCard
-            icon={<NotificationsActiveIcon />}
-            color="#9333ea"
-            bg="#faf5ff"
-            caption="GIỜ NHẮC HẠN TRẢ"
-            value={statValue('BORROW_REMINDER_HOUR', ':00 mỗi ngày')}
-          />
-          <StatCard
-            icon={<GroupsIcon />}
-            color="#059669"
-            bg="#ecfdf5"
-            caption="SĨ SỐ TỐI ĐA"
-            value={statValue('CLASS_MAX_STUDENTS_LIMIT', ' sinh viên')}
-          />
-          <StatCard
-            icon={<SettingsSuggestIcon />}
-            color="#b45309"
-            bg="#fef3c7"
-            caption="SĨ SỐ MẶC ĐỊNH"
-            value={statValue('CLASS_DEFAULT_MAX_STUDENTS', ' sinh viên')}
-          />
-        </Grid>
+        <SummaryStatCards
+          variant="flush"
+          showActiveIndicator={false}
+          flushValueSize="clamp(20px, 1.8vw, 24px)"
+          items={[
+            {
+              label: 'Hạn trả trước hết kỳ',
+              value: statValue('BORROW_DAYS_BEFORE_SEMESTER_END', ' ngày'),
+              color: '#1F3A5F',
+            },
+            {
+              label: 'Giờ nhắc hạn trả',
+              value: statValue('BORROW_REMINDER_HOUR', ':00 mỗi ngày'),
+              color: '#9333ea',
+            },
+            {
+              label: 'Sĩ số tối đa',
+              value: statValue('CLASS_MAX_STUDENTS_LIMIT', ' sinh viên'),
+              color: '#059669',
+            },
+            {
+              label: 'Sĩ số mặc định',
+              value: statValue('CLASS_DEFAULT_MAX_STUDENTS', ' sinh viên'),
+              color: '#b45309',
+            },
+          ]}
+        />
 
         
 

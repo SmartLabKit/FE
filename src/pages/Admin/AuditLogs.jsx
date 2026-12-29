@@ -353,12 +353,32 @@ export default function AuditLogs() {
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ bgcolor: HEADER_BG, color: '#fff', px: 2, py: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>Bộ lọc</Typography>
+          <Box
+            sx={{
+              bgcolor: (theme) => theme.palette.mode === 'dark' ? '#18181B' : HEADER_BG,
+              color: (theme) => theme.palette.mode === 'dark' ? '#FAFAFA' : '#FFFFFF',
+              px: 2,
+              py: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 2,
+              borderBottom: (theme) => theme.palette.mode === 'dark' ? '1px solid rgba(255,255,255,0.08)' : 'none',
+            }}
+          >
+            <Typography sx={{ fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', color: 'inherit' }}>Bộ lọc</Typography>
             <Button
               size="small"
               onClick={() => setShowFilters((prev) => !prev)}
-              sx={{ color: '#fff', textTransform: 'none', minWidth: 0, px: 0.75, py: 0.25, whiteSpace: 'nowrap', '&:hover': { bgcolor: 'rgba(255,255,255,0.14)' } }}
+              sx={{
+                color: (theme) => theme.palette.mode === 'dark' ? '#60A5FA' : '#FFFFFF',
+                textTransform: 'none',
+                minWidth: 0,
+                px: 0.75,
+                py: 0.25,
+                whiteSpace: 'nowrap',
+                '&:hover': { bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.14)' },
+              }}
             >
               {showFilters ? 'Ẩn' : 'Hiện'}
             </Button>
@@ -426,7 +446,26 @@ export default function AuditLogs() {
 
               {customInvalid && <Alert severity="warning" sx={{ mt: 1.5, py: 0 }}>Từ ngày phải trước đến ngày.</Alert>}
               <Box sx={{ display: 'flex', flexDirection: { xs: 'row', xl: 'column' }, gap: 1, mt: 2 }}>
-                <Button variant="contained" disableElevation onClick={runFilter} disabled={customInvalid} sx={{ flex: { xs: '0 0 auto', xl: 1 }, minWidth: 110, textTransform: 'none', fontWeight: 700 }}>
+                <Button
+                  variant="contained"
+                  disableElevation
+                  onClick={runFilter}
+                  disabled={customInvalid}
+                  sx={{
+                    flex: { xs: '0 0 auto', xl: 1 },
+                    minWidth: 110,
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    bgcolor: (theme) => theme.palette.mode === 'dark' ? '#2563EB' : undefined,
+                    color: (theme) => theme.palette.mode === 'dark' ? '#FFFFFF' : undefined,
+                    borderRadius: (theme) => theme.palette.mode === 'dark' ? '8px' : undefined,
+                    boxShadow: (theme) => theme.palette.mode === 'dark' ? 'none' : undefined,
+                    '&:hover': {
+                      bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1D4ED8' : undefined,
+                      boxShadow: (theme) => theme.palette.mode === 'dark' ? 'none' : undefined,
+                    },
+                  }}
+                >
                   Lọc
                 </Button>
                 <Button size="small" onClick={clearFilter} sx={{ textTransform: 'none' }}>
@@ -439,6 +478,10 @@ export default function AuditLogs() {
 
         <Box sx={{ flex: 1, minWidth: 0, width: { xs: '100%', xl: 'auto' } }}>
           <SummaryStatCards
+            variant="flush"
+            columns={3}
+            showActiveIndicator={false}
+            flushValueSize="clamp(20px, 1.8vw, 24px)"
             items={[
               {
                 label: 'Tổng nhật ký',
@@ -508,7 +551,22 @@ export default function AuditLogs() {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{SECTION_LABELS[log.entityName] || log.entityName}</TableCell>
                         <TableCell>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                            <Box component="span" sx={{ color: log.isSuccess ? '#1F3A5F' : '#c62828', fontWeight: 600 }}>{describe(log)}</Box>
+                            <Box
+                              component="span"
+                              sx={{
+                                color: log.isSuccess
+                                  ? (theme) => theme.palette.mode === 'dark'
+                                    ? log.action === 'LOGIN' ? '#60A5FA' : 'text.primary'
+                                    : '#1F3A5F'
+                                  : '#c62828',
+                                fontWeight: 600,
+                                '&:hover': log.action === 'LOGIN' && log.isSuccess
+                                  ? { color: (theme) => theme.palette.mode === 'dark' ? '#93C5FD' : '#1F3A5F' }
+                                  : undefined,
+                              }}
+                            >
+                              {describe(log)}
+                            </Box>
                             {!log.isSuccess && <Chip size="small" color="error" label="Thất bại" sx={{ height: 20, fontSize: 11 }} />}
                           </Box>
                         </TableCell>
