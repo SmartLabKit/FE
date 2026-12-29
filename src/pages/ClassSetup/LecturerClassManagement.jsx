@@ -124,6 +124,7 @@ function statusLabel(status) {
 export default function LecturerClassManagement() {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
+  const classSectionTitleSx = { fontWeight: 800, fontSize: 14, color: 'text.primary' }
   const { hasRole } = useAuth()
   const isLecturer = hasRole('Lecturer')
   const [semesters, setSemesters] = useState([])
@@ -491,7 +492,8 @@ export default function LecturerClassManagement() {
           minWidth: 0,
           p: 0,
           bgcolor: isDark ? '#18181B' : '#FFFFFF',
-          borderRadius: 2.5,
+          border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`,
+          borderRadius: '14px',
           overflow: 'hidden',
         }}
       >
@@ -507,7 +509,7 @@ export default function LecturerClassManagement() {
             alignSelf: 'stretch',
             borderRight: { xs: 'none', lg: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}` },
             borderBottom: { xs: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`, lg: 'none' },
-            bgcolor: isDark ? '#141417' : '#F8FAFC',
+            bgcolor: isDark ? '#141417' : '#FFFFFF',
           }}
         >
           <Box
@@ -527,14 +529,9 @@ export default function LecturerClassManagement() {
           <Box sx={{ flexShrink: 0 }}>
             <Typography
               component="label"
+              variant="subtitle1"
               htmlFor="lecturer-semester-select"
-              sx={{
-                display: 'block',
-                mb: 0.75,
-                fontSize: 12.5,
-                fontWeight: 700,
-                color: 'text.secondary',
-              }}
+              sx={[{ display: 'block', mb: 0.75 }, classSectionTitleSx]}
             >
               Học kỳ
             </Typography>
@@ -543,6 +540,15 @@ export default function LecturerClassManagement() {
                 id="lecturer-semester-select"
                 displayEmpty
                 value={semesterId}
+                sx={{
+                  bgcolor: isDark ? '#18181B' : '#FFFFFF',
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : '#CBD5E1',
+                  },
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.28)' : '#94A3B8',
+                  },
+                }}
                 onChange={(e) => {
                   setTeamFilter('')
                   setClassSearch('')
@@ -564,7 +570,7 @@ export default function LecturerClassManagement() {
           </Box>
 
           <Box sx={{ px: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary' }}>
+            <Typography variant="subtitle1" sx={classSectionTitleSx}>
               Lớp của tôi
             </Typography>
             <Box
@@ -644,20 +650,21 @@ export default function LecturerClassManagement() {
                         color: 'inherit',
                         appearance: 'none',
                         border: '1px solid',
-                        borderRadius: 1.75,
+                        borderRadius: '8px',
                         borderColor: isSelected
-                          ? (isDark ? 'rgba(96, 165, 250, 0.32)' : 'rgba(11, 79, 150, 0.25)')
+                          ? (isDark ? 'rgba(96, 165, 250, 0.35)' : '#BFDBFE')
                           : 'transparent',
                         bgcolor: isSelected
-                          ? (isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)')
+                          ? (isDark ? 'rgba(96, 165, 250, 0.10)' : '#EFF6FF')
                           : 'transparent',
+                        boxShadow: isSelected && !isDark ? '0 1px 2px rgba(15, 23, 42, 0.04)' : 'none',
                         transition: 'all 150ms ease',
                         '&:hover': {
                           borderColor: isSelected
-                            ? (isDark ? 'rgba(96, 165, 250, 0.4)' : 'rgba(11, 79, 150, 0.32)')
+                            ? (isDark ? 'rgba(96, 165, 250, 0.45)' : '#BFDBFE')
                             : 'divider',
                           bgcolor: isSelected
-                            ? (isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(11, 79, 150, 0.09)')
+                            ? (isDark ? 'rgba(96, 165, 250, 0.14)' : '#EFF6FF')
                             : 'action.hover',
                         },
                       }}
