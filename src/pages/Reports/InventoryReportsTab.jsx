@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Button, Chip, Grid, MenuItem, TextField, Typography, useTheme } from '@mui/material'
+import { Box, Button, Chip, Grid, MenuItem, TextField, Typography } from '@mui/material'
 import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { getAllPages } from '../../utils/pagination'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, WarrantyRemainingChip } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
 
@@ -58,7 +58,6 @@ const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Tồn kho": tồn theo linh kiện, sắp hết, sắp hết bảo hành, giá trị kho (chỉ role xem được tiền). */
 export default function InventoryReportsTab({ filters, canSeeMoney }) {
-  const theme = useTheme()
   const { roomId } = filters
   const navigate = useNavigate()
   const openStockCard = (row) => navigate(stockCardPath(row.componentId))
@@ -98,8 +97,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const categoryValues = sortedCategories.slice(0, 3)
   const otherCategoryValue = sortedCategories.slice(3).reduce((sum, item) => sum + Number(item.value || 0), 0)
   if (otherCategoryValue > 0) categoryValues.push({ key: 'Khác', value: otherCategoryValue })
-  const metricDivider = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
-
   const [prevRoomId, setPrevRoomId] = useState(roomId)
   if (prevRoomId !== roomId) {
     setPrevRoomId(roomId)
@@ -111,11 +108,12 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   return (
     <>
       {canSeeMoney && (
-        <ReportSection title="Giá trị tồn kho" subtitle="Thiết bị theo giá mua, vật tư tiêu hao theo giá nhập gần nhất" loading={stockValue.loading} error={stockValue.error}>
+        <ReportSection title="Giá trị tồn kho" loading={stockValue.loading} error={stockValue.error} metricBand>
           {stockValue.data && (
             <>
-              <Box sx={{ px: 2, pt: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-                {[
+              <FlatMetricGrid
+                columns={{ xs: 2, md: 3 }}
+                items={[
                   { label: 'Tổng giá trị', value: formatMoney(stockValue.data.totalValue) },
                   { label: 'Thiết bị (trong kho và đang mượn)', value: formatMoney(stockValue.data.unitValue) },
                   {
@@ -123,23 +121,8 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
                     value: formatMoney(stockValue.data.consumableValue),
                     hint: stockValue.data.unpricedComponents > 0 ? `${stockValue.data.unpricedComponents} vật tư chưa có giá nhập, chưa tính` : undefined,
                   },
-                ].map((metric, index) => (
-                  <Box
-                    key={metric.label}
-                    sx={{
-                      minWidth: 0,
-                      p: 2,
-                      ...(index < 2 ? { borderRight: `1px solid ${metricDivider}` } : {}),
-                    }}
-                  >
-                    <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{metric.label}</Typography>
-                    <Typography sx={{ fontWeight: 800, fontSize: 20, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
-                      {metric.value}
-                    </Typography>
-                    {metric.hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{metric.hint}</Typography>}
-                  </Box>
-                ))}
-              </Box>
+                ]}
+              />
               <Grid container>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <ShareDonut
@@ -186,9 +169,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Tồn kho theo linh kiện"
-        subtitle={status === 'BelowMinStock'
-          ? 'Chỉ gồm mã còn hàng có tổng tồn toàn hệ thống, kể cả đang mượn, dưới mức tối thiểu'
-          : 'Sẵn sàng, đang mượn, mất / thanh lý'}
         loading={summary.loading}
         error={summary.error}
         action={
@@ -241,7 +221,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Linh kiện sắp hết"
-        subtitle="Tồn và đang mượn ở mọi lab cộng lại thấp hơn mức tối thiểu, thiếu nhiều nhất trước"
         loading={lowStock.loading}
         error={lowStock.error}
         action={
@@ -277,7 +256,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Sắp hết bảo hành"
-        subtitle="Thiết bị giá trị cao, hết hạn sớm nhất trước"
         loading={warranty.loading}
         error={warranty.error}
         action={

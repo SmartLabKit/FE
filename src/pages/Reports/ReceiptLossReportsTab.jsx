@@ -65,6 +65,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
         subtitle="Chỉ tính phiếu nhập đã hoàn tất, theo ngày nhận hàng"
         loading={receipts.loading}
         error={receipts.error}
+        metricBand
         action={
           <TextField select size="small" label="Gom nhóm" value={groupBy} onChange={(event) => setGroupBy(event.target.value)} sx={{ minWidth: 190 }}>
             {GROUP_BY_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
@@ -108,6 +109,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
         subtitle="Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · sắp xếp theo giá trị giảm dần"
         loading={losses.loading}
         error={losses.error}
+        metricBand
       >
         {losses.data && (
           <>

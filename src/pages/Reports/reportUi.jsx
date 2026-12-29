@@ -17,7 +17,7 @@ export function WarrantyRemainingChip({ daysLeft }) {
 }
 
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
-export function ReportSection({ title, subtitle, action, loading, error, children, sx = [] }) {
+export function ReportSection({ title, subtitle, action, loading, error, children, metricBand = false, sx = [] }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#CBD5E1'
@@ -46,7 +46,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: `1px solid ${borderColor}`,
+          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0') : borderColor}`,
         }}
       >
         <Box>
@@ -73,8 +73,15 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
 
 export function FlatMetricGrid({ items, columns }) {
   const theme = useTheme()
-  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
-  const breakpoints = Object.entries(columns)
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0'
+  const labelColor = isDark ? '#A1A1AA' : '#475569'
+  const valueColor = isDark ? '#FAFAFA' : '#0F172A'
+  const compact = items.length <= 3
+  const breakpointCounts = compact && !Object.prototype.hasOwnProperty.call(columns, 'md')
+    ? { ...columns, md: items.length }
+    : columns
+  const breakpoints = Object.entries(breakpointCounts)
 
   return (
     <Box
@@ -82,8 +89,11 @@ export function FlatMetricGrid({ items, columns }) {
         display: 'grid',
         gridTemplateColumns: Object.fromEntries(breakpoints.map(([breakpoint, count]) => [
           breakpoint,
-          `repeat(${count}, minmax(0, 1fr))`,
+          breakpoint === 'md' && compact
+            ? `repeat(${items.length}, minmax(200px, 230px))`
+            : `repeat(${count}, minmax(0, 1fr))`,
         ])),
+        ...(compact ? { justifyContent: { md: 'start' } } : {}),
         borderBottom: `1px solid ${dividerColor}`,
       }}
     >
@@ -92,7 +102,9 @@ export function FlatMetricGrid({ items, columns }) {
         const borderBottom = {}
         breakpoints.forEach(([breakpoint, count]) => {
           const lastRowStart = items.length - (items.length % count || count)
-          borderRight[breakpoint] = index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
+          borderRight[breakpoint] = compact && breakpoint === 'md'
+            ? `1px solid ${dividerColor}`
+            : index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
           borderBottom[breakpoint] = index < lastRowStart ? `1px solid ${dividerColor}` : 'none'
         })
 
@@ -101,17 +113,19 @@ export function FlatMetricGrid({ items, columns }) {
             key={item.label}
             sx={{
               minWidth: 0,
-              p: 2,
+              px: 3,
+              py: 2,
               borderRight,
               borderBottom,
             }}
           >
-            <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{item.label}</Typography>
+            <Typography sx={{ color: labelColor, fontSize: 13 }}>{item.label}</Typography>
             <Typography
               sx={{
-                fontWeight: 800,
-                fontSize: 20,
-                color: item.valueColor || 'text.primary',
+                fontWeight: 700,
+                fontSize: 26,
+                lineHeight: 1.2,
+                color: item.valueColor || valueColor,
                 fontVariantNumeric: 'tabular-nums',
                 overflowWrap: 'anywhere',
               }}

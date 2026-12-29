@@ -90,6 +90,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney }) {
       subtitle="Tồn cuối kỳ = Tồn đầu kỳ + Nhập trong kỳ − Xuất trong kỳ (bấm một dòng để xem Thẻ kho)"
       loading={query.loading}
       error={query.error}
+      metricBand
       action={
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
           <TextField

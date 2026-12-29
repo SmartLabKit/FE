@@ -260,7 +260,7 @@ export default function BorrowReportsTab({ filters }) {
       )}
 
       {!isLecturerOnly && (
-        <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
+        <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error} metricBand>
           {summary.data && (
             <>
               <FlatMetricGrid

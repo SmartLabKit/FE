@@ -19,7 +19,7 @@ export default function IssueReportsTab({ filters }) {
   const countOf = (type) => (data?.byType || []).find((group) => group.key === type)?.count || 0
 
   return (
-    <ReportSection title="Thống kê sự cố" subtitle="Sự cố ghi nhận trong kỳ, không tính sự cố bị từ chối hoặc hủy" loading={issues.loading} error={issues.error}>
+    <ReportSection title="Thống kê sự cố" subtitle="Sự cố ghi nhận trong kỳ, không tính sự cố bị từ chối hoặc hủy" loading={issues.loading} error={issues.error} metricBand>
       {data && (
         <>
           <FlatMetricGrid

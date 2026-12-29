@@ -87,6 +87,7 @@ export default function StockMovementTab({ filters }) {
         : 'Tối đa 366 ngày, mặc định 30 ngày gần nhất'}
       loading={movements.loading}
       error={movements.error}
+      metricBand
       action={
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
           <Autocomplete

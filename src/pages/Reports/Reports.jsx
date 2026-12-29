@@ -126,16 +126,23 @@ export default function Reports() {
       sx={{
         textTransform: 'none',
         fontWeight: 700,
-        fontSize: 12.5,
+        fontSize: 13,
         whiteSpace: 'nowrap',
         flexShrink: 0,
         ml: 'auto',
-        height: 40,
-        px: 1.75,
-        borderRadius: 1.5,
-        borderColor: 'divider',
-        color: 'text.primary',
-        '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+        height: 32,
+        px: 1.5,
+        mb: 0.5,
+        borderRadius: '6px',
+        border: `1px solid ${isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1'}`,
+        boxShadow: 'none',
+        bgcolor: 'transparent',
+        color: isDark ? '#E4E4E7' : '#0F172A',
+        '&:hover': {
+          borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1',
+          bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
+          boxShadow: 'none',
+        },
       }}
     >
       {exporting ? 'Đang xuất...' : 'Xuất Excel'}

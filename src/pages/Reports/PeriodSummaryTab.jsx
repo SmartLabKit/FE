@@ -195,7 +195,6 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     <>
       <ReportSection
         title="Tổng kết vận hành kho theo kỳ"
-        subtitle="Tổng hợp nhập kho, hao hụt/xuất hủy, sự cố, kiểm kê và mượn trả theo khoảng thời gian đang chọn"
         loading={loading}
         error={error}
       >
@@ -236,7 +235,6 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Đánh giá chuẩn mực quản lý kho trong kỳ"
-        subtitle="Tổng hợp nhanh các tiêu chí để báo cáo tình trạng chuẩn chỉnh của kho"
         loading={loading}
         error={error}
       >
