@@ -38,7 +38,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  const { subLabel } = useBreadcrumb()
+  const { subLabel, meta } = useBreadcrumb()
   const { mode, toggleColorMode } = useColorMode()
   const closeMenu = () => setAnchor(null)
 
@@ -177,6 +177,30 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
             >
               {breadcrumb.current}
             </Typography>
+            {meta && (
+              <Typography
+                component="span"
+                sx={{
+                  ml: 1.25,
+                  fontSize: { xs: 12, sm: 13 },
+                  fontWeight: 400,
+                  color: isDark ? '#A1A1AA' : '#64748B',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  display: { xs: 'none', sm: 'inline-flex' },
+                  alignItems: 'center',
+                  px: 1,
+                  py: 0.25,
+                  borderRadius: '9999px',
+                  border: '1px solid',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : '#E2E8F0',
+                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
+                  lineHeight: 1.4,
+                }}
+              >
+                {meta}
+              </Typography>
+            )}
           </Box>
         )}
       </Box>

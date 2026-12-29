@@ -5,6 +5,7 @@ import { Download as DownloadIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
+import { useBreadcrumbMeta } from '../../context/BreadcrumbContext'
 import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
 import { isValidYmdDate } from '../../utils/dateFormatting'
@@ -100,6 +101,14 @@ export default function Reports() {
     roomId: roomId || undefined,
   }
 
+  const periodText = usesPeriod
+    ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
+    : 'Số liệu lúc này'
+  const headerMeta = labRooms.length === 1
+    ? `${periodText} · ${labRooms[0].roomCode} · ${labRooms[0].roomName}`
+    : periodText
+  useBreadcrumbMeta(headerMeta)
+
   const exportButton = canExportTab ? (
     <Button
       variant="outlined"
@@ -120,6 +129,7 @@ export default function Reports() {
         fontSize: 12.5,
         whiteSpace: 'nowrap',
         flexShrink: 0,
+        ml: 'auto',
         height: 40,
         px: 1.75,
         borderRadius: 1.5,
@@ -340,12 +350,6 @@ export default function Reports() {
               </Box>
             )}
             {exportButton}
-            <Typography sx={{ color: 'text.secondary', fontSize: 12, width: '100%' }}>
-              {usesPeriod
-                ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
-                : 'Số liệu lúc này'}
-              {labRooms.length === 1 && ` · ${labRooms[0].roomCode} · ${labRooms[0].roomName}`}
-            </Typography>
           </Box>
         </Paper>
 
