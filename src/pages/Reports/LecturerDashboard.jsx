@@ -71,7 +71,7 @@ async function getClassTeamCounts(classIds) {
   return counts
 }
 
-function LecturerClassFilter({ id = 'lecturer-class-filter', label, classList, selectedClass, groupCounts, loading, onChange, sx }) {
+function LecturerClassFilter({ id = 'lecturer-class-filter', classList, selectedClass, groupCounts, loading, onChange, sx }) {
   const classLabel = (row) => {
     const count = groupCounts.data?.get(row.classId)
     return row.classCode + ' (' + (count == null ? (groupCounts.loading ? '…' : '—') : formatNumber(count)) + ')'
@@ -80,22 +80,13 @@ function LecturerClassFilter({ id = 'lecturer-class-filter', label, classList, s
   return (
     <Stack
       direction="row"
-      spacing={1.25}
-      sx={[{ alignItems: 'center', width: { xs: '100%', sm: 'auto' } }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
+      sx={[{ alignItems: 'center', width: '100%' }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
     >
-      <Typography
-        component="label"
-        htmlFor={id}
-        variant="body2"
-        color="text.secondary"
-        sx={{ whiteSpace: 'nowrap', fontWeight: 500, flexShrink: 0 }}
-      >
-        {label}
-      </Typography>
       <TextField
         id={id}
         select
         size="small"
+        fullWidth
         value={selectedClass?.classId ?? ''}
         disabled={loading || classList.length === 0}
         onChange={(event) => onChange(event.target.value)}
@@ -103,13 +94,18 @@ function LecturerClassFilter({ id = 'lecturer-class-filter', label, classList, s
           select: {
             displayEmpty: true,
             renderValue: () => selectedClass ? classLabel(selectedClass) : 'Tất cả lớp',
+            inputProps: { 'aria-label': 'Lớp phụ trách' },
           },
         }}
         sx={{
-          flex: { xs: 1, sm: 'none' },
-          width: { xs: '100%', sm: 230 },
+          minWidth: { sm: 180 },
+          width: { xs: '100%', sm: 190 },
           '& .MuiOutlinedInput-root': {
             bgcolor: (theme) => theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
+            borderRadius: '8px',
+          },
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#E2E8F0',
           },
         }}
       >
@@ -294,7 +290,6 @@ export default function LecturerDashboard() {
   const holdingQuantity = selectedClass
     ? classUsage.get(selectedClass.classId)?.holdingQuantity || 0
     : getRows(usage.data).reduce((sum, row) => sum + Number(row.holdingQuantity || 0), 0)
-  const selectedTerm = selectedClass?.semesterCode || selectedClass?.semesterName
   const chooseCategory = (next) => {
     setCategory(next)
     setLimit(PREVIEW_SIZE)
@@ -313,48 +308,29 @@ export default function LecturerDashboard() {
     setParams(next, { replace: true })
   }
 
-  const scopeSubtitle = selectedClass
-    ? [selectedClass.classCode, selectedClass.courseName, selectedTerm ? 'Học kỳ ' + selectedTerm : ''].filter(Boolean).join(' · ')
-    : 'Tất cả lớp'
   const surfaceSx = (theme) => ({
     bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
     borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0',
   })
 
   return (
-    <PortalLayout>
+    <PortalLayout
+      headerActions={(
+        <LecturerClassFilter
+          classList={classList}
+          selectedClass={selectedClass}
+          groupCounts={groupCounts}
+          loading={classes.loading}
+          onChange={chooseClass}
+        />
+      )}
+    >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={{ xs: 1.25, sm: 2 }}
-          sx={{
-            mb: 1.5,
-            alignItems: { xs: 'stretch', sm: 'center' },
-            justifyContent: 'space-between',
-          }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-              Phạm vi hiển thị
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} noWrap>
-              {scopeSubtitle}
-            </Typography>
-          </Box>
-          <LecturerClassFilter
-            label="Lớp phụ trách"
-            classList={classList}
-            selectedClass={selectedClass}
-            groupCounts={groupCounts}
-            loading={classes.loading}
-            onChange={chooseClass}
-          />
-        </Stack>
-
         <Paper
           variant="outlined"
           sx={(theme) => ({
             ...surfaceSx(theme),
+            mt: { xs: 1, sm: 0 },
             mb: 2,
             borderRadius: 1.5,
             overflow: 'hidden',

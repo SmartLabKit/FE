@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Tooltip, Typography } from '@mui/material'
 import {
@@ -23,6 +24,7 @@ interface TopbarProps {
   user: ShellUser
   currentRole?: string
   navItems?: NavItem[]
+  headerActions?: ReactNode
   onOpenMobileMenu: () => void
   onGoProfile: () => void
   onLogout: () => void
@@ -32,7 +34,7 @@ interface TopbarProps {
 const menuItemSx = { minHeight: 40, px: 1.5, gap: 1.5, borderRadius: '8px', fontSize: 14, fontWeight: 500 } as const
 
 /** Topbar: hiển thị Breadcrumb ngữ cảnh động bên trái và thông báo + tài khoản bên phải. */
-export default function Topbar({ user, currentRole, navItems = [], onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
+export default function Topbar({ user, currentRole, navItems = [], headerActions, onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -82,9 +84,17 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
     <Box
       component="header"
       sx={{
-        height: TOPBAR_HEIGHT,
+        height: headerActions ? { xs: 'auto', sm: TOPBAR_HEIGHT } : TOPBAR_HEIGHT,
+        minHeight: headerActions ? TOPBAR_HEIGHT : undefined,
         px: { xs: 1.5, sm: 3 },
-        display: 'flex',
+        py: headerActions ? { xs: 1, sm: 0 } : 0,
+        display: headerActions ? 'grid' : 'flex',
+        gridTemplateColumns: headerActions
+          ? { xs: 'minmax(0, 1fr) auto', sm: 'minmax(0, 1fr) auto auto' }
+          : undefined,
+        gridTemplateAreas: headerActions
+          ? { xs: '"breadcrumb controls" "actions controls"', sm: '"breadcrumb actions controls"' }
+          : undefined,
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 1.5,
@@ -101,7 +111,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
       }}
     >
       {/* Cụm bên trái: nút menu mobile + Dynamic Breadcrumb */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1, gridArea: headerActions ? 'breadcrumb' : undefined }}>
         <IconButton
           edge="start"
           onClick={onOpenMobileMenu}
@@ -205,7 +215,13 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
         )}
       </Box>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
+      {headerActions && (
+        <Box sx={{ gridArea: 'actions', minWidth: 0, width: { xs: '100%', sm: 'auto' }, pl: { xs: 0, sm: 1.5 }, ml: { xs: 0, sm: 1.5 }, borderLeft: { xs: 0, sm: '1px solid' }, borderColor: 'divider' }}>
+          {headerActions}
+        </Box>
+      )}
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, gridArea: headerActions ? 'controls' : undefined }}>
         <Box
           component="button"
           type="button"

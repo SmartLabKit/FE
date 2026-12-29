@@ -42,6 +42,7 @@ export interface AppShellProps {
   children?: ReactNode
   headerTitle?: string
   headerSubtitle?: string
+  headerActions?: ReactNode
   currentRole?: string
   currentUser?: ShellUser
   activeMenuKey?: string
