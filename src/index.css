@@ -161,16 +161,16 @@ img, video, svg {
   --brand-surface-tint: rgba(11, 79, 150, 0.08);
   --brand-chart: #0B4F96;
 
-  --bg-sidebar: #0F172A;
+  --bg-sidebar: #FFFFFF;
   --bg-main: #F1F5F9;
   --bg-surface: #FFFFFF;
   --bg-input: #F8FAFC;
-  --border-subtle: #E2E8F0;
+  --border-subtle: #CBD5E1;
   --border-strong: #CBD5E1;
 
   --text-primary: #0F172A;
-  --text-secondary: #64748B;
-  --text-muted: #94A3B8;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
 }
 
 html[data-theme="dark"] {

@@ -101,9 +101,9 @@ function LecturerClassFilter({ classList, selectedClass, groupCounts, loading, o
           maxWidth: { xs: 'calc(100vw - 200px)', sm: 250 },
           px: 1,
           py: 0.5,
-          border: 'none',
+          border: selectedClass && theme.palette.mode !== 'dark' ? '1.5px solid #0B4F96' : '1px solid transparent',
           borderRadius: '7px',
-          bgcolor: 'transparent',
+          bgcolor: selectedClass && theme.palette.mode !== 'dark' ? '#EFF6FF' : 'transparent',
           boxShadow: 'none',
           color: theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A',
           cursor: 'pointer',
@@ -114,7 +114,7 @@ function LecturerClassFilter({ classList, selectedClass, groupCounts, loading, o
           whiteSpace: 'nowrap',
           transition: 'background-color 160ms ease',
           '&:hover, &[aria-expanded="true"]': {
-            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
+            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : selectedClass ? '#DBEAFE' : '#F1F5F9',
           },
           '&.Mui-disabled': {
             color: theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A',
@@ -357,7 +357,8 @@ export default function LecturerDashboard() {
 
   const surfaceSx = (theme) => ({
     bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
-    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0',
+    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#CBD5E1',
+    boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.06)',
   })
 
   return (
@@ -395,7 +396,7 @@ export default function LecturerDashboard() {
                 onClick={() => chooseCategory(selected ? '' : type.key)}
                 aria-pressed={selected}
                 sx={(theme) => {
-                  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0'
+                  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#D8E0EB'
                   const toneColor = theme.palette[type.tone].main
                   return {
                     position: 'relative',
@@ -521,7 +522,7 @@ export default function LecturerDashboard() {
                       py: 0.875,
                       bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
                       borderTop: '1px solid',
-                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#D8E0EB',
                       flexWrap: 'wrap',
                       gap: 1,
                       justifyContent: 'space-between',
@@ -578,7 +579,7 @@ export default function LecturerDashboard() {
                       alignItems: 'center',
                       gap: 1.5,
                       borderBottom: '1px solid',
-                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#D8E0EB',
                       '&:last-of-type': { borderBottom: 0 },
                     })}
                   >
@@ -608,7 +609,7 @@ export default function LecturerDashboard() {
                     px: 2.25,
                     py: 1.25,
                     borderTop: '1px solid',
-                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#D8E0EB',
                     bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
                     fontVariantNumeric: 'tabular-nums',
                   })}
@@ -680,7 +681,7 @@ export default function LecturerDashboard() {
               },
               '& .MuiTableCell-body': {
                 py: 1.25,
-                borderBottom: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#EDF2F7'}`,
+                borderBottom: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#D8E0EB'}`,
               },
               '& .MuiTableRow-root:last-of-type .MuiTableCell-body': {
                 borderBottom: 0,

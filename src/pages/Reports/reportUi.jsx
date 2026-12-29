@@ -19,7 +19,7 @@ export function WarrantyRemainingChip({ daysLeft }) {
 export function ReportSection({ title, subtitle, action, loading, error, children, sx = [] }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
-  const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+  const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#CBD5E1'
 
   return (
     <Paper
@@ -28,6 +28,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
         {
           bgcolor: isDark ? '#18181B' : '#FFFFFF',
           border: `1px solid ${borderColor}`,
+          boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.06)',
           borderRadius: '14px',
           mb: 2,
           overflow: 'hidden',
@@ -125,7 +126,7 @@ export function ReportTable({
 }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
-  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#D8E0EB'
 
   const accessors = useMemo(() => {
     const map = {}

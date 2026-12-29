@@ -66,13 +66,13 @@ const navTooltipSlotProps = {
 
 const SIDEBAR_LIGHT_THEME = {
   bg: '#FFFFFF',
-  border: '#E2E8F0',
-  subLine: '#E2E8F0',
-  text: '#475569',
+  border: '#CBD5E1',
+  subLine: '#D8E0EB',
+  text: '#334155',
   textActive: '#0B4F96',
   muted: '#64748B',
   hoverBg: '#F1F5F9',
-  activeBg: '#EFF6FF',
+  activeBg: '#DBEAFE',
   activeIndicator: '#0B4F96',
 }
 

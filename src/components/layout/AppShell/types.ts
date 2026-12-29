@@ -57,9 +57,9 @@ export const SHELL_COLORS = {
   focusRing: 'rgba(11, 79, 150, 0.32)',
   text: '#0F172A',
   textMuted: '#64748B',
-  border: '#E2E8F0',
+  border: '#CBD5E1',
   pageBg: '#F1F5F9',
-  sidebarBg: '#0F172A',
+  sidebarBg: '#FFFFFF',
   white: '#FFFFFF',
   navText: '#334155',
 } as const
