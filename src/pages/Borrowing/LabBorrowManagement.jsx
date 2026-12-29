@@ -623,6 +623,7 @@ export default function LabBorrowManagement() {
 
           return (
             <SummaryStatCards
+              variant="flush"
               items={[
                 {
                   label: 'Đơn quá hạn',
@@ -911,11 +912,8 @@ export default function LabBorrowManagement() {
                     <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '12%' : '12%' }}>
                       <TableSortLabel {...getRequestSortProps('dueDate', 'asc')}>Hạn trả</TableSortLabel>
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '13%' : '13%' }}>
+                    <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '24%' : '23%' }}>
                       <TableSortLabel {...getRequestSortProps('status')}>Trạng thái</TableSortLabel>
-                    </TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', width: hideLabColumn ? '11%' : '10%' }}>
-                      Thao tác
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -1003,45 +1001,30 @@ export default function LabBorrowManagement() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <DotStatus color={meta.dotColor} label={meta.label} />
-                      </TableCell>
-                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                        {overdueRow ? (
-                          <Button
-                            size="small"
-                            color="error"
-                            variant="outlined"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              openCloseLost({ id: getId(request), requestCode: request.requestCode })
-                            }}
-                            sx={{ textTransform: 'none', fontWeight: 700, py: 0.25, px: 1.25, minHeight: 26, fontSize: 12.5, whiteSpace: 'nowrap' }}
-                          >
-                            Chốt mất
-                          </Button>
-                        ) : (
-                          <Button
-                            size="small"
-                            variant="text"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              const requestId = getId(request)
-                              setDetailOrigin(getClickOrigin(e))
-                              setSelectedRequestId(requestId)
-                              loadDetail(requestId)
-                            }}
-                            sx={{ textTransform: 'none', fontWeight: 600 }}
-                          >
-                            Chi tiết
-                          </Button>
-                        )}
+                        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                          <DotStatus color={meta.dotColor} label={meta.label} />
+                          {overdueRow && (
+                            <Button
+                              size="small"
+                              color="error"
+                              variant="outlined"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openCloseLost({ id: getId(request), requestCode: request.requestCode })
+                              }}
+                              sx={{ textTransform: 'none', fontWeight: 700, py: 0.25, px: 1.25, minHeight: 26, fontSize: 12.5, whiteSpace: 'nowrap' }}
+                            >
+                              Chốt mất
+                            </Button>
+                          )}
+                        </Box>
                       </TableCell>
                     </TableRow>
                     )
                   })}
                   {!requests.length && (
                     <TableRow>
-                      <TableCell colSpan={hideLabColumn ? 7 : 8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      <TableCell colSpan={hideLabColumn ? 6 : 7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                         {status === 'Ready' && !search
                           ? 'Không có đơn nào đang chờ giao linh kiện.'
                           : status === 'Approved' && !search

@@ -332,6 +332,7 @@ export default function LabRoomManagement() {
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
+          variant="flush"
           items={[
             {
               label: 'Tổng phòng lab',

@@ -321,6 +321,7 @@ export default function CourseManager() {
   return (
     <Box>
       <SummaryStatCards
+        variant="flush"
         items={[
           {
             label: 'Tổng môn học',
