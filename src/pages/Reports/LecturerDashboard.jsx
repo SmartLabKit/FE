@@ -487,11 +487,6 @@ export default function LecturerDashboard() {
                     <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       Không có việc cần xử lý
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 340 }}>
-                      {selectedGroup
-                        ? `Hiện chưa có mục nào thuộc nhóm ${selectedGroup.type.label.toLowerCase()} trong phạm vi này.`
-                        : 'Tất cả đề tài, đơn mượn và bài cuối kỳ trong phạm vi đang xem đều đã được xử lý.'}
-                    </Typography>
                   </Stack>
                 )}
                 {tasks.length > 0 && (
