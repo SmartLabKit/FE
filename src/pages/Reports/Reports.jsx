@@ -179,15 +179,17 @@ export default function Reports() {
           <Box
             sx={{
               p: 2,
-              display: 'flex',
-              gap: 1.5,
-              flexWrap: 'wrap',
+              display: { xs: 'grid', lg: 'flex' },
+              gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', lg: 'none' },
+              columnGap: 1.5,
+              rowGap: 1.5,
+              flexWrap: { lg: 'nowrap' },
               alignItems: 'flex-end',
               ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
             }}
           >
             {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, gridColumn: { xs: '1', lg: 'auto' }, gridRow: { xs: '1', lg: 'auto' }, minWidth: 0 }}>
                 <Typography
                   component="label"
                   sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
@@ -253,7 +255,17 @@ export default function Reports() {
               </Box>
             )}
             {usesPeriod && semesters.length > 0 && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.75,
+                  minWidth: 140,
+                  gridColumn: { xs: '1', lg: 'auto' },
+                  gridRow: { xs: '2', lg: 'auto' },
+                  '@media (max-width: 480px)': { gridColumn: '1 / -1', gridRow: '2' },
+                }}
+              >
                 <Typography
                   component="label"
                   htmlFor="reports-semester-select"
@@ -277,7 +289,7 @@ export default function Reports() {
                     }
                   }}
                   slotProps={{ select: { displayEmpty: true } }}
-                  sx={{ minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
+                  sx={{ minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
                 >
                   <MenuItem value="">Tùy chọn kỳ</MenuItem>
                   {semesters.map((s) => (
@@ -289,49 +301,74 @@ export default function Reports() {
               </Box>
             )}
             {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
-                <Typography
-                  component="label"
-                  htmlFor="reports-from-date"
-                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
-                >
-                  Từ ngày
-                </Typography>
-                <VietnameseDateField
-                  id="reports-from-date"
-                  size="small"
-                  value={period.fromDate}
-                  onChange={(event) => {
-                    setSemesterId('')
-                    changePeriod({ ...period, fromDate: event.target.value, days: null })
-                  }}
-                  sx={{ width: '100%', minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
-                />
-              </Box>
-            )}
-            {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
-                <Typography
-                  component="label"
-                  htmlFor="reports-to-date"
-                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
-                >
-                  Đến ngày
-                </Typography>
-                <VietnameseDateField
-                  id="reports-to-date"
-                  size="small"
-                  value={period.toDate}
-                  onChange={(event) => {
-                    setSemesterId('')
-                    changePeriod({ ...period, toDate: event.target.value, days: null })
-                  }}
-                  sx={{ width: '100%', minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
-                />
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: 1.5,
+                  flexWrap: 'nowrap',
+                  gridColumn: { xs: '2', lg: 'auto' },
+                  gridRow: { xs: '2', lg: 'auto' },
+                  justifySelf: { xs: 'end', lg: 'auto' },
+                  '@media (max-width: 480px)': {
+                    gridColumn: '1 / -1',
+                    gridRow: semesters.length > 0 ? '3' : '2',
+                    justifySelf: 'start',
+                  },
+                }}
+              >
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 140, flexShrink: 0 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="reports-from-date"
+                    sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                  >
+                    Từ ngày
+                  </Typography>
+                  <VietnameseDateField
+                    id="reports-from-date"
+                    size="small"
+                    value={period.fromDate}
+                    onChange={(event) => {
+                      setSemesterId('')
+                      changePeriod({ ...period, fromDate: event.target.value, days: null })
+                    }}
+                    sx={{ width: 140, minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
+                  />
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 140, flexShrink: 0 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="reports-to-date"
+                    sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                  >
+                    Đến ngày
+                  </Typography>
+                  <VietnameseDateField
+                    id="reports-to-date"
+                    size="small"
+                    value={period.toDate}
+                    onChange={(event) => {
+                      setSemesterId('')
+                      changePeriod({ ...period, toDate: event.target.value, days: null })
+                    }}
+                    sx={{ width: 140, minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
+                  />
+                </Box>
               </Box>
             )}
             {labRooms.length > 1 && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 200 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.75,
+                  minWidth: 200,
+                  gridColumn: { xs: usesPeriod && semesters.length > 0 ? '1 / -1' : '1', lg: 'auto' },
+                  gridRow: { xs: usesPeriod ? (semesters.length > 0 ? '3' : '2') : '1', lg: 'auto' },
+                  '@media (max-width: 480px)': { gridRow: usesPeriod ? (semesters.length > 0 ? '4' : '3') : '1' },
+                }}
+              >
                 <Typography
                   component="label"
                   htmlFor="reports-room-select"
@@ -360,12 +397,16 @@ export default function Reports() {
             {exportButton && (
               <Box
                 sx={{
-                  ml: 'auto',
-                  pl: { md: 2 },
-                  borderLeft: { md: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}` },
+                  ml: { lg: 'auto' },
+                  pl: { lg: 2 },
+                  borderLeft: { lg: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}` },
                   height: 40,
                   display: 'flex',
                   alignItems: 'center',
+                  gridColumn: { xs: '2', lg: 'auto' },
+                  gridRow: { xs: '1', lg: 'auto' },
+                  justifySelf: 'end',
+                  '@media (max-width: 480px)': { pl: 0 },
                 }}
               >
                 {exportButton}
