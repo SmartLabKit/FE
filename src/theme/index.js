@@ -89,7 +89,11 @@ export function createSmartLabTheme(mode = 'light') {
       },
       success: { main: isDark ? '#4ADE80' : '#15803D' },
       warning: { main: isDark ? '#FBBF24' : '#B45309' },
-      error: { main: isDark ? '#F87171' : '#DC2626' },
+      error: {
+        main: isDark ? '#F87171' : '#DC2626',
+        dark: '#B91C1C',
+        contrastText: '#FFFFFF',
+      },
       info: { main: isDark ? '#60A5FA' : '#0B4F96' },
       background: {
         default: surface.main,
@@ -239,6 +243,13 @@ export function createSmartLabTheme(mode = 'light') {
           color: '#FFFFFF',
           '&:hover': {
             backgroundColor: brand.buttonHover,
+          },
+        },
+        containedError: {
+          backgroundColor: '#DC2626',
+          color: '#FFFFFF',
+          '&:hover': {
+            backgroundColor: '#B91C1C',
           },
         },
         outlinedPrimary: {

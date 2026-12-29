@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import {
   Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
-  TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography,
+  TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography, useTheme,
 } from '@mui/material'
 import { ArrowForward } from '@mui/icons-material'
 import { Link } from 'react-router-dom'
@@ -19,27 +19,39 @@ export function WarrantyRemainingChip({ daysLeft }) {
 
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
 export function ReportSection({ title, subtitle, action, loading, error, children, sx = [] }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+
   return (
     <Paper
-      variant="outlined"
-      sx={[{ borderColor: 'divider', borderRadius: 1.5, mb: 2, overflow: 'hidden' }, ...(Array.isArray(sx) ? sx : [sx])]}
+      elevation={0}
+      sx={[
+        {
+          bgcolor: isDark ? '#18181B' : '#FFFFFF',
+          border: `1px solid ${borderColor}`,
+          borderRadius: '14px',
+          mb: 2,
+          overflow: 'hidden',
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     >
       <Box
         sx={{
-          px: 2,
-          py: 1.5,
+          px: 2.5,
+          py: 1.75,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: '1px solid',
-          borderColor: 'divider',
+          borderBottom: `1px solid ${borderColor}`,
         }}
       >
         <Box>
-          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>{title}</Typography>
-          {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{subtitle}</Typography>}
+          <Typography sx={{ fontWeight: 700, fontSize: 15, color: 'text.primary' }}>{title}</Typography>
+          {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12, mt: 0.25 }}>{subtitle}</Typography>}
         </Box>
         {action}
       </Box>
@@ -100,6 +112,10 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
  * onRowClick (tùy chọn): bấm vào dòng để mở trang chi tiết
  */
 export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, clientPagination, onRowClick }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+
   const accessors = useMemo(() => {
     const map = {}
     const safeRows = Array.isArray(rows) ? rows : []
@@ -137,13 +153,28 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
   return (
     <>
       <TableContainer>
-        <Table size="small">
+        <Table size="small" sx={{ borderCollapse: 'collapse' }}>
           <TableHead>
-            <TableRow sx={{ bgcolor: 'action.hover' }}>
+            <TableRow>
               {columns.map((column) => {
                 const canSort = Boolean(accessors[column.key])
                 return (
-                  <TableCell key={column.key} align={column.align} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                  <TableCell
+                    key={column.key}
+                    align={column.align}
+                    sx={{
+                      ...headCellSx,
+                      whiteSpace: 'nowrap',
+                      bgcolor: 'transparent',
+                      borderBottom: `1px solid ${dividerColor}`,
+                      color: isDark ? '#A1A1AA' : '#64748B',
+                      fontWeight: 600,
+                      fontSize: '0.75rem',
+                      py: 1.25,
+                      px: 2,
+                      ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                    }}
+                  >
                     {canSort ? (
                       <TableSortLabel {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}>
                         {column.label}
@@ -162,10 +193,23 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
                 key={rowKey ? rowKey(row) : index}
                 hover
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                sx={onRowClick ? { cursor: 'pointer' } : undefined}
+                sx={{
+                  ...(onRowClick ? { cursor: 'pointer' } : {}),
+                  '&:last-child td': { borderBottom: 'none' },
+                }}
               >
                 {columns.map((column) => (
-                  <TableCell key={column.key} align={column.align}>
+                  <TableCell
+                    key={column.key}
+                    align={column.align}
+                    sx={{
+                      py: 1.25,
+                      px: 2,
+                      borderBottom: `1px solid ${dividerColor}`,
+                      color: 'text.primary',
+                      ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                    }}
+                  >
                     {column.render ? column.render(row) : row[column.key] ?? '—'}
                   </TableCell>
                 ))}
@@ -173,7 +217,7 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={columns.length} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                <TableCell colSpan={columns.length} align="center" sx={{ py: 4, color: 'text.secondary', borderBottom: 'none' }}>
                   {emptyText}
                 </TableCell>
               </TableRow>

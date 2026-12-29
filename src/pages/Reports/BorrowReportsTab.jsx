@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Chip, Grid, Typography } from '@mui/material'
+import { Box, Chip, Grid, Paper, Typography, useTheme } from '@mui/material'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
 import { ReportSection, ReportTable, StatTile } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
-import SummaryStatCards from '../../components/common/SummaryStatCards'
 
 const CHART_MAX_CLASSES = 6
 const CLASS_PAGE_SIZE = 8
@@ -21,6 +20,9 @@ const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
 export default function BorrowReportsTab({ filters }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
   const { fromDate, toDate, roomId } = filters
   const { hasRole } = useAuth()
   const isLecturerOnly = hasRole?.('Lecturer') && !hasRole?.('Admin') && !hasRole?.('InventoryManager') && !hasRole?.('LabStaff')
@@ -69,33 +71,88 @@ export default function BorrowReportsTab({ filters }) {
   return (
     <>
       {isLecturerOnly && (
-        <SummaryStatCards
-          items={[
+        <Paper
+          elevation={0}
+          sx={{
+            mb: 2,
+            borderRadius: '14px',
+            bgcolor: isDark ? '#18181B' : '#FFFFFF',
+            border: `1px solid ${dividerColor}`,
+            overflow: 'hidden',
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+          }}
+        >
+          {[
             {
               label: 'Đơn đã giao trong kỳ',
               value: classTotal((row) => row.requestCount),
               hint: `${formatNumber(classRows.length)} lớp có phát sinh mượn`,
+              dotColor: null,
             },
             {
               label: 'Linh kiện đang giữ',
               value: formatNumber(holdingTotal),
               hint: `Trong tổng ${formatNumber(issuedTotal)} món đã giao`,
-              color: '#0B4F96',
+              dotColor: isDark ? '#3B82F6' : '#0B4F96',
             },
             {
               label: 'Đơn đang quá hạn',
               value: overdue.loading ? '…' : formatNumber(overdueTotal),
               hint: 'Tính tại thời điểm hiện tại',
-              color: overdueTotal > 0 ? '#dc2626' : 'text.primary',
+              dotColor: overdueTotal > 0 ? '#EF4444' : '#22C55E',
             },
             {
               label: 'Trả hỏng / mất',
               value: byClass.data ? formatNumber(brokenTotal) : '—',
               hint: 'Ghi nhận trong kỳ đang xem',
-              color: brokenTotal > 0 ? '#d97706' : '#15803d',
+              dotColor: brokenTotal > 0 ? '#F59E0B' : '#22C55E',
             },
-          ]}
-        />
+          ].map((kpi, idx) => (
+            <Box
+              key={kpi.label}
+              sx={{
+                px: 2.5,
+                py: 2.25,
+                minWidth: 0,
+                borderRight: {
+                  xs: 'none',
+                  sm: idx % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
+                  md: idx < 3 ? `1px solid ${dividerColor}` : 'none',
+                },
+                borderBottom: {
+                  xs: idx < 3 ? `1px solid ${dividerColor}` : 'none',
+                  sm: idx < 2 ? `1px solid ${dividerColor}` : 'none',
+                  md: 'none',
+                },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
+                {kpi.dotColor && (
+                  <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
+                )}
+                <Typography sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B' }} noWrap>
+                  {kpi.label}
+                </Typography>
+              </Box>
+              <Typography
+                sx={{
+                  fontSize: 30,
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                  color: isDark ? '#FAFAFA' : '#0F172A',
+                  fontVariantNumeric: 'tabular-nums',
+                  mb: 0.5,
+                }}
+              >
+                {kpi.value}
+              </Typography>
+              <Typography sx={{ fontSize: 12, color: '#71717A' }} noWrap>
+                {kpi.hint}
+              </Typography>
+            </Box>
+          ))}
+        </Paper>
       )}
 
       {!isLecturerOnly && (
@@ -168,20 +225,20 @@ export default function BorrowReportsTab({ filters }) {
         {isLecturerOnly && (
           <Grid size={12}>
             <ReportSection
-              title="Tình trạng linh kiện các lớp phụ trách"
+              title="Tỉ lệ tình trạng linh kiện"
               subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
               loading={byClass.loading}
               error={byClass.error}
             >
               <ShareDonut
-                title="Tỉ lệ tình trạng linh kiện"
                 parts={[
-                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
-                  { name: 'Đang giữ', value: holdingTotal, color: '#0B4F96' },
-                  { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
+                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#22C55E' },
+                  { name: 'Đang giữ', value: holdingTotal, color: isDark ? '#3B82F6' : '#0B4F96' },
+                  { name: 'Hỏng / mất', value: brokenTotal, color: isDark ? '#EF4444' : '#DC2626' },
                 ].filter((part) => part.value > 0)}
                 format={(value) => `${formatNumber(value)} món`}
                 emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
+                horizontal
               />
             </ReportSection>
           </Grid>

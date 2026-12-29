@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { Box, Button, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Box, Button, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
 import { Download as DownloadIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -27,6 +27,8 @@ function readLinkedPeriod(params) {
 }
 
 export default function Reports() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const { hasRole } = useAuth()
   const isAdminOrManager = hasRole?.('Admin') || hasRole?.('InventoryManager')
   const isLabStaff = hasRole?.('LabStaff')
@@ -133,7 +135,16 @@ export default function Reports() {
   return (
     <PortalLayout headerTitle="Báo cáo" headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ">
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Paper variant="outlined" sx={{ mb: 2, borderColor: 'divider' }}>
+        <Paper
+          elevation={0}
+          sx={{
+            mb: 2,
+            borderRadius: '14px',
+            bgcolor: isDark ? '#18181B' : '#FFFFFF',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
+            overflow: 'hidden',
+          }}
+        >
           {tabs.length > 1 && (
             <Tabs
               value={tab}
@@ -155,92 +166,181 @@ export default function Reports() {
               ))}
             </Tabs>
           )}
-          <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', ...(tabs.length > 1 ? { borderTop: '1px solid #eef0f6' } : {}) }}>
-            {usesPeriod && <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={period.days ?? null}
-              onChange={(_, days) => {
-                if (days) {
-                  setSemesterId('')
-                  changePeriod(defaultPeriod(days))
-                }
-              }}
-              aria-label="Kỳ báo cáo"
-            >
-              {PERIOD_PRESETS.map((preset) => (
-                <ToggleButton key={preset.days} value={preset.days} sx={{ textTransform: 'none', px: 1.5 }}>
-                  {preset.label}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>}
-            {usesPeriod && semesters.length > 0 && (
-              <TextField
-                select
+          <Box
+            sx={{
+              p: 2,
+              display: 'flex',
+              gap: 1.5,
+              flexWrap: 'wrap',
+              alignItems: 'flex-end',
+              ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
+            }}
+          >
+            {usesPeriod && (
+              <ToggleButtonGroup
                 size="small"
-                label="Học kỳ"
-                value={linkedPeriod ? '' : semesterId}
-                onChange={(event) => {
-                  const id = event.target.value
-                  setSemesterId(id)
-                  const sem = semesters.find((s) => s.semesterId === id)
-                  if (sem) {
-                    changePeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
-                  } else {
-                    changePeriod(defaultPeriod())
+                exclusive
+                value={period.days ?? null}
+                onChange={(_, days) => {
+                  if (days) {
+                    setSemesterId('')
+                    changePeriod(defaultPeriod(days))
                   }
                 }}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 165 }}
+                aria-label="Kỳ báo cáo"
+                sx={{
+                  height: 40,
+                  p: 0.5,
+                  borderRadius: '9px',
+                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
+                  gap: 0.5,
+                  '& .MuiToggleButtonGroup-grouped': {
+                    border: 'none',
+                    borderRadius: '6px !important',
+                    margin: 0,
+                  },
+                }}
               >
-                <MenuItem value="">Tùy chọn kỳ</MenuItem>
-                {semesters.map((s) => (
-                  <MenuItem key={s.semesterId} value={s.semesterId}>
-                    {s.term} {s.year} ({s.semesterCode})
-                  </MenuItem>
+                {PERIOD_PRESETS.map((preset) => (
+                  <ToggleButton
+                    key={preset.days}
+                    value={preset.days}
+                    sx={{
+                      textTransform: 'none',
+                      px: 1.5,
+                      py: 0.5,
+                      fontSize: 13,
+                      fontWeight: 500,
+                      lineHeight: 1,
+                      color: isDark ? '#A1A1AA' : '#64748B',
+                      bgcolor: 'transparent',
+                      '&:hover': {
+                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.04)',
+                        color: isDark ? '#FAFAFA' : '#0F172A',
+                      },
+                      '&.Mui-selected': {
+                        fontWeight: 600,
+                        bgcolor: isDark ? '#FFFFFF' : '#0B4F96',
+                        color: isDark ? '#09090B' : '#FFFFFF',
+                        '&:hover': {
+                          bgcolor: isDark ? '#E4E4E7' : '#083A70',
+                        },
+                      },
+                    }}
+                  >
+                    {preset.label}
+                  </ToggleButton>
                 ))}
-              </TextField>
+              </ToggleButtonGroup>
             )}
-            {usesPeriod && <VietnameseDateField
-              size="small"
-              label="Từ ngày"
-              value={period.fromDate}
-              onChange={(event) => {
-                setSemesterId('')
-                changePeriod({ ...period, fromDate: event.target.value, days: null })
-              }}
-              sx={{ width: 148 }}
-            />}
-            {usesPeriod && <VietnameseDateField
-              size="small"
-              label="Đến ngày"
-              value={period.toDate}
-              onChange={(event) => {
-                setSemesterId('')
-                changePeriod({ ...period, toDate: event.target.value, days: null })
-              }}
-              sx={{ width: 148 }}
-            />}
+            {usesPeriod && semesters.length > 0 && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 165 }}>
+                <Typography
+                  component="label"
+                  htmlFor="reports-semester-select"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Học kỳ
+                </Typography>
+                <TextField
+                  id="reports-semester-select"
+                  select
+                  size="small"
+                  value={linkedPeriod ? '' : semesterId}
+                  onChange={(event) => {
+                    const id = event.target.value
+                    setSemesterId(id)
+                    const sem = semesters.find((s) => s.semesterId === id)
+                    if (sem) {
+                      changePeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
+                    } else {
+                      changePeriod(defaultPeriod())
+                    }
+                  }}
+                  slotProps={{ select: { displayEmpty: true } }}
+                  sx={{ minWidth: 165 }}
+                >
+                  <MenuItem value="">Tùy chọn kỳ</MenuItem>
+                  {semesters.map((s) => (
+                    <MenuItem key={s.semesterId} value={s.semesterId}>
+                      {s.term} {s.year} ({s.semesterCode})
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+            )}
+            {usesPeriod && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Typography
+                  component="label"
+                  htmlFor="reports-from-date"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Từ ngày
+                </Typography>
+                <VietnameseDateField
+                  id="reports-from-date"
+                  size="small"
+                  value={period.fromDate}
+                  onChange={(event) => {
+                    setSemesterId('')
+                    changePeriod({ ...period, fromDate: event.target.value, days: null })
+                  }}
+                  sx={{ width: 148 }}
+                />
+              </Box>
+            )}
+            {usesPeriod && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Typography
+                  component="label"
+                  htmlFor="reports-to-date"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Đến ngày
+                </Typography>
+                <VietnameseDateField
+                  id="reports-to-date"
+                  size="small"
+                  value={period.toDate}
+                  onChange={(event) => {
+                    setSemesterId('')
+                    changePeriod({ ...period, toDate: event.target.value, days: null })
+                  }}
+                  sx={{ width: 148 }}
+                />
+              </Box>
+            )}
             {labRooms.length > 1 && (
-              <TextField
-                select
-                size="small"
-                label="Phòng Lab"
-                value={roomId}
-                onChange={(event) => changeRoom(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 200 }}
-              >
-                <MenuItem value="">Tất cả phòng Lab</MenuItem>
-                {labRooms.map((room) => (
-                  <MenuItem key={room.roomId} value={room.roomId}>
-                    {room.roomCode} · {room.roomName}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 200 }}>
+                <Typography
+                  component="label"
+                  htmlFor="reports-room-select"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Phòng Lab
+                </Typography>
+                <TextField
+                  id="reports-room-select"
+                  select
+                  size="small"
+                  value={roomId}
+                  onChange={(event) => changeRoom(event.target.value)}
+                  slotProps={{ select: { displayEmpty: true } }}
+                  sx={{ minWidth: 200 }}
+                >
+                  <MenuItem value="">Tất cả phòng Lab</MenuItem>
+                  {labRooms.map((room) => (
+                    <MenuItem key={room.roomId} value={room.roomId}>
+                      {room.roomCode} · {room.roomName}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
             )}
             {exportButton}
-            <Typography sx={{ color: '#697386', fontSize: 12, width: '100%' }}>
+            <Typography sx={{ color: 'text.secondary', fontSize: 12, width: '100%' }}>
               {usesPeriod
                 ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
                 : 'Số liệu lúc này'}

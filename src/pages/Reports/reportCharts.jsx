@@ -28,39 +28,45 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
 
   const size = 180
-  const thickness = 34
+  const thickness = 28
   const radius = (size - thickness) / 2
   const circumference = 2 * Math.PI * radius
   const fractions = slices.map((slice) => (total > 0 ? slice.value / total : 0))
   const arcs = slices.map((slice, index) => {
     const fraction = fractions[index]
     const offset = fractions.slice(0, index).reduce((sum, value) => sum + value, 0)
-    const midAngle = (offset + fraction / 2) * 2 * Math.PI - Math.PI / 2
-    const arc = {
+    return {
       ...slice,
       color: slice.color ? resolveChartColor(slice.color, isDark) : palette[index % palette.length],
       fraction,
       dash: `${fraction * circumference} ${circumference}`,
       dashOffset: -offset * circumference,
-      labelX: size / 2 + radius * Math.cos(midAngle),
-      labelY: size / 2 + radius * Math.sin(midAngle),
     }
-    return arc
   })
+  const primaryArc = arcs[0]
+  const centerPercent = primaryArc ? `${Math.round(primaryArc.fraction * 100)}%` : '0%'
 
   return (
     <Box sx={{ p: 2 }}>
-      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1 }}>{title}</Typography>}
+      {title && <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary', mb: 1.5 }}>{title}</Typography>}
       {total <= 0 ? (
         <Typography sx={{ color: 'text.secondary', fontSize: 13 }}>{emptyText}</Typography>
       ) : (
         <Box
           sx={horizontal
             ? { display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: 'center', gap: { xs: 2, md: 4 }, py: 1 }
-            : undefined}
+            : { display: 'flex', flexDirection: 'column', alignItems: 'center', py: 1 }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'center', flexShrink: 0, ...(horizontal ? { ml: { md: 2 } } : {}) }}>
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={title}>
+          <Box
+            sx={{
+              position: 'relative',
+              width: size,
+              height: size,
+              flexShrink: 0,
+              ...(horizontal ? { ml: { md: 2 } } : {}),
+            }}
+          >
+            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={title || 'Biểu đồ tỉ lệ'}>
               <g transform={`rotate(-90 ${size / 2} ${size / 2})`}>
                 {arcs.map((arc) => (
                   <Tooltip key={arc.name} title={`${arc.name}: ${format(arc.value)}`} arrow>
@@ -78,30 +84,46 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
                   </Tooltip>
                 ))}
               </g>
-              {/* Chỉ ghi % trên lát đủ lớn (>= 6%) để chữ không đè nhau */}
-              {arcs.filter((arc) => arc.fraction >= 0.06).map((arc) => (
-                <text
-                  key={arc.name}
-                  x={arc.labelX}
-                  y={arc.labelY}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#fff"
-                  fontSize={11}
-                  fontWeight={600}
-                  pointerEvents="none"
-                >
-                  {Math.round(arc.fraction * 100)}%
-                </text>
-              ))}
             </svg>
+            <Box
+              sx={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+                textAlign: 'center',
+                px: 2,
+              }}
+            >
+              <Typography
+                sx={{
+                  fontSize: 28,
+                  fontWeight: 600,
+                  lineHeight: 1.1,
+                  color: isDark ? '#FAFAFA' : '#0F172A',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {centerPercent}
+              </Typography>
+              {arcs.length > 1 && primaryArc?.name && (
+                <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }} noWrap>
+                  {primaryArc.name}
+                </Typography>
+              )}
+            </Box>
           </Box>
-          <Box sx={horizontal ? { flexGrow: 1, width: '100%', minWidth: 0 } : { mt: 2 }}>
+          <Box sx={horizontal ? { flexGrow: 1, width: '100%', minWidth: 0 } : { mt: 2, width: '100%', maxWidth: 360 }}>
             {arcs.map((arc) => (
               <Box key={arc.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: arc.color, flexShrink: 0 }} />
                 <Typography sx={{ fontSize: 13, color: 'text.secondary', flexGrow: 1, minWidth: 0 }} noWrap>{arc.name}</Typography>
-                <Typography sx={{ fontSize: 13, fontWeight: 700 }}>{format(arc.value)}</Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 600, color: isDark ? '#FAFAFA' : '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                  {format(arc.value)}
+                </Typography>
               </Box>
             ))}
           </Box>
@@ -111,28 +133,52 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
   )
 }
 
+function niceIntegerStep(raw, minimum = 1) {
+  const minStep = Math.max(1, Math.ceil(minimum))
+  if (raw <= minStep) return minStep
+  let magnitude = 1
+  while (magnitude * 10 <= raw) magnitude *= 10
+  for (const factor of [1, 2, 4, 5, 10]) {
+    const candidate = magnitude * factor
+    if (candidate >= raw && Number.isInteger(candidate)) return candidate
+  }
+  return Math.max(minStep, Math.ceil(raw))
+}
+
 /**
  * Biểu đồ cột dọc (1 hoặc nhiều series cạnh nhau trong mỗi nhóm).
  * - categories: nhãn trục X, ví dụ ['T1', 'T2'] hoặc mã lớp
  * - series: [{ name, color, values: number[] }] (values cùng độ dài với categories)
  * - formatAxis: định dạng nhãn trục Y; tooltip(categoryIndex, seriesIndex) trả về nội dung khi rê chuột vào cột
  */
-export function BarChart({ categories, series, formatAxis = (value) => String(Math.round(value)), minStep = 1, tooltip, legend = false, showValues = false, height = 220 }) {
+export function BarChart({
+  categories,
+  series,
+  formatAxis = (value) => String(Math.round(value)),
+  minStep = 1,
+  allowDecimals = false,
+  tooltip,
+  legend = false,
+  showValues = false,
+  height = 220,
+}) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const resolvedSeries = series.map((item) => ({ ...item, color: resolveChartColor(item.color, isDark) }))
   const valueFill = theme.palette.text.primary
   const axisFill = theme.palette.text.secondary
-  const gridLines = 4
+  const gridLines = allowDecimals ? 4 : 5
   const highest = Math.max(0, ...resolvedSeries.flatMap((item) => item.values))
-  const step = niceStep(highest / gridLines, minStep)
+  const step = allowDecimals
+    ? niceStep(highest / gridLines, minStep)
+    : niceIntegerStep(highest / gridLines, minStep)
   const maxY = step * gridLines
 
-  const rotateLabels = categories.length > 7 || categories.some((c) => String(c || '').length > 9)
+  const rotateLabels = categories.length > 7 || (categories.length > 4 && categories.some((c) => String(c || '').length > 14))
   const left = rotateLabels ? 64 : 48
-  const right = 12
+  const right = 16
   const top = showValues ? 22 : 12
-  const bottom = rotateLabels ? 74 : 28
+  const bottom = rotateLabels ? 74 : 32
   const width = Math.max(560, categories.length * 56 + left + right)
   const plotWidth = width - left - right
   const plotHeight = height - top - bottom
@@ -196,8 +242,10 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
               })}
               {(() => {
                 const labelX = left + categoryIndex * groupWidth + groupWidth / 2
-                const labelY = height - bottom + 14
-                const text = category.length > 14 ? `${category.slice(0, 13)}…` : category
+                const labelY = height - bottom + 16
+                const text = !rotateLabels && String(category || '').length <= 20
+                  ? category
+                  : category.length > 14 ? `${category.slice(0, 13)}…` : category
                 return (
                   <text
                     x={labelX}

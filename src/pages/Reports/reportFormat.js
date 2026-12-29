@@ -68,6 +68,8 @@ export const resolveChartColor = (color, isDark) => {
   if (!isDark) return color
   const upper = String(color || '').toUpperCase()
   if (upper === '#0B4F96' || upper === '#1F3A5F' || upper === '#245B8E') return '#3B82F6'
+  if (upper === '#16A34A' || upper === '#2E7D32') return '#22C55E'
+  if (upper === '#C62828' || upper === '#DC2626') return '#EF4444'
   return color
 }
 export const CHART_DANGER = '#c62828'
