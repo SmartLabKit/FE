@@ -663,6 +663,7 @@ export default function StockDisposals() {
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
+          variant="flush"
           items={[
             {
               label: 'Tổng danh sách',
@@ -768,7 +769,33 @@ export default function StockDisposals() {
               sx={{ minWidth: 200 }}
             />
           </Stack>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreateDialog} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, ml: { md: 'auto' }, bgcolor: '#1F3A5F', '&:hover': { bgcolor: '#004ca6' } }}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={openCreateDialog}
+            sx={(theme) => ({
+              textTransform: 'none',
+              fontWeight: theme.palette.mode === 'dark' ? 600 : 700,
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              ml: { md: 'auto' },
+              bgcolor: theme.palette.mode === 'dark' ? '#2563EB' : '#1F3A5F',
+              ...(theme.palette.mode === 'dark'
+                ? {
+                    color: '#FFFFFF',
+                    border: 'none',
+                    boxShadow: 'none',
+                    borderRadius: '8px',
+                    '&:hover': { bgcolor: '#1D4ED8', boxShadow: 'none' },
+                    '&:active': { bgcolor: '#1E40AF' },
+                    '&.Mui-disabled': {
+                      bgcolor: 'rgba(255,255,255,0.08)',
+                      color: 'rgba(255,255,255,0.38)',
+                    },
+                  }
+                : { '&:hover': { bgcolor: '#004ca6' } }),
+            })}
+          >
             Lập phiếu xuất hủy
           </Button>
         </Stack>
@@ -806,7 +833,25 @@ export default function StockDisposals() {
                         <Typography variant="caption" sx={{ fontWeight: 700 }}>
                           {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
                         </Typography>
-                        <Button size="small" variant="outlined" color="warning" onClick={() => openCreateFromIssue(issue)} sx={{ textTransform: 'none', fontWeight: 700 }}>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="warning"
+                          onClick={() => openCreateFromIssue(issue)}
+                          sx={(theme) => ({
+                            textTransform: 'none',
+                            fontWeight: 700,
+                            ...(theme.palette.mode === 'dark' && {
+                              bgcolor: 'rgba(248,113,113,0.10)',
+                              border: '1px solid rgba(248,113,113,0.32)',
+                              color: '#FCA5A5',
+                              '&:hover': {
+                                bgcolor: 'rgba(248,113,113,0.18)',
+                                borderColor: 'rgba(248,113,113,0.42)',
+                              },
+                            }),
+                          })}
+                        >
                           Lập phiếu
                         </Button>
                       </Box>
@@ -966,7 +1011,21 @@ export default function StockDisposals() {
                                       : 'Lập phiếu xuất hủy'
                                   }
                                   onClick={() => openCreateFromIssue(issue)}
-                                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', px: 1.25 }}
+                                  sx={(theme) => ({
+                                    textTransform: 'none',
+                                    fontWeight: 700,
+                                    whiteSpace: 'nowrap',
+                                    px: 1.25,
+                                    ...(theme.palette.mode === 'dark' && {
+                                      bgcolor: 'rgba(248,113,113,0.10)',
+                                      border: '1px solid rgba(248,113,113,0.32)',
+                                      color: '#FCA5A5',
+                                      '&:hover': {
+                                        bgcolor: 'rgba(248,113,113,0.18)',
+                                        borderColor: 'rgba(248,113,113,0.42)',
+                                      },
+                                    }),
+                                  })}
                                 >
                                   {remainingDays > 0 ? `Chờ ${remainingDays} ngày` : 'Lập phiếu'}
                                 </Button>
@@ -1022,10 +1081,32 @@ export default function StockDisposals() {
                         </TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{statusChip(row.status)}</TableCell>
                         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                          <IconButton size="small" onClick={() => openDetail(row.disposalId)} title="Xem chi tiết">
+                          <IconButton
+                            size="small"
+                            onClick={() => openDetail(row.disposalId)}
+                            title="Xem chi tiết"
+                            sx={(theme) => ({
+                              ...(theme.palette.mode === 'dark' && {
+                                color: '#A1A1AA',
+                                bgcolor: 'transparent',
+                                '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                              }),
+                            })}
+                          >
                             <ViewIcon fontSize="small" />
                           </IconButton>
-                          <IconButton size="small" onClick={() => stockDisposalService.exportDisposal(row.disposalId, row.disposalCode)} title="Xuất Excel">
+                          <IconButton
+                            size="small"
+                            onClick={() => stockDisposalService.exportDisposal(row.disposalId, row.disposalCode)}
+                            title="Xuất Excel"
+                            sx={(theme) => ({
+                              ...(theme.palette.mode === 'dark' && {
+                                color: '#A1A1AA',
+                                bgcolor: 'transparent',
+                                '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                              }),
+                            })}
+                          >
                             <DownloadIcon fontSize="small" />
                           </IconButton>
                         </TableCell>

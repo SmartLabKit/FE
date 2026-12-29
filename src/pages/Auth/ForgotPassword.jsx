@@ -233,8 +233,14 @@ export default function ForgotPassword() {
                 },
                 '& input': {
                   py: 1,
+                  color: '#0F172A',
                   fontSize: { xs: 16, md: 13.5 },
                   '&::placeholder': { color: '#64748B', opacity: 1 },
+                },
+                '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus, & input:-webkit-autofill:active': {
+                  WebkitBoxShadow: '0 0 0 1000px #FFFFFF inset',
+                  WebkitTextFillColor: '#0F172A',
+                  caretColor: '#0F172A',
                 },
               }}
             />
@@ -251,9 +257,12 @@ export default function ForgotPassword() {
                 textTransform: 'none',
                 fontSize: 14,
                 fontWeight: 700,
-                boxShadow: '0 4px 12px rgba(22, 27, 46, 0.18)',
-                bgcolor: '#161B2E',
-                '&:hover': { bgcolor: '#0F172A', boxShadow: '0 6px 16px rgba(22, 27, 46, 0.24)' },
+                color: '#FFFFFF',
+                boxShadow: 'none',
+                bgcolor: '#0B4F96',
+                '&:hover': { bgcolor: '#083D75', boxShadow: 'none' },
+                '&:active': { bgcolor: '#062F5C', boxShadow: 'none' },
+                '&.Mui-disabled': { bgcolor: '#94A3B8', color: 'rgba(255, 255, 255, 0.85)' },
               }}
             >
               {loading ? 'Đang gửi mã...' : 'Gửi mã xác thực'}

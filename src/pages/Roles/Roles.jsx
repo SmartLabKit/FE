@@ -13,6 +13,7 @@ import {
   Snackbar,
   Alert,
   Tooltip,
+  useTheme,
 } from '@mui/material'
 import {
   Search as SearchIcon,
@@ -65,6 +66,9 @@ const MODULE_LABELS = {
 const getModuleLabel = (mod) => MODULE_LABELS[mod] || mod
 
 export default function Roles() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+
   const [roles, setRoles] = useState([])
   const [permissions, setPermissions] = useState([])
   const [selectedRoleId, setSelectedRoleId] = useState(null)
@@ -210,7 +214,10 @@ export default function Roles() {
     return new Set(roleDetail.permissions.map((p) => p.permissionCode))
   }, [roleDetail])
 
-  const activeColor = selectedRole ? ROLE_COLORS[selectedRole.roleName] || '#1F3A5F' : '#1F3A5F'
+  const activeColor = isDark
+    ? '#60A5FA'
+    : selectedRole ? ROLE_COLORS[selectedRole.roleName] || '#1F3A5F' : '#1F3A5F'
+  const activeTint = isDark ? 'rgba(59,130,246,0.14)' : `${activeColor}14`
 
   return (
     <PortalLayout
@@ -219,6 +226,10 @@ export default function Roles() {
     >
       <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
         <SummaryStatCards
+          variant="flush"
+          columns={3}
+          showActiveIndicator={false}
+          flushValueSize="clamp(20px, 1.8vw, 24px)"
           items={[
             { label: 'Tổng vai trò', value: roles.length.toLocaleString('vi-VN') },
             { label: 'Tổng quyền hệ thống', value: permissions.length.toLocaleString('vi-VN'), color: '#245B8E' },
@@ -247,7 +258,7 @@ export default function Roles() {
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
-              <ShieldIcon sx={{ color: '#1F3A5F', fontSize: 19 }} />
+              <ShieldIcon sx={{ color: isDark ? '#60A5FA' : '#1F3A5F', fontSize: 19 }} />
               <Typography variant="subtitle2" sx={{ fontWeight: 800, color: 'text.primary', fontSize: 14.5 }}>
                 Nhóm vai trò ({roles.length})
               </Typography>
@@ -265,6 +276,7 @@ export default function Roles() {
                 {roles.map((role) => {
                   const isSelected = role.roleId === selectedRoleId
                   const color = ROLE_COLORS[role.roleName] || '#1F3A5F'
+                  const displayColor = isSelected && isDark ? '#60A5FA' : color
                   const displayCount = role.permissionCount ?? (role.permissions ? role.permissions.length : 0)
 
                   return (
@@ -277,22 +289,22 @@ export default function Roles() {
                         cursor: 'pointer',
                         borderRadius: 1.5,
                         border: '1.5px solid',
-                        borderColor: isSelected ? color : 'divider',
-                        bgcolor: isSelected ? `${color}14` : 'background.paper',
+                        borderColor: isSelected ? displayColor : 'divider',
+                        bgcolor: isSelected ? (isDark ? activeTint : `${color}14`) : 'background.paper',
                         transition: 'all 0.15s ease',
                         '&:hover': {
-                          borderColor: color,
-                          bgcolor: isSelected ? `${color}1c` : 'action.hover',
+                          borderColor: displayColor,
+                          bgcolor: isSelected ? (isDark ? 'rgba(59,130,246,0.20)' : `${color}1c`) : 'action.hover',
                         },
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.25 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.85, minWidth: 0 }}>
-                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
+                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: displayColor, flexShrink: 0 }} />
                           <Typography
                             variant="subtitle2"
                             noWrap
-                            sx={{ fontWeight: 700, color: isSelected ? color : 'text.primary', fontSize: 13 }}
+                            sx={{ fontWeight: 700, color: isSelected && isDark ? '#FAFAFA' : isSelected ? color : 'text.primary', fontSize: 13 }}
                           >
                             {getRoleLabel(role.roleName)}
                           </Typography>
@@ -327,8 +339,8 @@ export default function Roles() {
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <KeyIcon sx={{ fontSize: 13, color }} />
-                          <Typography variant="caption" sx={{ color, fontWeight: 700, fontSize: 11.5 }}>
+                          <KeyIcon sx={{ fontSize: 13, color: displayColor }} />
+                          <Typography variant="caption" sx={{ color: displayColor, fontWeight: 700, fontSize: 11.5 }}>
                             {displayCount} quyền
                           </Typography>
                         </Box>
@@ -358,7 +370,7 @@ export default function Roles() {
                 sx={{
                   pb: 2,
                   mb: 2,
-                  borderBottom: '1px solid #f1f5f9',
+                  borderBottom: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9'}`,
                   display: 'flex',
                   flexWrap: 'wrap',
                   alignItems: 'center',
@@ -378,8 +390,8 @@ export default function Roles() {
                         fontWeight: 700,
                         fontSize: 11.5,
                         height: 22,
-                        bgcolor: `${activeColor}14`,
-                        color: activeColor,
+                        bgcolor: activeTint,
+                        color: isDark ? '#60A5FA' : activeColor,
                       }}
                     />
                     {selectedRole.roleName === 'Admin' && (
@@ -388,11 +400,16 @@ export default function Roles() {
                         label="Mặc định toàn quyền"
                         size="small"
                         variant="outlined"
-                        sx={{ fontSize: 11, height: 22, color: '#64748b', borderColor: '#cbd5e1' }}
+                        sx={{
+                          fontSize: 11,
+                          height: 22,
+                          color: isDark ? '#E4E4E7' : '#64748b',
+                          borderColor: isDark ? 'rgba(255,255,255,0.16)' : '#cbd5e1',
+                        }}
                       />
                     )}
                   </Box>
-                  <Typography variant="body2" sx={{ color: '#64748b', fontSize: 12.5, mt: 0.4 }}>
+                  <Typography variant="body2" sx={{ color: isDark ? 'text.secondary' : '#64748b', fontSize: 12.5, mt: 0.4 }}>
                     {selectedRole.description}
                   </Typography>
                 </Box>
@@ -419,14 +436,15 @@ export default function Roles() {
               </Box>
             )}
 
-            {/* Bộ lọc phân hệ gọn 1 hàng cuộn ngang */}
+            {/* Bộ lọc phân hệ */}
             <Box
               sx={{
                 display: 'flex',
-                gap: 0.75,
+                flexWrap: isDark ? 'wrap' : 'nowrap',
+                gap: isDark ? 1 : 0.75,
                 mb: 2.5,
-                pb: 0.5,
-                overflowX: 'auto',
+                pb: isDark ? 0 : 0.5,
+                overflowX: isDark ? 'visible' : 'auto',
                 '&::-webkit-scrollbar': { height: 4 },
               }}
             >
@@ -444,10 +462,17 @@ export default function Roles() {
                       flexShrink: 0,
                       fontSize: 12,
                       fontWeight: isModActive ? 700 : 500,
-                      bgcolor: isModActive ? activeColor : '#f1f5f9',
-                      color: isModActive ? '#ffffff' : '#475569',
+                      bgcolor: isModActive
+                        ? (isDark ? '#2563EB' : activeColor)
+                        : (isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9'),
+                      color: isModActive ? '#FFFFFF' : (isDark ? '#E4E4E7' : '#475569'),
+                      border: isModActive
+                        ? 'none'
+                        : `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'transparent'}`,
                       '&:hover': {
-                        bgcolor: isModActive ? activeColor : '#e2e8f0',
+                        bgcolor: isModActive
+                          ? (isDark ? '#1D4ED8' : activeColor)
+                          : (isDark ? 'rgba(255,255,255,0.10)' : '#e2e8f0'),
                       },
                     }}
                   />
@@ -498,7 +523,17 @@ export default function Roles() {
                         <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: 'text.primary' }}>
                           {getModuleLabel(modName)}
                         </Typography>
-                        <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: enabledInModule > 0 ? activeColor : '#94a3b8' }}>
+                        <Typography
+                          sx={{
+                            px: isDark ? 0.75 : 0,
+                            py: isDark ? 0.25 : 0,
+                            borderRadius: isDark ? 1 : 0,
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            color: enabledInModule > 0 ? (isDark ? '#60A5FA' : activeColor) : '#94a3b8',
+                            bgcolor: isDark && enabledInModule > 0 ? activeTint : 'transparent',
+                          }}
+                        >
                           {enabledInModule}/{perms.length} đang bật
                         </Typography>
                       </Box>

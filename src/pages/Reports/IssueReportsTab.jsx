@@ -2,7 +2,7 @@ import { Box, Grid, Typography } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatNumber, toLabel } from './reportFormat'
-import { ReportSection, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 
 const TOP_COMPONENTS = 10
@@ -19,21 +19,20 @@ export default function IssueReportsTab({ filters }) {
   const countOf = (type) => (data?.byType || []).find((group) => group.key === type)?.count || 0
 
   return (
-    <ReportSection title="Thống kê sự cố" subtitle="Sự cố ghi nhận trong kỳ, không tính sự cố bị từ chối hoặc hủy" loading={issues.loading} error={issues.error}>
+    <ReportSection title="Thống kê sự cố" loading={issues.loading} error={issues.error} metricBand>
       {data && (
         <>
-          <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-            <Grid size={{ xs: 6, md: 3 }}><StatTile label="Tổng sự cố" value={formatNumber(data.totalIssues)} /></Grid>
-            {['Damaged', 'Burnt', 'Lost'].map((type) => (
-              <Grid key={type} size={{ xs: 6, md: 3 }}>
-                <StatTile
-                  label={toLabel(type)}
-                  value={formatNumber(countOf(type))}
-                  valueColor={countOf(type) > 0 ? CHART_DANGER : undefined}
-                />
-              </Grid>
-            ))}
-          </Grid>
+          <FlatMetricGrid
+            columns={{ xs: 1, sm: 2, md: 4 }}
+            items={[
+              { label: 'Tổng sự cố', value: formatNumber(data.totalIssues) },
+              ...['Damaged', 'Burnt', 'Lost'].map((type) => ({
+                label: toLabel(type),
+                value: formatNumber(countOf(type)),
+                valueColor: countOf(type) > 0 ? CHART_DANGER : undefined,
+              })),
+            ]}
+          />
           <Grid container>
             <Grid size={{ xs: 12, md: 6 }}>
               <ShareDonut title="Theo loại" parts={toParts(data.byType)} format={formatIssues} emptyText="Không có sự cố trong kỳ." />

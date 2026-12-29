@@ -332,6 +332,7 @@ export default function LabRoomManagement() {
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
+          variant="flush"
           items={[
             {
               label: 'Tổng phòng lab',
@@ -430,7 +431,25 @@ export default function LabRoomManagement() {
                   startIcon={<AddIcon />}
                   variant="contained"
                   onClick={openCreateRoom}
-                  sx={{ textTransform: 'none', fontWeight: 700, bgcolor: '#1F3A5F', whiteSpace: 'nowrap', height: 36, borderRadius: 2 }}
+                  sx={(theme) => ({
+                    textTransform: 'none',
+                    fontWeight: theme.palette.mode === 'dark' ? 600 : 700,
+                    bgcolor: theme.palette.mode === 'dark' ? '#2563EB' : '#1F3A5F',
+                    whiteSpace: 'nowrap',
+                    height: 36,
+                    borderRadius: theme.palette.mode === 'dark' ? '8px' : 2,
+                    ...(theme.palette.mode === 'dark' && {
+                      color: '#FFFFFF',
+                      border: 'none',
+                      boxShadow: 'none',
+                      '&:hover': { bgcolor: '#1D4ED8', boxShadow: 'none' },
+                      '&:active': { bgcolor: '#1E40AF' },
+                      '&.Mui-disabled': {
+                        bgcolor: 'rgba(255,255,255,0.08)',
+                        color: 'rgba(255,255,255,0.38)',
+                      },
+                    }),
+                  })}
                 >
                   Tạo phòng
                 </Button>
@@ -514,7 +533,19 @@ export default function LabRoomManagement() {
                         <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
                           {canEditRooms && (
                             <Tooltip title="Sửa phòng lab" arrow>
-                              <IconButton size="small" color="primary" onClick={() => openEditRoom(room)} aria-label="Sửa">
+                              <IconButton
+                                size="small"
+                                color="primary"
+                                onClick={() => openEditRoom(room)}
+                                aria-label="Sửa"
+                                sx={(theme) => ({
+                                  ...(theme.palette.mode === 'dark' && {
+                                    color: '#A1A1AA',
+                                    bgcolor: 'transparent',
+                                    '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                                  }),
+                                })}
+                              >
                                 <EditIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
@@ -525,13 +556,32 @@ export default function LabRoomManagement() {
                               color="primary"
                               onClick={() => setComponentsRoom({ roomId: getRoomId(room), roomCode: getRoomCode(room), roomName: getRoomName(room) })}
                               aria-label="Linh kiện"
+                              sx={(theme) => ({
+                                ...(theme.palette.mode === 'dark' && {
+                                  color: '#A1A1AA',
+                                  bgcolor: 'transparent',
+                                  '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                                }),
+                              })}
                             >
                               <ComponentsIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
                           {canManageStaff && (
                             <Tooltip title="Phân công nhân viên" arrow>
-                              <IconButton size="small" color="primary" onClick={() => openAssignmentDialog(room)} aria-label="Phân công">
+                              <IconButton
+                                size="small"
+                                color="primary"
+                                onClick={() => openAssignmentDialog(room)}
+                                aria-label="Phân công"
+                                sx={(theme) => ({
+                                  ...(theme.palette.mode === 'dark' && {
+                                    color: '#A1A1AA',
+                                    bgcolor: 'transparent',
+                                    '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                                  }),
+                                })}
+                              >
                                 <PersonAddIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>

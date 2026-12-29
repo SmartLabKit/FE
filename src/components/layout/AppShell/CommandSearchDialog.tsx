@@ -161,7 +161,7 @@ export default function CommandSearchDialog({
         backdrop: {
           sx: {
             backdropFilter: 'blur(6px)',
-            backgroundColor: 'rgba(15, 23, 42, 0.36)',
+            backgroundColor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(0, 0, 0, 0.65)' : 'rgba(15, 23, 42, 0.36)'),
           },
         },
         paper: {
@@ -175,7 +175,14 @@ export default function CommandSearchDialog({
         },
       }}
     >
-      <Box sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Box
+        sx={{
+          p: 1.5,
+          bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#121215' : '#F8FAFC'),
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
         <TextField
           autoFocus
           fullWidth

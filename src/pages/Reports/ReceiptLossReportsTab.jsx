@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Grid, MenuItem, TextField } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, MenuItem, TextField } from '@mui/material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, formatMoney, formatMoneyAxis, formatMonth, formatNumber, stockCardPath } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 import { BarChart } from './reportCharts'
 
 /**
@@ -63,9 +62,9 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
     <>
       <ReportSection
         title="Nhập kho trong kỳ"
-        subtitle="Chỉ tính phiếu nhập đã hoàn tất, theo ngày nhận hàng"
         loading={receipts.loading}
         error={receipts.error}
+        metricBand
         action={
           <TextField select size="small" label="Gom nhóm" value={groupBy} onChange={(event) => setGroupBy(event.target.value)} sx={{ minWidth: 190 }}>
             {GROUP_BY_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
@@ -74,10 +73,13 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
       >
         {receipts.data && (
           <>
-            <Grid container spacing={2} sx={{ p: 2 }}>
-              <Grid size={{ xs: 12, sm: 6 }}><StatTile label="Số phiếu nhập" value={formatNumber(receipts.data.receiptCount)} /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><StatTile label="Tổng tiền nhập" value={formatMoney(receipts.data.totalAmount)} /></Grid>
-            </Grid>
+            <FlatMetricGrid
+              columns={{ xs: 1, sm: 2, md: 2 }}
+              items={[
+                { label: 'Số phiếu nhập', value: formatNumber(receipts.data.receiptCount) },
+                { label: 'Tổng tiền nhập', value: formatMoney(receipts.data.totalAmount) },
+              ]}
+            />
             {months.length > 0 && (
               <BarChart
                 categories={months.map((month) => month.label)}
@@ -103,18 +105,21 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
 
       <ReportSection
         title="Hao hụt trong kỳ"
-        subtitle="Thiết bị mất / thanh lý (không tính cái đã tìm lại được) và vật tư bị điều chỉnh giảm · sắp xếp theo giá trị giảm dần"
         loading={losses.loading}
         error={losses.error}
+        metricBand
       >
         {losses.data && (
           <>
-            <Grid container spacing={2} sx={{ p: 2 }}>
-              <Grid size={{ xs: 6, md: 3 }}><StatTile label="Thiết bị mất" value={formatNumber(losses.data.lostUnits)} valueColor={losses.data.lostUnits > 0 ? '#c62828' : undefined} /></Grid>
-              <Grid size={{ xs: 6, md: 3 }}><StatTile label="Thiết bị thanh lý" value={formatNumber(losses.data.retiredUnits)} /></Grid>
-              <Grid size={{ xs: 6, md: 3 }}><StatTile label="Vật tư điều chỉnh giảm" value={formatNumber(losses.data.adjustedOutQuantity)} /></Grid>
-              <Grid size={{ xs: 6, md: 3 }}><StatTile label="Tổng giá trị hao hụt" value={formatMoney(losses.data.totalValue)} valueColor={losses.data.totalValue > 0 ? '#c62828' : undefined} /></Grid>
-            </Grid>
+            <FlatMetricGrid
+              columns={{ xs: 1, sm: 2, md: 2 }}
+              items={[
+                { label: 'Thiết bị mất', value: formatNumber(losses.data.lostUnits), valueColor: losses.data.lostUnits > 0 ? '#c62828' : undefined },
+                { label: 'Thiết bị thanh lý', value: formatNumber(losses.data.retiredUnits) },
+                { label: 'Vật tư điều chỉnh giảm', value: formatNumber(losses.data.adjustedOutQuantity) },
+                { label: 'Tổng giá trị hao hụt', value: formatMoney(losses.data.totalValue), valueColor: losses.data.totalValue > 0 ? '#c62828' : undefined },
+              ]}
+            />
             <ReportTable
               rows={pagedLosses}
               rowKey={(row) => row.componentId}
@@ -122,7 +127,7 @@ export default function ReceiptLossReportsTab({ filters, groupBy: controlledGrou
               emptyText="Không có hao hụt trong kỳ."
               pagination={{ page: lossPage, size: LOSS_PAGE_SIZE, totalCount: allLosses.length, onPageChange: setLossPage }}
               columns={[
-                { key: 'componentName', label: 'Linh kiện', render: (row) => <><b>{row.componentName}</b><br /><Box component="span" sx={{ color: '#1F3A5F', fontSize: 12 }}>{row.componentCode}</Box></> },
+                { key: 'componentName', label: 'Linh kiện', render: (row) => <><b>{row.componentName}</b><br /><Box component="span" sx={{ color: 'primary.main', fontSize: 12 }}>{row.componentCode}</Box></> },
                 { key: 'trackingType', label: 'Loại quản lý', render: (row) => <TrackingTypeBadge type={row.trackingType} /> },
                 { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
                 { key: 'retiredUnits', label: 'Thanh lý', align: 'right', render: (row) => formatNumber(row.retiredUnits) },

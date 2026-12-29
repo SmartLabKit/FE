@@ -623,6 +623,7 @@ export default function LabBorrowManagement() {
 
           return (
             <SummaryStatCards
+              variant="flush"
               items={[
                 {
                   label: 'Đơn quá hạn',
@@ -794,7 +795,30 @@ export default function LabBorrowManagement() {
                   </TextField>
                 )
               })()}
-              <Button type="submit" variant="contained" startIcon={<SearchIcon />} sx={{ textTransform: 'none', height: 40, whiteSpace: 'nowrap' }}>
+              <Button
+                type="submit"
+                variant="contained"
+                startIcon={<SearchIcon />}
+                sx={(theme) => ({
+                  textTransform: 'none',
+                  height: 40,
+                  whiteSpace: 'nowrap',
+                  ...(theme.palette.mode === 'dark' && {
+                    bgcolor: '#2563EB',
+                    color: '#FFFFFF',
+                    fontWeight: 600,
+                    border: 'none',
+                    boxShadow: 'none',
+                    borderRadius: '8px',
+                    '&:hover': { bgcolor: '#1D4ED8', boxShadow: 'none' },
+                    '&:active': { bgcolor: '#1E40AF' },
+                    '&.Mui-disabled': {
+                      bgcolor: 'rgba(255,255,255,0.08)',
+                      color: 'rgba(255,255,255,0.38)',
+                    },
+                  }),
+                })}
+              >
                 Tìm kiếm
               </Button>
               {search && (
@@ -805,7 +829,22 @@ export default function LabBorrowManagement() {
                     setSearch('')
                     setPage(1)
                   }}
-                  sx={{ textTransform: 'none', height: 40, whiteSpace: 'nowrap' }}
+                  sx={(theme) => ({
+                    textTransform: 'none',
+                    height: 40,
+                    whiteSpace: 'nowrap',
+                    ...(theme.palette.mode === 'dark' && {
+                      bgcolor: 'transparent',
+                      color: '#FAFAFA',
+                      fontWeight: 500,
+                      border: '1px solid rgba(255,255,255,0.16)',
+                      borderRadius: '8px',
+                      '&:hover': {
+                        bgcolor: 'rgba(255,255,255,0.06)',
+                        borderColor: 'rgba(255,255,255,0.28)',
+                      },
+                    }),
+                  })}
                 >
                   Xóa tìm
                 </Button>
@@ -1101,7 +1140,7 @@ export default function LabBorrowManagement() {
             <Box
               sx={{
                 flexShrink: 0,
-                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(20, 27, 45, 0.86)' : 'rgba(255, 255, 255, 0.88)',
+                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(24, 24, 27, 0.88)' : 'rgba(255, 255, 255, 0.88)',
                 backdropFilter: 'blur(12px)',
                 borderBottom: '1px solid',
                 borderColor: 'divider',

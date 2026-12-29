@@ -1615,7 +1615,11 @@ export default function ImportRosterFaculty() {
             }}
             sx={{
               border: '1px solid',
-              borderColor: onlyMissingLecturer ? '#F59E0B' : 'divider',
+              borderColor: isDark
+                ? 'rgba(255,255,255,0.14)'
+                : onlyMissingLecturer
+                  ? '#F59E0B'
+                  : 'divider',
               outline: 'none',
               cursor: 'pointer',
               height: 36,
@@ -1641,7 +1645,9 @@ export default function ImportRosterFaculty() {
               transition: 'all 140ms ease',
               '&:hover': {
                 color: onlyMissingLecturer ? undefined : 'text.primary',
-                borderColor: onlyMissingLecturer ? '#D97706' : 'text.secondary',
+                ...(isDark
+                  ? { bgcolor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.14)' }
+                  : { borderColor: onlyMissingLecturer ? '#D97706' : 'text.secondary' }),
               },
               '&:focus-visible': {
                 boxShadow: '0 0 0 2px rgba(245, 158, 11, 0.35)',
@@ -1816,7 +1822,25 @@ export default function ImportRosterFaculty() {
                     variant="outlined"
                     disabled={safeClassListPage === 0}
                     onClick={() => setClassListPage((p) => Math.max(0, p - 1))}
-                    sx={{ minWidth: 34, px: 1, py: 0.35, fontSize: 12, fontWeight: 700, borderRadius: '8px', textTransform: 'none' }}
+                    sx={{
+                      minWidth: 34,
+                      px: 1,
+                      py: 0.35,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      ...(isDark && {
+                        color: '#FAFAFA',
+                        bgcolor: 'transparent',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.14)' },
+                        '&.Mui-disabled': {
+                          color: 'rgba(255,255,255,0.38)',
+                          borderColor: 'rgba(255,255,255,0.08)',
+                        },
+                      }),
+                    }}
                   >
                     Trước
                   </Button>
@@ -1825,7 +1849,25 @@ export default function ImportRosterFaculty() {
                     variant="outlined"
                     disabled={safeClassListPage >= totalClassListPages - 1}
                     onClick={() => setClassListPage((p) => Math.min(totalClassListPages - 1, p + 1))}
-                    sx={{ minWidth: 34, px: 1, py: 0.35, fontSize: 12, fontWeight: 700, borderRadius: '8px', textTransform: 'none' }}
+                    sx={{
+                      minWidth: 34,
+                      px: 1,
+                      py: 0.35,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      borderRadius: '8px',
+                      textTransform: 'none',
+                      ...(isDark && {
+                        color: '#FAFAFA',
+                        bgcolor: 'transparent',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.06)', borderColor: 'rgba(255,255,255,0.14)' },
+                        '&.Mui-disabled': {
+                          color: 'rgba(255,255,255,0.38)',
+                          borderColor: 'rgba(255,255,255,0.08)',
+                        },
+                      }),
+                    }}
                   >
                     Sau
                   </Button>
@@ -1912,10 +1954,10 @@ export default function ImportRosterFaculty() {
                   sx={{
                     height: 6,
                     borderRadius: 99,
-                    bgcolor: isDark ? 'rgba(148,163,184,0.18)' : '#E2E8F0',
+                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.10)' : '#E2E8F0',
                     '& .MuiLinearProgress-bar': {
                       borderRadius: 99,
-                      bgcolor: capacityPct >= 100 ? '#16A34A' : '#1F3A5F',
+                      bgcolor: capacityPct >= 100 ? '#16A34A' : isDark ? '#3B82F6' : '#0B4F96',
                     },
                   }}
                 />
@@ -1934,7 +1976,9 @@ export default function ImportRosterFaculty() {
                 py: 1.5,
                 mb: 2.75,
                 borderRadius: '12px',
-                bgcolor: isDark ? 'rgba(148,163,184,0.08)' : '#EDF2F7',
+                bgcolor: isDark ? '#121215' : '#F8FAFC',
+                border: '1px solid',
+                borderColor: 'divider',
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
@@ -1942,7 +1986,7 @@ export default function ImportRosterFaculty() {
                   sx={{
                     width: 42,
                     height: 42,
-                    bgcolor: assignedInstructor ? '#1F3A5F' : isDark ? '#334155' : '#CBD5E1',
+                    bgcolor: assignedInstructor ? (isDark ? '#2563EB' : '#0B4F96') : isDark ? '#27272A' : '#CBD5E1',
                     color: '#FFFFFF',
                     fontWeight: 800,
                     fontSize: 14,
@@ -1969,13 +2013,18 @@ export default function ImportRosterFaculty() {
                     startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
                     onClick={handleOpenAddInstructorDialog}
                     sx={{
-                      color: isDark ? '#93C5FD' : '#1F3A5F',
-                      borderRadius: '10px',
+                      color: 'primary.main',
+                      borderRadius: isDark ? '6px' : '10px',
                       px: 1.5,
                       py: 0.75,
                       fontWeight: 700,
                       fontSize: 13,
                       textTransform: 'none',
+                      ...(isDark && {
+                        color: '#60A5FA',
+                        border: 'none',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                      }),
                     }}
                   >
                     Thêm giảng viên
@@ -1995,18 +2044,18 @@ export default function ImportRosterFaculty() {
                       setOpenChangeLecturerDialog(true)
                     }}
                     sx={{
-                      bgcolor: isDark ? 'background.paper' : '#FFFFFF',
-                      color: 'text.primary',
-                      borderColor: 'divider',
-                      borderRadius: '10px',
+                      bgcolor: isDark ? 'transparent' : '#FFFFFF',
+                      color: isDark ? '#FAFAFA' : 'text.primary',
+                      borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'divider',
+                      borderRadius: isDark ? '8px' : '10px',
                       px: 2,
                       py: 0.75,
-                      fontWeight: 700,
+                      fontWeight: isDark ? 500 : 700,
                       fontSize: 13,
                       textTransform: 'none',
                       '&:hover': {
-                        bgcolor: isDark ? 'action.hover' : '#F8FAFC',
-                        borderColor: 'text.secondary',
+                        bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#F8FAFC',
+                        borderColor: isDark ? 'rgba(255,255,255,0.28)' : 'text.secondary',
                       },
                     }}
                   >
@@ -2103,7 +2152,7 @@ export default function ImportRosterFaculty() {
                       textTransform: 'none',
                       fontWeight: 700,
                       fontSize: 12.5,
-                      color: isDark ? '#93C5FD' : '#1F3A5F',
+                      color: 'primary.main',
                     }}
                   >
                     Kích hoạt {pendingCount} TK
@@ -2115,14 +2164,35 @@ export default function ImportRosterFaculty() {
                 <Button
                   size="small"
                   variant="text"
+                  startIcon={<DownloadIcon fontSize="small" />}
                   disabled={students.length === 0}
                   onClick={() => exportClassStudentsExcel(currentClass, students)}
                   sx={{
                     textTransform: 'none',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: 13,
-                    color: 'text.primary',
-                    px: 1.5,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    height: 32,
+                    px: '10px',
+                    py: 0,
+                    borderRadius: '6px',
+                    border: 'none',
+                    boxShadow: 'none',
+                    bgcolor: 'transparent',
+                    color: isDark ? '#60A5FA' : '#0B4F96',
+                    transition: 'background-color 160ms ease',
+                    '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
+                    '&:hover': {
+                      border: 'none',
+                      bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+                      boxShadow: 'none',
+                    },
+                    '&:focus-visible': {
+                      border: 'none',
+                      bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+                      boxShadow: 'none',
+                    },
                   }}
                 >
                   Xuất Excel
@@ -2142,12 +2212,16 @@ export default function ImportRosterFaculty() {
                             fontSize: 13,
                             borderRadius: 2,
                             px: 2,
-                            bgcolor: isDark ? 'rgba(148,163,184,0.12)' : '#EDF2F7',
-                            borderColor: 'transparent',
-                            color: 'text.primary',
+                            bgcolor: isDark ? 'transparent' : '#EDF2F7',
+                            borderColor: isDark ? 'rgba(255,255,255,0.16)' : 'transparent',
+                            color: isDark ? '#FAFAFA' : 'text.primary',
+                            ...(isDark && {
+                              fontWeight: 500,
+                              borderRadius: '8px',
+                            }),
                             '&:hover': {
-                              bgcolor: isDark ? 'rgba(148,163,184,0.2)' : '#E2E8F0',
-                              borderColor: 'transparent',
+                              bgcolor: isDark ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+                              borderColor: isDark ? 'rgba(255,255,255,0.28)' : 'transparent',
                             },
                           }
                         : {
@@ -2156,8 +2230,22 @@ export default function ImportRosterFaculty() {
                             fontSize: 13,
                             borderRadius: 2,
                             px: 2,
-                            bgcolor: '#1F3A5F',
-                            '&:hover': { bgcolor: '#162B47' },
+                            bgcolor: isDark ? '#2563EB' : '#0B4F96',
+                            color: '#FFFFFF',
+                            ...(isDark
+                              ? {
+                                  fontWeight: 600,
+                                  borderRadius: '8px',
+                                  border: 'none',
+                                  boxShadow: 'none',
+                                  '&:hover': { bgcolor: '#1D4ED8', boxShadow: 'none' },
+                                  '&:active': { bgcolor: '#1E40AF' },
+                                  '&.Mui-disabled': {
+                                    bgcolor: 'rgba(255,255,255,0.08)',
+                                    color: 'rgba(255,255,255,0.38)',
+                                  },
+                                }
+                              : { '&:hover': { bgcolor: '#083A70' } }),
                           }
                     }
                   >
@@ -2176,7 +2264,7 @@ export default function ImportRosterFaculty() {
                   borderRadius: '12px',
                   border: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: isDark ? 'rgba(148,163,184,0.05)' : '#F8FAFC',
+                  bgcolor: isDark ? '#121215' : '#F8FAFC',
                 }}
               >
                 {selectedFile ? (
@@ -2332,7 +2420,7 @@ export default function ImportRosterFaculty() {
                     >
                       <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                        <CloudUploadIcon sx={{ fontSize: 22, color: isDark ? '#93C5FD' : '#1F3A5F' }} />
+                        <CloudUploadIcon sx={{ fontSize: 22, color: 'primary.main' }} />
                         <Box>
                           <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.primary' }}>
                             Chọn tệp hoặc kéo thả danh sách Excel vào đây
@@ -2466,7 +2554,7 @@ export default function ImportRosterFaculty() {
                                     <Box sx={{ minWidth: 0, flex: 1 }}>
                                       <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                         {fullName}{' '}
-                                        <Box component="span" sx={{ color: isDark ? '#93C5FD' : '#1F3A5F', fontWeight: 700 }}>
+                                        <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
                                           ({code})
                                         </Box>
                                       </Typography>
@@ -2492,7 +2580,7 @@ export default function ImportRosterFaculty() {
                                 borderTop: '1px solid',
                                 borderColor: 'divider',
                                 bgcolor: 'action.hover',
-                                color: isDark ? '#93C5FD' : '#1F3A5F',
+                                color: 'primary.main',
                                 cursor: 'pointer',
                               }}
                             >
@@ -2576,7 +2664,7 @@ export default function ImportRosterFaculty() {
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
                   fontSize: 13,
-                  bgcolor: isDark ? 'rgba(148,163,184,0.06)' : '#F8FAFC',
+                  bgcolor: isDark ? '#121215' : '#F8FAFC',
                 },
               }}
             />
@@ -2591,7 +2679,7 @@ export default function ImportRosterFaculty() {
                   py: 0.75,
                   mb: 1.25,
                   borderRadius: 2,
-                  bgcolor: isDark ? 'rgba(147,197,253,0.12)' : '#EDF2F7',
+                  bgcolor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.08)',
                 }}
               >
                 <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
@@ -2667,7 +2755,7 @@ export default function ImportRosterFaculty() {
                               <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>
                                 {safeStudentPage * studentRowsPerPage + index + 1}
                               </TableCell>
-                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: isDark ? '#93C5FD' : '#1F3A5F', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'primary.main', whiteSpace: 'nowrap' }}>
                                 {code}
                               </TableCell>
                               <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
@@ -2686,7 +2774,14 @@ export default function ImportRosterFaculty() {
                                           size="small"
                                           disabled={resendingId === s.userId}
                                           onClick={() => handleResend(s.userId)}
-                                          sx={{ p: 0.25, color: 'text.secondary' }}
+                                          sx={{
+                                            p: 0.25,
+                                            color: isDark ? '#A1A1AA' : 'text.secondary',
+                                            ...(isDark && {
+                                              bgcolor: 'transparent',
+                                              '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                                            }),
+                                          }}
                                         >
                                           <MailIcon sx={{ fontSize: 17 }} />
                                         </IconButton>
@@ -2704,7 +2799,13 @@ export default function ImportRosterFaculty() {
                                           size="small"
                                           disabled={rosterBusy === s.studentProfileId}
                                           onClick={() => undoDrop(s)}
-                                          sx={{ color: 'text.secondary' }}
+                                          sx={{
+                                            color: isDark ? '#A1A1AA' : 'text.secondary',
+                                            ...(isDark && {
+                                              bgcolor: 'transparent',
+                                              '&:hover': { color: '#FAFAFA', bgcolor: 'rgba(255,255,255,0.08)' },
+                                            }),
+                                          }}
                                         >
                                           <UndoIcon sx={{ fontSize: 18 }} />
                                         </IconButton>
@@ -2717,7 +2818,15 @@ export default function ImportRosterFaculty() {
                                           size="small"
                                           disabled={rosterBusy === s.studentProfileId}
                                           onClick={() => setDropTarget(s)}
-                                          sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                                          sx={{
+                                            color: isDark ? '#A1A1AA' : 'text.secondary',
+                                            ...(isDark
+                                              ? {
+                                                  bgcolor: 'transparent',
+                                                  '&:hover': { color: '#F87171', bgcolor: 'rgba(248,113,113,0.12)' },
+                                                }
+                                              : { '&:hover': { color: 'error.main' } }),
+                                          }}
                                         >
                                           <DropIcon sx={{ fontSize: 18 }} />
                                         </IconButton>

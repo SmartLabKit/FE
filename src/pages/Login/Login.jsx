@@ -459,12 +459,14 @@ function Login() {
                 },
                 '& input': {
                   py: 1,
+                  color: '#0F172A',
                   fontSize: { xs: 16, md: 13.5 },
                   '&::placeholder': { color: '#64748B', opacity: 1 },
                 },
-                '& input:-webkit-autofill': {
-                  WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
+                '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus, & input:-webkit-autofill:active': {
+                  WebkitBoxShadow: '0 0 0 1000px #FFFFFF inset',
                   WebkitTextFillColor: '#0F172A',
+                  caretColor: '#0F172A',
                 },
               }}
               slotProps={{
@@ -519,12 +521,14 @@ function Login() {
                 },
                 '& input': {
                   py: 1,
+                  color: '#0F172A',
                   fontSize: { xs: 16, md: 13.5 },
                   '&::placeholder': { color: '#64748B', opacity: 1 },
                 },
-                '& input:-webkit-autofill': {
-                  WebkitBoxShadow: '0 0 0 100px #FFFFFF inset',
+                '& input:-webkit-autofill, & input:-webkit-autofill:hover, & input:-webkit-autofill:focus, & input:-webkit-autofill:active': {
+                  WebkitBoxShadow: '0 0 0 1000px #FFFFFF inset',
                   WebkitTextFillColor: '#0F172A',
+                  caretColor: '#0F172A',
                 },
               }}
               slotProps={{
@@ -542,7 +546,12 @@ function Login() {
                         aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                         onClick={() => setShowPassword((visible) => !visible)}
                         edge="end"
-                        sx={{ width: { xs: 44, md: 36 }, height: { xs: 44, md: 36 } }}
+                        sx={{
+                          width: { xs: 44, md: 36 },
+                          height: { xs: 44, md: 36 },
+                          color: '#64748B',
+                          '&:hover': { color: '#0F172A', bgcolor: 'rgba(15, 23, 42, 0.04)' },
+                        }}
                       >
                         {showPassword ? (
                           <VisibilityOff sx={{ fontSize: 18 }} />

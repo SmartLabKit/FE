@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { Box, Button, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, Button, Menu, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
+import { Download as DownloadIcon, ExpandMore as ExpandMoreIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useAuth } from '../../context/AuthContext'
+import { useBreadcrumbMeta } from '../../context/BreadcrumbContext'
 import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
 import { isValidYmdDate } from '../../utils/dateFormatting'
@@ -27,6 +28,8 @@ function readLinkedPeriod(params) {
 }
 
 export default function Reports() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const { hasRole } = useAuth()
   const isAdminOrManager = hasRole?.('Admin') || hasRole?.('InventoryManager')
   const isLabStaff = hasRole?.('LabStaff')
@@ -56,6 +59,7 @@ export default function Reports() {
   const [labRooms, setLabRooms] = useState([])
   const [receiptGroupBy, setReceiptGroupBy] = useState('month')
   const [exporting, setExporting] = useState(false)
+  const [roomMenuAnchor, setRoomMenuAnchor] = useState(null)
   const isLecturerOnly = hasRole?.('Lecturer') && !isAdminOrManager && !isLabStaff
   const canExportTab = tab !== 'movements'
   const requestedRoom = searchParams.get('roomId')
@@ -98,9 +102,108 @@ export default function Reports() {
     roomId: roomId || undefined,
   }
 
+  const periodText = usesPeriod
+    ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
+    : 'Số liệu lúc này'
+  const headerMeta = labRooms.length === 1
+    ? `${periodText} · ${labRooms[0].roomCode} · ${labRooms[0].roomName}`
+    : periodText
+  useBreadcrumbMeta(tab === 'inventory' ? null : headerMeta)
+
+  const selectedRoom = labRooms.find((room) => room.roomId === roomId)
+  const roomScopeSwitcher = tab === 'inventory' ? (
+    <>
+      <Box
+        component="button"
+        type="button"
+        aria-label="Chọn phòng Lab"
+        aria-haspopup="menu"
+        aria-expanded={Boolean(roomMenuAnchor)}
+        onClick={(event) => setRoomMenuAnchor(event.currentTarget)}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          minWidth: 0,
+          maxWidth: { xs: 180, sm: 320, md: 360 },
+          p: '4px 8px',
+          border: 'none',
+          borderRadius: '7px',
+          bgcolor: 'transparent',
+          boxShadow: 'none',
+          color: isDark ? '#FAFAFA' : '#0F172A',
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: { xs: 14, sm: 16 },
+          fontWeight: 600,
+          lineHeight: 1.4,
+          '&:hover, &[aria-expanded="true"]': {
+            bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
+          },
+          '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
+        }}
+      >
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {selectedRoom ? `${selectedRoom.roomCode} · ${selectedRoom.roomName}` : 'Tất cả phòng Lab'}
+        </Box>
+        <ExpandMoreIcon
+          sx={{
+            flexShrink: 0,
+            fontSize: 18,
+            transform: roomMenuAnchor ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform 150ms ease',
+          }}
+        />
+      </Box>
+      <Menu
+        anchorEl={roomMenuAnchor}
+        open={Boolean(roomMenuAnchor)}
+        onClose={() => setRoomMenuAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              minWidth: 220,
+              maxWidth: 360,
+              borderRadius: '8px',
+              bgcolor: isDark ? '#18181B' : '#FFFFFF',
+              color: isDark ? '#FAFAFA' : '#0F172A',
+              border: '1px solid',
+              borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0',
+            },
+          },
+        }}
+      >
+        <MenuItem
+          selected={!roomId}
+          onClick={() => {
+            changeRoom('')
+            setRoomMenuAnchor(null)
+          }}
+        >
+          Tất cả phòng Lab
+        </MenuItem>
+        {labRooms.map((room) => (
+          <MenuItem
+            key={room.roomId}
+            selected={roomId === room.roomId}
+            onClick={() => {
+              changeRoom(room.roomId)
+              setRoomMenuAnchor(null)
+            }}
+          >
+            {room.roomCode} · {room.roomName}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  ) : null
+
   const exportButton = canExportTab ? (
     <Button
-      variant="outlined"
+      variant="text"
       size="small"
       startIcon={<DownloadIcon fontSize="small" />}
       disabled={exporting}
@@ -114,16 +217,31 @@ export default function Reports() {
       }}
       sx={{
         textTransform: 'none',
-        fontWeight: 700,
-        fontSize: 12.5,
+        fontWeight: 600,
+        fontSize: 13,
         whiteSpace: 'nowrap',
         flexShrink: 0,
-        height: 40,
-        px: 1.75,
-        borderRadius: 1.5,
-        borderColor: 'divider',
-        color: 'text.primary',
-        '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+        ml: 'auto',
+        height: 32,
+        px: 1.25,
+        py: 0,
+        borderRadius: '6px',
+        border: 'none',
+        boxShadow: 'none',
+        bgcolor: 'transparent',
+        color: isDark ? '#60A5FA' : '#0B4F96',
+        transition: 'background-color 160ms ease',
+        '& .MuiButton-startIcon': { ml: 0, mr: '6px' },
+        '&:hover': {
+          border: 'none',
+          bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+          boxShadow: 'none',
+        },
+        '&:focus-visible': {
+          border: 'none',
+          bgcolor: isDark ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+          boxShadow: 'none',
+        },
       }}
     >
       {exporting ? 'Đang xuất...' : 'Xuất Excel'}
@@ -131,122 +249,261 @@ export default function Reports() {
   ) : null
 
   return (
-    <PortalLayout headerTitle="Báo cáo" headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ">
+    <PortalLayout
+      headerTitle="Báo cáo"
+      headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ"
+      headerActions={roomScopeSwitcher}
+    >
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Paper variant="outlined" sx={{ mb: 2, borderColor: 'divider' }}>
-          {tabs.length > 1 && (
-            <Tabs
-              value={tab}
-              onChange={(_, value) => {
-                const params = new URLSearchParams({ tab: value })
-                if (roomId) params.set('roomId', roomId)
-                if (linkedPeriod) {
-                  params.set('fromDate', linkedPeriod.fromDate)
-                  params.set('toDate', linkedPeriod.toDate)
-                }
-                setSearchParams(params, { replace: true })
-              }}
-              variant="scrollable"
-              allowScrollButtonsMobile
-              aria-label="Nhóm báo cáo"
-            >
-              {tabs.map((item) => (
-                <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
-              ))}
-            </Tabs>
+        <Paper
+          elevation={0}
+          sx={{
+            mb: 2,
+            borderRadius: '14px',
+            bgcolor: isDark ? '#18181B' : '#FFFFFF',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
+            overflow: 'hidden',
+          }}
+        >
+          {(tabs.length > 1 || exportButton) && (
+            <Box sx={{ px: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              {tabs.length > 1 && (
+                <Tabs
+                  value={tab}
+                  onChange={(_, value) => {
+                    const params = new URLSearchParams({ tab: value })
+                    if (roomId) params.set('roomId', roomId)
+                    if (linkedPeriod) {
+                      params.set('fromDate', linkedPeriod.fromDate)
+                      params.set('toDate', linkedPeriod.toDate)
+                    }
+                    setSearchParams(params, { replace: true })
+                  }}
+                  variant="scrollable"
+                  allowScrollButtonsMobile
+                  aria-label="Nhóm báo cáo"
+                  sx={{ flex: 1, minWidth: 0 }}
+                >
+                  {tabs.map((item) => (
+                    <Tab key={item.value} value={item.value} label={item.label} sx={{ textTransform: 'none', fontWeight: 600 }} />
+                  ))}
+                </Tabs>
+              )}
+              {exportButton}
+            </Box>
           )}
-          <Box sx={{ p: 2, display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', ...(tabs.length > 1 ? { borderTop: '1px solid #eef0f6' } : {}) }}>
-            {usesPeriod && <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={period.days ?? null}
-              onChange={(_, days) => {
-                if (days) {
-                  setSemesterId('')
-                  changePeriod(defaultPeriod(days))
-                }
+          {usesPeriod && (
+            <Box
+              sx={{
+                p: 2,
+                display: 'flex',
+                flexWrap: { xs: 'wrap', lg: 'nowrap' },
+                justifyContent: { xs: 'flex-start', lg: 'space-between' },
+                gap: '12px',
+                alignItems: 'flex-end',
+                width: '100%',
+                ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
               }}
-              aria-label="Kỳ báo cáo"
             >
-              {PERIOD_PRESETS.map((preset) => (
-                <ToggleButton key={preset.days} value={preset.days} sx={{ textTransform: 'none', px: 1.5 }}>
-                  {preset.label}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>}
-            {usesPeriod && semesters.length > 0 && (
-              <TextField
-                select
-                size="small"
-                label="Học kỳ"
-                value={linkedPeriod ? '' : semesterId}
-                onChange={(event) => {
-                  const id = event.target.value
-                  setSemesterId(id)
-                  const sem = semesters.find((s) => s.semesterId === id)
-                  if (sem) {
-                    changePeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
-                  } else {
-                    changePeriod(defaultPeriod())
-                  }
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 'max-content', flexShrink: 0 }}>
+                <Typography
+                  component="label"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Khoảng thời gian
+                </Typography>
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={period.days ?? null}
+                  onChange={(_, days) => {
+                    if (days) {
+                      setSemesterId('')
+                      changePeriod(defaultPeriod(days))
+                    }
+                  }}
+                  aria-label="Kỳ báo cáo"
+                  sx={{
+                    height: 40,
+                    p: 0.5,
+                    borderRadius: '9px',
+                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
+                    gap: 0.5,
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
+                    '& .MuiToggleButtonGroup-grouped': {
+                      border: 'none',
+                      borderRadius: '6px !important',
+                      margin: 0,
+                    },
+                    '& .MuiToggleButton-root': {
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    },
+                  }}
+                >
+                  {PERIOD_PRESETS.map((preset) => (
+                    <ToggleButton
+                      key={preset.days}
+                      value={preset.days}
+                      sx={{
+                        textTransform: 'none',
+                        px: 1.5,
+                        py: 0.5,
+                        fontSize: 13,
+                        fontWeight: 500,
+                        lineHeight: 1,
+                        color: isDark ? '#A1A1AA' : '#64748B',
+                        bgcolor: 'transparent',
+                        '&:hover': {
+                          bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.04)',
+                          color: isDark ? '#FAFAFA' : '#0F172A',
+                        },
+                        '&.Mui-selected': {
+                          fontWeight: 600,
+                          bgcolor: isDark ? '#FFFFFF' : '#0B4F96',
+                          color: isDark ? '#09090B' : '#FFFFFF',
+                          '&:hover': {
+                            bgcolor: isDark ? '#E4E4E7' : '#083A70',
+                          },
+                        },
+                      }}
+                    >
+                      {preset.label}
+                    </ToggleButton>
+                  ))}
+                </ToggleButtonGroup>
+              </Box>
+            {semesters.length > 0 && (
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.75,
+                  minWidth: 150,
+                  flexShrink: 0,
                 }}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 165 }}
               >
-                <MenuItem value="">Tùy chọn kỳ</MenuItem>
-                {semesters.map((s) => (
-                  <MenuItem key={s.semesterId} value={s.semesterId}>
-                    {s.term} {s.year} ({s.semesterCode})
-                  </MenuItem>
-                ))}
-              </TextField>
+                <Typography
+                  component="label"
+                  htmlFor="reports-semester-select"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Học kỳ
+                </Typography>
+                <TextField
+                  id="reports-semester-select"
+                  select
+                  size="small"
+                  value={linkedPeriod ? '' : semesterId}
+                  onChange={(event) => {
+                    const id = event.target.value
+                    setSemesterId(id)
+                    const sem = semesters.find((s) => s.semesterId === id)
+                    if (sem) {
+                      changePeriod({ fromDate: sem.startDate, toDate: sem.endDate, days: null })
+                    } else {
+                      changePeriod(defaultPeriod())
+                    }
+                  }}
+                  slotProps={{ select: { displayEmpty: true } }}
+                  sx={{ minWidth: 150, '& .MuiInputBase-root': { height: 40 } }}
+                >
+                  <MenuItem value="">Tùy chọn kỳ</MenuItem>
+                  {semesters.map((s) => (
+                    <MenuItem key={s.semesterId} value={s.semesterId}>
+                      {s.term} {s.year} ({s.semesterCode})
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
             )}
-            {usesPeriod && <VietnameseDateField
-              size="small"
-              label="Từ ngày"
-              value={period.fromDate}
-              onChange={(event) => {
-                setSemesterId('')
-                changePeriod({ ...period, fromDate: event.target.value, days: null })
-              }}
-              sx={{ width: 148 }}
-            />}
-            {usesPeriod && <VietnameseDateField
-              size="small"
-              label="Đến ngày"
-              value={period.toDate}
-              onChange={(event) => {
-                setSemesterId('')
-                changePeriod({ ...period, toDate: event.target.value, days: null })
-              }}
-              sx={{ width: 148 }}
-            />}
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: '12px',
+                  flexWrap: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 145, flexShrink: 0 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="reports-from-date"
+                    sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                  >
+                    Từ ngày
+                  </Typography>
+                  <VietnameseDateField
+                    id="reports-from-date"
+                    size="small"
+                    value={period.fromDate}
+                    onChange={(event) => {
+                      setSemesterId('')
+                      changePeriod({ ...period, fromDate: event.target.value, days: null })
+                    }}
+                    sx={{ width: 145, minWidth: 145, '& .MuiInputBase-root': { height: 40 } }}
+                  />
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 145, flexShrink: 0 }}>
+                  <Typography
+                    component="label"
+                    htmlFor="reports-to-date"
+                    sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                  >
+                    Đến ngày
+                  </Typography>
+                  <VietnameseDateField
+                    id="reports-to-date"
+                    size="small"
+                    value={period.toDate}
+                    onChange={(event) => {
+                      setSemesterId('')
+                      changePeriod({ ...period, toDate: event.target.value, days: null })
+                    }}
+                    sx={{ width: 145, minWidth: 145, '& .MuiInputBase-root': { height: 40 } }}
+                  />
+                </Box>
+              </Box>
             {labRooms.length > 1 && (
-              <TextField
-                select
-                size="small"
-                label="Phòng Lab"
-                value={roomId}
-                onChange={(event) => changeRoom(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ minWidth: 200 }}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 0.75,
+                  minWidth: 170,
+                  flexShrink: 0,
+                }}
               >
-                <MenuItem value="">Tất cả phòng Lab</MenuItem>
-                {labRooms.map((room) => (
-                  <MenuItem key={room.roomId} value={room.roomId}>
-                    {room.roomCode} · {room.roomName}
-                  </MenuItem>
-                ))}
-              </TextField>
+                <Typography
+                  component="label"
+                  htmlFor="reports-room-select"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Phòng Lab
+                </Typography>
+                <TextField
+                  id="reports-room-select"
+                  select
+                  size="small"
+                  value={roomId}
+                  onChange={(event) => changeRoom(event.target.value)}
+                  slotProps={{ select: { displayEmpty: true } }}
+                  sx={{ minWidth: 170 }}
+                >
+                  <MenuItem value="">Tất cả phòng Lab</MenuItem>
+                  {labRooms.map((room) => (
+                    <MenuItem key={room.roomId} value={room.roomId}>
+                      {room.roomCode} · {room.roomName}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
             )}
-            {exportButton}
-            <Typography sx={{ color: '#697386', fontSize: 12, width: '100%' }}>
-              {usesPeriod
-                ? `${formatDayString(period.fromDate)} – ${formatDayString(period.toDate)}`
-                : 'Số liệu lúc này'}
-              {labRooms.length === 1 && ` · ${labRooms[0].roomCode} · ${labRooms[0].roomName}`}
-            </Typography>
           </Box>
+          )}
         </Paper>
 
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}

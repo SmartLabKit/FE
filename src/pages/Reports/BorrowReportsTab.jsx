@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Chip, Grid, Typography } from '@mui/material'
+import { Box, Chip, Grid, Paper, Tooltip, Typography, useTheme } from '@mui/material'
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { CHART_COLORS, CHART_DANGER, formatDate, formatDuration, formatNumber, formatPercent, formatQuantityUnit, getRows, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
-import SummaryStatCards from '../../components/common/SummaryStatCards'
 
 const CHART_MAX_CLASSES = 6
 const CLASS_PAGE_SIZE = 8
@@ -19,17 +19,78 @@ const PAGE_SIZE = 10
 
 const componentCell = (row) => <b>{row.componentName}</b>
 
+const getPreviousPeriod = (fromDate, toDate) => {
+  if (!fromDate || !toDate) return null
+  const start = Date.parse(`${fromDate}T00:00:00Z`)
+  const end = Date.parse(`${toDate}T00:00:00Z`)
+  const dayMs = 24 * 60 * 60 * 1000
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null
+
+  const days = Math.floor((end - start) / dayMs) + 1
+  return {
+    fromDate: new Date(start - days * dayMs).toISOString().slice(0, 10),
+    toDate: new Date(start - dayMs).toISOString().slice(0, 10),
+    days,
+  }
+}
+
+function KpiPill({ label, tooltip, isDark, tone = 'neutral' }) {
+  const colors = {
+    neutral: isDark
+      ? { bgcolor: 'rgba(255,255,255,0.08)', color: '#A1A1AA' }
+      : { bgcolor: '#F1F5F9', color: '#475569' },
+    warning: isDark
+      ? { bgcolor: 'rgba(245,158,11,0.16)', color: '#FBBF24' }
+      : { bgcolor: 'rgba(245,158,11,0.12)', color: '#B45309' },
+    danger: isDark
+      ? { bgcolor: 'rgba(239,68,68,0.16)', color: '#FCA5A5' }
+      : { bgcolor: 'rgba(239,68,68,0.10)', color: '#B91C1C' },
+  }
+
+  return (
+    <Tooltip title={tooltip} arrow>
+      <Box
+        component="span"
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          height: 22,
+          px: 1,
+          borderRadius: '6px',
+          fontSize: 12,
+          fontWeight: 500,
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap',
+          cursor: 'help',
+          ...colors[tone],
+        }}
+      >
+        {label}
+      </Box>
+    </Tooltip>
+  )
+}
+
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
 export default function BorrowReportsTab({ filters }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
   const { fromDate, toDate, roomId } = filters
   const { hasRole } = useAuth()
   const isLecturerOnly = hasRole?.('Lecturer') && !hasRole?.('Admin') && !hasRole?.('InventoryManager') && !hasRole?.('LabStaff')
   const navigate = useNavigate()
   const openBorrowRequest = (row) => navigate(`/borrow/requests/${row.borrowRequestId}`)
   const period = { fromDate, toDate, roomId }
+  const previousPeriod = getPreviousPeriod(fromDate, toDate)
 
   const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId], !isLecturerOnly)
   const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId])
+  const previousByClass = useReport(
+    () => reportService.getClassUsage({ fromDate: previousPeriod.fromDate, toDate: previousPeriod.toDate, roomId }),
+    [previousPeriod?.fromDate, previousPeriod?.toDate, roomId],
+    isLecturerOnly && Boolean(previousPeriod),
+  )
   const topComponents = useReport(() => reportService.getTopComponents({ ...period, top: TOP_COMPONENTS }), [fromDate, toDate, roomId], !isLecturerOnly)
 
   const [classPage, setClassPage] = useState(1)
@@ -50,6 +111,30 @@ export default function BorrowReportsTab({ filters }) {
   const classTotal = (pick) => (byClass.data ? formatNumber(sumOf(classRows, pick)) : '—')
   const brokenTotal = sumOf(classRows, brokenOf)
   const issuedTotal = sumOf(classRows, (row) => row.issuedQuantity)
+  const currentRequestTotal = sumOf(classRows, (row) => row.requestCount)
+  const previousRequestTotal = sumOf(getRows(previousByClass.data), (row) => row.requestCount)
+  let requestChangePill = null
+  if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.error) {
+    requestChangePill = {
+      label: 'Lỗi so sánh',
+      tooltip: `Không thể tải dữ liệu kỳ trước: ${previousByClass.error}`,
+      tone: 'warning',
+    }
+  } else if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.data) {
+    if (previousRequestTotal === 0 && currentRequestTotal > 0) {
+      requestChangePill = {
+        label: 'Mới',
+        tooltip: `So với khoảng ${previousPeriod.days} ngày trước (0 → ${formatNumber(currentRequestTotal)} đơn)`,
+      }
+    } else if (previousRequestTotal > 0) {
+      const change = ((currentRequestTotal - previousRequestTotal) / previousRequestTotal) * 100
+      const roundedChange = Number(change.toFixed(1))
+      requestChangePill = {
+        label: `${roundedChange > 0 ? '+' : ''}${formatPercent(roundedChange)}`,
+        tooltip: `So với khoảng ${previousPeriod.days} ngày trước (${formatNumber(previousRequestTotal)} → ${formatNumber(currentRequestTotal)} đơn)`,
+      }
+    }
+  }
   const returnedTotal = sumOf(classRows, (row) => row.returnedQuantity)
   const holdingTotal = sumOf(classRows, (row) => row.holdingQuantity)
   const overdueTotal = Number(overdue.data?.totalCount ?? getRows(overdue.data).length ?? 0)
@@ -69,54 +154,131 @@ export default function BorrowReportsTab({ filters }) {
   return (
     <>
       {isLecturerOnly && (
-        <SummaryStatCards
-          items={[
+        <Paper
+          elevation={0}
+          sx={{
+            mb: 2,
+            borderRadius: '14px',
+            bgcolor: isDark ? '#18181B' : '#FFFFFF',
+            border: `1px solid ${dividerColor}`,
+            overflow: 'hidden',
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+          }}
+        >
+          {[
             {
               label: 'Đơn đã giao trong kỳ',
               value: classTotal((row) => row.requestCount),
-              hint: `${formatNumber(classRows.length)} lớp có phát sinh mượn`,
+              pills: [
+                ...(byClass.data && !byClass.loading ? [{
+                  label: `${formatNumber(classRows.length)} lớp`,
+                  tooltip: `Tổng đơn đã giao từ ${formatNumber(classRows.length)} lớp trong kỳ đang xem`,
+                }] : []),
+                ...(requestChangePill ? [requestChangePill] : []),
+              ],
+              dotColor: isDark ? '#60A5FA' : '#0B4F96',
             },
             {
               label: 'Linh kiện đang giữ',
               value: formatNumber(holdingTotal),
-              hint: `Trong tổng ${formatNumber(issuedTotal)} món đã giao`,
-              color: '#245B8E',
+              pills: issuedTotal > 0 ? [{
+                label: formatPercent((holdingTotal / issuedTotal) * 100),
+                tooltip: `Đang giữ ${formatNumber(holdingTotal)} / ${formatNumber(issuedTotal)} món đã giao trong kỳ`,
+              }] : [],
+              dotColor: isDark ? '#3B82F6' : '#0B4F96',
             },
             {
               label: 'Đơn đang quá hạn',
               value: overdue.loading ? '…' : formatNumber(overdueTotal),
-              hint: 'Tính tại thời điểm hiện tại',
-              color: overdueTotal > 0 ? '#dc2626' : 'text.primary',
+              pills: overdueTotal > 0 ? [{
+                label: 'Hiện tại',
+                tooltip: 'Số đơn quá hạn tại thời điểm hiện tại, không phụ thuộc khoảng thời gian đang xem.',
+                tone: 'danger',
+              }] : [],
+              dotColor: overdueTotal > 0 ? '#EF4444' : isDark ? '#52525B' : '#94A3B8',
             },
             {
               label: 'Trả hỏng / mất',
               value: byClass.data ? formatNumber(brokenTotal) : '—',
-              hint: 'Ghi nhận trong kỳ đang xem',
-              color: brokenTotal > 0 ? '#d97706' : '#15803d',
+              pills: issuedTotal > 0 && brokenTotal > 0 ? [{
+                label: formatPercent((brokenTotal / issuedTotal) * 100),
+                tooltip: `${formatNumber(brokenTotal)} / ${formatNumber(issuedTotal)} món đã giao trong kỳ bị hỏng hoặc mất`,
+                tone: 'warning',
+              }] : [],
+              dotColor: brokenTotal > 0 ? '#F59E0B' : isDark ? '#52525B' : '#94A3B8',
             },
-          ]}
-        />
+          ].map((kpi, idx) => (
+            <Box
+              key={kpi.label}
+              sx={{
+                px: 2.5,
+                py: 2.25,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                borderRight: {
+                  xs: 'none',
+                  sm: idx % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
+                  md: idx < 3 ? `1px solid ${dividerColor}` : 'none',
+                },
+                borderBottom: {
+                  xs: idx < 3 ? `1px solid ${dividerColor}` : 'none',
+                  sm: idx < 2 ? `1px solid ${dividerColor}` : 'none',
+                  md: 'none',
+                },
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
+                <Typography sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B' }} noWrap>
+                  {kpi.label}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}>
+                <Typography
+                  sx={{
+                    fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    letterSpacing: '-0.02em',
+                    color: isDark ? '#FAFAFA' : '#0F172A',
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {kpi.value}
+                </Typography>
+                {kpi.pills?.map((pill) => (
+                  <KpiPill key={`${kpi.label}-${pill.label}`} {...pill} isDark={isDark} />
+                ))}
+              </Box>
+            </Box>
+          ))}
+        </Paper>
       )}
 
       {!isLecturerOnly && (
-        <ReportSection title="Thống kê đơn mượn" subtitle="Đơn tính theo ngày tạo, thiết bị tính theo ngày giao và ngày trả" loading={summary.loading} error={summary.error}>
+        <ReportSection title="Thống kê đơn mượn"  loading={summary.loading} error={summary.error} metricBand>
           {summary.data && (
             <>
-              <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Đơn tạo trong kỳ" value={formatNumber(summary.data.totalRequests)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thiết bị giao trong kỳ" value={classTotal((row) => row.issuedQuantity)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Linh kiện đang mượn" value={classTotal((row) => row.holdingQuantity)} hint="số món, tính tại lúc này" /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}>
-                  <StatTile
-                    label="Trả hỏng hoặc mất"
-                    hint="trong kỳ"
-                    value={classTotal(brokenOf)}
-                    valueColor={!byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32'}
-                  />
-                </Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Tỉ lệ từ chối" value={formatPercent(summary.data.rejectionRate)} /></Grid>
-                <Grid size={{ xs: 6, md: 4 }}><StatTile label="Thời gian duyệt trung bình" value={formatDuration(summary.data.averageApprovalHours)} /></Grid>
-              </Grid>
+              <FlatMetricGrid
+                columns={{ xs: 1, sm: 2, md: 3 }}
+                items={[
+                  { label: 'Đơn tạo trong kỳ', value: formatNumber(summary.data.totalRequests) },
+                  { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity) },
+                  { label: 'Linh kiện đang mượn', value: classTotal((row) => row.holdingQuantity), hint: 'số món, tính tại lúc này' },
+                  {
+                    label: 'Trả hỏng hoặc mất',
+                    hint: 'trong kỳ',
+                    value: classTotal(brokenOf),
+                    valueColor: !byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32',
+                  },
+                  { label: 'Tỉ lệ từ chối', value: formatPercent(summary.data.rejectionRate) },
+                  { label: 'Thời gian duyệt trung bình', value: formatDuration(summary.data.averageApprovalHours) },
+                ]}
+              />
               <Grid container>
                 <Grid size={{ xs: 12, md: 5 }}>
                   <ShareDonut
@@ -166,19 +328,18 @@ export default function BorrowReportsTab({ filters }) {
 
       <Grid container spacing={2}>
         {isLecturerOnly && (
-          <Grid size={12}>
+          <Grid size={{ xs: 12, lg: 4 }}>
             <ReportSection
-              title="Tình trạng linh kiện các lớp phụ trách"
-              subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
+              title="Tỉ lệ tình trạng linh kiện"
               loading={byClass.loading}
               error={byClass.error}
+              sx={{ height: '100%' }}
             >
               <ShareDonut
-                title="Tỉ lệ tình trạng linh kiện"
                 parts={[
-                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#16a34a' },
-                  { name: 'Đang giữ', value: holdingTotal, color: '#1F3A5F' },
-                  { name: 'Hỏng / mất', value: brokenTotal, color: CHART_DANGER },
+                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#10B981' },
+                  { name: 'Đang giữ', value: holdingTotal, color: isDark ? '#3B82F6' : '#0B4F96' },
+                  { name: 'Hỏng / mất', value: brokenTotal, color: isDark ? '#EF4444' : '#DC2626' },
                 ].filter((part) => part.value > 0)}
                 format={(value) => `${formatNumber(value)} món`}
                 emptyText="Chưa có dữ liệu mượn linh kiện trong kỳ."
@@ -186,12 +347,12 @@ export default function BorrowReportsTab({ filters }) {
             </ReportSection>
           </Grid>
         )}
-        <Grid size={12}>
+        <Grid size={isLecturerOnly ? { xs: 12, lg: 8 } : 12}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
-            subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
             loading={byClass.loading}
             error={byClass.error}
+            sx={{ height: '100%' }}
           >
             {chartClasses.length > 0 && (
               <BarChart
@@ -207,8 +368,18 @@ export default function BorrowReportsTab({ filters }) {
                     : `${row.classCode} · ${formatNumber(row.damagedUnits)} hỏng · ${formatNumber(row.lostUnits)} mất`
                 }}
                 legend
+                centerSingleBars
               />
             )}
+            {chartClasses.length === 0 && (
+              <Typography sx={{ p: 2, color: 'text.secondary', fontSize: 13 }}>
+                Chưa có dữ liệu mượn theo lớp trong kỳ.
+              </Typography>
+            )}
+          </ReportSection>
+        </Grid>
+        <Grid size={12}>
+          <ReportSection title="Số liệu theo lớp" loading={byClass.loading} error={byClass.error}>
             <ReportTable
               rows={pagedClassRows}
               rowKey={(row) => row.classId}
@@ -219,6 +390,7 @@ export default function BorrowReportsTab({ filters }) {
                 totalCount: classRows.length,
                 onPageChange: setClassPage,
               } : undefined}
+              comfortableEdges
               columns={[
                 { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
                 { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
@@ -265,7 +437,6 @@ export default function BorrowReportsTab({ filters }) {
 
       <ReportSection
         title="Đơn mượn quá hạn"
-        subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước · Bấm vào đơn để xem chi tiết linh kiện chưa trả"
         loading={overdue.loading}
         error={overdue.error}
       >
@@ -274,8 +445,13 @@ export default function BorrowReportsTab({ filters }) {
           rowKey={(row) => row.borrowRequestId}
           onRowClick={openBorrowRequest}
           emptyText="Không có đơn mượn quá hạn."
+          emptyIcon={CheckCircleOutlined}
+          compactEmpty
+          hideEmptyPagination
+          alignPaginationRight
+          comfortableEdges
           columns={[
-            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
+            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
             { key: 'classCode', label: 'Lớp', render: (row) => <Box component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{row.classCode || '—'}</Box> },
             { key: 'projectTitle', label: 'Đề tài', render: (row) => row.projectTitle || '—' },
@@ -289,7 +465,6 @@ export default function BorrowReportsTab({ filters }) {
 
       <ReportSection
         title="Linh kiện hư hỏng / mất khi trả"
-        subtitle="Theo ngày trả trong kỳ, chỉ thống kê, không bồi thường"
         loading={damages.loading}
         error={damages.error}
       >
@@ -298,13 +473,30 @@ export default function BorrowReportsTab({ filters }) {
           onRowClick={openBorrowRequest}
           rowKey={(row) => `${row.borrowRequestId}-${row.componentCode}-${row.itemCode || ''}-${row.returnedAt}`}
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
+          emptyIcon={CheckCircleOutlined}
+          compactEmpty
+          hideEmptyPagination
+          alignPaginationRight
+          comfortableEdges
           columns={[
-            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: '#1F3A5F', fontWeight: 600 }}>{row.requestCode}</Box> },
+            { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
             { key: 'classCode', label: 'Lớp', render: (row) => row.classCode || '—' },
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'itemCode', label: 'Mã thiết bị', render: (row) => row.itemCode || '—' },
-            { key: 'returnCondition', label: 'Tình trạng', render: (row) => <Chip size="small" color={row.returnCondition === 'Lost' ? 'error' : 'warning'} label={toLabel(row.returnCondition)} /> },
+            {
+              key: 'returnCondition',
+              label: 'Tình trạng',
+              sortLabelSx: {
+                border: 0,
+                borderRadius: 0,
+                px: 0,
+                bgcolor: 'transparent',
+                '&:hover': { color: 'primary.main', bgcolor: 'transparent' },
+                '&.Mui-active': { color: 'primary.main' },
+              },
+              render: (row) => <Chip size="small" color={row.returnCondition === 'Lost' ? 'error' : 'warning'} label={toLabel(row.returnCondition)} />,
+            },
             { key: 'returnedAt', label: 'Ngày trả', render: (row) => formatDate(row.returnedAt) },
           ]}
           pagination={{ page: damagePage, size: PAGE_SIZE, totalCount: damages.data?.totalCount, onPageChange: setDamagePage }}

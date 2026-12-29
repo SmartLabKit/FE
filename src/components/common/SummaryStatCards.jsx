@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Card, CardContent, Grid, Typography, useTheme } from '@mui/material'
+import { Box, Card, CardContent, Grid, Paper, Typography, useTheme } from '@mui/material'
 
 const DARK_COLOR_MAP = {
+  '#0B4F96': '#60A5FA',
+  '#0b4f96': '#60A5FA',
+  '#083A70': '#93C5FD',
   '#245B8E': '#60A5FA',
   '#1F3A5F': '#60A5FA',
   '#1f3a5f': '#60A5FA',
@@ -105,7 +108,13 @@ function AnimatedStatValue({ value }) {
  * có hiệu ứng đếm số mượt + spotlight theo con trỏ chuột).
  * items: [{ label, value, color?, hint? }]
  */
-export default function SummaryStatCards({ items = [] }) {
+export default function SummaryStatCards({
+  items = [],
+  variant = 'cards',
+  columns = 4,
+  showActiveIndicator = true,
+  flushValueSize = 'clamp(20px, 1.8vw, 26px)',
+}) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   if (!items.length) return null
@@ -116,6 +125,120 @@ export default function SummaryStatCards({ items = [] }) {
       return DARK_COLOR_MAP[color]
     }
     return color
+  }
+
+  if (variant === 'flush') {
+    const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0'
+    const activeBackground = isDark ? 'rgba(59,130,246,0.08)' : '#EFF6FF'
+    const hoverBackground = isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC'
+
+    return (
+      <Paper
+        elevation={0}
+        sx={{
+          mb: 2,
+          width: '100%',
+          overflow: 'hidden',
+          borderRadius: '12px',
+          border: `1px solid ${dividerColor}`,
+          bgcolor: isDark ? '#18181B' : '#FFFFFF',
+          boxShadow: 'none',
+        }}
+      >
+        <Box sx={{ display: 'grid', width: '100%', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${columns}, minmax(0, 1fr))` } }}>
+          {items.map((item, index) => {
+            const displayColor = resolveColor(item.color)
+            const lastTwoColumnRow = items.length - (items.length % 2 || 2)
+
+            return (
+              <Box
+                key={item.label}
+                component={item.onClick ? 'button' : 'div'}
+                type={item.onClick ? 'button' : undefined}
+                onClick={item.onClick}
+                aria-pressed={item.onClick ? Boolean(item.active) : undefined}
+                sx={{
+                  boxSizing: 'border-box',
+                  minWidth: 0,
+                  p: '18px 20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '4px',
+                  textAlign: 'center',
+                  font: 'inherit',
+                  border: 'none',
+                  borderRight: {
+                    xs: index % 2 === 0 && index < items.length - 1 ? `1px solid ${dividerColor}` : 'none',
+                    md: index % columns < columns - 1 ? `1px solid ${dividerColor}` : 'none',
+                  },
+                  borderBottom: {
+                    xs: index < lastTwoColumnRow ? `1px solid ${dividerColor}` : 'none',
+                    md: 'none',
+                  },
+                  bgcolor: item.active ? activeBackground : 'transparent',
+                  boxShadow: item.active && showActiveIndicator ? 'inset 0 -2px 0 #0B4F96' : 'none',
+                  color: 'inherit',
+                  cursor: item.onClick ? 'pointer' : 'default',
+                  userSelect: item.onClick ? 'none' : 'auto',
+                  transition: 'background-color 160ms ease, box-shadow 160ms ease',
+                  ...(item.onClick && {
+                    '&:hover': {
+                      bgcolor: item.active ? activeBackground : hoverBackground,
+                    },
+                    '&:focus-visible': {
+                      outline: '2px solid rgba(11, 79, 150, 0.45)',
+                      outlineOffset: '-2px',
+                    },
+                  }),
+                }}
+              >
+                <Typography
+                  sx={{
+                    color: isDark ? '#A1A1AA' : '#475569',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    lineHeight: 1.35,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.label}
+                </Typography>
+                <Typography
+                  noWrap
+                  title={typeof item.value === 'string' ? item.value : undefined}
+                  sx={{
+                    maxWidth: '100%',
+                    fontSize: flushValueSize,
+                    fontWeight: 700,
+                    lineHeight: 1.3,
+                    color: displayColor,
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <AnimatedStatValue value={item.value} />
+                </Typography>
+                {item.hint && (
+                  <Typography
+                    sx={{
+                      maxWidth: '100%',
+                      fontSize: 12,
+                      lineHeight: 1.35,
+                      color: isDark ? '#71717A' : '#64748B',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {item.hint}
+                  </Typography>
+                )}
+              </Box>
+            )
+          })}
+        </Box>
+      </Paper>
+    )
   }
 
   return (
@@ -150,17 +273,17 @@ export default function SummaryStatCards({ items = [] }) {
                   opacity: 0,
                   transition: 'opacity 220ms ease',
                   background: isDark
-                    ? 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(96, 165, 250, 0.16), transparent 72%)'
-                    : 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(31, 58, 95, 0.08), transparent 72%)',
+                    ? 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(59, 130, 246, 0.12), transparent 72%)'
+                    : 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(11, 79, 150, 0.08), transparent 72%)',
                 },
                 '&:hover': {
                   transform: 'translateY(-2px)',
                   boxShadow: isDark
-                    ? '0 6px 18px rgba(0, 0, 0, 0.28)'
+                    ? '0 6px 18px rgba(0, 0, 0, 0.36)'
                     : '0 6px 18px rgba(15, 23, 42, 0.07)',
                   borderColor: item.onClick
                     ? (item.color ? displayColor : 'primary.main')
-                    : (isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(31, 58, 95, 0.24)'),
+                    : (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(11, 79, 150, 0.28)'),
                   '&::after': { opacity: 1 },
                 },
               }}

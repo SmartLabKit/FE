@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ExpandMore, NorthEast } from '@mui/icons-material'
+import { ArrowForward as ArrowIcon, ExpandMore, NorthEast } from '@mui/icons-material'
 import { Box, Button, Divider, Stack, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'
 import { replenishmentCount, reportValue } from './operationsDashboardData'
@@ -11,7 +11,7 @@ const rowSx = {
   '@media (pointer: coarse)': { minHeight: 44 },
 }
 
-function MetricLink({ label, value, to, color = 'primary.main', nested = false }) {
+function MetricLink({ label, value, to, color = 'primary.main', nested = false, arrowIcon }) {
   return (
     <Button
       component={Link} to={to}
@@ -30,15 +30,16 @@ function MetricLink({ label, value, to, color = 'primary.main', nested = false }
       </Typography>
       <Stack component="span" direction="row" spacing={1} sx={{ alignItems: 'center', color, flexShrink: 0 }}>
         <Typography component="span" variant="body2" sx={{ fontWeight: 800 }}>{value}</Typography>
-        {!nested && <NorthEast fontSize="inherit" />}
+        {!nested && (arrowIcon || <NorthEast fontSize="inherit" />)}
       </Stack>
     </Button>
   )
 }
 
-export default function StockMetrics({ counts, balance, balanceTo, issue }) {
+export default function StockMetrics({ counts, balance, balanceTo, issue, internalLinkArrow = false }) {
   const [expanded, setExpanded] = useState(true)
   const { totalComponents, outOfStockCount, belowMinStockCount, stockValue } = counts.data ?? {}
+  const arrowIcon = internalLinkArrow ? <ArrowIcon fontSize="inherit" /> : undefined
   const available = totalComponents != null && outOfStockCount != null && totalComponents >= outOfStockCount
     ? totalComponents - outOfStockCount : null
 
@@ -47,6 +48,7 @@ export default function StockMetrics({ counts, balance, balanceTo, issue }) {
       <MetricLink
         label="Mã linh kiện còn hàng" to={inventoryReportPath('All')}
         value={reportValue(counts, available, (n) => formatNumber(n) + ' / ' + formatNumber(totalComponents))}
+        arrowIcon={arrowIcon}
       />
       <Box>
         <Button aria-expanded={expanded} onClick={() => setExpanded((open) => !open)} sx={rowSx}>
@@ -67,9 +69,9 @@ export default function StockMetrics({ counts, balance, balanceTo, issue }) {
           </Box>
         )}
       </Box>
-      <MetricLink label="Tổng tồn (linh kiện)" to={balanceTo} value={reportValue(balance, balance.data?.totalClosingQty)} />
-      <MetricLink label="Giá trị tồn kho" color="success.main" to={inventoryReportPath()} value={reportValue(counts, stockValue, formatMoney)} />
-      <MetricLink {...issue} />
+      <MetricLink label="Tổng tồn (linh kiện)" to={balanceTo} value={reportValue(balance, balance.data?.totalClosingQty)} arrowIcon={arrowIcon} />
+      <MetricLink label="Giá trị tồn kho" color="success.main" to={inventoryReportPath()} value={reportValue(counts, stockValue, formatMoney)} arrowIcon={arrowIcon} />
+      <MetricLink {...issue} arrowIcon={arrowIcon} />
     </Stack>
   )
 }

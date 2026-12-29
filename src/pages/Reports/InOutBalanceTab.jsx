@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Checkbox, FormControlLabel, Grid, TextField, Tooltip } from '@mui/material'
+import { Box, Checkbox, FormControlLabel, TextField, Tooltip } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
 import { formatMoney, formatNumber, stockCardPath } from './reportFormat'
-import { ReportBar, ReportSection, ReportTable, StatTile } from './reportUi'
+import { FlatMetricGrid, ReportBar, ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 15
 
@@ -188,6 +188,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [] })
         subtitle="Tồn cuối kỳ = Tồn đầu kỳ + Nhập trong kỳ − Xuất trong kỳ · Hệ số quay vòng = Xuất ÷ Tồn bình quân (bấm một dòng để xem Thẻ kho)"
         loading={query.loading}
         error={query.error}
+        metricBand
         action={
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
@@ -218,33 +219,22 @@ export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [] })
         }
       >
         {data && (
-          <Grid container spacing={2} sx={{ p: 2 }}>
-            <Grid size={{ xs: 6, sm: 4, md: canSeeMoney ? 2 : 2.4 }}>
-              <StatTile label="Tổng tồn đầu kỳ" value={formatNumber(data.totalOpeningQty)} />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4, md: canSeeMoney ? 2 : 2.4 }}>
-              <StatTile label="Tổng nhập trong kỳ" value={`+${formatNumber(data.totalInQty)}`} valueColor="#2e7d32" />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4, md: canSeeMoney ? 2 : 2.4 }}>
-              <StatTile label="Tổng xuất trong kỳ" value={`−${formatNumber(data.totalOutQty)}`} valueColor="#c62828" />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4, md: canSeeMoney ? 2 : 2.4 }}>
-              <StatTile label="Tổng tồn cuối kỳ" value={formatNumber(data.totalClosingQty)} />
-            </Grid>
-            <Grid size={{ xs: 6, sm: 4, md: canSeeMoney ? 2 : 2.4 }}>
-              <StatTile
-                label="Hệ số quay vòng"
-                value={formatTurnover(overallTurnover)}
-                hint="Xuất ÷ Tồn bình quân"
-                valueColor={overallTurnover != null && overallTurnover >= 1 ? '#2e7d32' : '#1F3A5F'}
-              />
-            </Grid>
-            {canSeeMoney && (
-              <Grid size={{ xs: 6, sm: 4, md: 2 }}>
-                <StatTile label="Giá trị tồn cuối kỳ" value={formatMoney(data.totalClosingValue || 0)} />
-              </Grid>
-            )}
-          </Grid>
+          <FlatMetricGrid
+            columns={{ xs: 1, sm: 2, md: canSeeMoney ? 3 : 5 }}
+            items={[
+              { label: 'Tổng tồn đầu kỳ', value: formatNumber(data.totalOpeningQty) },
+              { label: 'Tổng nhập trong kỳ', value: `+${formatNumber(data.totalInQty)}`, valueColor: '#2e7d32' },
+              { label: 'Tổng xuất trong kỳ', value: `−${formatNumber(data.totalOutQty)}`, valueColor: '#c62828' },
+              { label: 'Tổng tồn cuối kỳ', value: formatNumber(data.totalClosingQty) },
+              {
+                label: 'Hệ số quay vòng',
+                value: formatTurnover(overallTurnover),
+                hint: 'Xuất ÷ Tồn bình quân',
+                valueColor: overallTurnover != null && overallTurnover >= 1 ? '#2e7d32' : '#1F3A5F',
+              },
+              ...(canSeeMoney ? [{ label: 'Giá trị tồn cuối kỳ', value: formatMoney(data.totalClosingValue || 0) }] : []),
+            ]}
+          />
         )}
         <ReportTable
           rows={rows}

@@ -6,11 +6,16 @@ interface BreadcrumbContextValue {
   /** Nhãn ngữ cảnh cấp 2 do trang con đẩy lên (vd: mã lớp IOT403_FA28_01). */
   subLabel: string | null
   setSubLabel: (label: string | null) => void
+  /** Thông tin phụ hiển thị cạnh tiêu đề Topbar (vd: khoảng ngày báo cáo). */
+  meta: string | null
+  setMeta: (meta: string | null) => void
 }
 
 const BreadcrumbContext = createContext<BreadcrumbContextValue>({
   subLabel: null,
   setSubLabel: () => {},
+  meta: null,
+  setMeta: () => {},
 })
 
 /**
@@ -20,13 +25,15 @@ const BreadcrumbContext = createContext<BreadcrumbContextValue>({
 export function BreadcrumbProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [subLabel, setSubLabel] = useState<string | null>(null)
+  const [meta, setMeta] = useState<string | null>(null)
 
   useEffect(() => {
     setSubLabel(null)
+    setMeta(null)
   }, [pathname])
 
   return (
-    <BreadcrumbContext.Provider value={{ subLabel, setSubLabel }}>
+    <BreadcrumbContext.Provider value={{ subLabel, setSubLabel, meta, setMeta }}>
       {children}
     </BreadcrumbContext.Provider>
   )
@@ -50,4 +57,20 @@ export function useBreadcrumbLabel(label?: string | null) {
       setSubLabel(null)
     }
   }, [label, setSubLabel])
+}
+
+/**
+ * Hook tiện ích để trang con đồng bộ thông tin phụ (meta) cạnh tiêu đề Topbar
+ * và tự động dọn dẹp khi rời trang.
+ */
+export function useBreadcrumbMeta(meta?: string | null) {
+  const { setMeta } = useBreadcrumb()
+
+  useEffect(() => {
+    const trimmed = meta ? String(meta).trim() : ''
+    setMeta(trimmed || null)
+    return () => {
+      setMeta(null)
+    }
+  }, [meta, setMeta])
 }

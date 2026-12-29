@@ -75,6 +75,53 @@ function getSemesterTerm(startDate) {
   return { term, year: Number(startDate.slice(0, 4)) }
 }
 
+function getFilterFieldSx(theme) {
+  const isDark = theme.palette.mode === 'dark'
+  const textColor = isDark ? '#FAFAFA' : '#0F172A'
+  const mutedColor = isDark ? '#A1A1AA' : '#64748B'
+  const outlineColor = isDark ? 'rgba(255,255,255,0.14)' : '#CBD5E1'
+  const fieldBackground = isDark ? '#18181B' : '#FFFFFF'
+  const focusRing = '0 0 0 2px rgba(11, 79, 150, 0.14)'
+
+  return {
+    bgcolor: 'transparent',
+    '& .MuiOutlinedInput-root, &.MuiOutlinedInput-root': {
+      height: 36,
+      borderRadius: '8px',
+      bgcolor: fieldBackground,
+      color: textColor,
+      fontSize: 12.5,
+      boxShadow: 'none',
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderColor: outlineColor,
+        borderWidth: '1px',
+        borderRadius: '8px',
+      },
+      '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: outlineColor },
+      '&.Mui-focused': { boxShadow: focusRing },
+      '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+        borderColor: '#0B4F96',
+        borderWidth: '1px',
+      },
+    },
+    '& .MuiOutlinedInput-input': {
+      py: 0,
+      color: textColor,
+      fontSize: 12.5,
+      '&::placeholder': { color: mutedColor, opacity: 1 },
+    },
+    '& .MuiSelect-select': {
+      display: 'flex',
+      alignItems: 'center',
+      minHeight: 'unset',
+      py: 0,
+      pr: '32px',
+      color: textColor,
+    },
+    '& .MuiSelect-icon': { color: mutedColor },
+  }
+}
+
 /** Kỳ đã kết thúc: bị khoá (không hoạt động) hoặc đã qua ngày kết thúc. */
 function isSemesterEnded(semester, today) {
   return !semester.isActive || String(semester.endDate || '').split('T')[0] < today
@@ -635,22 +682,22 @@ export default function SemesterClassManager({ onNext }) {
             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', fontSize: 15 }}>
               Chọn học kỳ
             </Typography>
-            <FormControl size="small" sx={{ minWidth: 118 }}>
+            <FormControl size="small" sx={{ minWidth: 118, bgcolor: 'transparent' }}>
               <Select
                 value={statusFilter}
                 onChange={handleStatusChange}
-                sx={{ fontSize: 12.5, height: 32, borderRadius: 1.5 }}
+                sx={(theme) => getFilterFieldSx(theme)}
               >
                 <MenuItem value="open">Đang mở</MenuItem>
                 <MenuItem value="ended">Đã kết thúc</MenuItem>
                 <MenuItem value="all">Tất cả kỳ</MenuItem>
               </Select>
             </FormControl>
-            <FormControl size="small" sx={{ minWidth: 100 }}>
+            <FormControl size="small" sx={{ minWidth: 100, bgcolor: 'transparent' }}>
               <Select
                 value={selectedYear}
                 onChange={handleYearChange}
-                sx={{ fontSize: 12.5, height: 32, borderRadius: 1.5 }}
+                sx={(theme) => getFilterFieldSx(theme)}
               >
                 <MenuItem value="all">Mọi năm</MenuItem>
                 {availableYears.map((year) => (
@@ -661,17 +708,24 @@ export default function SemesterClassManager({ onNext }) {
           </Box>
 
           <Button
+            variant="text"
             size="small"
             startIcon={<AddIcon fontSize="small" />}
             onClick={handleOpenCreateSemester}
             sx={{
               textTransform: 'none',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: 13,
-              color: (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#1e293b'),
-              borderRadius: 1.5,
-              px: 1.5,
-              '&:hover': { bgcolor: 'action.hover' },
+              color: (theme) => theme.palette.mode === 'dark' ? '#60A5FA' : '#0B4F96',
+              borderRadius: '8px',
+              height: 36,
+              px: 1.25,
+              boxShadow: 'none',
+              bgcolor: 'transparent',
+              '&:hover': {
+                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#EFF6FF',
+                boxShadow: 'none',
+              },
             }}
           >
             Thêm kỳ
@@ -775,11 +829,11 @@ export default function SemesterClassManager({ onNext }) {
                             borderRadius: 1.75,
                             cursor: 'pointer',
                             bgcolor: isSelected
-                              ? (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 41, 59, 0.055)')
+                              ? (t) => (t.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)')
                               : 'transparent',
                             transition: 'background-color 140ms ease',
                             '&:hover': {
-                              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.1)' : 'rgba(30, 41, 59, 0.035)'),
+                              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.035)'),
                             },
                           }}
                         >
@@ -814,11 +868,11 @@ export default function SemesterClassManager({ onNext }) {
                                   justifyContent: leftPct > 40 ? 'flex-end' : 'flex-start',
                                   overflow: 'hidden',
                                   bgcolor: isSelected
-                                    ? (t) => (t.palette.mode === 'dark' ? '#334155' : '#1e293b')
-                                    : (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.2)' : '#dbe4ef'),
+                                    ? (t) => (t.palette.mode === 'dark' ? '#2563EB' : '#0B4F96')
+                                    : (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : '#E2E8F0'),
                                   color: isSelected
-                                    ? '#ffffff'
-                                    : (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#334155'),
+                                    ? '#FFFFFF'
+                                    : (t) => (t.palette.mode === 'dark' ? '#FAFAFA' : '#334155'),
                                   transition: 'all 140ms ease',
                                 }}
                               >
@@ -851,7 +905,7 @@ export default function SemesterClassManager({ onNext }) {
                         bottom: 20,
                         left: `calc(156px + (100% - 164px) * ${timeline.todayPct / 100})`,
                         width: '1.5px',
-                        bgcolor: (t) => (t.palette.mode === 'dark' ? '#94a3b8' : '#334155'),
+                        bgcolor: (t) => (t.palette.mode === 'dark' ? '#A1A1AA' : '#334155'),
                         zIndex: 2,
                       }}
                     >
@@ -943,17 +997,16 @@ export default function SemesterClassManager({ onNext }) {
                 setClassSearch(e.target.value)
                 setClassPage(0)
               }}
-              sx={{
+              sx={(theme) => ({
+                ...getFilterFieldSx(theme),
                 flex: { xs: '1 1 180px', sm: '0 0 205px' },
                 minWidth: 0,
-                bgcolor: 'background.paper',
-                '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 12.5, height: 36 },
-              }}
+              })}
               slotProps={{
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
-                      <SearchIcon sx={{ color: 'text.secondary', fontSize: 17 }} />
+                      <SearchIcon sx={{ color: (theme) => theme.palette.mode === 'dark' ? '#A1A1AA' : '#64748B', fontSize: 17 }} />
                     </InputAdornment>
                   ),
                 },
@@ -961,7 +1014,7 @@ export default function SemesterClassManager({ onNext }) {
             />
 
             {availableCourseOptions.length > 0 && (
-              <FormControl size="small" sx={{ minWidth: 165, maxWidth: 230, bgcolor: 'background.paper' }}>
+              <FormControl size="small" sx={{ minWidth: 165, maxWidth: 230, bgcolor: 'transparent' }}>
                 <Select
                   value={effectiveCourseFilter}
                   displayEmpty
@@ -986,17 +1039,16 @@ export default function SemesterClassManager({ onNext }) {
                       },
                     },
                   }}
-                  sx={{
-                    borderRadius: 2,
-                    fontSize: 12.5,
-                    height: 36,
+                  sx={(theme) => ({
+                    ...getFilterFieldSx(theme),
                     fontWeight: effectiveCourseFilter === 'all' ? 500 : 600,
                     '& .MuiSelect-select': {
+                      ...getFilterFieldSx(theme)['& .MuiSelect-select'],
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                     },
-                  }}
+                  })}
                 >
                   <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>
                     Tất cả môn
@@ -1012,7 +1064,7 @@ export default function SemesterClassManager({ onNext }) {
               </FormControl>
             )}
 
-            <FormControl size="small" sx={{ minWidth: 160, bgcolor: 'background.paper' }}>
+            <FormControl size="small" sx={{ minWidth: 160, bgcolor: 'transparent' }}>
               <Select
                 value={instructorFilter}
                 displayEmpty
@@ -1026,12 +1078,10 @@ export default function SemesterClassManager({ onNext }) {
                   transformOrigin: { vertical: 'top', horizontal: 'left' },
                   PaperProps: { sx: { mt: 0.5, maxHeight: 280 } },
                 }}
-                sx={{
-                  borderRadius: 2,
-                  fontSize: 12.5,
-                  height: 36,
+                sx={(theme) => ({
+                  ...getFilterFieldSx(theme),
                   fontWeight: instructorFilter === 'all' ? 500 : 600,
-                }}
+                })}
               >
                 <MenuItem value="all" sx={{ fontSize: 13, fontWeight: 600 }}>Tất cả phân công</MenuItem>
                 <MenuItem value="assigned" sx={{ fontSize: 13 }}>Đã có giảng viên</MenuItem>
@@ -1046,17 +1096,20 @@ export default function SemesterClassManager({ onNext }) {
               onClick={handleOpenCreateClass}
               disabled={!selectedSemesterId}
               sx={{
-                bgcolor: '#1e293b',
-                color: '#ffffff',
+                bgcolor: (theme) => theme.palette.mode === 'dark' ? '#2563EB' : '#0B4F96',
+                color: '#FFFFFF',
                 textTransform: 'none',
-                fontWeight: 700,
-                borderRadius: 2,
+                fontWeight: 600,
+                borderRadius: '8px',
                 fontSize: 12.5,
                 height: 36,
                 px: 2,
                 boxShadow: 'none',
                 whiteSpace: 'nowrap',
-                '&:hover': { bgcolor: '#0f172a', boxShadow: 'none' },
+                '&:hover': {
+                  bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1D4ED8' : '#093D75',
+                  boxShadow: 'none',
+                },
               }}
             >
               Thêm lớp
@@ -1137,7 +1190,7 @@ export default function SemesterClassManager({ onNext }) {
                             sx={{
                               fontWeight: 700,
                               fontSize: 13,
-                              color: (t) => (t.palette.mode === 'dark' ? '#93c5fd' : '#1f3a5f'),
+                              color: 'primary.main',
                             }}
                           >
                             {cls.classCode}
@@ -1178,7 +1231,7 @@ export default function SemesterClassManager({ onNext }) {
                                 width: 64,
                                 height: 5,
                                 borderRadius: 999,
-                                bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148,163,184,0.2)' : '#e2e8f0'),
+                                bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : '#e2e8f0'),
                                 overflow: 'hidden',
                               }}
                             >
@@ -1187,7 +1240,7 @@ export default function SemesterClassManager({ onNext }) {
                                   width: `${ratio}%`,
                                   height: '100%',
                                   borderRadius: 999,
-                                  bgcolor: ratio >= 100 ? '#059669' : '#334155',
+                                  bgcolor: ratio >= 100 ? '#059669' : ((t) => (t.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96')),
                                 }}
                               />
                             </Box>

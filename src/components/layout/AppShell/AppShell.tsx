@@ -18,7 +18,7 @@ import { SHELL_COLORS, SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from '.
  * AppShell: khung chung (Sidebar + Topbar + vùng nội dung).
  * Menu lọc theo roles/permissions của user từ AuthContext (/api/auth/me).
  */
-export default function AppShell({ children, currentRole, currentUser: propUser, activeMenuKey }: AppShellProps) {
+export default function AppShell({ children, currentRole, currentUser: propUser, activeMenuKey, headerActions }: AppShellProps) {
   const { user, logout, hasPermission } = useAuth() as {
     user?: (ShellUser & { mustChangePassword?: boolean }) | null
     logout: () => Promise<void>
@@ -118,7 +118,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
             inset: 0,
             zIndex: 9999,
             pointerEvents: 'none',
-            background: 'linear-gradient(90deg, #0F172A 0%, #162033 88%, #1E3A5F 100%)',
+            background: 'linear-gradient(90deg, #09090B 0%, #121215 88%, #18181B 100%)',
             borderLeft: '2px solid rgba(96, 165, 250, 0.7)',
             willChange: 'transform',
             '@keyframes skLoginSweepOut': {
@@ -184,6 +184,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
           user={currentUser}
           currentRole={currentRole}
           navItems={items}
+          headerActions={headerActions}
           onOpenMobileMenu={() => setMobileOpen(true)}
           onGoProfile={() => navigate('/profile')}
           onLogout={handleRequestLogout}

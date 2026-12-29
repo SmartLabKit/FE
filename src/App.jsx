@@ -1,9 +1,10 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Box, CircularProgress } from '@mui/material'
 
 import { AuthProvider } from './context/AuthContext'
 import { BreadcrumbProvider } from './context/BreadcrumbContext'
+import { ColorModeProvider, isPublicLightRoute } from './context/ColorModeContext.jsx'
 import RequireRole from './components/common/RequireRole'
 
 const HomePage = lazy(() => import('./pages/HomePage'))
@@ -55,13 +56,23 @@ function RouteFallback() {
   )
 }
 
+function RouteAwareColorModeProvider({ children }) {
+  const { pathname } = useLocation()
+  return (
+    <ColorModeProvider forceLight={isPublicLightRoute(pathname)}>
+      {children}
+    </ColorModeProvider>
+  )
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <BreadcrumbProvider>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
+        <RouteAwareColorModeProvider>
+          <BreadcrumbProvider>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
               {/* Trang mặc định & Giới thiệu */}
               <Route path="/" element={<HomePage />} />
               <Route path="/homepage" element={<HomePage />} />
@@ -130,6 +141,7 @@ function App() {
             </Routes>
           </Suspense>
         </BreadcrumbProvider>
+        </RouteAwareColorModeProvider>
       </BrowserRouter>
     </AuthProvider>
   )

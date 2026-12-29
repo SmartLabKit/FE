@@ -28,6 +28,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   ExpandMore as ExpandMoreIcon,
@@ -219,6 +220,13 @@ export default function TeamFormationTab({
   onOpenMoveMember,
   onOpenManualAssign,
 }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const cardBorderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+  const selectedStudentBackground = isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)'
+  const primaryButtonBackground = isDark ? '#FAFAFA' : '#0B4F96'
+  const primaryButtonHover = isDark ? '#E4E4E7' : '#083D75'
+
   // Dữ liệu tổng quan chia nhóm từ backend
   const [overview, setOverview] = useState(null)
   const [classStudents, setClassStudents] = useState([])
@@ -551,51 +559,53 @@ export default function TeamFormationTab({
     overview.maxTeamSize !== undefined
 
   const choosing = overview.studentsCanChangeTeams === true
+  const isExpired = isSettingsConfigured && !choosing
   const needsLecturer = unassignedCount > 0 || (overview.underMinTeamCount ?? 0) > 0
   const sizes = planSizes(studyingStudentsCount, Number(minTeamSize), Number(maxTeamSize))
   const teams = overview.teams || []
 
   return (
-    <Stack spacing={1.75} sx={{ width: '100%', minWidth: 0 }}>
+    <Stack spacing={0} sx={{ width: '100%', minWidth: 0 }}>
       {/* KHỐI 1: Dải trạng thái + số liệu tóm tắt gọn 1 khối */}
       <Box
         sx={{
           px: 2,
-          py: 1.5,
-          borderRadius: 2,
-          bgcolor: 'action.hover',
-          border: '1px solid',
-          borderColor: 'divider',
-          borderLeft: '3.5px solid',
-          borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#64748b',
+          py: 2.5,
+          borderBottom: `1px solid ${cardBorderColor}`,
+          bgcolor: 'transparent',
         }}
       >
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          spacing={1.25}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <DotStatus
-              color={!isSettingsConfigured ? 'default' : choosing ? 'info' : needsLecturer ? 'warning' : 'default'}
-              label={
-                !isSettingsConfigured
-                  ? 'Chưa mở chọn nhóm'
-                  : choosing
-                    ? `Đang mở chọn nhóm${overview.deadline ? ` · đến ${formatDeadlineDisplay(overview.deadline)}` : ''}`
-                    : 'Đã hết hạn chọn nhóm'
-              }
-              sx={{ '& span:last-of-type': { fontWeight: 750, fontSize: 14 } }}
-            />
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.35 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
+            {isExpired ? (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: isDark ? '#A1A1AA' : '#64748B', flexShrink: 0 }} />
+                <Typography sx={{ fontWeight: 750, fontSize: 14, color: isDark ? '#FAFAFA' : '#0F172A' }}>
+                  Đã hết hạn chọn nhóm
+                </Typography>
+              </Box>
+            ) : (
+              <DotStatus
+                color={!isSettingsConfigured ? 'default' : choosing ? 'info' : 'default'}
+                label={
+                  !isSettingsConfigured
+                    ? 'Chưa mở chọn nhóm'
+                    : `Đang mở chọn nhóm${overview.deadline ? ` · đến ${formatDeadlineDisplay(overview.deadline)}` : ''}`
+                }
+                sx={{ '& span:last-of-type': { fontWeight: 750, fontSize: 14 } }}
+              />
+            )}
+            <Typography
+              variant="caption"
+              sx={{ color: isExpired ? (isDark ? '#A1A1AA' : '#64748B') : 'text.secondary', display: 'block', mt: 0.35 }}
+            >
               <strong>{studyingStudentsCount}</strong> SV đang học · <strong>{overview.teamCount ?? 0}</strong> nhóm
               {' · '}
-              <Box component="span" sx={{ color: unassignedCount > 0 ? '#d97706' : 'inherit', fontWeight: unassignedCount > 0 ? 700 : 400 }}>
+              <Box component="span" sx={{ color: isExpired ? 'inherit' : unassignedCount > 0 ? '#d97706' : 'inherit', fontWeight: unassignedCount > 0 ? 700 : 400 }}>
                 {unassignedCount} chưa có nhóm
               </Box>
               {' · '}
-              <Box component="span" sx={{ color: (overview.underMinTeamCount ?? 0) > 0 ? '#d97706' : 'inherit', fontWeight: (overview.underMinTeamCount ?? 0) > 0 ? 700 : 400 }}>
+              <Box component="span" sx={{ color: isExpired ? 'inherit' : (overview.underMinTeamCount ?? 0) > 0 ? '#d97706' : 'inherit', fontWeight: (overview.underMinTeamCount ?? 0) > 0 ? 700 : 400 }}>
                 {overview.underMinTeamCount ?? 0} nhóm thiếu người
               </Box>
             </Typography>
@@ -613,12 +623,25 @@ export default function TeamFormationTab({
               onClick={handleAutoAssign}
               disabled={autoAssigning}
               startIcon={autoAssigning ? <CircularProgress size={16} color="inherit" /> : null}
-              sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', boxShadow: 'none', flexShrink: 0 }}
+              sx={{
+                whiteSpace: 'nowrap',
+                fontWeight: 600,
+                textTransform: 'none',
+                borderRadius: '8px',
+                boxShadow: 'none',
+                flexShrink: 0,
+                ml: 'auto',
+                color: isDark ? '#FAFAFA' : '#0F172A',
+                backgroundColor: isDark ? '#27272A' : '#FFFFFF',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid #CBD5E1',
+                '&:hover': { backgroundColor: isDark ? '#3F3F46' : '#F8FAFC', boxShadow: 'none' },
+                '& .MuiSvgIcon-root': { color: isDark ? '#FAFAFA' : '#0F172A' },
+              }}
             >
               Chia nhóm tự động
             </Button>
           )}
-        </Stack>
+        </Box>
         {autoMessage && (
           <Alert severity={autoMessage.severity} onClose={() => setAutoMessage(null)} sx={{ mt: 1.25 }}>
             {autoMessage.text}
@@ -627,14 +650,12 @@ export default function TeamFormationTab({
       </Box>
 
       {/* KHỐI 2: Cấu hình nhóm gọn 1 hàng */}
-      <Paper
-        variant="outlined"
+      <Box
         sx={{
           px: 2,
-          py: 1.5,
-          borderRadius: 2,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
+          py: 2.5,
+          borderBottom: `1px solid ${cardBorderColor}`,
+          bgcolor: 'transparent',
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, mb: 1.25 }}>
@@ -692,12 +713,17 @@ export default function TeamFormationTab({
               disabled={savingSettings}
               startIcon={savingSettings ? <CircularProgress size={15} color="inherit" /> : <SaveIcon fontSize="small" />}
               sx={{
-                fontWeight: 700,
+                fontWeight: 600,
                 px: 2,
                 height: 40,
-                borderRadius: 1.75,
+                borderRadius: '8px',
                 textTransform: 'none',
                 whiteSpace: 'nowrap',
+                color: isDark ? '#09090B' : '#FFFFFF',
+                backgroundColor: primaryButtonBackground,
+                '&:hover': { backgroundColor: primaryButtonHover },
+                boxShadow: 'none',
+                '& .MuiSvgIcon-root': { color: isDark ? '#09090B' : '#FFFFFF' },
               }}
             >
               Lưu
@@ -724,27 +750,26 @@ export default function TeamFormationTab({
             </Typography>
           )}
         </Box>
-      </Paper>
+      </Box>
 
       {/* ======================================================================
           KHỐI 4: CARD BẢNG "NHÓM TRONG LỚP ({teamCount})"
           ====================================================================== */}
-      <Paper
-        variant="outlined"
+      <Box
         sx={{
-          p: { xs: 2, sm: 2.5 },
-          borderRadius: 2,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
+          px: 2,
+          py: 2.5,
+          borderBottom: `1px solid ${cardBorderColor}`,
+          bgcolor: 'transparent',
         }}
       >
         <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary', mb: 1.5 }}>
           Nhóm trong lớp ({overview.teamCount ?? 0})
         </Typography>
 
-        <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.5, overflowX: 'auto' }}>
+        <TableContainer sx={{ overflowX: 'auto', maxHeight: 'none', overflowY: 'visible' }}>
           <Table size="small" sx={{ '& th, & td': { px: 0.7, whiteSpace: 'nowrap' }, '& td': { fontSize: 13 } }}>
-            <TableHead sx={{ bgcolor: 'action.hover' }}>
+            <TableHead sx={{ bgcolor: 'transparent', '& .MuiTableCell-root': { borderBottom: `1px solid ${cardBorderColor}` } }}>
               <TableRow>
                 <TableCell sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>NHÓM</TableCell>
                 <TableCell sx={{ py: 1.1, fontWeight: 800, fontSize: 10.5, color: 'text.secondary' }}>TRƯỞNG NHÓM</TableCell>
@@ -765,7 +790,7 @@ export default function TeamFormationTab({
                 </TableCell>
               </TableRow>
             </TableHead>
-            <TableBody>
+            <TableBody sx={{ '& .MuiTableCell-root': { borderBottom: `1px solid ${cardBorderColor}` }, '& tr:last-child td': { borderBottom: 0 } }}>
               {teams.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
@@ -791,12 +816,12 @@ export default function TeamFormationTab({
                       </TableCell>
 
                       {/* Cột 3: THÀNH VIÊN */}
-                      <TableCell align="center" sx={{ py: 1.3, fontWeight: 600 }}>
+                      <TableCell align="center" sx={{ py: 1.3, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                         {effectiveMax != null ? `${team.acceptedCount}/${effectiveMax}` : `${team.acceptedCount} thành viên`}
                       </TableCell>
 
                       {/* Cột 4: LỜI MỜI CHỜ */}
-                      <TableCell align="center" sx={{ py: 1.3, color: 'text.secondary' }}>
+                      <TableCell align="center" sx={{ py: 1.3, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                         {team.pendingCount ?? 0}
                       </TableCell>
 
@@ -851,18 +876,16 @@ export default function TeamFormationTab({
             </TableBody>
           </Table>
         </TableContainer>
-      </Paper>
+      </Box>
 
       {/* ======================================================================
           KHỐI 5: CARD "SINH VIÊN CHƯA CÓ NHÓM ({unassignedCount})"
           ====================================================================== */}
-      <Paper
-        variant="outlined"
+      <Box
         sx={{
-          p: { xs: 2, sm: 2.5 },
-          borderRadius: 2,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
+          px: 2,
+          py: 2.5,
+          bgcolor: 'transparent',
         }}
       >
         {/* Header: Tiêu đề bên trái, nút xếp đã chọn bên phải */}
@@ -938,28 +961,25 @@ export default function TeamFormationTab({
               const locked = isNotActivated(student)
 
               return (
-                <Paper
+                <Box
                   key={student.studentProfileId}
-                  variant="outlined"
                   onClick={() => {
                     if (!choosing && !locked) toggleStudentSelection(student.studentProfileId)
                   }}
                   sx={{
                     p: 1.5,
-                    borderRadius: 1.5,
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1.25,
                     cursor: choosing ? 'default' : locked ? 'not-allowed' : 'pointer',
                     opacity: locked ? 0.6 : 1,
-                    borderColor: isChecked ? 'primary.main' : '#e2e8f0',
-                    bgcolor: isChecked ? '#f0f7ff' : '#ffffff',
-                    transition: 'border-color 150ms ease, background-color 150ms ease',
+                    borderBottom: `1px solid ${cardBorderColor}`,
+                    bgcolor: isChecked ? selectedStudentBackground : 'transparent',
+                    transition: 'background-color 150ms ease',
                     '&:hover': locked
                       ? {}
                       : {
-                          borderColor: 'primary.main',
-                          bgcolor: isChecked ? '#f0f7ff' : '#f8fafc',
+                          bgcolor: isChecked ? selectedStudentBackground : 'action.hover',
                         },
                   }}
                 >
@@ -997,7 +1017,7 @@ export default function TeamFormationTab({
                       </Typography>
                     )}
                   </Box>
-                </Paper>
+                </Box>
               )
             })}
           </Box>
@@ -1011,7 +1031,7 @@ export default function TeamFormationTab({
         >
           Lời mời đang chờ của bạn được xếp sẽ tự bị từ chối.
         </Typography>
-      </Paper>
+      </Box>
 
       {/* ======================================================================
           MODAL 1: TỰ XẾP (AUTO-ASSIGN PREVIEW)

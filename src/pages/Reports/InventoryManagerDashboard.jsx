@@ -123,7 +123,6 @@ function MonthlyStockChart({ balance, balanceTo, monthLabel }) {
   return (
     <ReportSection
       title="Nhập – xuất kho"
-      subtitle="Từ đầu tháng đến hôm nay"
       action={<TextLink to={balanceTo}>Xem chi tiết</TextLink>}
       loading={balance.loading}
       error={balance.error}
@@ -236,7 +235,7 @@ export default function InventoryManagerDashboard() {
           <DashboardWork key={selected} groups={groups} selected={selected} clear={() => setSelected('')} />
         </Grid>
         <Grid size={{ xs: 12, lg: 5 }}>
-          <ReportSection title="Tồn kho và sự cố" subtitle="Số liệu hiện tại · Tất cả phòng lab">
+          <ReportSection title="Tồn kho và sự cố" >
             {(counts.error || monthly.balance.error || issues.error) && (
               <Alert severity="warning" sx={{ m: 2 }}>Một số số liệu kho và sự cố chưa tải được.</Alert>
             )}

@@ -22,8 +22,8 @@ function notificationMeta(notification, isDark) {
   if (key.includes('kiểm kê') || key.includes('audit')) {
     return {
       icon: <AuditIcon sx={{ fontSize: 18 }} />,
-      color: isDark ? '#93C5FD' : '#1F3A5F',
-      bg: isDark ? 'rgba(59, 130, 246, 0.16)' : '#eff6ff',
+      color: isDark ? '#60A5FA' : '#0B4F96',
+      bg: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.08)',
     }
   }
   if (key.includes('mượn') || key.includes('trả') || key.includes('borrow')) {
@@ -113,10 +113,19 @@ export default function NotificationMenu() {
       <IconButton
         size="small"
         sx={{
-          width: 36,
-          height: 36,
+          width: 34,
+          height: 34,
           borderRadius: '50%',
-          color: 'text.secondary',
+          bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
+          color: isDark ? '#FAFAFA' : '#0F172A',
+          border: '1px solid',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#CBD5E1',
+          transition: 'border-color 160ms ease, color 160ms ease, background-color 160ms ease',
+          '&:hover': {
+            borderColor: 'primary.main',
+            color: 'primary.main',
+            bgcolor: 'primary.light',
+          },
           '&:hover .sk-bell-icon': {
             animation: 'skBellRing 520ms cubic-bezier(0.36, 0.07, 0.19, 0.97)',
           },
@@ -131,9 +140,14 @@ export default function NotificationMenu() {
           slotProps={{
             badge: {
               style: {
-                fontSize: 11,
-                height: 16,
-                minWidth: 16,
+                fontSize: 10.5,
+                height: 17,
+                minWidth: 17,
+                padding: '0 4px',
+                top: -3,
+                right: -3,
+                backgroundColor: isDark ? '#2563EB' : '#0B4F96',
+                color: '#FFFFFF',
                 animation: bellRinging ? 'skBadgePop 420ms cubic-bezier(0.34, 1.56, 0.64, 1)' : undefined,
               },
             },
@@ -203,7 +217,7 @@ export default function NotificationMenu() {
             sx={{
               display: 'inline-flex',
               p: 0.4,
-              bgcolor: isDark ? 'rgba(148, 163, 184, 0.12)' : '#F1F5F9',
+              bgcolor: isDark ? '#121215' : '#F1F5F9',
               borderRadius: '10px',
               gap: 0.5,
             }}
@@ -231,9 +245,9 @@ export default function NotificationMenu() {
                     font: 'inherit',
                     fontSize: 12.5,
                     fontWeight: active ? 700 : 500,
-                    color: active ? (isDark ? '#F8FAFC' : '#0F172A') : 'text.secondary',
-                    bgcolor: active ? (isDark ? '#2D3A52' : '#FFFFFF') : 'transparent',
-                    boxShadow: active ? (isDark ? '0 1px 3px rgba(0,0,0,0.3)' : '0 1px 3px rgba(15, 23, 42, 0.08)') : 'none',
+                    color: active ? (isDark ? '#FAFAFA' : '#0F172A') : 'text.secondary',
+                    bgcolor: active ? (isDark ? '#27272A' : '#FFFFFF') : 'transparent',
+                    boxShadow: active ? (isDark ? '0 1px 3px rgba(0,0,0,0.35)' : '0 1px 3px rgba(15, 23, 42, 0.08)') : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -248,15 +262,15 @@ export default function NotificationMenu() {
                       fontWeight: 700,
                       bgcolor: active
                         ? isDark
-                          ? 'rgba(147, 197, 253, 0.2)'
-                          : '#EFF6FF'
+                          ? 'rgba(59, 130, 246, 0.14)'
+                          : 'rgba(11, 79, 150, 0.08)'
                         : isDark
-                          ? 'rgba(148, 163, 184, 0.18)'
+                          ? 'rgba(255, 255, 255, 0.08)'
                           : '#E2E8F0',
                       color: active
                         ? isDark
-                          ? '#93C5FD'
-                          : '#1F3A5F'
+                          ? '#60A5FA'
+                          : '#0B4F96'
                         : 'text.secondary',
                     }}
                   >
@@ -301,11 +315,11 @@ export default function NotificationMenu() {
                     bgcolor: notification.isRead
                       ? 'background.paper'
                       : isDark
-                        ? 'rgba(148, 163, 184, 0.08)'
+                        ? 'rgba(59, 130, 246, 0.08)'
                         : '#F8FAFC',
                     borderTop: index > 0 ? '1px dashed' : 'none',
                     borderColor: 'divider',
-                    '&:hover': { bgcolor: isDark ? 'rgba(148, 163, 184, 0.14)' : '#F1F5F9' },
+                    '&:hover': { bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9' },
                   }}
                 >
                   <Box sx={{ position: 'relative', flexShrink: 0 }}>
@@ -342,7 +356,7 @@ export default function NotificationMenu() {
                       <Typography
                         sx={{
                           fontSize: 13,
-                          color: isDark ? '#F1F5F9' : '#0F172A',
+                          color: isDark ? '#FAFAFA' : '#0F172A',
                           fontWeight: notification.isRead ? 500 : 700,
                           lineHeight: 1.4,
                         }}
@@ -377,7 +391,7 @@ export default function NotificationMenu() {
         )}
 
         <Divider sx={{ borderColor: 'divider' }} />
-        <Box sx={{ p: 1, textAlign: 'center', bgcolor: isDark ? 'rgba(15, 23, 42, 0.35)' : '#FAFAFA' }}>
+        <Box sx={{ p: 1, textAlign: 'center', bgcolor: isDark ? '#121215' : '#FAFAFA' }}>
           <Button
             size="small"
             fullWidth

@@ -18,7 +18,6 @@ import {
   Close as CloseIcon,
   ExpandLess as ExpandLessIcon,
   ExpandMore as ExpandMoreIcon,
-  KeyboardDoubleArrowLeft as CollapseIcon,
   ViewSidebarOutlined as OpenSidebarIcon,
 } from '@mui/icons-material'
 import BrandLogo from '../../common/BrandLogo'
@@ -66,26 +65,30 @@ const navTooltipSlotProps = {
 }
 
 const SIDEBAR_LIGHT_THEME = {
-  bg: '#161B2E',
-  border: 'rgba(255, 255, 255, 0.08)',
-  text: '#CBD5E1',
-  textActive: '#FFFFFF',
-  muted: '#94A3B8',
-  hoverBg: 'rgba(255, 255, 255, 0.06)',
-  activeBg: '#283046',
+  bg: '#FFFFFF',
+  border: '#CBD5E1',
+  subLine: '#D8E0EB',
+  text: '#334155',
+  textActive: '#0B4F96',
+  muted: '#64748B',
+  hoverBg: '#F1F5F9',
+  activeBg: '#DBEAFE',
+  activeIndicator: '#0B4F96',
 }
 
 const SIDEBAR_DARK_THEME = {
-  bg: '#121824',
-  border: 'rgba(148, 163, 184, 0.14)',
-  text: '#B8C4DA',
-  textActive: '#F8FAFC',
-  muted: '#8A99B5',
-  hoverBg: 'rgba(148, 163, 184, 0.08)',
-  activeBg: '#1E293B',
+  bg: '#09090B',
+  border: 'rgba(255, 255, 255, 0.08)',
+  subLine: 'rgba(255, 255, 255, 0.16)',
+  text: '#A1A1AA',
+  textActive: '#FAFAFA',
+  muted: '#71717A',
+  hoverBg: 'rgba(255, 255, 255, 0.05)',
+  activeBg: 'rgba(59, 130, 246, 0.12)',
+  activeIndicator: '#60A5FA',
 }
 
-const focusRing = { outline: `2px solid ${SHELL_COLORS.focusRing}`, outlineOffset: 2 }
+const focusRing = { outline: '2px solid rgba(96, 165, 250, 0.5)', outlineOffset: 2 }
 
 export default function Sidebar({
   items,
@@ -101,6 +104,9 @@ export default function Sidebar({
 }: SidebarProps) {
   const theme = useTheme()
   const SIDEBAR_THEME = theme.palette.mode === 'dark' ? SIDEBAR_DARK_THEME : SIDEBAR_LIGHT_THEME
+  const logoVariant = theme.palette.mode === 'dark' ? 'white' : 'default'
+  const collapseIconColor = theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.72)' : '#64748B'
+  const hoverText = theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A'
   // Mobile luôn hiển thị dạng mở rộng
   const isCollapsed = variant === 'desktop' && collapsed
   const width = isCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
@@ -231,7 +237,7 @@ export default function Sidebar({
               }}
             >
               <Box className="sk-logo" sx={{ display: 'flex' }}>
-                <BrandLogo collapsed variant="white" />
+                <BrandLogo collapsed variant={logoVariant} />
               </Box>
               <OpenSidebarIcon className="sk-open" />
             </IconButton>
@@ -257,7 +263,7 @@ export default function Sidebar({
                 '&:focus-visible': focusRing,
               }}
             >
-              <BrandLogo color={SIDEBAR_THEME.textActive} variant="white" />
+              <BrandLogo color={theme.palette.mode === 'dark' ? '#FFFFFF' : '#0B4F96'} variant={logoVariant} />
             </Box>
             {variant === 'desktop' ? (
               <Tooltip title="Thu gọn thanh bên" arrow slotProps={navTooltipSlotProps}>
@@ -274,7 +280,9 @@ export default function Sidebar({
                     '&.Mui-focusVisible': focusRing,
                   }}
                 >
-                  <CollapseIcon fontSize="small" />
+                  <Typography component="span" aria-hidden="true" sx={{ fontSize: 24, lineHeight: 1, color: collapseIconColor }}>
+                    «
+                  </Typography>
                 </IconButton>
               </Tooltip>
             ) : (
@@ -282,7 +290,13 @@ export default function Sidebar({
                 size="small"
                 onClick={onCloseMobile}
                 aria-label="Đóng menu"
-                sx={{ width: 34, height: 34, borderRadius: '50%', color: SHELL_COLORS.textMuted }}
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  color: SIDEBAR_THEME.muted,
+                  '&:hover': { bgcolor: SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                }}
               >
                 <CloseIcon fontSize="small" />
               </IconButton>
@@ -303,7 +317,7 @@ export default function Sidebar({
           overflowY: 'auto',
           overflowX: 'hidden',
           scrollbarWidth: 'thin',
-          scrollbarColor: '#cbd5e1 transparent',
+          scrollbarColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.14) transparent' : 'rgba(15, 23, 42, 0.2) transparent',
         }}
       >
         {pillRect && (
@@ -328,11 +342,11 @@ export default function Sidebar({
                   content: '""',
                   position: 'absolute',
                   left: 0,
-                  top: '22%',
-                  bottom: '22%',
+                  top: 0,
+                  bottom: 0,
                   width: 3,
-                  borderRadius: '0 4px 4px 0',
-                  bgcolor: '#60A5FA',
+                  borderRadius: '3px 0 0 3px',
+                  bgcolor: SIDEBAR_THEME.activeIndicator,
                 },
               }),
             }}
@@ -376,7 +390,10 @@ export default function Sidebar({
                 bgcolor: active && (hasChildren || !pillRect) ? SIDEBAR_THEME.activeBg : 'transparent',
                 color: active ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
                 transition: 'background-color 0.15s ease, color 0.15s ease',
-                '&:hover': { bgcolor: active ? (hasChildren ? SIDEBAR_THEME.activeBg : 'transparent') : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                '&:hover': {
+                  bgcolor: active ? (hasChildren ? SIDEBAR_THEME.activeBg : 'transparent') : SIDEBAR_THEME.hoverBg,
+                  color: active ? SIDEBAR_THEME.textActive : hoverText,
+                },
                 '&.Mui-focusVisible': { bgcolor: SIDEBAR_THEME.hoverBg, ...focusRing },
               }}
             >
@@ -400,7 +417,7 @@ export default function Sidebar({
                 <>
                   <ListItemText
                     primary={item.label}
-                    slotProps={{ primary: { fontSize: 13, fontWeight: active ? 700 : 500, noWrap: true } }}
+                    slotProps={{ primary: { fontSize: 13, fontWeight: active ? 600 : 500, noWrap: true } }}
                   />
                   {hasChildren && (
                     groupOpen
@@ -438,7 +455,7 @@ export default function Sidebar({
                       mt: 0.25,
                       ml: 2.25,
                       pl: 1.25,
-                      borderLeft: `1px solid ${SIDEBAR_THEME.border}`,
+                      borderLeft: `1px solid ${SIDEBAR_THEME.subLine}`,
                     }}
                   >
                     {item.children!.map((child) => {
@@ -458,12 +475,15 @@ export default function Sidebar({
                               zIndex: 1,
                               bgcolor: childActive && !pillRect ? SIDEBAR_THEME.activeBg : 'transparent',
                               color: childActive ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
-                              '&:hover': { bgcolor: childActive ? 'transparent' : SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                              '&:hover': {
+                                bgcolor: childActive ? 'transparent' : SIDEBAR_THEME.hoverBg,
+                                color: childActive ? SIDEBAR_THEME.textActive : hoverText,
+                              },
                             }}
                           >
                             <ListItemText
                               primary={child.label}
-                              slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 700 : 500, noWrap: true } }}
+                              slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 600 : 500, noWrap: true } }}
                             />
                             {childCount > 0 && (
                               <Badge
@@ -500,15 +520,17 @@ export default function Sidebar({
               minWidth: 210,
               py: 0.75,
               px: 0.75,
-              border: `1px solid ${SHELL_COLORS.border}`,
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              boxShadow: theme.palette.mode === 'dark' ? '0 12px 32px rgba(0, 0, 0, 0.5)' : '0 8px 24px rgba(15, 23, 42, 0.1)',
             },
           },
         }}
       >
         {flyout && (
           <Box>
-            <Typography sx={{ px: 1.25, py: 0.5, fontSize: 11, fontWeight: 700, color: SHELL_COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Typography sx={{ px: 1.25, py: 0.5, fontSize: 11, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
               {flyout.item.label}
             </Typography>
             <List disablePadding>
@@ -527,14 +549,17 @@ export default function Sidebar({
                       py: 0.65,
                       px: 1.25,
                       mb: 0.2,
-                      bgcolor: childActive ? SHELL_COLORS.primarySoft : 'transparent',
-                      color: childActive ? SHELL_COLORS.primary : SHELL_COLORS.navText,
-                      '&:hover': { bgcolor: childActive ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
+                      bgcolor: childActive ? SIDEBAR_THEME.activeBg : 'transparent',
+                      color: childActive ? SIDEBAR_THEME.textActive : SIDEBAR_THEME.text,
+                      '&:hover': {
+                        bgcolor: childActive ? SIDEBAR_THEME.activeBg : SIDEBAR_THEME.hoverBg,
+                        color: childActive ? SIDEBAR_THEME.textActive : hoverText,
+                      },
                     }}
                   >
                     <ListItemText
                       primary={child.label}
-                      slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 700 : 500 } }}
+                      slotProps={{ primary: { fontSize: 13, fontWeight: childActive ? 600 : 500 } }}
                     />
                     {childCount > 0 && (
                       <Badge

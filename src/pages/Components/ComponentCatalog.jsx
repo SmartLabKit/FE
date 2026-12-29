@@ -534,8 +534,8 @@ export default function ComponentCatalog() {
                       transition: 'opacity 220ms ease',
                       background: (theme) =>
                         theme.palette.mode === 'dark'
-                          ? 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(96, 165, 250, 0.16), transparent 70%)'
-                          : 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(31, 58, 95, 0.08), transparent 70%)',
+                          ? 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(59, 130, 246, 0.12), transparent 70%)'
+                          : 'radial-gradient(260px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(11, 79, 150, 0.08), transparent 70%)',
                     },
                     '&:hover': {
                       transform: 'translateY(-3px)',
@@ -560,7 +560,7 @@ export default function ComponentCatalog() {
                       sx={{
                         width: '100%',
                         height: { xs: 150, sm: 180, md: 200 },
-                        bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#253147' : '#F4F6F9'),
+                        bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#121215' : '#F8FAFC'),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

@@ -7,7 +7,7 @@ import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { getAllPages } from '../../utils/pagination'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile, WarrantyRemainingChip } from './reportUi'
+import { FlatMetricGrid, ReportSection, ReportTable, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
 
@@ -104,7 +104,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const categoryValues = sortedCategories.slice(0, 3)
   const otherCategoryValue = sortedCategories.slice(3).reduce((sum, item) => sum + Number(item.value || 0), 0)
   if (otherCategoryValue > 0) categoryValues.push({ key: 'Khác', value: otherCategoryValue })
-
   const [prevRoomId, setPrevRoomId] = useState(roomId)
   if (prevRoomId !== roomId) {
     setPrevRoomId(roomId)
@@ -116,20 +115,21 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   return (
     <>
       {canSeeMoney && (
-        <ReportSection title="Giá trị tồn kho" subtitle="Thiết bị theo giá mua, vật tư tiêu hao theo giá nhập gần nhất" loading={stockValue.loading} error={stockValue.error}>
+        <ReportSection title="Giá trị tồn kho" loading={stockValue.loading} error={stockValue.error} metricBand>
           {stockValue.data && (
             <>
-              <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-                <Grid size={{ xs: 12, sm: 4 }}><StatTile label="Tổng giá trị" value={formatMoney(stockValue.data.totalValue)} /></Grid>
-                <Grid size={{ xs: 12, sm: 4 }}><StatTile label="Thiết bị (trong kho và đang mượn)" value={formatMoney(stockValue.data.unitValue)} /></Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <StatTile
-                    label="Vật tư tiêu hao"
-                    value={formatMoney(stockValue.data.consumableValue)}
-                    hint={stockValue.data.unpricedComponents > 0 ? `${stockValue.data.unpricedComponents} vật tư chưa có giá nhập, chưa tính` : undefined}
-                  />
-                </Grid>
-              </Grid>
+              <FlatMetricGrid
+                columns={{ xs: 1, sm: 2, md: 3 }}
+                items={[
+                  { label: 'Tổng giá trị', value: formatMoney(stockValue.data.totalValue) },
+                  { label: 'Thiết bị (trong kho và đang mượn)', value: formatMoney(stockValue.data.unitValue) },
+                  {
+                    label: 'Vật tư tiêu hao',
+                    value: formatMoney(stockValue.data.consumableValue),
+                    hint: stockValue.data.unpricedComponents > 0 ? `${stockValue.data.unpricedComponents} vật tư chưa có giá nhập, chưa tính` : undefined,
+                  },
+                ]}
+              />
               <Grid container>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <ShareDonut
@@ -176,9 +176,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Tồn kho theo linh kiện"
-        subtitle={status === 'BelowMinStock'
-          ? 'Chỉ gồm mã còn hàng có tổng tồn toàn hệ thống, kể cả đang mượn, dưới mức tối thiểu'
-          : 'Sẵn sàng, đang mượn, mất / thanh lý'}
         loading={summary.loading}
         error={summary.error}
         action={
@@ -232,7 +229,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Linh kiện sắp hết"
-        subtitle="Tồn và đang mượn ở mọi lab cộng lại thấp hơn mức tối thiểu, thiếu nhiều nhất trước"
         loading={lowStock.loading}
         error={lowStock.error}
         action={
@@ -268,7 +264,6 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
 
       <ReportSection
         title="Sắp hết bảo hành"
-        subtitle="Thiết bị giá trị cao, hết hạn sớm nhất trước"
         loading={warranty.loading}
         error={warranty.error}
         action={

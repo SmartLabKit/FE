@@ -1,36 +1,60 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { createSmartLabTheme } from '../theme/index.js'
 
 const STORAGE_KEY = 'smartlab-color-mode'
+const PUBLIC_LIGHT_ROUTES = new Set(['/', '/homepage', '/login', '/forgot-password', '/reset-password'])
+
+export function isPublicLightRoute(pathname = '/') {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  return PUBLIC_LIGHT_ROUTES.has(normalized)
+}
+
+function readSavedMode() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved === 'dark' ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
 
 const ColorModeContext = createContext({
   mode: 'light',
   toggleColorMode: () => {},
 })
 
-export function ColorModeProvider({ children }) {
-  const [mode, setMode] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY)
-      return saved === 'dark' ? 'dark' : 'light'
-    } catch {
-      return 'light'
-    }
-  })
+export function ColorModeProvider({ children, forceLight = false }) {
+  const [savedMode, setSavedMode] = useState(readSavedMode)
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = mode
-    try {
-      localStorage.setItem(STORAGE_KEY, mode)
-    } catch {
-      // ignore storage errors
-    }
-  }, [mode])
+  const activeMode = forceLight ? 'light' : savedMode
+
+  const lightTheme = useMemo(() => createSmartLabTheme('light'), [])
+  const darkTheme = useMemo(() => createSmartLabTheme('dark'), [])
+  const theme = activeMode === 'dark' ? darkTheme : lightTheme
+
+  // Chỉ cập nhật attribute trên DOM, không ghi đè preference đã lưu trong localStorage
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-theme', activeMode)
+  }, [activeMode])
 
   const toggleColorMode = useCallback((event) => {
-    const nextMode = mode === 'light' ? 'dark' : 'light'
+    const nextMode = savedMode === 'light' ? 'dark' : 'light'
+    const persistMode = () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, nextMode)
+      } catch {
+        // ignore storage errors
+      }
+      setSavedMode(nextMode)
+    }
+
+    if (forceLight) {
+      persistMode()
+      return
+    }
+
     const reducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -40,7 +64,7 @@ export function ColorModeProvider({ children }) {
       typeof document === 'undefined' ||
       typeof document.startViewTransition !== 'function'
     ) {
-      setMode(nextMode)
+      persistMode()
       return
     }
 
@@ -62,9 +86,9 @@ export function ColorModeProvider({ children }) {
 
     document.documentElement.dataset.themeReveal = 'true'
     const transition = document.startViewTransition(() => {
-      document.documentElement.dataset.theme = nextMode
+      document.documentElement.setAttribute('data-theme', nextMode)
       flushSync(() => {
-        setMode(nextMode)
+        persistMode()
       })
     })
 
@@ -89,10 +113,12 @@ export function ColorModeProvider({ children }) {
     transition.finished.finally(() => {
       delete document.documentElement.dataset.themeReveal
     })
-  }, [mode])
+  }, [forceLight, savedMode])
 
-  const value = useMemo(() => ({ mode, toggleColorMode }), [mode, toggleColorMode])
-  const theme = useMemo(() => createSmartLabTheme(mode), [mode])
+  const value = useMemo(
+    () => ({ mode: activeMode, toggleColorMode }),
+    [activeMode, toggleColorMode]
+  )
 
   return (
     <ColorModeContext.Provider value={value}>

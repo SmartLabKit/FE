@@ -1,15 +1,14 @@
 import { useMemo } from 'react'
 import {
   Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
-  TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography,
+  TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography, useTheme,
 } from '@mui/material'
-import { ArrowForward } from '@mui/icons-material'
+import { ArrowForward, InboxOutlined } from '@mui/icons-material'
 import { Link } from 'react-router-dom'
 import { formatNumber, toLabel } from './reportFormat'
 import { useTableSort } from '../../hooks/useTableSort'
+import { UI_TOKENS } from '../../theme/index.js'
 
-
-const headCellSx = { fontWeight: 700, color: 'text.primary' }
 
 export function WarrantyRemainingChip({ daysLeft }) {
   const label = daysLeft <= 0 ? 'hôm nay' : `${daysLeft} ngày`
@@ -18,28 +17,41 @@ export function WarrantyRemainingChip({ daysLeft }) {
 }
 
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
-export function ReportSection({ title, subtitle, action, loading, error, children, sx = [] }) {
+export function ReportSection({ title, subtitle, action, loading, error, children, metricBand = false, sx = [] }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#CBD5E1'
+
   return (
     <Paper
-      variant="outlined"
-      sx={[{ borderColor: 'divider', borderRadius: 1.5, mb: 2, overflow: 'hidden' }, ...(Array.isArray(sx) ? sx : [sx])]}
+      elevation={0}
+      sx={[
+        {
+          bgcolor: isDark ? '#18181B' : '#FFFFFF',
+          border: `1px solid ${borderColor}`,
+          boxShadow: isDark ? 'none' : UI_TOKENS.shadow.subtle,
+          borderRadius: '14px',
+          mb: 2,
+          overflow: 'hidden',
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     >
       <Box
         sx={{
-          px: 2,
-          py: 1.5,
+          px: 2.5,
+          py: 1.75,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 2,
           flexWrap: 'wrap',
-          borderBottom: '1px solid',
-          borderColor: 'divider',
+          borderBottom: `1px solid ${metricBand ? (isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0') : borderColor}`,
         }}
       >
         <Box>
-          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>{title}</Typography>
-          {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{subtitle}</Typography>}
+          <Typography sx={{ fontWeight: 700, fontSize: 15, color: 'text.primary' }}>{title}</Typography>
+          {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12, mt: 0.25 }}>{subtitle}</Typography>}
         </Box>
         {action}
       </Box>
@@ -56,6 +68,74 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
         children
       )}
     </Paper>
+  )
+}
+
+export function FlatMetricGrid({ items, columns }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255,255,255,0.10)' : '#E2E8F0'
+  const labelColor = isDark ? '#A1A1AA' : '#475569'
+  const valueColor = isDark ? '#FAFAFA' : '#0F172A'
+  const breakpoints = Object.entries(columns)
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        width: '100%',
+        gridTemplateColumns: Object.fromEntries(breakpoints.map(([breakpoint, count]) => [
+          breakpoint,
+          `repeat(${count}, minmax(0, 1fr))`,
+        ])),
+        borderBottom: `1px solid ${dividerColor}`,
+      }}
+    >
+      {items.map((item, index) => {
+        const borderRight = {}
+        const borderBottom = {}
+        breakpoints.forEach(([breakpoint, count]) => {
+          const lastRowStart = items.length - (items.length % count || count)
+          borderRight[breakpoint] = index % count < count - 1 ? `1px solid ${dividerColor}` : 'none'
+          borderBottom[breakpoint] = index < lastRowStart ? `1px solid ${dividerColor}` : 'none'
+        })
+
+        return (
+          <Box
+            key={item.label}
+            sx={{
+              minWidth: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              textAlign: 'center',
+              p: '18px 20px',
+              gap: '6px',
+              borderRight,
+              borderBottom,
+            }}
+          >
+            <Typography sx={{ color: labelColor, fontSize: 13, lineHeight: 1.35, whiteSpace: 'nowrap' }}>
+              {item.label}
+            </Typography>
+            <Typography
+              sx={{
+                fontWeight: 700,
+                fontSize: 'clamp(18px, 1.6vw, 24px)',
+                lineHeight: 1.2,
+                color: item.valueColor || valueColor,
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {item.value}
+            </Typography>
+            {item.hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{item.hint}</Typography>}
+          </Box>
+        )
+      })}
+    </Box>
   )
 }
 
@@ -80,7 +160,6 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
       sx={{
         borderColor: selected ? color : 'divider',
         bgcolor: selected ? 'action.selected' : undefined,
-        boxShadow: 'none',
         height: '100%',
         transition: 'border-color 0.15s',
         ...(action ? { '&:hover': { borderColor: color } } : {}),
@@ -99,7 +178,24 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
  * pagination (tùy chọn): { page (bắt đầu từ 1), size, totalCount, onPageChange(page) }
  * onRowClick (tùy chọn): bấm vào dòng để mở trang chi tiết
  */
-export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, clientPagination, onRowClick }) {
+export function ReportTable({
+  columns,
+  rows,
+  rowKey,
+  emptyText = 'Không có dữ liệu.',
+  pagination,
+  clientPagination,
+  onRowClick,
+  compactEmpty = false,
+  emptyIcon: EmptyIcon = InboxOutlined,
+  hideEmptyPagination = false,
+  alignPaginationRight = false,
+  comfortableEdges = false,
+}) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#D8E0EB'
+
   const accessors = useMemo(() => {
     const map = {}
     const safeRows = Array.isArray(rows) ? rows : []
@@ -137,15 +233,39 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
   return (
     <>
       <TableContainer>
-        <Table size="small">
+        <Table size="small" sx={{ borderCollapse: 'collapse' }}>
           <TableHead>
-            <TableRow sx={{ bgcolor: 'action.hover' }}>
-              {columns.map((column) => {
+            <TableRow>
+              {columns.map((column, columnIndex) => {
                 const canSort = Boolean(accessors[column.key])
                 return (
-                  <TableCell key={column.key} align={column.align} sx={{ ...headCellSx, whiteSpace: 'nowrap' }}>
+                  <TableCell
+                    key={column.key}
+                    align={column.align}
+                    sx={{
+                      whiteSpace: 'nowrap',
+                      bgcolor: 'transparent',
+                      borderBottom: `1px solid ${dividerColor}`,
+                      color: isDark ? '#A1A1AA' : '#475569',
+                      fontWeight: 600,
+                      fontSize: '0.75rem',
+                      py: 1.25,
+                      px: 2,
+                      ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                      ...(comfortableEdges && columnIndex === 0 ? { pl: 3 } : {}),
+                      ...(comfortableEdges && columnIndex === columns.length - 1 ? { pr: 3 } : {}),
+                    }}
+                  >
                     {canSort ? (
-                      <TableSortLabel {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}>
+                      <TableSortLabel
+                        {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}
+                        sx={{
+                          color: isDark ? '#A1A1AA' : '#475569',
+                          '&:hover': { color: isDark ? '#A1A1AA' : '#475569' },
+                          '&.Mui-active': { color: isDark ? '#A1A1AA' : '#475569' },
+                          ...column.sortLabelSx,
+                        }}
+                      >
                         {column.label}
                       </TableSortLabel>
                     ) : (
@@ -162,10 +282,25 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
                 key={rowKey ? rowKey(row) : index}
                 hover
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                sx={onRowClick ? { cursor: 'pointer' } : undefined}
+                sx={{
+                  ...(onRowClick ? { cursor: 'pointer' } : {}),
+                  '&:last-child td': { borderBottom: 'none' },
+                }}
               >
-                {columns.map((column) => (
-                  <TableCell key={column.key} align={column.align}>
+                {columns.map((column, columnIndex) => (
+                  <TableCell
+                    key={column.key}
+                    align={column.align}
+                    sx={{
+                      py: 1.25,
+                      px: 2,
+                      borderBottom: `1px solid ${dividerColor}`,
+                      color: 'text.primary',
+                      ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                      ...(comfortableEdges && columnIndex === 0 ? { pl: 3 } : {}),
+                      ...(comfortableEdges && columnIndex === columns.length - 1 ? { pr: 3 } : {}),
+                    }}
+                  >
                     {column.render ? column.render(row) : row[column.key] ?? '—'}
                   </TableCell>
                 ))}
@@ -173,15 +308,20 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={columns.length} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                  {emptyText}
+                <TableCell colSpan={columns.length} align="center" sx={{ py: compactEmpty ? 2 : 4, color: 'text.secondary', borderBottom: 'none' }}>
+                  {compactEmpty ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
+                      <EmptyIcon sx={{ fontSize: 22, color: 'text.disabled' }} />
+                      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{emptyText}</Typography>
+                    </Box>
+                  ) : emptyText}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </TableContainer>
-      {effectivePagination && (
+      {effectivePagination && !(hideEmptyPagination && (effectivePagination.totalCount || 0) === 0) && (
         <TablePagination
           component="div"
           count={effectivePagination.totalCount || 0}
@@ -190,6 +330,10 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
           rowsPerPage={effectivePagination.size}
           rowsPerPageOptions={[effectivePagination.size]}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+          sx={alignPaginationRight ? {
+            '& .MuiTablePagination-toolbar': { justifyContent: 'flex-end' },
+            '& .MuiTablePagination-spacer': { display: 'none' },
+          } : undefined}
         />
       )}
     </>
@@ -214,7 +358,7 @@ export function GroupBars({ title, groups = [], valueKey = 'count', format = for
               sx={{
                 height: '100%',
                 width: `${(Number(group[valueKey] || 0) / max) * 100}%`,
-                bgcolor: '#1F3A5F',
+                bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96'),
                 borderRadius: 3,
               }}
             />
@@ -245,8 +389,8 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
                 height: 22,
                 flexShrink: 0,
                 borderRadius: '50%',
-                bgcolor: index === 0 ? '#1F3A5F' : 'action.hover',
-                color: index === 0 ? '#fff' : 'text.secondary',
+                bgcolor: index === 0 ? ((theme) => (theme.palette.mode === 'dark' ? '#2563EB' : '#0B4F96')) : 'action.hover',
+                color: index === 0 ? '#FFFFFF' : 'text.secondary',
                 fontSize: 12,
                 fontWeight: 700,
                 display: 'flex',
@@ -263,7 +407,14 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
               <Typography sx={{ fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{item.display ?? format(item.value)}</Typography>
             </Box>
             <Box sx={{ height: 6, bgcolor: 'action.hover', borderRadius: 3 }}>
-              <Box sx={{ height: '100%', width: `${(Number(item.value || 0) / max) * 100}%`, bgcolor: '#1F3A5F', borderRadius: 3 }} />
+              <Box
+                sx={{
+                  height: '100%',
+                  width: `${(Number(item.value || 0) / max) * 100}%`,
+                  bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96'),
+                  borderRadius: 3,
+                }}
+              />
             </Box>
             {item.caption && <Typography sx={{ color: 'text.secondary', fontSize: 11, mt: 0.3 }}>{item.caption}</Typography>}
           </Box>

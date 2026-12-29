@@ -42,25 +42,26 @@ export interface AppShellProps {
   children?: ReactNode
   headerTitle?: string
   headerSubtitle?: string
+  headerActions?: ReactNode
   currentRole?: string
   currentUser?: ShellUser
   activeMenuKey?: string
 }
 
-/** Bảng màu dùng chung dịu mắt, giảm độ chói, đồng bộ với theme chính. */
+/** Bảng màu dùng chung đồng bộ với brand #0B4F96 và theme chính. */
 export const SHELL_COLORS = {
-  primary: '#245B8E',
-  primaryDark: '#1B466E',
-  primarySoft: '#E4ECF5',
-  hoverBg: '#E6ECF2',
-  focusRing: 'rgba(36, 91, 142, 0.25)',
-  text: '#1E293B',
+  primary: '#0B4F96',
+  primaryDark: '#083A70',
+  primarySoft: 'rgba(11, 79, 150, 0.08)',
+  hoverBg: 'rgba(15, 23, 42, 0.05)',
+  focusRing: 'rgba(11, 79, 150, 0.32)',
+  text: '#0F172A',
   textMuted: '#64748B',
-  border: '#DCE2EA',
-  pageBg: '#E8ECEF',
-  sidebarBg: '#F2F5F8',
-  white: '#FAFBFD',
-  navText: '#475569',
+  border: '#CBD5E1',
+  pageBg: '#E2E8F0',
+  sidebarBg: '#FFFFFF',
+  white: '#FFFFFF',
+  navText: '#334155',
 } as const
 
 export const SIDEBAR_WIDTH_EXPANDED = 240
