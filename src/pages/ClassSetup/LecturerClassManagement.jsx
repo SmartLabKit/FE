@@ -33,6 +33,7 @@ import {
   Tabs,
   TextField,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   ChevronRight as ChevronRightIcon,
@@ -121,6 +122,8 @@ function statusLabel(status) {
 }
 
 export default function LecturerClassManagement() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
   const { hasRole } = useAuth()
   const isLecturer = hasRole('Lecturer')
   const [semesters, setSemesters] = useState([])
@@ -485,51 +488,67 @@ export default function LecturerClassManagement() {
           display: 'grid',
           gridTemplateColumns: { xs: '1fr', lg: '290px minmax(0, 1fr)' },
           alignItems: 'stretch',
-          gap: 2.5,
           minWidth: 0,
+          bgcolor: 'background.paper',
+          borderRadius: 2.5,
+          overflow: 'hidden',
         }}
       >
         {/* Cột trái: Học kỳ + Danh sách lớp */}
-        <Paper
-          variant="outlined"
+        <Box
           sx={{
-            p: 1.75,
-            borderColor: 'divider',
-            borderRadius: 2.5,
+            p: 2,
             minWidth: 0,
             position: { lg: 'sticky' },
             top: { lg: 76 },
             maxHeight: { lg: 'calc(100vh - 96px)' },
             display: 'flex',
             flexDirection: 'column',
-            gap: 1.25,
+            gap: 1.5,
+            borderRight: { lg: '1px solid' },
+            borderBottom: { xs: '1px solid', lg: 0 },
+            borderColor: 'divider',
+            bgcolor: isDark ? 'rgba(255, 255, 255, 0.015)' : 'rgba(248, 250, 252, 0.65)',
           }}
         >
-          <FormControl fullWidth size="small" sx={{ flexShrink: 0 }}>
-            <InputLabel id="lecturer-semester-label" shrink>Học kỳ</InputLabel>
-            <Select
-              labelId="lecturer-semester-label"
-              label="Học kỳ"
-              displayEmpty
-              value={semesterId}
-              onChange={(e) => {
-                setTeamFilter('')
-                setClassSearch('')
-                handleSemesterChange(e)
-              }}
-              MenuProps={{
-                disableScrollLock: true,
-                PaperProps: { sx: { maxHeight: 280 } },
+          <Box sx={{ flexShrink: 0 }}>
+            <Typography
+              component="label"
+              htmlFor="lecturer-semester-select"
+              sx={{
+                display: 'block',
+                mb: 0.75,
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: 'text.secondary',
               }}
             >
-              <MenuItem value="">Tất cả học kỳ</MenuItem>
-              {semesters.map((semester) => (
-                <MenuItem key={semester.semesterId} value={semester.semesterId}>
-                  {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+              Học kỳ
+            </Typography>
+            <FormControl fullWidth size="small">
+              <Select
+                id="lecturer-semester-select"
+                displayEmpty
+                value={semesterId}
+                onChange={(e) => {
+                  setTeamFilter('')
+                  setClassSearch('')
+                  handleSemesterChange(e)
+                }}
+                MenuProps={{
+                  disableScrollLock: true,
+                  PaperProps: { sx: { maxHeight: 280 } },
+                }}
+              >
+                <MenuItem value="">Tất cả học kỳ</MenuItem>
+                {semesters.map((semester) => (
+                  <MenuItem key={semester.semesterId} value={semester.semesterId}>
+                    {semester.semesterCode} · {semester.term} {semester.year}{semester.isActive ? ' (Đang mở)' : ''}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
 
           <Box sx={{ px: 0.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexShrink: 0 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 14, color: 'text.primary' }}>
@@ -613,12 +632,20 @@ export default function LecturerClassManagement() {
                         appearance: 'none',
                         border: '1px solid',
                         borderRadius: 1.75,
-                        borderColor: isSelected ? 'primary.main' : 'divider',
-                        bgcolor: isSelected ? 'rgba(0, 88, 190, 0.06)' : 'background.paper',
+                        borderColor: isSelected
+                          ? (isDark ? 'rgba(96, 165, 250, 0.32)' : 'rgba(11, 79, 150, 0.25)')
+                          : 'transparent',
+                        bgcolor: isSelected
+                          ? (isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)')
+                          : 'transparent',
                         transition: 'all 150ms ease',
                         '&:hover': {
-                          borderColor: 'primary.main',
-                          bgcolor: 'rgba(0, 88, 190, 0.04)',
+                          borderColor: isSelected
+                            ? (isDark ? 'rgba(96, 165, 250, 0.4)' : 'rgba(11, 79, 150, 0.32)')
+                            : 'divider',
+                          bgcolor: isSelected
+                            ? (isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(11, 79, 150, 0.09)')
+                            : 'action.hover',
                         },
                       }}
                     >
@@ -649,10 +676,10 @@ export default function LecturerClassManagement() {
               </Stack>
             )
           })()}
-        </Paper>
+        </Box>
 
-        {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2x2 */}
-        <Paper variant="outlined" sx={{ borderColor: 'divider', borderRadius: 2.5, minWidth: 0, overflow: 'hidden', bgcolor: 'background.paper' }}>
+        {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2 cột */}
+        <Box sx={{ minWidth: 0, overflow: 'hidden', bgcolor: 'background.paper' }}>
           {loadingClasses ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
               <CircularProgress />
@@ -683,7 +710,7 @@ export default function LecturerClassManagement() {
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, color: 'text.primary', lineHeight: 1.25 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 18, color: 'primary.main', lineHeight: 1.25 }}>
                       {selectedClass?.classCode || 'Lớp giảng dạy'}
                     </Typography>
                     {selectedClass?.semesterCode && (
@@ -766,7 +793,7 @@ export default function LecturerClassManagement() {
                           <Box
                             sx={{
                               display: 'grid',
-                              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
                               gap: 1.75,
                             }}
                           >
@@ -802,7 +829,7 @@ export default function LecturerClassManagement() {
                                           width: 30,
                                           height: 30,
                                           borderRadius: 1.5,
-                                          bgcolor: 'rgba(0, 88, 190, 0.08)',
+                                          bgcolor: 'primary.light',
                                           color: 'primary.main',
                                           display: 'flex',
                                           alignItems: 'center',
@@ -862,8 +889,10 @@ export default function LecturerClassManagement() {
                                               fontSize: 11,
                                               fontWeight: 700,
                                               bgcolor: palette[idx % palette.length],
-                                              border: '2px solid',
-                                              borderColor: 'background.paper',
+                                              color: '#FFFFFF',
+                                              boxShadow: `0 0 0 2px ${theme.palette.background.paper}`,
+                                              position: 'relative',
+                                              zIndex: 5 - idx,
                                             }}
                                           >
                                             {initial}
@@ -891,14 +920,27 @@ export default function LecturerClassManagement() {
                             <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.secondary', mb: 1 }}>
                               Chưa vào nhóm ({ungroupedFilteredStudents.length})
                             </Typography>
-                            <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
-                              <Table size="small">
+                            <TableContainer>
+                              <Table
+                                size="small"
+                                sx={{
+                                  '& .MuiTableCell-root': {
+                                    borderBottom: '1px solid',
+                                    borderColor: 'divider',
+                                  },
+                                  '& .MuiTableCell-head': {
+                                    bgcolor: 'transparent',
+                                    fontWeight: 700,
+                                    color: 'text.secondary',
+                                  },
+                                }}
+                              >
                                 <TableHead>
-                                  <TableRow sx={{ bgcolor: 'action.hover' }}>
-                                    <TableCell sx={{ fontWeight: 700 }}>Sinh viên</TableCell>
-                                    <TableCell sx={{ fontWeight: 700 }}>MSSV</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, display: { xs: 'none', sm: 'table-cell' } }}>Email</TableCell>
-                                    <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
+                                  <TableRow>
+                                    <TableCell>Sinh viên</TableCell>
+                                    <TableCell>MSSV</TableCell>
+                                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Email</TableCell>
+                                    <TableCell>Trạng thái</TableCell>
                                   </TableRow>
                                 </TableHead>
                                 <TableBody>
@@ -907,7 +949,7 @@ export default function LecturerClassManagement() {
                                       <TableCell sx={{ fontWeight: 600 }}>{studentName(student)}</TableCell>
                                       <TableCell sx={{ color: 'primary.main', fontWeight: 600 }}>{student.studentCode || '—'}</TableCell>
                                       <TableCell sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'table-cell' } }}>{student.email || '—'}</TableCell>
-                                      <TableCell><DotStatus color="default" label="Chưa vào nhóm" /></TableCell>
+                                      <TableCell><DotStatus color="warning" label="Chưa vào nhóm" /></TableCell>
                                     </TableRow>
                                   ))}
                                 </TableBody>
@@ -926,7 +968,7 @@ export default function LecturerClassManagement() {
               </Box>
             </Box>
           )}
-        </Paper>
+        </Box>
       </Box>
 
       <OriginDialog

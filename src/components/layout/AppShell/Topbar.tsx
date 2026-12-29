@@ -64,7 +64,10 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
   const rawBadgeColor = user.badgeColor || SHELL_COLORS.primary
   const isBrandBadge = rawBadgeColor.toUpperCase() === '#0B4F96' || rawBadgeColor.toUpperCase() === '#1F3A5F'
   const badgeColor = isDark && isBrandBadge ? '#60A5FA' : rawBadgeColor
-  const avatarBg = user.avatarBg || (isDark ? '#2563EB' : SHELL_COLORS.primary)
+  const isBrandAvatar = (user.avatarBg || '').toUpperCase() === '#0B4F96' || (user.avatarBg || '').toUpperCase() === '#1F3A5F'
+  const avatarBg = user.avatarBg
+    ? (isDark && isBrandAvatar ? '#2563EB' : user.avatarBg)
+    : (isDark ? '#2563EB' : SHELL_COLORS.primary)
   const roleText = getRoleLabel(user.roleLabel || user.roles?.[0])
   const currentRoleText = getRoleLabel(currentRole)
   const effectiveRole = currentRole || user.roleLabel || user.roles?.[0]
@@ -245,7 +248,14 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
           <SearchIcon fontSize="small" />
         </IconButton>
 
-        <Tooltip title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+        <Tooltip
+          title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+          slotProps={{
+            popper: {
+              modifiers: [{ name: 'offset', options: { offset: [0, 8] } }],
+            },
+          }}
+        >
           <IconButton
             onClick={(e) => toggleColorMode(e)}
             aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}

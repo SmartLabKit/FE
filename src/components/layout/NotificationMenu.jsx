@@ -140,9 +140,14 @@ export default function NotificationMenu() {
           slotProps={{
             badge: {
               style: {
-                fontSize: 11,
-                height: 16,
-                minWidth: 16,
+                fontSize: 10.5,
+                height: 17,
+                minWidth: 17,
+                padding: '0 4px',
+                top: -3,
+                right: -3,
+                backgroundColor: isDark ? '#2563EB' : '#0B4F96',
+                color: '#FFFFFF',
                 animation: bellRinging ? 'skBadgePop 420ms cubic-bezier(0.34, 1.56, 0.64, 1)' : undefined,
               },
             },

@@ -205,6 +205,22 @@ export function createSmartLabTheme(mode = 'light') {
         },
       },
     },
+    MuiAvatar: {
+      styleOverrides: {
+        colorDefault: {
+          backgroundColor: brand.button,
+          color: '#FFFFFF',
+        },
+      },
+    },
+    MuiBadge: {
+      styleOverrides: {
+        colorPrimary: {
+          backgroundColor: brand.button,
+          color: '#FFFFFF',
+        },
+      },
+    },
     MuiButton: {
       defaultProps: {
         disableElevation: true,
