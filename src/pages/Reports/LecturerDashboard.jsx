@@ -4,12 +4,13 @@ import {
   ArrowForward as ArrowIcon,
   AssignmentOutlined as ProjectIcon,
   CheckCircleOutlineRounded as CheckDoneIcon,
+  ExpandMore as ExpandMoreIcon,
   FactCheckOutlined as SubmissionIcon,
   InboxOutlined as InboxIcon,
   Inventory2Outlined as SupplementIcon,
 } from '@mui/icons-material'
 import {
-  Alert, Box, Button, ButtonBase, Grid, MenuItem, Paper, Snackbar, Stack, TextField, Typography,
+  Alert, Box, Button, ButtonBase, Grid, Menu, MenuItem, Paper, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -71,57 +72,103 @@ async function getClassTeamCounts(classIds) {
   return counts
 }
 
-function LecturerClassFilter({ id = 'lecturer-class-filter', classList, selectedClass, groupCounts, loading, onChange, sx }) {
+function LecturerClassFilter({ classList, selectedClass, groupCounts, loading, onChange }) {
+  const [anchorEl, setAnchorEl] = useState(null)
   const classLabel = (row) => {
     const count = groupCounts.data?.get(row.classId)
     return row.classCode + ' (' + (count == null ? (groupCounts.loading ? '…' : '—') : formatNumber(count)) + ')'
   }
+  const selectedLabel = selectedClass ? classLabel(selectedClass) : 'Tất cả lớp'
+  const closeMenu = () => setAnchorEl(null)
+  const selectClass = (classId) => {
+    onChange(classId)
+    closeMenu()
+  }
 
   return (
-    <Stack
-      direction="row"
-      sx={[{ alignItems: 'center', width: '100%' }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
-    >
-      <TextField
-        id={id}
-        select
-        size="small"
-        fullWidth
-        value={selectedClass?.classId ?? ''}
+    <>
+      <ButtonBase
+        aria-label={'Lớp phụ trách: ' + selectedLabel}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchorEl)}
         disabled={loading || classList.length === 0}
-        onChange={(event) => onChange(event.target.value)}
-        slotProps={{
-          select: {
-            displayEmpty: true,
-            renderValue: () => selectedClass ? classLabel(selectedClass) : 'Tất cả lớp',
-            inputProps: { 'aria-label': 'Lớp phụ trách' },
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+        sx={(theme) => ({
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          minWidth: 0,
+          maxWidth: { xs: 'calc(100vw - 200px)', sm: 250 },
+          px: 1,
+          py: 0.5,
+          border: 'none',
+          borderRadius: '7px',
+          bgcolor: 'transparent',
+          boxShadow: 'none',
+          color: theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A',
+          cursor: 'pointer',
+          fontSize: { xs: 14, sm: 15 },
+          fontWeight: 600,
+          lineHeight: 1.4,
+          textAlign: 'left',
+          whiteSpace: 'nowrap',
+          transition: 'background-color 160ms ease',
+          '&:hover, &[aria-expanded="true"]': {
+            bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F1F5F9',
           },
-        }}
-        sx={{
-          minWidth: { sm: 180 },
-          width: { xs: '100%', sm: 190 },
-          '& .MuiOutlinedInput-root': {
-            bgcolor: (theme) => theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
-            borderRadius: '8px',
+          '&.Mui-disabled': {
+            color: theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A',
+            opacity: 0.6,
           },
-          '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: (theme) => theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#E2E8F0',
-          },
-        }}
+        })}
       >
-        <MenuItem value="">Tất cả lớp</MenuItem>
+        <Typography component="span" noWrap sx={{ minWidth: 0, fontSize: 'inherit', fontWeight: 'inherit' }}>
+          {selectedLabel}
+        </Typography>
+        <ExpandMoreIcon
+          sx={(theme) => ({
+            flexShrink: 0,
+            fontSize: 18,
+            color: theme.palette.mode === 'dark' ? '#A1A1AA' : '#64748B',
+            transition: 'transform 160ms ease',
+            transform: anchorEl ? 'rotate(180deg)' : 'none',
+          })}
+        />
+      </ButtonBase>
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={closeMenu}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { minWidth: 220, borderRadius: '8px' } }, list: { sx: { py: 0.5 } } }}
+      >
+        <MenuItem
+          selected={!selectedClass}
+          onClick={() => selectClass('')}
+          sx={{ mx: 0.5, borderRadius: 1, justifyContent: 'space-between' }}
+        >
+          Tất cả lớp
+          {!selectedClass && <CheckDoneIcon fontSize="small" color="primary" />}
+        </MenuItem>
         {classList.map((row) => (
-          <MenuItem key={row.classId} value={row.classId}>
-            <Box>
+          <MenuItem
+            key={row.classId}
+            selected={selectedClass?.classId === row.classId}
+            onClick={() => selectClass(row.classId)}
+            sx={{ mx: 0.5, borderRadius: 1, justifyContent: 'space-between' }}
+          >
+            <Box sx={{ mr: 1 }}>
               <Typography variant="body2" sx={{ fontWeight: 700 }}>{classLabel(row)}</Typography>
               <Typography variant="caption" color="text.secondary">
                 {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
               </Typography>
             </Box>
+            {selectedClass?.classId === row.classId && <CheckDoneIcon fontSize="small" color="primary" />}
           </MenuItem>
         ))}
-      </TextField>
-    </Stack>
+      </Menu>
+    </>
   )
 }
 

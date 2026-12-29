@@ -88,12 +88,11 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
         minHeight: headerActions ? TOPBAR_HEIGHT : undefined,
         px: { xs: 1.5, sm: 3 },
         py: headerActions ? { xs: 1, sm: 0 } : 0,
-        display: headerActions ? 'grid' : 'flex',
-        gridTemplateColumns: headerActions
-          ? { xs: 'minmax(0, 1fr) auto', sm: 'minmax(0, 1fr) auto auto' }
-          : undefined,
+        display: headerActions ? { xs: 'grid', sm: 'flex' } : 'flex',
+        gridTemplateColumns: headerActions ? { xs: 'minmax(0, 1fr) auto' } : undefined,
+        gridTemplateRows: headerActions ? { xs: 'auto auto' } : undefined,
         gridTemplateAreas: headerActions
-          ? { xs: '"breadcrumb controls" "actions controls"', sm: '"breadcrumb actions controls"' }
+          ? { xs: '"breadcrumb controls" "breadcrumb controls"' }
           : undefined,
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -111,12 +110,33 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
       }}
     >
       {/* Cụm bên trái: nút menu mobile + Dynamic Breadcrumb */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: 1, gridArea: headerActions ? 'breadcrumb' : undefined }}>
+      <Box
+        sx={{
+          display: headerActions ? { xs: 'grid', sm: 'flex' } : 'flex',
+          gridTemplateColumns: headerActions ? { xs: '36px minmax(0, 1fr)' } : undefined,
+          gridTemplateRows: headerActions ? { xs: 'auto auto' } : undefined,
+          gridTemplateAreas: headerActions ? { xs: '"menu breadcrumb" "menu actions"' } : undefined,
+          alignItems: 'center',
+          columnGap: 1,
+          rowGap: headerActions ? { xs: 0.5, sm: 0 } : 0,
+          minWidth: 0,
+          flex: 1,
+          gridArea: headerActions ? 'breadcrumb' : undefined,
+        }}
+      >
         <IconButton
           edge="start"
           onClick={onOpenMobileMenu}
           aria-label="Mở menu"
-          sx={{ display: { md: 'none' }, width: 36, height: 36, borderRadius: '50%', color: 'text.primary', flexShrink: 0 }}
+          sx={{
+            display: { md: 'none' },
+            width: 36,
+            height: 36,
+            borderRadius: '50%',
+            color: 'text.primary',
+            flexShrink: 0,
+            gridArea: headerActions ? { xs: 'menu', sm: undefined } : undefined,
+          }}
         >
           <MenuIcon />
         </IconButton>
@@ -132,6 +152,7 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
               maxWidth: { xs: 200, sm: 448, md: 'none' },
               overflow: 'hidden',
               whiteSpace: 'nowrap',
+              gridArea: headerActions ? { xs: 'breadcrumb', sm: undefined } : undefined,
             }}
           >
             {breadcrumb.parent && (
@@ -213,15 +234,36 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
             )}
           </Box>
         )}
+        {headerActions && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              minWidth: 0,
+              ml: { xs: 0, sm: 0.5 },
+              gridArea: { xs: 'actions', sm: undefined },
+            }}
+          >
+            <Typography
+              component="span"
+              aria-hidden="true"
+              sx={{
+                mx: 1,
+                color: isDark ? 'rgba(255,255,255,0.28)' : '#94A3B8',
+                fontSize: { xs: 14, sm: 16 },
+                fontWeight: 400,
+                userSelect: 'none',
+                display: { xs: 'none', sm: 'inline' },
+              }}
+            >
+              /
+            </Typography>
+            {headerActions}
+          </Box>
+        )}
       </Box>
 
-      {headerActions && (
-        <Box sx={{ gridArea: 'actions', minWidth: 0, width: { xs: '100%', sm: 'auto' }, pl: { xs: 0, sm: 1.5 }, ml: { xs: 0, sm: 1.5 }, borderLeft: { xs: 0, sm: '1px solid' }, borderColor: 'divider' }}>
-          {headerActions}
-        </Box>
-      )}
-
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, gridArea: headerActions ? 'controls' : undefined }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0, gridArea: headerActions ? 'controls' : undefined, gridRow: headerActions ? { xs: '1 / span 2', sm: undefined } : undefined }}>
         <Box
           component="button"
           type="button"
