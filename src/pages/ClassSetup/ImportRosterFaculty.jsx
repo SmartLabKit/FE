@@ -1912,10 +1912,10 @@ export default function ImportRosterFaculty() {
                   sx={{
                     height: 6,
                     borderRadius: 99,
-                    bgcolor: isDark ? 'rgba(148,163,184,0.18)' : '#E2E8F0',
+                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.10)' : '#E2E8F0',
                     '& .MuiLinearProgress-bar': {
                       borderRadius: 99,
-                      bgcolor: capacityPct >= 100 ? '#16A34A' : '#1F3A5F',
+                      bgcolor: capacityPct >= 100 ? '#16A34A' : isDark ? '#3B82F6' : '#0B4F96',
                     },
                   }}
                 />
@@ -1934,7 +1934,9 @@ export default function ImportRosterFaculty() {
                 py: 1.5,
                 mb: 2.75,
                 borderRadius: '12px',
-                bgcolor: isDark ? 'rgba(148,163,184,0.08)' : '#EDF2F7',
+                bgcolor: isDark ? '#121215' : '#F8FAFC',
+                border: '1px solid',
+                borderColor: 'divider',
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
@@ -1942,7 +1944,7 @@ export default function ImportRosterFaculty() {
                   sx={{
                     width: 42,
                     height: 42,
-                    bgcolor: assignedInstructor ? '#1F3A5F' : isDark ? '#334155' : '#CBD5E1',
+                    bgcolor: assignedInstructor ? (isDark ? '#2563EB' : '#0B4F96') : isDark ? '#27272A' : '#CBD5E1',
                     color: '#FFFFFF',
                     fontWeight: 800,
                     fontSize: 14,
@@ -1969,7 +1971,7 @@ export default function ImportRosterFaculty() {
                     startIcon={<PersonAddIcon sx={{ fontSize: 16 }} />}
                     onClick={handleOpenAddInstructorDialog}
                     sx={{
-                      color: isDark ? '#93C5FD' : '#1F3A5F',
+                      color: 'primary.main',
                       borderRadius: '10px',
                       px: 1.5,
                       py: 0.75,
@@ -2103,7 +2105,7 @@ export default function ImportRosterFaculty() {
                       textTransform: 'none',
                       fontWeight: 700,
                       fontSize: 12.5,
-                      color: isDark ? '#93C5FD' : '#1F3A5F',
+                      color: 'primary.main',
                     }}
                   >
                     Kích hoạt {pendingCount} TK
@@ -2142,11 +2144,11 @@ export default function ImportRosterFaculty() {
                             fontSize: 13,
                             borderRadius: 2,
                             px: 2,
-                            bgcolor: isDark ? 'rgba(148,163,184,0.12)' : '#EDF2F7',
+                            bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#EDF2F7',
                             borderColor: 'transparent',
                             color: 'text.primary',
                             '&:hover': {
-                              bgcolor: isDark ? 'rgba(148,163,184,0.2)' : '#E2E8F0',
+                              bgcolor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
                               borderColor: 'transparent',
                             },
                           }
@@ -2156,8 +2158,9 @@ export default function ImportRosterFaculty() {
                             fontSize: 13,
                             borderRadius: 2,
                             px: 2,
-                            bgcolor: '#1F3A5F',
-                            '&:hover': { bgcolor: '#162B47' },
+                            bgcolor: isDark ? '#2563EB' : '#0B4F96',
+                            color: '#FFFFFF',
+                            '&:hover': { bgcolor: isDark ? '#3B82F6' : '#083A70' },
                           }
                     }
                   >
@@ -2176,7 +2179,7 @@ export default function ImportRosterFaculty() {
                   borderRadius: '12px',
                   border: '1px solid',
                   borderColor: 'divider',
-                  bgcolor: isDark ? 'rgba(148,163,184,0.05)' : '#F8FAFC',
+                  bgcolor: isDark ? '#121215' : '#F8FAFC',
                 }}
               >
                 {selectedFile ? (
@@ -2332,7 +2335,7 @@ export default function ImportRosterFaculty() {
                     >
                       <input type="file" accept=".xlsx, .xls, .csv" hidden onChange={handleFileChange} />
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                        <CloudUploadIcon sx={{ fontSize: 22, color: isDark ? '#93C5FD' : '#1F3A5F' }} />
+                        <CloudUploadIcon sx={{ fontSize: 22, color: 'primary.main' }} />
                         <Box>
                           <Typography sx={{ fontSize: 13.5, fontWeight: 700, color: 'text.primary' }}>
                             Chọn tệp hoặc kéo thả danh sách Excel vào đây
@@ -2466,7 +2469,7 @@ export default function ImportRosterFaculty() {
                                     <Box sx={{ minWidth: 0, flex: 1 }}>
                                       <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
                                         {fullName}{' '}
-                                        <Box component="span" sx={{ color: isDark ? '#93C5FD' : '#1F3A5F', fontWeight: 700 }}>
+                                        <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
                                           ({code})
                                         </Box>
                                       </Typography>
@@ -2492,7 +2495,7 @@ export default function ImportRosterFaculty() {
                                 borderTop: '1px solid',
                                 borderColor: 'divider',
                                 bgcolor: 'action.hover',
-                                color: isDark ? '#93C5FD' : '#1F3A5F',
+                                color: 'primary.main',
                                 cursor: 'pointer',
                               }}
                             >
@@ -2576,7 +2579,7 @@ export default function ImportRosterFaculty() {
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
                   fontSize: 13,
-                  bgcolor: isDark ? 'rgba(148,163,184,0.06)' : '#F8FAFC',
+                  bgcolor: isDark ? '#121215' : '#F8FAFC',
                 },
               }}
             />
@@ -2591,7 +2594,7 @@ export default function ImportRosterFaculty() {
                   py: 0.75,
                   mb: 1.25,
                   borderRadius: 2,
-                  bgcolor: isDark ? 'rgba(147,197,253,0.12)' : '#EDF2F7',
+                  bgcolor: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.08)',
                 }}
               >
                 <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.primary' }}>
@@ -2667,7 +2670,7 @@ export default function ImportRosterFaculty() {
                               <TableCell sx={{ fontSize: 13, color: 'text.secondary' }}>
                                 {safeStudentPage * studentRowsPerPage + index + 1}
                               </TableCell>
-                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: isDark ? '#93C5FD' : '#1F3A5F', whiteSpace: 'nowrap' }}>
+                              <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'primary.main', whiteSpace: 'nowrap' }}>
                                 {code}
                               </TableCell>
                               <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>

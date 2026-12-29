@@ -214,7 +214,7 @@ export function GroupBars({ title, groups = [], valueKey = 'count', format = for
               sx={{
                 height: '100%',
                 width: `${(Number(group[valueKey] || 0) / max) * 100}%`,
-                bgcolor: '#1F3A5F',
+                bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96'),
                 borderRadius: 3,
               }}
             />
@@ -245,8 +245,8 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
                 height: 22,
                 flexShrink: 0,
                 borderRadius: '50%',
-                bgcolor: index === 0 ? '#1F3A5F' : 'action.hover',
-                color: index === 0 ? '#fff' : 'text.secondary',
+                bgcolor: index === 0 ? ((theme) => (theme.palette.mode === 'dark' ? '#2563EB' : '#0B4F96')) : 'action.hover',
+                color: index === 0 ? '#FFFFFF' : 'text.secondary',
                 fontSize: 12,
                 fontWeight: 700,
                 display: 'flex',
@@ -263,7 +263,14 @@ export function ReportBar({ title, items = [], ranked = false, format = formatNu
               <Typography sx={{ fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{item.display ?? format(item.value)}</Typography>
             </Box>
             <Box sx={{ height: 6, bgcolor: 'action.hover', borderRadius: 3 }}>
-              <Box sx={{ height: '100%', width: `${(Number(item.value || 0) / max) * 100}%`, bgcolor: '#1F3A5F', borderRadius: 3 }} />
+              <Box
+                sx={{
+                  height: '100%',
+                  width: `${(Number(item.value || 0) / max) * 100}%`,
+                  bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96'),
+                  borderRadius: 3,
+                }}
+              />
             </Box>
             {item.caption && <Typography sx={{ color: 'text.secondary', fontSize: 11, mt: 0.3 }}>{item.caption}</Typography>}
           </Box>

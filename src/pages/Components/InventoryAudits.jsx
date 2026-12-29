@@ -231,15 +231,15 @@ function StartAuditDialog({ onClose, onStarted }) {
                       p: 1.5,
                       borderRadius: '12px',
                       border: '1.5px solid',
-                      borderColor: active ? '#1F3A5F' : 'divider',
-                      bgcolor: active ? (isDark ? '#2B4469' : '#1F3A5F') : 'background.paper',
+                      borderColor: active ? 'primary.main' : 'divider',
+                      bgcolor: active ? (isDark ? '#2563EB' : '#0B4F96') : 'background.paper',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'flex-start',
                       justifyContent: 'space-between',
                       gap: 1,
                       transition: 'all 140ms ease',
-                      '&:hover': { borderColor: '#1F3A5F' },
+                      '&:hover': { borderColor: 'primary.main' },
                     }}
                   >
                     <Box sx={{ minWidth: 0 }}>
@@ -294,18 +294,18 @@ function StartAuditDialog({ onClose, onStarted }) {
                         py: 1.1,
                         borderRadius: '10px',
                         border: '1px solid',
-                        borderColor: selected ? '#1F3A5F' : 'divider',
+                        borderColor: selected ? 'primary.main' : 'divider',
                         bgcolor: selected
                           ? isDark
-                            ? 'rgba(147,197,253,0.14)'
-                            : '#EDF2F7'
+                            ? 'rgba(59, 130, 246, 0.12)'
+                            : 'rgba(11, 79, 150, 0.08)'
                           : 'background.paper',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 1.1,
                         transition: 'all 140ms ease',
-                        '&:hover': { borderColor: '#1F3A5F' },
+                        '&:hover': { borderColor: 'primary.main' },
                       }}
                     >
                       <RadioDot checked={selected} />
@@ -313,7 +313,7 @@ function StartAuditDialog({ onClose, onStarted }) {
                         sx={{
                           fontSize: 13,
                           fontWeight: selected ? 700 : 500,
-                          color: selected ? (isDark ? '#E2E8F0' : '#1F3A5F') : 'text.primary',
+                          color: selected ? 'primary.main' : 'text.primary',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -343,18 +343,18 @@ function StartAuditDialog({ onClose, onStarted }) {
                         py: 1.25,
                         borderRadius: '10px',
                         border: '1px solid',
-                        borderColor: selected ? '#1F3A5F' : 'divider',
+                        borderColor: selected ? 'primary.main' : 'divider',
                         bgcolor: selected
                           ? isDark
-                            ? 'rgba(147,197,253,0.14)'
-                            : '#EDF2F7'
+                            ? 'rgba(59, 130, 246, 0.12)'
+                            : 'rgba(11, 79, 150, 0.08)'
                           : 'background.paper',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 1.25,
                         transition: 'all 140ms ease',
-                        '&:hover': { borderColor: '#1F3A5F' },
+                        '&:hover': { borderColor: 'primary.main' },
                       }}
                     >
                       <RadioDot checked={selected} />

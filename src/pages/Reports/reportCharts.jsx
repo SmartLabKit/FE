@@ -1,5 +1,5 @@
 import { Box, Tooltip, Typography, useTheme } from '@mui/material'
-import { CHART_COLORS, niceStep } from './reportFormat'
+import { getChartColors, niceStep, resolveChartColor } from './reportFormat'
 
 
 /** Chấm màu + nhãn cho chú thích biểu đồ. */
@@ -18,6 +18,9 @@ export function LegendDot({ label, color }) {
  * parts: [{ name, value }]
  */
 export function ShareDonut({ title, parts = [], format, emptyText = 'Không có dữ liệu.', horizontal = false }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const palette = getChartColors(isDark)
   const sorted = [...parts].sort((a, b) => b.value - a.value)
   const slices = sorted.slice(0, 5)
   const rest = sorted.slice(5).reduce((sum, part) => sum + part.value, 0)
@@ -35,7 +38,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
     const midAngle = (offset + fraction / 2) * 2 * Math.PI - Math.PI / 2
     const arc = {
       ...slice,
-      color: CHART_COLORS[index % CHART_COLORS.length],
+      color: slice.color ? resolveChartColor(slice.color, isDark) : palette[index % palette.length],
       fraction,
       dash: `${fraction * circumference} ${circumference}`,
       dashOffset: -offset * circumference,
@@ -116,10 +119,12 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
  */
 export function BarChart({ categories, series, formatAxis = (value) => String(Math.round(value)), minStep = 1, tooltip, legend = false, showValues = false, height = 220 }) {
   const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const resolvedSeries = series.map((item) => ({ ...item, color: resolveChartColor(item.color, isDark) }))
   const valueFill = theme.palette.text.primary
   const axisFill = theme.palette.text.secondary
   const gridLines = 4
-  const highest = Math.max(0, ...series.flatMap((item) => item.values))
+  const highest = Math.max(0, ...resolvedSeries.flatMap((item) => item.values))
   const step = niceStep(highest / gridLines, minStep)
   const maxY = step * gridLines
 
@@ -151,11 +156,11 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
           )
         })}
         {categories.map((category, categoryIndex) => {
-          const groupBarsWidth = series.length * barWidth + (series.length - 1) * barsSpace
+          const groupBarsWidth = resolvedSeries.length * barWidth + (resolvedSeries.length - 1) * barsSpace
           const startX = left + categoryIndex * groupWidth + (groupWidth - groupBarsWidth) / 2
           return (
             <g key={`${category}-${categoryIndex}`}>
-              {series.map((item, seriesIndex) => {
+              {resolvedSeries.map((item, seriesIndex) => {
                 const value = item.values[categoryIndex] || 0
                 const barHeight = value > 0 ? Math.max(3, y(0) - y(value)) : 0
                 const barX = startX + seriesIndex * (barWidth + barsSpace)
@@ -212,7 +217,7 @@ export function BarChart({ categories, series, formatAxis = (value) => String(Ma
       </svg>
       {legend && (
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 1, flexWrap: 'wrap' }}>
-          {series.map((item) => <LegendDot key={item.name} label={item.name} color={item.color} />)}
+          {resolvedSeries.map((item) => <LegendDot key={item.name} label={item.name} color={item.color} />)}
         </Box>
       )}
     </Box>

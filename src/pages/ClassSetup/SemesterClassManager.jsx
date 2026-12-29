@@ -668,7 +668,7 @@ export default function SemesterClassManager({ onNext }) {
               textTransform: 'none',
               fontWeight: 700,
               fontSize: 13,
-              color: (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#1e293b'),
+              color: 'text.primary',
               borderRadius: 1.5,
               px: 1.5,
               '&:hover': { bgcolor: 'action.hover' },
@@ -775,11 +775,11 @@ export default function SemesterClassManager({ onNext }) {
                             borderRadius: 1.75,
                             cursor: 'pointer',
                             bgcolor: isSelected
-                              ? (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.14)' : 'rgba(30, 41, 59, 0.055)')
+                              ? (t) => (t.palette.mode === 'dark' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)')
                               : 'transparent',
                             transition: 'background-color 140ms ease',
                             '&:hover': {
-                              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.1)' : 'rgba(30, 41, 59, 0.035)'),
+                              bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.035)'),
                             },
                           }}
                         >
@@ -814,11 +814,11 @@ export default function SemesterClassManager({ onNext }) {
                                   justifyContent: leftPct > 40 ? 'flex-end' : 'flex-start',
                                   overflow: 'hidden',
                                   bgcolor: isSelected
-                                    ? (t) => (t.palette.mode === 'dark' ? '#334155' : '#1e293b')
-                                    : (t) => (t.palette.mode === 'dark' ? 'rgba(148, 163, 184, 0.2)' : '#dbe4ef'),
+                                    ? (t) => (t.palette.mode === 'dark' ? '#2563EB' : '#0B4F96')
+                                    : (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : '#E2E8F0'),
                                   color: isSelected
-                                    ? '#ffffff'
-                                    : (t) => (t.palette.mode === 'dark' ? '#cbd5e1' : '#334155'),
+                                    ? '#FFFFFF'
+                                    : (t) => (t.palette.mode === 'dark' ? '#FAFAFA' : '#334155'),
                                   transition: 'all 140ms ease',
                                 }}
                               >
@@ -851,7 +851,7 @@ export default function SemesterClassManager({ onNext }) {
                         bottom: 20,
                         left: `calc(156px + (100% - 164px) * ${timeline.todayPct / 100})`,
                         width: '1.5px',
-                        bgcolor: (t) => (t.palette.mode === 'dark' ? '#94a3b8' : '#334155'),
+                        bgcolor: (t) => (t.palette.mode === 'dark' ? '#A1A1AA' : '#334155'),
                         zIndex: 2,
                       }}
                     >
@@ -1137,7 +1137,7 @@ export default function SemesterClassManager({ onNext }) {
                             sx={{
                               fontWeight: 700,
                               fontSize: 13,
-                              color: (t) => (t.palette.mode === 'dark' ? '#93c5fd' : '#1f3a5f'),
+                              color: 'primary.main',
                             }}
                           >
                             {cls.classCode}
@@ -1178,7 +1178,7 @@ export default function SemesterClassManager({ onNext }) {
                                 width: 64,
                                 height: 5,
                                 borderRadius: 999,
-                                bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(148,163,184,0.2)' : '#e2e8f0'),
+                                bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.10)' : '#e2e8f0'),
                                 overflow: 'hidden',
                               }}
                             >
@@ -1187,7 +1187,7 @@ export default function SemesterClassManager({ onNext }) {
                                   width: `${ratio}%`,
                                   height: '100%',
                                   borderRadius: 999,
-                                  bgcolor: ratio >= 100 ? '#059669' : '#334155',
+                                  bgcolor: ratio >= 100 ? '#059669' : ((t) => (t.palette.mode === 'dark' ? '#3B82F6' : '#0B4F96')),
                                 }}
                               />
                             </Box>

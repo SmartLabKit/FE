@@ -11,13 +11,13 @@ export function normalizeUser(rawUser) {
   const roleUpper = primaryRole.toUpperCase()
 
   let defaultRoute = '/class-setup'
-  let avatarBg = '#1F3A5F'
-  let badgeColor = '#1F3A5F'
+  let avatarBg = '#0B4F96'
+  let badgeColor = '#0B4F96'
 
   if (roleUpper === 'ADMIN') {
     defaultRoute = '/dashboard'
-    avatarBg = '#1F3A5F'
-    badgeColor = '#1F3A5F'
+    avatarBg = '#0B4F96'
+    badgeColor = '#0B4F96'
   } else if (roleUpper === 'LECTURER') {
     defaultRoute = '/dashboard'
     avatarBg = '#0284c7'

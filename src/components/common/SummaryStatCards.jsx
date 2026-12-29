@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Card, CardContent, Grid, Typography, useTheme } from '@mui/material'
 
 const DARK_COLOR_MAP = {
+  '#0B4F96': '#60A5FA',
+  '#0b4f96': '#60A5FA',
+  '#083A70': '#93C5FD',
   '#245B8E': '#60A5FA',
   '#1F3A5F': '#60A5FA',
   '#1f3a5f': '#60A5FA',
@@ -150,17 +153,17 @@ export default function SummaryStatCards({ items = [] }) {
                   opacity: 0,
                   transition: 'opacity 220ms ease',
                   background: isDark
-                    ? 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(96, 165, 250, 0.16), transparent 72%)'
-                    : 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(31, 58, 95, 0.08), transparent 72%)',
+                    ? 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(59, 130, 246, 0.12), transparent 72%)'
+                    : 'radial-gradient(220px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(11, 79, 150, 0.08), transparent 72%)',
                 },
                 '&:hover': {
                   transform: 'translateY(-2px)',
                   boxShadow: isDark
-                    ? '0 6px 18px rgba(0, 0, 0, 0.28)'
+                    ? '0 6px 18px rgba(0, 0, 0, 0.36)'
                     : '0 6px 18px rgba(15, 23, 42, 0.07)',
                   borderColor: item.onClick
                     ? (item.color ? displayColor : 'primary.main')
-                    : (isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(31, 58, 95, 0.24)'),
+                    : (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(11, 79, 150, 0.28)'),
                   '&::after': { opacity: 1 },
                 },
               }}

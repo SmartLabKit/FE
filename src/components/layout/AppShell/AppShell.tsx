@@ -118,7 +118,7 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
             inset: 0,
             zIndex: 9999,
             pointerEvents: 'none',
-            background: 'linear-gradient(90deg, #0F172A 0%, #162033 88%, #1E3A5F 100%)',
+            background: 'linear-gradient(90deg, #09090B 0%, #121215 88%, #18181B 100%)',
             borderLeft: '2px solid rgba(96, 165, 250, 0.7)',
             willChange: 'transform',
             '@keyframes skLoginSweepOut': {

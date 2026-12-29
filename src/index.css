@@ -151,10 +151,53 @@ img, video, svg {
   transition-duration: 90ms;
 }
 
-/* Giao diện Tối dịu mắt kiểu Profolio (chữ xám bạc #B0BDD6 - #C5D0E6 trên nền navy #19202E / #1E2738) */
+/* Biến màu dùng chung (Brand #0B4F96 + Light Mode sạch sẽ + Dark Mode Neutral/Zinc tương phản cao) */
+:root {
+  --brand-base: #0B4F96;
+  --brand-primary: #0B4F96;
+  --brand-primary-hover: #083A70;
+  --brand-btn-bg: #0B4F96;
+  --brand-btn-hover: #083A70;
+  --brand-surface-tint: rgba(11, 79, 150, 0.08);
+  --brand-chart: #0B4F96;
+
+  --bg-sidebar: #0F172A;
+  --bg-main: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-input: #F8FAFC;
+  --border-subtle: #E2E8F0;
+  --border-strong: #CBD5E1;
+
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-primary: #60A5FA;
+  --brand-primary-hover: #93C5FD;
+  --brand-btn-bg: #2563EB;
+  --brand-btn-hover: #3B82F6;
+  --brand-surface-tint: rgba(59, 130, 246, 0.12);
+  --brand-chart: #3B82F6;
+
+  --bg-sidebar: #09090B;
+  --bg-main: #0F0F12;
+  --bg-surface: #18181B;
+  --bg-input: #121215;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+}
+
+/* Giao diện Tối tương phản cao kiểu Vercel / Linear (tông Neutral / Zinc sắc nét) */
 html[data-theme="dark"] body {
-  background-color: #19202E;
-  color: #C5D0E6;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
 }
 
 html[data-theme="dark"] .MuiPaper-root,
@@ -163,62 +206,88 @@ html[data-theme="dark"] .MuiDrawer-paper,
 html[data-theme="dark"] .MuiTableContainer-root,
 html[data-theme="dark"] .MuiTablePagination-root,
 html[data-theme="dark"] .MuiAccordion-root {
-  background-color: #1E2738 !important;
-  border-color: #2F3C56 !important;
-  color: #C5D0E6;
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
 }
 
 html[data-theme="dark"] .MuiTableHead-root .MuiTableRow-root,
 html[data-theme="dark"] .MuiTableHead-root .MuiTableCell-root {
-  background-color: #242F44 !important;
-  color: #B9C5DC !important;
-  border-color: #2F3C56 !important;
+  background-color: #141417 !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-subtle) !important;
 }
 
 html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root {
-  background-color: #1E2738 !important;
+  background-color: var(--bg-surface) !important;
 }
 
 html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root:hover {
-  background-color: #253045 !important;
+  background-color: #202024 !important;
+}
+
+html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root.Mui-selected {
+  background-color: var(--brand-surface-tint) !important;
+}
+
+html[data-theme="dark"] .MuiTableBody-root .MuiTableRow-root.Mui-selected:hover {
+  background-color: rgba(59, 130, 246, 0.16) !important;
 }
 
 html[data-theme="dark"] .MuiTableBody-root .MuiTableCell-root {
-  border-color: #2A364E !important;
-  color: #A4B3CD;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+  color: var(--text-primary);
 }
 
 html[data-theme="dark"] .MuiChip-outlined {
-  border-color: #3B4A68 !important;
-  color: #A4B3CD !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--text-secondary) !important;
+}
+
+html[data-theme="dark"] .MuiOutlinedInput-root {
+  background-color: var(--bg-input);
 }
 
 html[data-theme="dark"] .MuiOutlinedInput-notchedOutline {
-  border-color: #364563 !important;
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-theme="dark"] .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: var(--border-strong) !important;
+}
+
+html[data-theme="dark"] .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--brand-primary) !important;
+}
+
+html[data-theme="dark"] .MuiInputBase-input::placeholder,
+html[data-theme="dark"] .MuiInputBase-input::-webkit-input-placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1 !important;
 }
 
 html[data-theme="dark"] .MuiAlert-standardWarning {
-  background-color: #2D2310 !important;
+  background-color: rgba(245, 158, 11, 0.10) !important;
   color: #FDE68A !important;
-  border-color: #6B4F1D !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
 }
 
 html[data-theme="dark"] .MuiAlert-standardError {
-  background-color: #2E1618 !important;
+  background-color: rgba(239, 68, 68, 0.10) !important;
   color: #FECACA !important;
-  border-color: #6E282E !important;
+  border-color: rgba(239, 68, 68, 0.28) !important;
 }
 
 html[data-theme="dark"] .MuiAlert-standardSuccess {
-  background-color: #142B1D !important;
+  background-color: rgba(34, 197, 94, 0.10) !important;
   color: #BBF7D0 !important;
-  border-color: #235A36 !important;
+  border-color: rgba(34, 197, 94, 0.28) !important;
 }
 
 html[data-theme="dark"] .MuiAlert-standardInfo {
-  background-color: #162638 !important;
+  background-color: rgba(59, 130, 246, 0.12) !important;
   color: #BFDBFE !important;
-  border-color: #23476D !important;
+  border-color: rgba(59, 130, 246, 0.28) !important;
 }
 
 html[data-catalog-morphing="true"] .MuiTableBody-root .MuiTableRow-root {

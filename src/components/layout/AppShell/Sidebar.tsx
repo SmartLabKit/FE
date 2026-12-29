@@ -66,26 +66,30 @@ const navTooltipSlotProps = {
 }
 
 const SIDEBAR_LIGHT_THEME = {
-  bg: '#161B2E',
+  bg: '#0F172A',
   border: 'rgba(255, 255, 255, 0.08)',
+  subLine: 'rgba(255, 255, 255, 0.16)',
   text: '#CBD5E1',
   textActive: '#FFFFFF',
   muted: '#94A3B8',
   hoverBg: 'rgba(255, 255, 255, 0.06)',
-  activeBg: '#283046',
+  activeBg: 'rgba(59, 130, 246, 0.16)',
+  activeIndicator: '#60A5FA',
 }
 
 const SIDEBAR_DARK_THEME = {
-  bg: '#121824',
-  border: 'rgba(148, 163, 184, 0.14)',
-  text: '#B8C4DA',
-  textActive: '#F8FAFC',
-  muted: '#8A99B5',
-  hoverBg: 'rgba(148, 163, 184, 0.08)',
-  activeBg: '#1E293B',
+  bg: '#09090B',
+  border: 'rgba(255, 255, 255, 0.08)',
+  subLine: 'rgba(255, 255, 255, 0.16)',
+  text: '#A1A1AA',
+  textActive: '#FAFAFA',
+  muted: '#71717A',
+  hoverBg: 'rgba(255, 255, 255, 0.05)',
+  activeBg: 'rgba(59, 130, 246, 0.12)',
+  activeIndicator: '#60A5FA',
 }
 
-const focusRing = { outline: `2px solid ${SHELL_COLORS.focusRing}`, outlineOffset: 2 }
+const focusRing = { outline: '2px solid rgba(96, 165, 250, 0.5)', outlineOffset: 2 }
 
 export default function Sidebar({
   items,
@@ -282,7 +286,13 @@ export default function Sidebar({
                 size="small"
                 onClick={onCloseMobile}
                 aria-label="Đóng menu"
-                sx={{ width: 34, height: 34, borderRadius: '50%', color: SHELL_COLORS.textMuted }}
+                sx={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '50%',
+                  color: SIDEBAR_THEME.muted,
+                  '&:hover': { bgcolor: SIDEBAR_THEME.hoverBg, color: SIDEBAR_THEME.textActive },
+                }}
               >
                 <CloseIcon fontSize="small" />
               </IconButton>
@@ -303,7 +313,7 @@ export default function Sidebar({
           overflowY: 'auto',
           overflowX: 'hidden',
           scrollbarWidth: 'thin',
-          scrollbarColor: '#cbd5e1 transparent',
+          scrollbarColor: 'rgba(255, 255, 255, 0.14) transparent',
         }}
       >
         {pillRect && (
@@ -332,7 +342,7 @@ export default function Sidebar({
                   bottom: '22%',
                   width: 3,
                   borderRadius: '0 4px 4px 0',
-                  bgcolor: '#60A5FA',
+                  bgcolor: SIDEBAR_THEME.activeIndicator,
                 },
               }),
             }}
@@ -438,7 +448,7 @@ export default function Sidebar({
                       mt: 0.25,
                       ml: 2.25,
                       pl: 1.25,
-                      borderLeft: `1px solid ${SIDEBAR_THEME.border}`,
+                      borderLeft: `1px solid ${SIDEBAR_THEME.subLine}`,
                     }}
                   >
                     {item.children!.map((child) => {
@@ -500,15 +510,17 @@ export default function Sidebar({
               minWidth: 210,
               py: 0.75,
               px: 0.75,
-              border: `1px solid ${SHELL_COLORS.border}`,
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.1)',
+              bgcolor: 'background.paper',
+              border: '1px solid',
+              borderColor: 'divider',
+              boxShadow: theme.palette.mode === 'dark' ? '0 12px 32px rgba(0, 0, 0, 0.5)' : '0 8px 24px rgba(15, 23, 42, 0.1)',
             },
           },
         }}
       >
         {flyout && (
           <Box>
-            <Typography sx={{ px: 1.25, py: 0.5, fontSize: 11, fontWeight: 700, color: SHELL_COLORS.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Typography sx={{ px: 1.25, py: 0.5, fontSize: 11, fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: 0.5 }}>
               {flyout.item.label}
             </Typography>
             <List disablePadding>
@@ -527,9 +539,9 @@ export default function Sidebar({
                       py: 0.65,
                       px: 1.25,
                       mb: 0.2,
-                      bgcolor: childActive ? SHELL_COLORS.primarySoft : 'transparent',
-                      color: childActive ? SHELL_COLORS.primary : SHELL_COLORS.navText,
-                      '&:hover': { bgcolor: childActive ? SHELL_COLORS.primarySoft : SHELL_COLORS.hoverBg, color: SHELL_COLORS.primary },
+                      bgcolor: childActive ? 'primary.light' : 'transparent',
+                      color: childActive ? 'primary.main' : 'text.primary',
+                      '&:hover': { bgcolor: childActive ? 'primary.light' : 'action.hover', color: 'primary.main' },
                     }}
                   >
                     <ListItemText

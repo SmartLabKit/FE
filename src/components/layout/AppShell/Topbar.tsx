@@ -59,8 +59,12 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
+  const isDark = mode === 'dark'
   const initial = user.name ? user.name.charAt(0).toUpperCase() : 'U'
-  const badgeColor = user.badgeColor || SHELL_COLORS.primary
+  const rawBadgeColor = user.badgeColor || SHELL_COLORS.primary
+  const isBrandBadge = rawBadgeColor.toUpperCase() === '#0B4F96' || rawBadgeColor.toUpperCase() === '#1F3A5F'
+  const badgeColor = isDark && isBrandBadge ? '#60A5FA' : rawBadgeColor
+  const avatarBg = user.avatarBg || (isDark ? '#2563EB' : SHELL_COLORS.primary)
   const roleText = getRoleLabel(user.roleLabel || user.roles?.[0])
   const currentRoleText = getRoleLabel(currentRole)
   const effectiveRole = currentRole || user.roleLabel || user.roles?.[0]
@@ -189,12 +193,12 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
             borderRadius: '10px',
             border: '1px solid',
             borderColor: 'divider',
-            bgcolor: 'action.hover',
+            bgcolor: isDark ? '#121215' : '#F8FAFC',
             color: 'text.secondary',
             cursor: 'pointer',
             font: 'inherit',
             fontSize: 13,
-            transition: 'border-color 160ms ease, background-color 160ms ease',
+            transition: 'border-color 160ms ease, background-color 160ms ease, color 160ms ease',
             '&:hover': { borderColor: 'primary.main', color: 'text.primary' },
           }}
         >
@@ -210,6 +214,7 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               border: '1px solid',
               borderColor: 'divider',
               bgcolor: 'background.paper',
+              color: 'text.secondary',
               fontSize: 11,
               fontWeight: 700,
               fontFamily: 'inherit',
@@ -222,31 +227,46 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
           onClick={() => setSearchOpen(true)}
           aria-label="Tìm nhanh"
           size="small"
-          sx={{ display: { xs: 'inline-flex', lg: 'none' }, color: 'text.secondary', border: '1px solid', borderColor: 'divider', width: 34, height: 34 }}
+          sx={{
+            display: { xs: 'inline-flex', lg: 'none' },
+            bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
+            color: isDark ? '#FAFAFA' : '#0F172A',
+            border: '1px solid',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#CBD5E1',
+            width: 34,
+            height: 34,
+            '&:hover': {
+              borderColor: 'primary.main',
+              color: 'primary.main',
+              bgcolor: 'primary.light',
+            },
+          }}
         >
           <SearchIcon fontSize="small" />
         </IconButton>
 
-        <Tooltip title={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
+        <Tooltip title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}>
           <IconButton
             onClick={(e) => toggleColorMode(e)}
-            aria-label={mode === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
             size="small"
             sx={{
-              color: 'text.secondary',
+              bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
+              color: isDark ? '#FAFAFA' : '#0F172A',
               border: '1px solid',
-              borderColor: 'divider',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#CBD5E1',
               width: 34,
               height: 34,
-              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, color 160ms ease',
+              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, color 160ms ease, background-color 160ms ease',
               '&:hover': {
                 borderColor: 'primary.main',
                 color: 'primary.main',
+                bgcolor: 'primary.light',
                 transform: 'rotate(15deg)',
               },
             }}
           >
-            {mode === 'dark' ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
+            {isDark ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
           </IconButton>
         </Tooltip>
 
@@ -288,12 +308,12 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               borderRadius: '999px',
               p: 0.4,
               '&:hover': { bgcolor: 'action.hover' },
-              '&:focus-visible': { outline: `2px solid ${SHELL_COLORS.focusRing}` },
+              '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
             }}
           >
             <Avatar
               src={user.avatarUrl}
-              sx={{ width: 32, height: 32, bgcolor: user.avatarBg || SHELL_COLORS.primary, fontSize: 13, fontWeight: 700 }}
+              sx={{ width: 32, height: 32, bgcolor: avatarBg, color: '#FFFFFF', fontSize: 13, fontWeight: 700 }}
             >
               {initial}
             </Avatar>
@@ -314,8 +334,10 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               minWidth: 240,
               mt: 1,
               borderRadius: '12px',
-              border: `1px solid ${SHELL_COLORS.border}`,
-              boxShadow: '0 4px 20px rgba(15, 23, 42, 0.08)',
+              border: '1px solid',
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              boxShadow: isDark ? '0 16px 40px rgba(0, 0, 0, 0.5)' : '0 4px 20px rgba(15, 23, 42, 0.08)',
             },
           },
           list: { sx: { p: 0 } },
@@ -325,13 +347,13 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.75 }}>
           <Avatar
             src={user.avatarUrl}
-            sx={{ width: 40, height: 40, bgcolor: user.avatarBg || SHELL_COLORS.primary, fontSize: 16, fontWeight: 700 }}
+            sx={{ width: 40, height: 40, bgcolor: avatarBg, color: '#FFFFFF', fontSize: 16, fontWeight: 700 }}
           >
             {initial}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography noWrap sx={{ fontWeight: 700, color: '#0F172A', fontSize: 14, lineHeight: 1.3 }}>
+              <Typography noWrap sx={{ fontWeight: 700, color: 'text.primary', fontSize: 14, lineHeight: 1.3 }}>
                 {user.name}
               </Typography>
               {roleText && (
@@ -343,20 +365,21 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
                     flexShrink: 0,
                     fontSize: 11,
                     fontWeight: 700,
-                    bgcolor: `${badgeColor}1A`,
+                    bgcolor: isDark && isBrandBadge ? 'rgba(59, 130, 246, 0.14)' : `${badgeColor}1A`,
                     color: badgeColor,
+                    border: 'none',
                     '& .MuiChip-label': { px: 0.9 },
                   }}
                 />
               )}
             </Box>
-            <Typography noWrap sx={{ color: '#94A3B8', fontSize: 12, lineHeight: 1.4 }}>
+            <Typography noWrap sx={{ color: 'text.secondary', fontSize: 12, lineHeight: 1.4 }}>
               {user.email}
             </Typography>
           </Box>
         </Box>
 
-        <Divider sx={{ m: 0, borderColor: SHELL_COLORS.border }} />
+        <Divider sx={{ m: 0, borderColor: 'divider' }} />
 
         {/* Hai mục dùng chung kích thước/padding/hover để đồng đều */}
         <Box sx={{ p: 0.75 }}>
@@ -365,9 +388,9 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               closeMenu()
               onGoProfile()
             }}
-            sx={{ ...menuItemSx, color: SHELL_COLORS.navText, '&:hover': { bgcolor: SHELL_COLORS.hoverBg } }}
+            sx={{ ...menuItemSx, color: 'text.primary', '&:hover': { bgcolor: 'action.hover' } }}
           >
-            <AccountCircleIcon sx={{ fontSize: 20, color: SHELL_COLORS.primary }} />
+            <AccountCircleIcon sx={{ fontSize: 20, color: 'primary.main' }} />
             Hồ sơ cá nhân
           </MenuItem>
           <MenuItem
@@ -375,7 +398,11 @@ export default function Topbar({ user, currentRole, navItems = [], onOpenMobileM
               closeMenu()
               onLogout()
             }}
-            sx={{ ...menuItemSx, color: '#DC2626', '&:hover': { bgcolor: '#FEF2F2' } }}
+            sx={{
+              ...menuItemSx,
+              color: isDark ? '#F87171' : '#DC2626',
+              '&:hover': { bgcolor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEF2F2' },
+            }}
           >
             <LogoutIcon sx={{ fontSize: 20 }} />
             Đăng xuất

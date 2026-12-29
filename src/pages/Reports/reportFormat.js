@@ -61,7 +61,15 @@ export const formatMonth = (key) => (/^\d{4}-\d{2}$/.test(key || '') ? `${key.sl
 
 export const toLabel = (key) => LABELS[key] || key || '—'
 
-export const CHART_COLORS = ['#1F3A5F', '#2e7d32', '#ef6c00', '#5856d6', '#30b0c7', '#8e8e93']
+export const CHART_COLORS = ['#0B4F96', '#2e7d32', '#ef6c00', '#5856d6', '#30b0c7', '#71717A']
+export const DARK_CHART_COLORS = ['#3B82F6', '#22C55E', '#F59E0B', '#818CF8', '#22D3EE', '#A1A1AA']
+export const getChartColors = (isDark) => (isDark ? DARK_CHART_COLORS : CHART_COLORS)
+export const resolveChartColor = (color, isDark) => {
+  if (!isDark) return color
+  const upper = String(color || '').toUpperCase()
+  if (upper === '#0B4F96' || upper === '#1F3A5F' || upper === '#245B8E') return '#3B82F6'
+  return color
+}
 export const CHART_DANGER = '#c62828'
 
 export function niceStep(raw, minimum = 1) {

@@ -1101,7 +1101,7 @@ export default function LabBorrowManagement() {
             <Box
               sx={{
                 flexShrink: 0,
-                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(20, 27, 45, 0.86)' : 'rgba(255, 255, 255, 0.88)',
+                bgcolor: (theme) => theme.palette.mode === 'dark' ? 'rgba(24, 24, 27, 0.88)' : 'rgba(255, 255, 255, 0.88)',
                 backdropFilter: 'blur(12px)',
                 borderBottom: '1px solid',
                 borderColor: 'divider',

@@ -549,7 +549,7 @@ export default function CourseManager() {
               ) : (
                 pagedCourses.map((c) => (
                   <TableRow key={c.courseId || c.courseCode} hover>
-                    <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap', color: (t) => (t.palette.mode === 'dark' ? '#93c5fd' : '#1f3a5f') }}>
+                    <TableCell sx={{ fontWeight: 800, fontSize: 12, whiteSpace: 'nowrap', color: 'primary.main' }}>
                       {c.courseCode}
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>

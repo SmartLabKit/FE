@@ -634,7 +634,7 @@ export default function Components() {
                         <Box
                           sx={{
                             height: 155,
-                            bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#253147' : '#F4F6F9'),
+                            bgcolor: (theme) => (theme.palette.mode === 'dark' ? '#121215' : '#F8FAFC'),
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
