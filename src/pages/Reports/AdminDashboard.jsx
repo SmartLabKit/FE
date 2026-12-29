@@ -2,11 +2,10 @@ import { useState } from 'react'
 import {
   ArrowForward as ArrowIcon,
   GroupsOutlined as StaffIcon,
-  LocationCityOutlined as SystemIcon,
   Schedule as OverdueIcon,
   SchoolOutlined as ClassIcon,
 } from '@mui/icons-material'
-import { Alert, Box, Button, Chip, Grid, Stack, TablePagination, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, Chip, Grid, Paper, Stack, TablePagination, Typography } from '@mui/material'
 import { Link } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
@@ -19,7 +18,7 @@ import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
 import { formatDate, formatNumber, getRows } from './reportFormat'
 import StockMetrics from './StockMetrics'
-import { ReportSection, StatTile } from './reportUi'
+import { ReportSection } from './reportUi'
 import { useMonthlyStock } from './useMonthlyStock'
 
 const PAGE_SIZE = 4
@@ -111,7 +110,7 @@ export default function AdminDashboard() {
 
   const groups = [
     {
-      key: 'classes', label: 'Lớp chưa có giảng viên', hint: 'Học kỳ đang mở', icon: ClassIcon, tone: 'warning',
+      key: 'classes', label: 'Lớp chưa có giảng viên', icon: ClassIcon, tone: 'warning',
       ...classReading, count: unassigned.length,
       rows: pageOf(unassigned, filter === 'classes' ? page : 1)
         .map((row) => ({
@@ -122,7 +121,7 @@ export default function AdminDashboard() {
         })),
     },
     {
-      key: 'staff', label: 'Lab chưa có nhân viên', hint: 'Phòng đang hoạt động', icon: StaffIcon, tone: 'secondary',
+      key: 'staff', label: 'Lab chưa có nhân viên',icon: StaffIcon, tone: 'secondary',
       ...rooms, count: unstaffed.length,
       rows: pageOf(unstaffed, filter === 'staff' ? page : 1)
         .map((row) => ({
@@ -131,7 +130,7 @@ export default function AdminDashboard() {
         })),
     },
     {
-      key: 'overdue', label: 'Đơn mượn quá hạn', hint: 'Chưa trả sau hạn', icon: OverdueIcon, tone: 'error',
+      key: 'overdue', label: 'Đơn mượn quá hạn', icon: OverdueIcon, tone: 'error',
       ...overdue, count: overdue.data?.totalCount ?? getRows(overdue.data).length,
       rows: getRows(overdue.data).map((row) => ({
         id: row.borrowRequestId, title: [row.requestCode, row.projectTitle].filter(Boolean).join(' · '),
@@ -181,22 +180,79 @@ export default function AdminDashboard() {
           
         </Stack>
 
-        <Grid container spacing={1.5} sx={{ mb: 2 }}>
-          {groups.map((group) => {
-            const Icon = group.icon
-            return (
-              <Grid key={group.key} size={{ xs: 12, sm: 4 }}>
-                <StatTile
-                  icon={<Icon fontSize="small" />} color={group.tone + '.main'} label={group.label}
-                  value={metricValue(group, group.count)}
-                  hint={group.hint}
-                  selected={filter === group.key}
-                  onClick={() => chooseFilter(filter === group.key ? '' : group.key)}
-                />
-              </Grid>
-            )
+        <Paper
+          elevation={0}
+          sx={(theme) => ({
+            mb: 2,
+            overflow: 'hidden',
+            bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
+            border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#CBD5E1'}`,
+            borderRadius: '14px',
+            boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 2px 8px rgba(15,23,42,0.04)',
           })}
-        </Grid>
+        >
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' } }}>
+            {groups.map((group, index) => {
+              const Icon = group.icon
+              const selected = filter === group.key
+              const value = metricValue(group, group.count)
+              const overdueIsPositive = group.key === 'overdue' && !group.loading && !group.error && group.count > 0
+              return (
+                <ButtonBase
+                  key={group.key}
+                  onClick={() => chooseFilter(selected ? '' : group.key)}
+                  aria-pressed={selected}
+                  sx={(theme) => {
+                    const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#CBD5E1'
+                    return {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      justifyContent: 'space-between',
+                      minWidth: 0,
+                      gap: 1,
+                      px: { xs: 2, sm: 2.5 },
+                      py: { xs: 1.75, sm: 2 },
+                      textAlign: 'left',
+                      borderRight: { xs: 'none', md: index < groups.length - 1 ? `1px solid ${dividerColor}` : 'none' },
+                      borderBottom: { xs: index < groups.length - 1 ? `1px solid ${dividerColor}` : 'none', md: 'none' },
+                      bgcolor: selected ? 'action.selected' : 'transparent',
+                      boxShadow: selected ? `inset 0 -2px 0 ${theme.palette[group.tone].main}` : 'none',
+                      transition: 'background-color 150ms ease, box-shadow 150ms ease',
+                      '&:hover': { bgcolor: selected ? 'action.selected' : 'action.hover' },
+                    }
+                  }}
+                >
+                  <Stack direction="row" sx={{ width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 12.5, lineHeight: 1.35 }}>
+                      {group.label}
+                    </Typography>
+                    <Box sx={{ display: 'inline-flex', alignItems: 'center', color: group.tone + '.main', flexShrink: 0 }}>
+                      <Icon sx={{ fontSize: 19 }} />
+                    </Box>
+                  </Stack>
+                  <Box sx={{ width: '100%' }}>
+                    <Typography
+                      component="div"
+                      sx={{
+                        fontWeight: 750,
+                        fontSize: { xs: 24, sm: 26 },
+                        lineHeight: 1.2,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: overdueIsPositive ? 'error.main' : (theme) => theme.palette.mode === 'dark' ? '#FAFAFA' : '#0F172A',
+                      }}
+                    >
+                      {value}
+                    </Typography>
+                    <Typography sx={{ mt: 0.35, color: (theme) => theme.palette.mode === 'dark' ? '#A1A1AA' : '#475569', fontSize: 12 }}>
+                      {group.hint}
+                    </Typography>
+                  </Box>
+                </ButtonBase>
+              )
+            })}
+          </Box>
+        </Paper>
 
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, lg: 7 }}>
@@ -252,7 +308,7 @@ export default function AdminDashboard() {
           </Grid>
 
           <Grid size={{ xs: 12, lg: 5 }}>
-            <ReportSection title="Mượn trả toàn hệ thống" subtitle="Tại thời điểm hiện tại" loading={dashboard.loading} error={dashboard.error}>
+            <ReportSection title="Mượn trả toàn hệ thống" loading={dashboard.loading} error={dashboard.error}>
               <MetricRows rows={loanStats} />
               {withinDueDate != null && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 1.25, bgcolor: 'action.hover' }}>
@@ -264,20 +320,43 @@ export default function AdminDashboard() {
           <Grid size={12}>
             <ReportSection
               title="Nhập – xuất kho trong tháng"
-              subtitle="Từ đầu tháng đến hôm nay"
               action={<Button component={Link} to={receiptsTo} size="small" endIcon={<ArrowIcon />}>Nhập kho & hao hụt</Button>}
             >
-              <Grid container spacing={1.5} sx={{ p: 2 }}>
-                {monthlyStockTiles.map(({ key, ...tile }) => (
-                  <Grid key={key} size={{ xs: 12, sm: 6 }}>
-                    <StatTile {...tile} />
-                  </Grid>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, px: 2 }}>
+                {monthlyStockTiles.map(({ key, ...tile }, index) => (
+                  <ButtonBase
+                    key={key}
+                    component={Link}
+                    to={tile.to}
+                    sx={(theme) => ({
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'stretch',
+                      gap: 1,
+                      minWidth: 0,
+                      px: { xs: 0, sm: 2 },
+                      py: 2,
+                      textAlign: 'left',
+                      borderRight: { xs: 'none', sm: index === 0 ? `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#CBD5E1'}` : 'none' },
+                      borderBottom: { xs: index === monthlyStockTiles.length - 1 ? 'none' : `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.12)' : '#CBD5E1'}`, sm: 'none' },
+                      '&:hover': { bgcolor: 'action.hover' },
+                    })}
+                  >
+                    <Stack direction="row" sx={{ width: '100%', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="body2" color="text.secondary">{tile.label}</Typography>
+                      <Box sx={{ display: 'inline-flex', color: tile.color, '& svg': { fontSize: 19 } }}>{tile.icon}</Box>
+                    </Stack>
+                    <Typography sx={{ fontWeight: 800, fontSize: 22, color: tile.valueColor || 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
+                      {tile.value}
+                    </Typography>
+                    {tile.hint && <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{tile.hint}</Typography>}
+                  </ButtonBase>
                 ))}
-              </Grid>
+              </Box>
             </ReportSection>
           </Grid>
           <Grid size={{ xs: 12, lg: 7 }}>
-            <ReportSection title="Quy mô đang vận hành" subtitle="Lớp thuộc kỳ mở, phòng lab và linh kiện đang hoạt động">
+            <ReportSection title="Quy mô vận hành" >
               {[...new Set([classReading.error, rooms.error, dashboard.error].filter(Boolean))].map((error) => (
                 <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>
               ))}
@@ -286,10 +365,24 @@ export default function AdminDashboard() {
                 { label: 'Phòng lab đang hoạt động', value: metricValue(rooms, activeRooms.length), to: LAB_ROOMS },
                 { label: 'Mã linh kiện đang hoạt động', value: metricValue(dashboard, current?.totalComponents), to: '/reports?tab=inventory&status=All' },
               ]} />
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1}
+                sx={{ px: 2, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}
+              >
+                {REPORTS.map(({ to, label }) => (
+                  <Button
+                    key={to} component={Link} to={to} size="small" endIcon={<ArrowIcon />}
+                    sx={{ justifyContent: 'space-between' }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </Stack>
             </ReportSection>
           </Grid>
           <Grid size={{ xs: 12, lg: 5 }}>
-            <ReportSection title="Tồn kho và sự cố" subtitle="Số liệu hiện tại · Tất cả phòng lab">
+            <ReportSection title="Tồn kho và sự cố" >
               {[...new Set([dashboard.error, inventory.error, incidents.error].filter(Boolean))].map((error) => (
                 <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>
               ))}
@@ -297,23 +390,12 @@ export default function AdminDashboard() {
                 counts={dashboard} balance={inventory} balanceTo={balanceTo}
                 issue={{
                   label: 'Sự cố đang mở', value: metricValue(incidents, incidents.data?.totalCount),
-                  to: '/reports?tab=issues', color: 'warning.main',
+                  to: '/reports?tab=issues',
+                  color: !incidents.loading && !incidents.error && (incidents.data?.totalCount ?? 0) > 0
+                    ? 'warning.main' : 'text.primary',
                 }}
+                internalLinkArrow
               />
-            </ReportSection>
-          </Grid>
-          <Grid size={12}>
-            <ReportSection title="Báo cáo liên quan">
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ p: 2 }}>
-                {REPORTS.map(({ to, label }) => (
-                  <Button
-                    key={to} component={Link} to={to} variant="outlined" size="small" endIcon={<ArrowIcon />}
-                    sx={{ justifyContent: 'space-between' }}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </Stack>
             </ReportSection>
           </Grid>
         </Grid>
