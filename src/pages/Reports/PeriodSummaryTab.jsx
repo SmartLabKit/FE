@@ -1,10 +1,11 @@
-import { Box, Chip, Grid } from '@mui/material'
+import { Box, Chip } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
 import { getVietnamDateInputValue } from '../../utils/dateFormatting'
 import { formatMoney, formatNumber, formatPercent } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { ReportSection, ReportTable } from './reportUi'
 
 function countByKey(list, key) {
   const found = (list || []).find((item) => item.key === key)
@@ -21,6 +22,7 @@ function getAuditRows(result) {
  * theo đúng khoảng thời gian và phòng Lab đang chọn trên bộ lọc.
  */
 export default function PeriodSummaryTab({ filters, canSeeMoney }) {
+  const theme = useTheme()
   const { fromDate, toDate, roomId } = filters
 
   const stockValue = useReport(
@@ -136,6 +138,58 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
         ]
       : []),
   ]
+  const metrics = [
+    ...(canSeeMoney
+      ? [
+          {
+            label: 'Tổng nhập trong kỳ',
+            value: formatMoney(receipts.data?.totalAmount),
+            hint: `${formatNumber(receipts.data?.receiptCount)} phiếu nhập hoàn tất`,
+          },
+          {
+            label: 'Tổng hao hụt & xuất hủy',
+            value: formatMoney(totalLossValue),
+            valueColor: totalLossValue > 0 ? '#c62828' : undefined,
+            hint: `${formatNumber(losses.data?.lostUnits)} mất · ${formatNumber(losses.data?.retiredUnits)} thanh lý · ${formatNumber(losses.data?.adjustedOutQuantity)} kiểm kê giảm`,
+          },
+          {
+            label: 'Tỷ lệ hao hụt / Giá trị kho',
+            value: formatPercent(lossRatio),
+            valueColor: lossRatio >= 2 ? '#c62828' : '#2e7d32',
+            hint: `Giá trị tồn hiện tại: ${formatMoney(totalStockValue)}`,
+          },
+          {
+            label: 'Tồn kho hiện tại',
+            value: formatNumber(totalStockUnits),
+            hint: `${formatNumber(totalComponentTypes)} loại linh kiện đang quản lý`,
+          },
+        ]
+      : []),
+    {
+      label: 'Đơn mượn trong kỳ',
+      value: formatNumber(borrowSummary.data?.totalRequests),
+      hint: `Tỷ lệ từ chối: ${formatPercent(borrowSummary.data?.rejectionRate)}`,
+    },
+    {
+      label: 'Đơn đang quá hạn',
+      value: formatNumber(overdueCount),
+      valueColor: overdueCount > 0 ? '#c62828' : '#2e7d32',
+      hint: 'Tính tại thời điểm hiện tại',
+    },
+    {
+      label: 'Sự cố trong kỳ',
+      value: formatNumber(issues.data?.totalIssues),
+      valueColor: openIssues > 0 ? '#ef6c00' : undefined,
+      hint: `${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`,
+    },
+    {
+      label: 'Kiểm kê trong kỳ',
+      value: `${formatNumber(completedAudits)} hoàn tất`,
+      hint: `${formatNumber(pendingAudits)} đang kiểm / chờ duyệt`,
+    },
+  ]
+  const columns = canSeeMoney ? 4 : 2
+  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
 
   return (
     <>
@@ -145,74 +199,38 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
         loading={loading}
         error={error}
       >
-        <Box sx={{ p: 2 }}>
-          <Grid container spacing={2}>
-            {canSeeMoney && (
-              <>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <StatTile
-                    label="Tổng nhập trong kỳ"
-                    value={formatMoney(receipts.data?.totalAmount)}
-                    hint={`${formatNumber(receipts.data?.receiptCount)} phiếu nhập hoàn tất`}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <StatTile
-                    label="Tổng hao hụt & xuất hủy"
-                    value={formatMoney(totalLossValue)}
-                    valueColor={totalLossValue > 0 ? '#c62828' : undefined}
-                    hint={`${formatNumber(losses.data?.lostUnits)} mất · ${formatNumber(losses.data?.retiredUnits)} thanh lý · ${formatNumber(losses.data?.adjustedOutQuantity)} kiểm kê giảm`}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <StatTile
-                    label="Tỷ lệ hao hụt / Giá trị kho"
-                    value={formatPercent(lossRatio)}
-                    valueColor={lossRatio >= 2 ? '#c62828' : '#2e7d32'}
-                    hint={`Giá trị tồn hiện tại: ${formatMoney(totalStockValue)}`}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <StatTile
-                    label="Tồn kho hiện tại"
-                    value={formatNumber(totalStockUnits)}
-                    hint={`${formatNumber(totalComponentTypes)} loại linh kiện đang quản lý`}
-                  />
-                </Grid>
-              </>
-            )}
-
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatTile
-                label="Đơn mượn trong kỳ"
-                value={formatNumber(borrowSummary.data?.totalRequests)}
-                hint={`Tỷ lệ từ chối: ${formatPercent(borrowSummary.data?.rejectionRate)}`}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatTile
-                label="Đơn đang quá hạn"
-                value={formatNumber(overdueCount)}
-                valueColor={overdueCount > 0 ? '#c62828' : '#2e7d32'}
-                hint="Tính tại thời điểm hiện tại"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatTile
-                label="Sự cố trong kỳ"
-                value={formatNumber(issues.data?.totalIssues)}
-                valueColor={openIssues > 0 ? '#ef6c00' : undefined}
-                hint={`${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatTile
-                label="Kiểm kê trong kỳ"
-                value={`${formatNumber(completedAudits)} hoàn tất`}
-                hint={`${formatNumber(pendingAudits)} đang kiểm / chờ duyệt`}
-              />
-            </Grid>
-          </Grid>
+        <Box
+          sx={{
+            p: 2,
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${columns}, minmax(0, 1fr))` },
+          }}
+        >
+          {metrics.map((metric, index) => (
+            <Box
+              key={metric.label}
+              sx={{
+                minWidth: 0,
+                p: 2,
+                borderRight: {
+                  xs: index % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
+                  md: index % columns === columns - 1 ? 'none' : `1px solid ${dividerColor}`,
+                },
+                borderBottom: {
+                  xs: index < metrics.length - 2 ? `1px solid ${dividerColor}` : 'none',
+                  md: index < metrics.length - columns ? `1px solid ${dividerColor}` : 'none',
+                },
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Box sx={{ color: 'text.secondary', fontSize: 12 }}>{metric.label}</Box>
+                <Box sx={{ color: metric.valueColor || 'text.primary', fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
+                  {metric.value}
+                </Box>
+                {metric.hint && <Box sx={{ color: 'text.secondary', fontSize: 11 }}>{metric.hint}</Box>}
+              </Box>
+            </Box>
+          ))}
         </Box>
       </ReportSection>
 

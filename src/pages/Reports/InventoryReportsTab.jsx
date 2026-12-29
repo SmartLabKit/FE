@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Button, Chip, Grid, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, Chip, Grid, MenuItem, TextField, Typography, useTheme } from '@mui/material'
 import { Download as DownloadIcon } from '@mui/icons-material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { getAllPages } from '../../utils/pagination'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
-import { ReportSection, ReportTable, StatTile, WarrantyRemainingChip } from './reportUi'
+import { ReportSection, ReportTable, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
 import { locationLabel } from '../../utils/locationLabel'
 
@@ -58,6 +58,7 @@ const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Tồn kho": tồn theo linh kiện, sắp hết, sắp hết bảo hành, giá trị kho (chỉ role xem được tiền). */
 export default function InventoryReportsTab({ filters, canSeeMoney }) {
+  const theme = useTheme()
   const { roomId } = filters
   const navigate = useNavigate()
   const openStockCard = (row) => navigate(stockCardPath(row.componentId))
@@ -97,6 +98,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
   const categoryValues = sortedCategories.slice(0, 3)
   const otherCategoryValue = sortedCategories.slice(3).reduce((sum, item) => sum + Number(item.value || 0), 0)
   if (otherCategoryValue > 0) categoryValues.push({ key: 'Khác', value: otherCategoryValue })
+  const metricDivider = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.10)' : '#CBD5E1'
 
   const [prevRoomId, setPrevRoomId] = useState(roomId)
   if (prevRoomId !== roomId) {
@@ -112,17 +114,32 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
         <ReportSection title="Giá trị tồn kho" subtitle="Thiết bị theo giá mua, vật tư tiêu hao theo giá nhập gần nhất" loading={stockValue.loading} error={stockValue.error}>
           {stockValue.data && (
             <>
-              <Grid container spacing={2} sx={{ p: 2, pb: 0 }}>
-                <Grid size={{ xs: 12, sm: 4 }}><StatTile label="Tổng giá trị" value={formatMoney(stockValue.data.totalValue)} /></Grid>
-                <Grid size={{ xs: 12, sm: 4 }}><StatTile label="Thiết bị (trong kho và đang mượn)" value={formatMoney(stockValue.data.unitValue)} /></Grid>
-                <Grid size={{ xs: 12, sm: 4 }}>
-                  <StatTile
-                    label="Vật tư tiêu hao"
-                    value={formatMoney(stockValue.data.consumableValue)}
-                    hint={stockValue.data.unpricedComponents > 0 ? `${stockValue.data.unpricedComponents} vật tư chưa có giá nhập, chưa tính` : undefined}
-                  />
-                </Grid>
-              </Grid>
+              <Box sx={{ px: 2, pt: 2, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                {[
+                  { label: 'Tổng giá trị', value: formatMoney(stockValue.data.totalValue) },
+                  { label: 'Thiết bị (trong kho và đang mượn)', value: formatMoney(stockValue.data.unitValue) },
+                  {
+                    label: 'Vật tư tiêu hao',
+                    value: formatMoney(stockValue.data.consumableValue),
+                    hint: stockValue.data.unpricedComponents > 0 ? `${stockValue.data.unpricedComponents} vật tư chưa có giá nhập, chưa tính` : undefined,
+                  },
+                ].map((metric, index) => (
+                  <Box
+                    key={metric.label}
+                    sx={{
+                      minWidth: 0,
+                      p: 2,
+                      ...(index < 2 ? { borderRight: `1px solid ${metricDivider}` } : {}),
+                    }}
+                  >
+                    <Typography sx={{ color: 'text.secondary', fontSize: 12 }}>{metric.label}</Typography>
+                    <Typography sx={{ fontWeight: 800, fontSize: 20, color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}>
+                      {metric.value}
+                    </Typography>
+                    {metric.hint && <Typography sx={{ color: 'text.secondary', fontSize: 11 }}>{metric.hint}</Typography>}
+                  </Box>
+                ))}
+              </Box>
               <Grid container>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <ShareDonut

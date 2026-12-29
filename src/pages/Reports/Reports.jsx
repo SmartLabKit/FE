@@ -179,17 +179,15 @@ export default function Reports() {
           <Box
             sx={{
               p: 2,
-              display: { xs: 'grid', lg: 'flex' },
-              gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', lg: 'none' },
-              columnGap: 1.5,
-              rowGap: 1.5,
-              flexWrap: { lg: 'nowrap' },
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '12px',
               alignItems: 'flex-end',
               ...(tabs.length > 1 ? { borderTop: '1px solid', borderColor: 'divider' } : {}),
             }}
           >
             {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, gridColumn: { xs: '1', lg: 'auto' }, gridRow: { xs: '1', lg: 'auto' }, minWidth: 0 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 'max-content', flexShrink: 0 }}>
                 <Typography
                   component="label"
                   sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
@@ -214,6 +212,8 @@ export default function Reports() {
                     bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
                     border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
                     gap: 0.5,
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
                     '& .MuiToggleButtonGroup-grouped': {
                       border: 'none',
                       borderRadius: '6px !important',
@@ -264,10 +264,8 @@ export default function Reports() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 0.75,
-                  minWidth: 180,
-                  gridColumn: { xs: '1', lg: 'auto' },
-                  gridRow: { xs: '2', lg: 'auto' },
-                  '@media (max-width: 480px)': { gridColumn: '1 / -1', gridRow: '2' },
+                  minWidth: 150,
+                  flexShrink: 0,
                 }}
               >
                 <Typography
@@ -293,7 +291,7 @@ export default function Reports() {
                     }
                   }}
                   slotProps={{ select: { displayEmpty: true } }}
-                  sx={{ minWidth: 180, '& .MuiInputBase-root': { height: 40 } }}
+                  sx={{ minWidth: 150, '& .MuiInputBase-root': { height: 40 } }}
                 >
                   <MenuItem value="">Tùy chọn kỳ</MenuItem>
                   {semesters.map((s) => (
@@ -309,19 +307,12 @@ export default function Reports() {
                 sx={{
                   display: 'flex',
                   alignItems: 'flex-end',
-                  gap: 1.5,
+                  gap: '12px',
                   flexWrap: 'nowrap',
-                  gridColumn: { xs: '2', lg: 'auto' },
-                  gridRow: { xs: '2', lg: 'auto' },
-                  justifySelf: { xs: 'end', lg: 'auto' },
-                  '@media (max-width: 480px)': {
-                    gridColumn: '1 / -1',
-                    gridRow: semesters.length > 0 ? '3' : '2',
-                    justifySelf: 'start',
-                  },
+                  flexShrink: 0,
                 }}
               >
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 140, flexShrink: 0 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 145, flexShrink: 0 }}>
                   <Typography
                     component="label"
                     htmlFor="reports-from-date"
@@ -337,10 +328,10 @@ export default function Reports() {
                       setSemesterId('')
                       changePeriod({ ...period, fromDate: event.target.value, days: null })
                     }}
-                    sx={{ width: 140, minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
+                    sx={{ width: 145, minWidth: 145, '& .MuiInputBase-root': { height: 40 } }}
                   />
                 </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 140, flexShrink: 0 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 145, flexShrink: 0 }}>
                   <Typography
                     component="label"
                     htmlFor="reports-to-date"
@@ -356,7 +347,7 @@ export default function Reports() {
                       setSemesterId('')
                       changePeriod({ ...period, toDate: event.target.value, days: null })
                     }}
-                    sx={{ width: 140, minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
+                    sx={{ width: 145, minWidth: 145, '& .MuiInputBase-root': { height: 40 } }}
                   />
                 </Box>
               </Box>
@@ -367,10 +358,8 @@ export default function Reports() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 0.75,
-                  minWidth: 200,
-                  gridColumn: { xs: usesPeriod && semesters.length > 0 ? '1 / -1' : '1', lg: 'auto' },
-                  gridRow: { xs: usesPeriod ? (semesters.length > 0 ? '3' : '2') : '1', lg: 'auto' },
-                  '@media (max-width: 480px)': { gridRow: usesPeriod ? (semesters.length > 0 ? '4' : '3') : '1' },
+                  minWidth: 170,
+                  flexShrink: 0,
                 }}
               >
                 <Typography
@@ -387,7 +376,7 @@ export default function Reports() {
                   value={roomId}
                   onChange={(event) => changeRoom(event.target.value)}
                   slotProps={{ select: { displayEmpty: true } }}
-                  sx={{ minWidth: 200 }}
+                  sx={{ minWidth: 170 }}
                 >
                   <MenuItem value="">Tất cả phòng Lab</MenuItem>
                   {labRooms.map((room) => (
@@ -401,16 +390,13 @@ export default function Reports() {
             {exportButton && (
               <Box
                 sx={{
-                  ml: { lg: 'auto' },
-                  pl: { lg: 2 },
-                  borderLeft: { lg: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}` },
+                  ml: 'auto',
+                  pl: 2,
+                  borderLeft: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}`,
                   height: 40,
                   display: 'flex',
                   alignItems: 'center',
-                  gridColumn: { xs: '2', lg: 'auto' },
-                  gridRow: { xs: '1', lg: 'auto' },
-                  justifySelf: 'end',
-                  '@media (max-width: 480px)': { pl: 0 },
+                  flexShrink: 0,
                 }}
               >
                 {exportButton}

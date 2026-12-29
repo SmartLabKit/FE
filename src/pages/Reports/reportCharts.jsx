@@ -95,7 +95,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
                 justifyContent: 'center',
                 pointerEvents: 'none',
                 textAlign: 'center',
-                px: 2,
+                px: 1,
               }}
             >
               <Typography
@@ -111,9 +111,25 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
                 {centerPercent}
               </Typography>
               {arcs.length > 1 && primaryArc?.name && (
-                <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }} noWrap>
-                  {primaryArc.name}
-                </Typography>
+                <Tooltip title={primaryArc.name} arrow>
+                  <Typography
+                    sx={{
+                      maxWidth: size - thickness * 2 - 20,
+                      fontSize: 10,
+                      lineHeight: 1.2,
+                      color: 'text.secondary',
+                      mt: 0.25,
+                      overflow: 'hidden',
+                      display: '-webkit-box',
+                      WebkitBoxOrient: 'vertical',
+                      WebkitLineClamp: 2,
+                      overflowWrap: 'anywhere',
+                      pointerEvents: 'auto',
+                    }}
+                  >
+                    {primaryArc.name}
+                  </Typography>
+                </Tooltip>
               )}
             </Box>
           </Box>
