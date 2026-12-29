@@ -28,7 +28,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
 
   const size = 180
-  const thickness = 28
+  const thickness = 22
   const radius = (size - thickness) / 2
   const circumference = 2 * Math.PI * radius
   const fractions = slices.map((slice) => (total > 0 ? slice.value / total : 0))
@@ -100,9 +100,10 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
             >
               <Typography
                 sx={{
-                  fontSize: 28,
-                  fontWeight: 600,
+                  fontSize: 36,
+                  fontWeight: 700,
                   lineHeight: 1.1,
+                  letterSpacing: '-0.02em',
                   color: isDark ? '#FAFAFA' : '#0F172A',
                   fontVariantNumeric: 'tabular-nums',
                 }}
@@ -116,7 +117,7 @@ export function ShareDonut({ title, parts = [], format, emptyText = 'Không có 
               )}
             </Box>
           </Box>
-          <Box sx={horizontal ? { flexGrow: 1, width: '100%', minWidth: 0 } : { mt: 2, width: '100%', maxWidth: 360 }}>
+          <Box sx={horizontal ? { flexGrow: 0, width: '100%', minWidth: 0, maxWidth: 260 } : { mt: 2, width: '100%', maxWidth: 360 }}>
             {arcs.map((arc) => (
               <Box key={arc.name} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: arc.color, flexShrink: 0 }} />
@@ -161,6 +162,7 @@ export function BarChart({
   legend = false,
   showValues = false,
   height = 220,
+  centerSingleBars = false,
 }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -204,12 +206,17 @@ export function BarChart({
         {categories.map((category, categoryIndex) => {
           const groupBarsWidth = resolvedSeries.length * barWidth + (resolvedSeries.length - 1) * barsSpace
           const startX = left + categoryIndex * groupWidth + (groupWidth - groupBarsWidth) / 2
+          const visibleSeries = resolvedSeries
+            .map((item, index) => (Number(item.values[categoryIndex] || 0) > 0 ? index : -1))
+            .filter((index) => index >= 0)
           return (
             <g key={`${category}-${categoryIndex}`}>
               {resolvedSeries.map((item, seriesIndex) => {
                 const value = item.values[categoryIndex] || 0
                 const barHeight = value > 0 ? Math.max(3, y(0) - y(value)) : 0
-                const barX = startX + seriesIndex * (barWidth + barsSpace)
+                const barX = centerSingleBars && visibleSeries.length === 1
+                  ? left + categoryIndex * groupWidth + (groupWidth - barWidth) / 2
+                  : startX + seriesIndex * (barWidth + barsSpace)
                 const barY = y(0) - barHeight
                 return (
                   <g key={item.name}>

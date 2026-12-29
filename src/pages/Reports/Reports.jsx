@@ -187,65 +187,73 @@ export default function Reports() {
             }}
           >
             {usesPeriod && (
-              <ToggleButtonGroup
-                size="small"
-                exclusive
-                value={period.days ?? null}
-                onChange={(_, days) => {
-                  if (days) {
-                    setSemesterId('')
-                    changePeriod(defaultPeriod(days))
-                  }
-                }}
-                aria-label="Kỳ báo cáo"
-                sx={{
-                  height: 40,
-                  p: 0.5,
-                  borderRadius: '9px',
-                  bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
-                  border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
-                  gap: 0.5,
-                  '& .MuiToggleButtonGroup-grouped': {
-                    border: 'none',
-                    borderRadius: '6px !important',
-                    margin: 0,
-                  },
-                }}
-              >
-                {PERIOD_PRESETS.map((preset) => (
-                  <ToggleButton
-                    key={preset.days}
-                    value={preset.days}
-                    sx={{
-                      textTransform: 'none',
-                      px: 1.5,
-                      py: 0.5,
-                      fontSize: 13,
-                      fontWeight: 500,
-                      lineHeight: 1,
-                      color: isDark ? '#A1A1AA' : '#64748B',
-                      bgcolor: 'transparent',
-                      '&:hover': {
-                        bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.04)',
-                        color: isDark ? '#FAFAFA' : '#0F172A',
-                      },
-                      '&.Mui-selected': {
-                        fontWeight: 600,
-                        bgcolor: isDark ? '#FFFFFF' : '#0B4F96',
-                        color: isDark ? '#09090B' : '#FFFFFF',
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                <Typography
+                  component="label"
+                  sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B', lineHeight: 1.2 }}
+                >
+                  Khoảng thời gian
+                </Typography>
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={period.days ?? null}
+                  onChange={(_, days) => {
+                    if (days) {
+                      setSemesterId('')
+                      changePeriod(defaultPeriod(days))
+                    }
+                  }}
+                  aria-label="Kỳ báo cáo"
+                  sx={{
+                    height: 40,
+                    p: 0.5,
+                    borderRadius: '9px',
+                    bgcolor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9',
+                    border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid #E2E8F0',
+                    gap: 0.5,
+                    '& .MuiToggleButtonGroup-grouped': {
+                      border: 'none',
+                      borderRadius: '6px !important',
+                      margin: 0,
+                    },
+                  }}
+                >
+                  {PERIOD_PRESETS.map((preset) => (
+                    <ToggleButton
+                      key={preset.days}
+                      value={preset.days}
+                      sx={{
+                        textTransform: 'none',
+                        px: 1.5,
+                        py: 0.5,
+                        fontSize: 13,
+                        fontWeight: 500,
+                        lineHeight: 1,
+                        color: isDark ? '#A1A1AA' : '#64748B',
+                        bgcolor: 'transparent',
                         '&:hover': {
-                          bgcolor: isDark ? '#E4E4E7' : '#083A70',
+                          bgcolor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.04)',
+                          color: isDark ? '#FAFAFA' : '#0F172A',
                         },
-                      },
-                    }}
-                  >
-                    {preset.label}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+                        '&.Mui-selected': {
+                          fontWeight: 600,
+                          bgcolor: isDark ? '#FFFFFF' : '#0B4F96',
+                          color: isDark ? '#09090B' : '#FFFFFF',
+                          '&:hover': {
+                            bgcolor: isDark ? '#E4E4E7' : '#083A70',
+                          },
+                        },
+                      }}
+                    >
+                      {preset.label}
+                    </ToggleButton>
+                  ))}
+                </ToggleButtonGroup>
+              </Box>
             )}
             {usesPeriod && semesters.length > 0 && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 165 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
                 <Typography
                   component="label"
                   htmlFor="reports-semester-select"
@@ -269,7 +277,7 @@ export default function Reports() {
                     }
                   }}
                   slotProps={{ select: { displayEmpty: true } }}
-                  sx={{ minWidth: 165 }}
+                  sx={{ minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
                 >
                   <MenuItem value="">Tùy chọn kỳ</MenuItem>
                   {semesters.map((s) => (
@@ -281,7 +289,7 @@ export default function Reports() {
               </Box>
             )}
             {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
                 <Typography
                   component="label"
                   htmlFor="reports-from-date"
@@ -297,12 +305,12 @@ export default function Reports() {
                     setSemesterId('')
                     changePeriod({ ...period, fromDate: event.target.value, days: null })
                   }}
-                  sx={{ width: 148 }}
+                  sx={{ width: '100%', minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
                 />
               </Box>
             )}
             {usesPeriod && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 160 }}>
                 <Typography
                   component="label"
                   htmlFor="reports-to-date"
@@ -318,12 +326,12 @@ export default function Reports() {
                     setSemesterId('')
                     changePeriod({ ...period, toDate: event.target.value, days: null })
                   }}
-                  sx={{ width: 148 }}
+                  sx={{ width: '100%', minWidth: 160, '& .MuiInputBase-root': { height: 40 } }}
                 />
               </Box>
             )}
             {labRooms.length > 1 && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 200 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, minWidth: 200 }}>
                 <Typography
                   component="label"
                   htmlFor="reports-room-select"
@@ -349,7 +357,20 @@ export default function Reports() {
                 </TextField>
               </Box>
             )}
-            {exportButton}
+            {exportButton && (
+              <Box
+                sx={{
+                  ml: 'auto',
+                  pl: { md: 2 },
+                  borderLeft: { md: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0'}` },
+                  height: 40,
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                {exportButton}
+              </Box>
+            )}
           </Box>
         </Paper>
 

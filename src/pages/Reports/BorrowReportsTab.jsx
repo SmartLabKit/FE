@@ -88,7 +88,7 @@ export default function BorrowReportsTab({ filters }) {
               label: 'Đơn đã giao trong kỳ',
               value: classTotal((row) => row.requestCount),
               hint: `${formatNumber(classRows.length)} lớp có phát sinh mượn`,
-              dotColor: null,
+              dotColor: isDark ? '#60A5FA' : '#0B4F96',
             },
             {
               label: 'Linh kiện đang giữ',
@@ -100,13 +100,13 @@ export default function BorrowReportsTab({ filters }) {
               label: 'Đơn đang quá hạn',
               value: overdue.loading ? '…' : formatNumber(overdueTotal),
               hint: 'Tính tại thời điểm hiện tại',
-              dotColor: overdueTotal > 0 ? '#EF4444' : '#22C55E',
+              dotColor: overdueTotal > 0 ? '#EF4444' : isDark ? '#52525B' : '#94A3B8',
             },
             {
               label: 'Trả hỏng / mất',
               value: byClass.data ? formatNumber(brokenTotal) : '—',
               hint: 'Ghi nhận trong kỳ đang xem',
-              dotColor: brokenTotal > 0 ? '#F59E0B' : '#22C55E',
+              dotColor: brokenTotal > 0 ? '#F59E0B' : isDark ? '#52525B' : '#94A3B8',
             },
           ].map((kpi, idx) => (
             <Box
@@ -127,22 +127,23 @@ export default function BorrowReportsTab({ filters }) {
                 },
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
-                {kpi.dotColor && (
-                  <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
-                )}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
                 <Typography sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B' }} noWrap>
                   {kpi.label}
                 </Typography>
               </Box>
               <Typography
                 sx={{
-                  fontSize: 30,
-                  fontWeight: 600,
-                  lineHeight: 1.15,
+                  fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  letterSpacing: '-0.02em',
                   color: isDark ? '#FAFAFA' : '#0F172A',
                   fontVariantNumeric: 'tabular-nums',
-                  mb: 0.5,
+                  mt: 1.5,
+                  mb: 1.5,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {kpi.value}
@@ -232,7 +233,7 @@ export default function BorrowReportsTab({ filters }) {
             >
               <ShareDonut
                 parts={[
-                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#22C55E' },
+                  { name: 'Đã trả tốt', value: returnedGoodTotal, color: '#10B981' },
                   { name: 'Đang giữ', value: holdingTotal, color: isDark ? '#3B82F6' : '#0B4F96' },
                   { name: 'Hỏng / mất', value: brokenTotal, color: isDark ? '#EF4444' : '#DC2626' },
                 ].filter((part) => part.value > 0)}
@@ -264,29 +265,33 @@ export default function BorrowReportsTab({ filters }) {
                     : `${row.classCode} · ${formatNumber(row.damagedUnits)} hỏng · ${formatNumber(row.lostUnits)} mất`
                 }}
                 legend
+                centerSingleBars
               />
             )}
-            <ReportTable
-              rows={pagedClassRows}
-              rowKey={(row) => row.classId}
-              emptyText="Không lớp nào mượn linh kiện trong kỳ."
-              pagination={classRows.length > CLASS_PAGE_SIZE ? {
-                page: safeClassPage,
-                size: CLASS_PAGE_SIZE,
-                totalCount: classRows.length,
-                onPageChange: setClassPage,
-              } : undefined}
-              columns={[
-                { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
-                { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
-                { key: 'teamCount', label: 'Số nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
-                { key: 'issuedQuantity', label: 'Đã giao', align: 'right', render: (row) => formatNumber(row.issuedQuantity) },
-                { key: 'returnedQuantity', label: 'Đã trả', align: 'right', render: (row) => formatNumber(row.returnedQuantity) },
-                { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
-                { key: 'damagedUnits', label: 'Hỏng', align: 'right', render: (row) => formatNumber(row.damagedUnits) },
-                { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
-              ]}
-            />
+            <Box sx={{ mt: chartClasses.length > 0 ? 1 : 0, borderTop: chartClasses.length > 0 ? `1px solid ${dividerColor}` : 'none' }}>
+              <ReportTable
+                rows={pagedClassRows}
+                rowKey={(row) => row.classId}
+                emptyText="Không lớp nào mượn linh kiện trong kỳ."
+                pagination={classRows.length > CLASS_PAGE_SIZE ? {
+                  page: safeClassPage,
+                  size: CLASS_PAGE_SIZE,
+                  totalCount: classRows.length,
+                  onPageChange: setClassPage,
+                } : undefined}
+                comfortableEdges
+                columns={[
+                  { key: 'classCode', label: 'Lớp', render: (row) => <b>{row.classCode}</b> },
+                  { key: 'requestCount', label: 'Số đơn', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                  { key: 'teamCount', label: 'Số nhóm', align: 'right', render: (row) => formatNumber(row.teamCount) },
+                  { key: 'issuedQuantity', label: 'Đã giao', align: 'right', render: (row) => formatNumber(row.issuedQuantity) },
+                  { key: 'returnedQuantity', label: 'Đã trả', align: 'right', render: (row) => formatNumber(row.returnedQuantity) },
+                  { key: 'holdingQuantity', label: 'Đang giữ', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
+                  { key: 'damagedUnits', label: 'Hỏng', align: 'right', render: (row) => formatNumber(row.damagedUnits) },
+                  { key: 'lostUnits', label: 'Mất', align: 'right', render: (row) => formatNumber(row.lostUnits) },
+                ]}
+              />
+            </Box>
           </ReportSection>
         </Grid>
         {!isLecturerOnly && (
@@ -331,6 +336,10 @@ export default function BorrowReportsTab({ filters }) {
           rowKey={(row) => row.borrowRequestId}
           onRowClick={openBorrowRequest}
           emptyText="Không có đơn mượn quá hạn."
+          compactEmpty
+          hideEmptyPagination
+          alignPaginationRight
+          comfortableEdges
           columns={[
             { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
@@ -355,13 +364,29 @@ export default function BorrowReportsTab({ filters }) {
           onRowClick={openBorrowRequest}
           rowKey={(row) => `${row.borrowRequestId}-${row.componentCode}-${row.itemCode || ''}-${row.returnedAt}`}
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
+          compactEmpty
+          hideEmptyPagination
+          alignPaginationRight
+          comfortableEdges
           columns={[
             { key: 'requestCode', label: 'Mã đơn', render: (row) => <Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>{row.requestCode}</Box> },
             { key: 'requesterName', label: 'Người mượn', render: (row) => row.requesterName || '—' },
             { key: 'classCode', label: 'Lớp', render: (row) => row.classCode || '—' },
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'itemCode', label: 'Mã thiết bị', render: (row) => row.itemCode || '—' },
-            { key: 'returnCondition', label: 'Tình trạng', render: (row) => <Chip size="small" color={row.returnCondition === 'Lost' ? 'error' : 'warning'} label={toLabel(row.returnCondition)} /> },
+            {
+              key: 'returnCondition',
+              label: 'Tình trạng',
+              sortLabelSx: {
+                border: 0,
+                borderRadius: 0,
+                px: 0,
+                bgcolor: 'transparent',
+                '&:hover': { color: 'primary.main', bgcolor: 'transparent' },
+                '&.Mui-active': { color: 'primary.main' },
+              },
+              render: (row) => <Chip size="small" color={row.returnCondition === 'Lost' ? 'error' : 'warning'} label={toLabel(row.returnCondition)} />,
+            },
             { key: 'returnedAt', label: 'Ngày trả', render: (row) => formatDate(row.returnedAt) },
           ]}
           pagination={{ page: damagePage, size: PAGE_SIZE, totalCount: damages.data?.totalCount, onPageChange: setDamagePage }}

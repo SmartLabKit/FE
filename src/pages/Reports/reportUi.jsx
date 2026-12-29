@@ -3,7 +3,7 @@ import {
   Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography, useTheme,
 } from '@mui/material'
-import { ArrowForward } from '@mui/icons-material'
+import { ArrowForward, InboxOutlined } from '@mui/icons-material'
 import { Link } from 'react-router-dom'
 import { formatNumber, toLabel } from './reportFormat'
 import { useTableSort } from '../../hooks/useTableSort'
@@ -111,7 +111,19 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
  * pagination (tùy chọn): { page (bắt đầu từ 1), size, totalCount, onPageChange(page) }
  * onRowClick (tùy chọn): bấm vào dòng để mở trang chi tiết
  */
-export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có dữ liệu.', pagination, clientPagination, onRowClick }) {
+export function ReportTable({
+  columns,
+  rows,
+  rowKey,
+  emptyText = 'Không có dữ liệu.',
+  pagination,
+  clientPagination,
+  onRowClick,
+  compactEmpty = false,
+  hideEmptyPagination = false,
+  alignPaginationRight = false,
+  comfortableEdges = false,
+}) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
@@ -156,7 +168,7 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
         <Table size="small" sx={{ borderCollapse: 'collapse' }}>
           <TableHead>
             <TableRow>
-              {columns.map((column) => {
+              {columns.map((column, columnIndex) => {
                 const canSort = Boolean(accessors[column.key])
                 return (
                   <TableCell
@@ -173,10 +185,15 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
                       py: 1.25,
                       px: 2,
                       ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                      ...(comfortableEdges && columnIndex === 0 ? { pl: 3 } : {}),
+                      ...(comfortableEdges && columnIndex === columns.length - 1 ? { pr: 3 } : {}),
                     }}
                   >
                     {canSort ? (
-                      <TableSortLabel {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}>
+                      <TableSortLabel
+                        {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}
+                        sx={column.sortLabelSx}
+                      >
                         {column.label}
                       </TableSortLabel>
                     ) : (
@@ -198,7 +215,7 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
                   '&:last-child td': { borderBottom: 'none' },
                 }}
               >
-                {columns.map((column) => (
+                {columns.map((column, columnIndex) => (
                   <TableCell
                     key={column.key}
                     align={column.align}
@@ -208,6 +225,8 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
                       borderBottom: `1px solid ${dividerColor}`,
                       color: 'text.primary',
                       ...(column.align === 'right' ? { fontVariantNumeric: 'tabular-nums' } : {}),
+                      ...(comfortableEdges && columnIndex === 0 ? { pl: 3 } : {}),
+                      ...(comfortableEdges && columnIndex === columns.length - 1 ? { pr: 3 } : {}),
                     }}
                   >
                     {column.render ? column.render(row) : row[column.key] ?? '—'}
@@ -217,15 +236,20 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={columns.length} align="center" sx={{ py: 4, color: 'text.secondary', borderBottom: 'none' }}>
-                  {emptyText}
+                <TableCell colSpan={columns.length} align="center" sx={{ py: compactEmpty ? 2 : 4, color: 'text.secondary', borderBottom: 'none' }}>
+                  {compactEmpty ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
+                      <InboxOutlined sx={{ fontSize: 22, color: 'text.disabled' }} />
+                      <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{emptyText}</Typography>
+                    </Box>
+                  ) : emptyText}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </TableContainer>
-      {effectivePagination && (
+      {effectivePagination && !(hideEmptyPagination && (effectivePagination.totalCount || 0) === 0) && (
         <TablePagination
           component="div"
           count={effectivePagination.totalCount || 0}
@@ -234,6 +258,10 @@ export function ReportTable({ columns, rows, rowKey, emptyText = 'Không có d�
           rowsPerPage={effectivePagination.size}
           rowsPerPageOptions={[effectivePagination.size]}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+          sx={alignPaginationRight ? {
+            '& .MuiTablePagination-toolbar': { justifyContent: 'flex-end' },
+            '& .MuiTablePagination-spacer': { display: 'none' },
+          } : undefined}
         />
       )}
     </>
