@@ -52,7 +52,6 @@ export default function BorrowReportsTab({ filters }) {
   const chartClasses = classRows.slice(0, CHART_MAX_CLASSES)
   const classTotal = (pick) => (byClass.data ? formatNumber(sumOf(classRows, pick)) : '—')
   const brokenTotal = sumOf(classRows, brokenOf)
-  const issuedTotal = sumOf(classRows, (row) => row.issuedQuantity)
   const returnedTotal = sumOf(classRows, (row) => row.returnedQuantity)
   const holdingTotal = sumOf(classRows, (row) => row.holdingQuantity)
   const overdueTotal = Number(overdue.data?.totalCount ?? getRows(overdue.data).length ?? 0)
@@ -88,25 +87,21 @@ export default function BorrowReportsTab({ filters }) {
             {
               label: 'Đơn đã giao trong kỳ',
               value: classTotal((row) => row.requestCount),
-              hint: `${formatNumber(classRows.length)} lớp có phát sinh mượn`,
               dotColor: isDark ? '#60A5FA' : '#0B4F96',
             },
             {
               label: 'Linh kiện đang giữ',
               value: formatNumber(holdingTotal),
-              hint: `Trong tổng ${formatNumber(issuedTotal)} món đã giao`,
               dotColor: isDark ? '#3B82F6' : '#0B4F96',
             },
             {
               label: 'Đơn đang quá hạn',
               value: overdue.loading ? '…' : formatNumber(overdueTotal),
-              hint: 'Tính tại thời điểm hiện tại',
               dotColor: overdueTotal > 0 ? '#EF4444' : isDark ? '#52525B' : '#94A3B8',
             },
             {
               label: 'Trả hỏng / mất',
               value: byClass.data ? formatNumber(brokenTotal) : '—',
-              hint: 'Ghi nhận trong kỳ đang xem',
               dotColor: brokenTotal > 0 ? '#F59E0B' : isDark ? '#52525B' : '#94A3B8',
             },
           ].map((kpi, idx) => (
@@ -116,6 +111,9 @@ export default function BorrowReportsTab({ filters }) {
                 px: 2.5,
                 py: 2.25,
                 minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
                 borderRight: {
                   xs: 'none',
                   sm: idx % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
@@ -134,24 +132,21 @@ export default function BorrowReportsTab({ filters }) {
                   {kpi.label}
                 </Typography>
               </Box>
-              <Typography
-                sx={{
-                  fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
-                  fontWeight: 700,
-                  lineHeight: 1,
-                  letterSpacing: '-0.02em',
-                  color: isDark ? '#FAFAFA' : '#0F172A',
-                  fontVariantNumeric: 'tabular-nums',
-                  mt: 1.5,
-                  mb: 1.5,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {kpi.value}
-              </Typography>
-              <Typography sx={{ fontSize: 12, color: '#71717A' }} noWrap>
-                {kpi.hint}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1.5 }}>
+                <Typography
+                  sx={{
+                    fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    letterSpacing: '-0.02em',
+                    color: isDark ? '#FAFAFA' : '#0F172A',
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {kpi.value}
+                </Typography>
+              </Box>
             </Box>
           ))}
         </Paper>
@@ -228,9 +223,9 @@ export default function BorrowReportsTab({ filters }) {
           <Grid size={{ xs: 12, lg: 4 }}>
             <ReportSection
               title="Tỉ lệ tình trạng linh kiện"
-              subtitle="Phân bổ theo số lượng đã trả tốt, đang giữ và hỏng / mất"
               loading={byClass.loading}
               error={byClass.error}
+              sx={{ height: '100%' }}
             >
               <ShareDonut
                 parts={[
@@ -247,9 +242,9 @@ export default function BorrowReportsTab({ filters }) {
         <Grid size={isLecturerOnly ? { xs: 12, lg: 8 } : 12}>
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
-            subtitle="Giao, trả, hỏng, mất trong kỳ; đang giữ tính lúc này"
             loading={byClass.loading}
             error={byClass.error}
+            sx={{ height: '100%' }}
           >
             {chartClasses.length > 0 && (
               <BarChart
@@ -267,6 +262,11 @@ export default function BorrowReportsTab({ filters }) {
                 legend
                 centerSingleBars
               />
+            )}
+            {chartClasses.length === 0 && (
+              <Typography sx={{ p: 2, color: 'text.secondary', fontSize: 13 }}>
+                Chưa có dữ liệu mượn theo lớp trong kỳ.
+              </Typography>
             )}
           </ReportSection>
         </Grid>
@@ -329,7 +329,6 @@ export default function BorrowReportsTab({ filters }) {
 
       <ReportSection
         title="Đơn mượn quá hạn"
-        subtitle="Tính tại thời điểm hiện tại, trễ lâu nhất trước · Bấm vào đơn để xem chi tiết linh kiện chưa trả"
         loading={overdue.loading}
         error={overdue.error}
       >
@@ -358,7 +357,6 @@ export default function BorrowReportsTab({ filters }) {
 
       <ReportSection
         title="Linh kiện hư hỏng / mất khi trả"
-        subtitle="Theo ngày trả trong kỳ, chỉ thống kê, không bồi thường"
         loading={damages.loading}
         error={damages.error}
       >

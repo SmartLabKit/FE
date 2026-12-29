@@ -219,6 +219,10 @@ export default function Reports() {
                       borderRadius: '6px !important',
                       margin: 0,
                     },
+                    '& .MuiToggleButton-root': {
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    },
                   }}
                 >
                   {PERIOD_PRESETS.map((preset) => (
@@ -260,7 +264,7 @@ export default function Reports() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 0.75,
-                  minWidth: 140,
+                  minWidth: 180,
                   gridColumn: { xs: '1', lg: 'auto' },
                   gridRow: { xs: '2', lg: 'auto' },
                   '@media (max-width: 480px)': { gridColumn: '1 / -1', gridRow: '2' },
@@ -289,7 +293,7 @@ export default function Reports() {
                     }
                   }}
                   slotProps={{ select: { displayEmpty: true } }}
-                  sx={{ minWidth: 140, '& .MuiInputBase-root': { height: 40 } }}
+                  sx={{ minWidth: 180, '& .MuiInputBase-root': { height: 40 } }}
                 >
                   <MenuItem value="">Tùy chọn kỳ</MenuItem>
                   {semesters.map((s) => (
