@@ -489,7 +489,8 @@ export default function LecturerClassManagement() {
           gridTemplateColumns: { xs: '1fr', lg: '290px minmax(0, 1fr)' },
           alignItems: 'stretch',
           minWidth: 0,
-          bgcolor: 'background.paper',
+          p: 0,
+          bgcolor: isDark ? '#18181B' : '#FFFFFF',
           borderRadius: 2.5,
           overflow: 'hidden',
         }}
@@ -498,21 +499,27 @@ export default function LecturerClassManagement() {
         <Box
           sx={{
             minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-start',
+            alignItems: 'stretch',
             alignSelf: 'stretch',
-            borderRight: { xs: 'none', lg: '1px solid' },
-            borderBottom: { xs: '1px solid', lg: 'none' },
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-            bgcolor: isDark ? 'rgba(255, 255, 255, 0.015)' : 'rgba(248, 250, 252, 0.65)',
+            borderRight: { xs: 'none', lg: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}` },
+            borderBottom: { xs: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`, lg: 'none' },
+            bgcolor: isDark ? '#141417' : '#F8FAFC',
           }}
         >
           <Box
             sx={{
-              p: 2,
+              p: 2.5,
               position: { lg: 'sticky' },
               top: { lg: 76 },
               maxHeight: { lg: 'calc(100vh - 96px)' },
               display: 'flex',
               flexDirection: 'column',
+              justifyContent: 'flex-start',
+              alignItems: 'stretch',
+              alignSelf: 'stretch',
               gap: 1.5,
             }}
           >
@@ -598,7 +605,7 @@ export default function LecturerClassManagement() {
           )}
 
           {loadingClasses ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', py: 4 }}>
               <CircularProgress size={28} />
             </Box>
           ) : !classes.length ? (
@@ -661,7 +668,9 @@ export default function LecturerClassManagement() {
                         </Typography>
                         <Stack direction="row" spacing={0.25} alignItems="center" sx={{ flexShrink: 0 }}>
                           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, fontSize: 11.5 }}>
-                            {studentCount}{classItem.maxStudents ? `/${classItem.maxStudents}` : ' SV'}
+                            <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                              {studentCount}{classItem.maxStudents ? `/${classItem.maxStudents}` : ' SV'}
+                            </Box>
                           </Typography>
                           <ChevronRightIcon sx={{ fontSize: 16 }} color={isSelected ? 'primary' : 'disabled'} />
                         </Stack>
@@ -685,7 +694,7 @@ export default function LecturerClassManagement() {
         </Box>
 
         {/* Cột phải: Thẻ lớp đang chọn + Lưới thẻ Nhóm 2 cột */}
-        <Box sx={{ minWidth: 0, overflow: 'hidden', bgcolor: 'background.paper' }}>
+        <Box sx={{ minWidth: 0, overflow: 'hidden', bgcolor: isDark ? '#18181B' : '#FFFFFF', p: 3 }}>
           {loadingClasses ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
               <CircularProgress />
@@ -704,8 +713,8 @@ export default function LecturerClassManagement() {
               {/* Header lớp + tìm kiếm */}
               <Box
                 sx={{
-                  px: { xs: 2, sm: 3 },
-                  pt: 2.25,
+                  px: 0,
+                  pt: 0,
                   pb: 1.75,
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -765,7 +774,7 @@ export default function LecturerClassManagement() {
               </Box>
 
               {/* Tabs */}
-              <Box sx={{ px: { xs: 2, sm: 3 }, borderBottom: 1, borderColor: 'divider' }}>
+              <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
                 <Tabs
                   value={classSubTab}
                   onChange={(e, val) => setClassSubTab(val)}
@@ -785,7 +794,7 @@ export default function LecturerClassManagement() {
                 </Tabs>
               </Box>
 
-              <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Box sx={{ mt: 2.5 }}>
                 {classSubTab === 1 ? (
                   <TeamFormationTab classId={selectedClassId} />
                 ) : (
@@ -815,7 +824,7 @@ export default function LecturerClassManagement() {
                                   sx={{
                                     p: 2,
                                     borderRadius: 2,
-                                    borderColor: 'divider',
+                                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
                                     cursor: 'pointer',
                                     display: 'flex',
                                     flexDirection: 'column',
@@ -926,7 +935,7 @@ export default function LecturerClassManagement() {
                             <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.secondary', mb: 1 }}>
                               Chưa vào nhóm ({ungroupedFilteredStudents.length})
                             </Typography>
-                            <TableContainer>
+                            <TableContainer sx={{ maxHeight: 'none', overflowY: 'visible' }}>
                               <Table
                                 size="small"
                                 sx={{
@@ -953,7 +962,7 @@ export default function LecturerClassManagement() {
                                   {ungroupedFilteredStudents.map((student) => (
                                     <TableRow key={student.studentProfileId || student.studentCode} hover>
                                       <TableCell sx={{ fontWeight: 600 }}>{studentName(student)}</TableCell>
-                                      <TableCell sx={{ color: 'primary.main', fontWeight: 600 }}>{student.studentCode || '—'}</TableCell>
+                                      <TableCell sx={{ color: 'primary.main', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{student.studentCode || '—'}</TableCell>
                                       <TableCell sx={{ color: 'text.secondary', display: { xs: 'none', sm: 'table-cell' } }}>{student.email || '—'}</TableCell>
                                       <TableCell><DotStatus color="warning" label="Chưa vào nhóm" /></TableCell>
                                     </TableRow>
@@ -1031,7 +1040,7 @@ export default function LecturerClassManagement() {
                     {teamMembers.map((member) => (
                       <TableRow key={member.studentProfileId || member.studentCode} sx={{ '&:last-child td': { borderBottom: 0 } }}>
                         <TableCell sx={{ py: 1.2, fontWeight: 600 }}>{studentName(member)}</TableCell>
-                        <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace' }}>{member.studentCode || '—'}</TableCell>
+                        <TableCell align="center" sx={{ py: 1.2, fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums' }}>{member.studentCode || '—'}</TableCell>
                         <TableCell align="center" sx={{ py: 1.2 }}>{member.isTeamLeader || member.isLeader ? 'Trưởng nhóm' : 'Thành viên'}</TableCell>
                         <TableCell align="center" sx={{ py: 1.2 }}>{statusLabel(member.status || member.memberStatus)}</TableCell>
                       </TableRow>

@@ -28,6 +28,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useTheme,
 } from '@mui/material'
 import {
   ExpandMore as ExpandMoreIcon,
@@ -219,6 +220,11 @@ export default function TeamFormationTab({
   onOpenMoveMember,
   onOpenManualAssign,
 }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
+  const cardBorderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
+  const selectedStudentBackground = isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)'
+
   // Dữ liệu tổng quan chia nhóm từ backend
   const [overview, setOverview] = useState(null)
   const [classStudents, setClassStudents] = useState([])
@@ -565,7 +571,7 @@ export default function TeamFormationTab({
           borderRadius: 2,
           bgcolor: 'action.hover',
           border: '1px solid',
-          borderColor: 'divider',
+          borderColor: cardBorderColor,
           borderLeft: '3.5px solid',
           borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#64748b',
         }}
@@ -633,7 +639,7 @@ export default function TeamFormationTab({
           px: 2,
           py: 1.5,
           borderRadius: 2,
-          borderColor: 'divider',
+          borderColor: cardBorderColor,
           bgcolor: 'background.paper',
         }}
       >
@@ -734,7 +740,7 @@ export default function TeamFormationTab({
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 2,
-          borderColor: 'divider',
+          borderColor: cardBorderColor,
           bgcolor: 'background.paper',
         }}
       >
@@ -742,7 +748,7 @@ export default function TeamFormationTab({
           Nhóm trong lớp ({overview.teamCount ?? 0})
         </Typography>
 
-        <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1.5, overflowX: 'auto' }}>
+        <TableContainer sx={{ border: '1px solid', borderColor: cardBorderColor, borderRadius: 1.5, overflowX: 'auto', maxHeight: 'none', overflowY: 'visible' }}>
           <Table size="small" sx={{ '& th, & td': { px: 0.7, whiteSpace: 'nowrap' }, '& td': { fontSize: 13 } }}>
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
@@ -791,12 +797,12 @@ export default function TeamFormationTab({
                       </TableCell>
 
                       {/* Cột 3: THÀNH VIÊN */}
-                      <TableCell align="center" sx={{ py: 1.3, fontWeight: 600 }}>
+                      <TableCell align="center" sx={{ py: 1.3, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                         {effectiveMax != null ? `${team.acceptedCount}/${effectiveMax}` : `${team.acceptedCount} thành viên`}
                       </TableCell>
 
                       {/* Cột 4: LỜI MỜI CHỜ */}
-                      <TableCell align="center" sx={{ py: 1.3, color: 'text.secondary' }}>
+                      <TableCell align="center" sx={{ py: 1.3, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                         {team.pendingCount ?? 0}
                       </TableCell>
 
@@ -861,7 +867,7 @@ export default function TeamFormationTab({
         sx={{
           p: { xs: 2, sm: 2.5 },
           borderRadius: 2,
-          borderColor: 'divider',
+          borderColor: cardBorderColor,
           bgcolor: 'background.paper',
         }}
       >
@@ -952,14 +958,14 @@ export default function TeamFormationTab({
                     gap: 1.25,
                     cursor: choosing ? 'default' : locked ? 'not-allowed' : 'pointer',
                     opacity: locked ? 0.6 : 1,
-                    borderColor: isChecked ? 'primary.main' : '#e2e8f0',
-                    bgcolor: isChecked ? '#f0f7ff' : '#ffffff',
+                    borderColor: isChecked ? 'primary.main' : cardBorderColor,
+                    bgcolor: isChecked ? selectedStudentBackground : 'background.paper',
                     transition: 'border-color 150ms ease, background-color 150ms ease',
                     '&:hover': locked
                       ? {}
                       : {
                           borderColor: 'primary.main',
-                          bgcolor: isChecked ? '#f0f7ff' : '#f8fafc',
+                          bgcolor: isChecked ? selectedStudentBackground : 'action.hover',
                         },
                   }}
                 >
