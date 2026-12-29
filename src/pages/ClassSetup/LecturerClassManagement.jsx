@@ -479,7 +479,7 @@ export default function LecturerClassManagement() {
   }
 
   return (
-    <Stack spacing={2} sx={{ width: '100%', maxWidth: 1440, minWidth: 0, mx: 'auto' }}>
+    <Stack spacing={2} sx={{ width: '100%', maxWidth: 1440, minWidth: 0, mx: 'auto', alignItems: 'stretch' }}>
       {pageError && <Alert severity="error">{pageError}</Alert>}
       {semesterError && <Alert severity="warning">Không tải được danh sách học kỳ: {semesterError}. Danh sách lớp vẫn được tải không lọc.</Alert>}
 
@@ -499,6 +499,7 @@ export default function LecturerClassManagement() {
         <Box
           sx={{
             minWidth: 0,
+            height: '100%',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-start',
@@ -512,9 +513,9 @@ export default function LecturerClassManagement() {
           <Box
             sx={{
               p: 2.5,
+              height: '100%',
               position: { lg: 'sticky' },
               top: { lg: 76 },
-              maxHeight: { lg: 'calc(100vh - 96px)' },
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'flex-start',

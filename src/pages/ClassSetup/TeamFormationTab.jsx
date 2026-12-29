@@ -224,6 +224,8 @@ export default function TeamFormationTab({
   const isDark = theme.palette.mode === 'dark'
   const cardBorderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
   const selectedStudentBackground = isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(11, 79, 150, 0.07)'
+  const primaryButtonBackground = isDark ? '#2563EB' : '#0B4F96'
+  const primaryButtonHover = isDark ? '#1D4ED8' : '#083D75'
 
   // Dữ liệu tổng quan chia nhóm từ backend
   const [overview, setOverview] = useState(null)
@@ -557,6 +559,7 @@ export default function TeamFormationTab({
     overview.maxTeamSize !== undefined
 
   const choosing = overview.studentsCanChangeTeams === true
+  const isExpired = isSettingsConfigured && !choosing
   const needsLecturer = unassignedCount > 0 || (overview.underMinTeamCount ?? 0) > 0
   const sizes = planSizes(studyingStudentsCount, Number(minTeamSize), Number(maxTeamSize))
   const teams = overview.teams || []
@@ -569,20 +572,16 @@ export default function TeamFormationTab({
           px: 2,
           py: 1.5,
           borderRadius: 2,
-          bgcolor: 'action.hover',
-          border: '1px solid',
-          borderColor: cardBorderColor,
-          borderLeft: '3.5px solid',
-          borderLeftColor: !isSettingsConfigured ? '#94a3b8' : choosing ? '#2563eb' : needsLecturer ? '#d99b26' : '#64748b',
+          bgcolor: isExpired
+            ? (isDark ? 'rgba(245, 158, 11, 0.06)' : '#FFFBEB')
+            : 'action.hover',
+          border: `1px solid ${isExpired
+            ? (isDark ? 'rgba(245, 158, 11, 0.25)' : '#FDE68A')
+            : cardBorderColor}`,
         }}
       >
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          spacing={1.25}
-        >
-          <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ minWidth: 0, flex: '1 1 auto' }}>
             <DotStatus
               color={!isSettingsConfigured ? 'default' : choosing ? 'info' : needsLecturer ? 'warning' : 'default'}
               label={
@@ -619,12 +618,22 @@ export default function TeamFormationTab({
               onClick={handleAutoAssign}
               disabled={autoAssigning}
               startIcon={autoAssigning ? <CircularProgress size={16} color="inherit" /> : null}
-              sx={{ whiteSpace: 'nowrap', fontWeight: 700, textTransform: 'none', boxShadow: 'none', flexShrink: 0 }}
+              sx={{
+                whiteSpace: 'nowrap',
+                fontWeight: 700,
+                textTransform: 'none',
+                boxShadow: 'none',
+                flexShrink: 0,
+                color: '#FFFFFF',
+                backgroundColor: primaryButtonBackground,
+                '&:hover': { backgroundColor: primaryButtonHover },
+                '& .MuiSvgIcon-root': { color: '#FFFFFF' },
+              }}
             >
               Chia nhóm tự động
             </Button>
           )}
-        </Stack>
+        </Box>
         {autoMessage && (
           <Alert severity={autoMessage.severity} onClose={() => setAutoMessage(null)} sx={{ mt: 1.25 }}>
             {autoMessage.text}
@@ -704,6 +713,10 @@ export default function TeamFormationTab({
                 borderRadius: 1.75,
                 textTransform: 'none',
                 whiteSpace: 'nowrap',
+                color: '#FFFFFF',
+                backgroundColor: primaryButtonBackground,
+                '&:hover': { backgroundColor: primaryButtonHover },
+                '& .MuiSvgIcon-root': { color: '#FFFFFF' },
               }}
             >
               Lưu
