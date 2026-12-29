@@ -26,6 +26,7 @@ import { getTeamFormationOverview } from '../../services/teamFormationApi'
 import ProjectApprovalDialog from '../Borrowing/ProjectApprovalDialog'
 import { formatDate, formatNumber, getRows } from './reportFormat'
 import { ReportSection, ReportTable } from './reportUi'
+import { UI_TOKENS } from '../../theme/index.js'
 
 const PAGE_SIZE = 100
 const PREVIEW_SIZE = 2
@@ -358,7 +359,7 @@ export default function LecturerDashboard() {
   const surfaceSx = (theme) => ({
     bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
     borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#CBD5E1',
-    boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.06)',
+    boxShadow: theme.palette.mode === 'dark' ? 'none' : UI_TOKENS.shadow.subtle,
   })
 
   return (

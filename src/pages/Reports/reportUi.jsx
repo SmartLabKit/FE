@@ -7,6 +7,7 @@ import { ArrowForward, InboxOutlined } from '@mui/icons-material'
 import { Link } from 'react-router-dom'
 import { formatNumber, toLabel } from './reportFormat'
 import { useTableSort } from '../../hooks/useTableSort'
+import { UI_TOKENS } from '../../theme/index.js'
 
 
 export function WarrantyRemainingChip({ daysLeft }) {
@@ -28,7 +29,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
         {
           bgcolor: isDark ? '#18181B' : '#FFFFFF',
           border: `1px solid ${borderColor}`,
-          boxShadow: isDark ? 'none' : '0 1px 3px rgba(15, 23, 42, 0.06)',
+          boxShadow: isDark ? 'none' : UI_TOKENS.shadow.subtle,
           borderRadius: '14px',
           mb: 2,
           overflow: 'hidden',
@@ -91,7 +92,6 @@ export function StatTile({ label, value, icon, color = '#0865ce', valueColor = '
       sx={{
         borderColor: selected ? color : 'divider',
         bgcolor: selected ? 'action.selected' : undefined,
-        boxShadow: 'none',
         height: '100%',
         transition: 'border-color 0.15s',
         ...(action ? { '&:hover': { borderColor: color } } : {}),
@@ -178,7 +178,7 @@ export function ReportTable({
                       whiteSpace: 'nowrap',
                       bgcolor: 'transparent',
                       borderBottom: `1px solid ${dividerColor}`,
-                      color: isDark ? '#A1A1AA' : '#64748B',
+                      color: isDark ? '#A1A1AA' : '#475569',
                       fontWeight: 600,
                       fontSize: '0.75rem',
                       py: 1.25,
@@ -192,9 +192,9 @@ export function ReportTable({
                       <TableSortLabel
                         {...getSortProps(column.key, column.align === 'right' ? 'desc' : 'asc')}
                         sx={{
-                          color: isDark ? '#A1A1AA' : '#64748B',
-                          '&:hover': { color: isDark ? '#A1A1AA' : '#64748B' },
-                          '&.Mui-active': { color: isDark ? '#A1A1AA' : '#64748B' },
+                          color: isDark ? '#A1A1AA' : '#475569',
+                          '&:hover': { color: isDark ? '#A1A1AA' : '#475569' },
+                          '&.Mui-active': { color: isDark ? '#A1A1AA' : '#475569' },
                           ...column.sortLabelSx,
                         }}
                       >

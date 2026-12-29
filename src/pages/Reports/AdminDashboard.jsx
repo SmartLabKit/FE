@@ -178,13 +178,7 @@ export default function AdminDashboard() {
     <PortalLayout>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
         <Stack direction="row" sx={{ mb: 2.5, justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
-          <Box>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}>Tổng quan quản trị</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Học vụ, phòng lab, tồn kho và tình hình mượn trả
-            </Typography>
-          </Box>
-          <Chip icon={<SystemIcon />} label="Toàn hệ thống" variant="outlined" />
+          
         </Stack>
 
         <Grid container spacing={1.5} sx={{ mb: 2 }}>

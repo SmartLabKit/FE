@@ -58,7 +58,7 @@ export const SHELL_COLORS = {
   text: '#0F172A',
   textMuted: '#64748B',
   border: '#CBD5E1',
-  pageBg: '#F1F5F9',
+  pageBg: '#E2E8F0',
   sidebarBg: '#FFFFFF',
   white: '#FFFFFF',
   navText: '#334155',
