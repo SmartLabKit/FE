@@ -3,11 +3,13 @@ import {
   AccessTime as OverdueIcon,
   ArrowForward as ArrowIcon,
   AssignmentOutlined as ProjectIcon,
+  CheckCircleOutlineRounded as CheckDoneIcon,
   FactCheckOutlined as SubmissionIcon,
+  InboxOutlined as InboxIcon,
   Inventory2Outlined as SupplementIcon,
 } from '@mui/icons-material'
 import {
-  Alert, Box, Button, Chip, Grid, MenuItem, Snackbar, Stack, TextField, Typography,
+  Alert, Box, Button, ButtonBase, Grid, MenuItem, Paper, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -22,7 +24,7 @@ import { reportService } from '../../services/reportService'
 import { getTeamFormationOverview } from '../../services/teamFormationApi'
 import ProjectApprovalDialog from '../Borrowing/ProjectApprovalDialog'
 import { formatDate, formatNumber, getRows } from './reportFormat'
-import { ReportSection, ReportTable, StatTile } from './reportUi'
+import { ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 100
 const PREVIEW_SIZE = 2
@@ -69,39 +71,61 @@ async function getClassTeamCounts(classIds) {
   return counts
 }
 
-function LecturerClassFilter({ label, classList, selectedClass, groupCounts, loading, onChange, helperText, sx }) {
+function LecturerClassFilter({ id = 'lecturer-class-filter', label, classList, selectedClass, groupCounts, loading, onChange, sx }) {
   const classLabel = (row) => {
     const count = groupCounts.data?.get(row.classId)
     return row.classCode + ' (' + (count == null ? (groupCounts.loading ? '…' : '—') : formatNumber(count)) + ')'
   }
 
   return (
-    <TextField
-      select size="small" label={label} value={selectedClass?.classId ?? ''}
-      helperText={helperText}
-      disabled={loading || classList.length === 0}
-      onChange={(event) => onChange(event.target.value)}
-      slotProps={{
-        inputLabel: { shrink: true },
-        select: {
-          displayEmpty: true,
-          renderValue: () => selectedClass ? classLabel(selectedClass) : 'Tất cả lớp',
-        },
-      }}
-      sx={sx}
+    <Stack
+      direction="row"
+      spacing={1.25}
+      sx={[{ alignItems: 'center', width: { xs: '100%', sm: 'auto' } }, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
     >
-      <MenuItem value="">Tất cả lớp</MenuItem>
-      {classList.map((row) => (
-        <MenuItem key={row.classId} value={row.classId}>
-          <Box>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>{classLabel(row)}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
-            </Typography>
-          </Box>
-        </MenuItem>
-      ))}
-    </TextField>
+      <Typography
+        component="label"
+        htmlFor={id}
+        variant="body2"
+        color="text.secondary"
+        sx={{ whiteSpace: 'nowrap', fontWeight: 500, flexShrink: 0 }}
+      >
+        {label}
+      </Typography>
+      <TextField
+        id={id}
+        select
+        size="small"
+        value={selectedClass?.classId ?? ''}
+        disabled={loading || classList.length === 0}
+        onChange={(event) => onChange(event.target.value)}
+        slotProps={{
+          select: {
+            displayEmpty: true,
+            renderValue: () => selectedClass ? classLabel(selectedClass) : 'Tất cả lớp',
+          },
+        }}
+        sx={{
+          flex: { xs: 1, sm: 'none' },
+          width: { xs: '100%', sm: 230 },
+          '& .MuiOutlinedInput-root': {
+            bgcolor: (theme) => theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
+          },
+        }}
+      >
+        <MenuItem value="">Tất cả lớp</MenuItem>
+        {classList.map((row) => (
+          <MenuItem key={row.classId} value={row.classId}>
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>{classLabel(row)}</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
+              </Typography>
+            </Box>
+          </MenuItem>
+        ))}
+      </TextField>
+    </Stack>
   )
 }
 
@@ -289,11 +313,34 @@ export default function LecturerDashboard() {
     setParams(next, { replace: true })
   }
 
+  const scopeSubtitle = selectedClass
+    ? [selectedClass.classCode, selectedClass.courseName, selectedTerm ? 'Học kỳ ' + selectedTerm : ''].filter(Boolean).join(' · ')
+    : 'Tất cả lớp được phân công'
+  const surfaceSx = (theme) => ({
+    bgcolor: theme.palette.mode === 'dark' ? '#18181B' : '#FFFFFF',
+    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0',
+  })
+
   return (
     <PortalLayout>
       <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ mb: 2.5, justifyContent: 'space-between', gap: 2 }}>
-          
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={{ xs: 1.25, sm: 2 }}
+          sx={{
+            mb: 1.5,
+            alignItems: { xs: 'stretch', sm: 'center' },
+            justifyContent: 'space-between',
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+              Phạm vi hiển thị
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} noWrap>
+              {scopeSubtitle}
+            </Typography>
+          </Box>
           <LecturerClassFilter
             label="Lớp phụ trách"
             classList={classList}
@@ -301,36 +348,104 @@ export default function LecturerDashboard() {
             groupCounts={groupCounts}
             loading={classes.loading}
             onChange={chooseClass}
-            helperText={selectedTerm ? 'Học kỳ ' + selectedTerm : undefined}
-            sx={{ width: { xs: '100%', sm: 285 } }}
           />
         </Stack>
-        <Grid container spacing={1.5} sx={{ mb: 2 }}>
-          {groups.map(({ type, rows, loading, error }) => {
+
+        <Paper
+          variant="outlined"
+          sx={(theme) => ({
+            ...surfaceSx(theme),
+            mb: 2,
+            borderRadius: 1.5,
+            overflow: 'hidden',
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+          })}
+        >
+          {groups.map(({ type, rows, loading, error }, index) => {
             const Icon = type.icon
+            const selected = category === type.key
+            const displayValue = loading ? '…' : error ? '—' : formatNumber(rows.length)
             return (
-              <Grid key={type.key} size={{ xs: 6, md: 3 }}>
-                <StatTile
-                  icon={<Icon fontSize="small" />}
-                  color={type.tone + '.main'}
-                  label={type.label}
-                  value={loading ? '…' : error ? '—' : formatNumber(rows.length)}
-                  selected={category === type.key}
-                  onClick={() => chooseCategory(category === type.key ? '' : type.key)}
-                />
-              </Grid>
+              <ButtonBase
+                key={type.key}
+                onClick={() => chooseCategory(selected ? '' : type.key)}
+                aria-pressed={selected}
+                sx={(theme) => {
+                  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E2E8F0'
+                  const toneColor = theme.palette[type.tone].main
+                  return {
+                    position: 'relative',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    textAlign: 'left',
+                    px: { xs: 1.75, sm: 2.25 },
+                    py: { xs: 1.5, sm: 1.75 },
+                    minWidth: 0,
+                    gap: 1,
+                    borderRight: {
+                      xs: index % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
+                      md: index < groups.length - 1 ? `1px solid ${dividerColor}` : 'none',
+                    },
+                    borderBottom: {
+                      xs: index < 2 ? `1px solid ${dividerColor}` : 'none',
+                      md: 'none',
+                    },
+                    bgcolor: selected ? alpha(toneColor, theme.palette.mode === 'dark' ? 0.1 : 0.05) : 'transparent',
+                    boxShadow: selected ? `inset 0 -2px 0 ${toneColor}` : 'none',
+                    transition: 'background-color 150ms ease, box-shadow 150ms ease',
+                    '&:hover': {
+                      bgcolor: selected
+                        ? alpha(toneColor, theme.palette.mode === 'dark' ? 0.14 : 0.07)
+                        : theme.palette.action.hover,
+                    },
+                  }
+                }}
+              >
+                <Stack direction="row" spacing={1} sx={{ width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: 12.5, lineHeight: 1.35 }}>
+                    {type.label}
+                  </Typography>
+                  <Box
+                    sx={(theme) => ({
+                      color: alpha(theme.palette[type.tone].main, theme.palette.mode === 'dark' ? 0.9 : 0.8),
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    })}
+                  >
+                    <Icon sx={{ fontSize: 18 }} />
+                  </Box>
+                </Stack>
+                <Typography
+                  component="span"
+                  sx={{
+                    fontWeight: 750,
+                    fontSize: { xs: 24, sm: 26 },
+                    lineHeight: 1.2,
+                    fontVariantNumeric: 'tabular-nums',
+                    color: type.key === 'overdue' && !loading && !error && rows.length > 0 ? 'error.main' : 'text.primary',
+                  }}
+                >
+                  {displayValue}
+                </Typography>
+              </ButtonBase>
             )
           })}
-        </Grid>
+        </Paper>
 
-        <Grid container spacing={2}>
+        <Grid container spacing={2} sx={{ mb: 2 }}>
           <Grid size={{ xs: 12, lg: 7 }}>
             <ReportSection
               title="Việc cần xử lý"
               subtitle={selectedGroup?.type.label || 'Các việc nổi bật trong phạm vi đang xem'}
               action={category && <Button size="small" onClick={() => chooseCategory('')}>Bỏ lọc</Button>}
+              sx={[(theme) => surfaceSx(theme), { mb: 0, height: '100%', display: 'flex', flexDirection: 'column' }]}
             >
-              <Box aria-live="polite">
+              <Box aria-live="polite" sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                 {loadErrors.map((error) => <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>)}
                 {tasks.length > 0 && (
                   <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
@@ -338,16 +453,65 @@ export default function LecturerDashboard() {
                   </Box>
                 )}
                 {visibleGroups.some((group) => group.loading) ? (
-                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Đang tải công việc…</Typography>
+                  <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 168, p: 2 }}>
+                    <Typography variant="body2" color="text.secondary">Đang tải công việc…</Typography>
+                  </Box>
                 ) : tasks.length === 0 && loadErrors.length === 0 && (
-                  <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Không có việc cần xử lý trong phạm vi này.</Typography>
+                  <Stack
+                    spacing={1}
+                    sx={{
+                      flex: 1,
+                      minHeight: 168,
+                      px: 3,
+                      py: 3,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <Box
+                      sx={(theme) => ({
+                        width: 44,
+                        height: 44,
+                        borderRadius: '50%',
+                        display: 'grid',
+                        placeItems: 'center',
+                        bgcolor: selectedGroup
+                          ? theme.palette.action.hover
+                          : alpha(theme.palette.success.main, theme.palette.mode === 'dark' ? 0.14 : 0.1),
+                        color: selectedGroup ? 'text.secondary' : 'success.main',
+                        mb: 0.25,
+                      })}
+                    >
+                      {selectedGroup ? <InboxIcon fontSize="small" /> : <CheckDoneIcon fontSize="small" />}
+                    </Box>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                      Không có việc cần xử lý
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ maxWidth: 340 }}>
+                      {selectedGroup
+                        ? `Hiện chưa có mục nào thuộc nhóm ${selectedGroup.type.label.toLowerCase()} trong phạm vi này.`
+                        : 'Tất cả đề tài, đơn mượn và bài cuối kỳ trong phạm vi đang xem đều đã được xử lý.'}
+                    </Typography>
+                  </Stack>
                 )}
                 {tasks.length > 0 && (
                   <Stack
                     direction="row"
-                    sx={{ px: 2, py: 0.75, bgcolor: 'action.hover', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'center' }}
+                    sx={(theme) => ({
+                      mt: 'auto',
+                      px: 2,
+                      py: 0.875,
+                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
+                      borderTop: '1px solid',
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+                      flexWrap: 'wrap',
+                      gap: 1,
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    })}
                   >
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                       Hiển thị {formatNumber(tasks.length)} / {formatNumber(orderedTasks.length)} việc
                     </Typography>
                     <Stack direction="row" spacing={1}>
@@ -367,29 +531,72 @@ export default function LecturerDashboard() {
             <ReportSection
               title="Lớp phụ trách và tình hình mượn"
               subtitle={selectedClass ? 'Đang xem lớp ' + selectedClass.classCode : 'Tất cả lớp được phân công'}
+              sx={[(theme) => surfaceSx(theme), { mb: 0, height: '100%', display: 'flex', flexDirection: 'column' }]}
             >
               {[...new Set([classes.error, active.error, usage.error].filter(Boolean))].map((error) => (
                 <Alert key={error} severity="error" sx={{ m: 1.5 }}>{error}</Alert>
               ))}
-              <Box component="dl" sx={{ m: 0, px: 2 }}>
+              <Box
+                component="dl"
+                sx={{
+                  m: 0,
+                  px: 2.25,
+                  py: 0.75,
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                }}
+              >
                 {[
                   [selectedClass ? 'Số lớp đang xem' : 'Số lớp phụ trách', visibleClasses.length, classes],
                   ['Đơn đang mượn', scopedLoans.length, active],
                   ['Linh kiện đang giữ', holdingQuantity, usage],
                 ].map(([label, value, request]) => (
                   <Stack
-                    key={label} direction="row"
-                    sx={{ py: 1.25, justifyContent: 'space-between', alignItems: 'center', gap: 1 }}
+                    key={label}
+                    direction="row"
+                    sx={(theme) => ({
+                      py: 1.5,
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 1.5,
+                      borderBottom: '1px solid',
+                      borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#F1F5F9',
+                      '&:last-of-type': { borderBottom: 0 },
+                    })}
                   >
                     <Typography component="dt" variant="body2" color="text.secondary">{label}</Typography>
-                    <Typography component="dd" sx={{ m: 0, fontWeight: 800 }}>
+                    <Typography
+                      component="dd"
+                      sx={{
+                        m: 0,
+                        fontWeight: 700,
+                        fontSize: 16,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: 'text.primary',
+                      }}
+                    >
                       {request.loading || classScopeLoading ? '…' : request.error ? '—' : formatNumber(value)}
                     </Typography>
                   </Stack>
                 ))}
               </Box>
               {!active.loading && !active.error && !classScopeLoading && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 1.25, bgcolor: 'action.hover' }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={(theme) => ({
+                    display: 'block',
+                    mt: 'auto',
+                    px: 2.25,
+                    py: 1.25,
+                    borderTop: '1px solid',
+                    borderColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#E2E8F0',
+                    bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
+                    fontVariantNumeric: 'tabular-nums',
+                  })}
+                >
                   Trong {formatNumber(scopedLoans.length)} đơn đang mượn có {formatNumber(overdue.length)} đơn quá hạn.
                 </Typography>
               )}
@@ -402,72 +609,130 @@ export default function LecturerDashboard() {
           subtitle="Nhóm, số đơn đã giao và hỏng/mất trong 30 ngày · Đang giữ và quá hạn tính hiện tại"
           loading={classes.loading || usage.loading}
           error={classes.error || usage.error}
+          sx={[(theme) => surfaceSx(theme), { mb: 0 }]}
           action={
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}>
-              <TextField
-                select size="small" label="Lọc theo học kỳ" value={selectedSemester}
-                disabled={classes.loading || semesters.size === 0}
-                onChange={(event) => chooseSemester(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                sx={{ width: { xs: '100%', sm: 240 } }}
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.25}
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}
+            >
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
+                <Typography
+                  component="label"
+                  htmlFor="lecturer-semester-filter"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ whiteSpace: 'nowrap', fontWeight: 500, flexShrink: 0 }}
+                >
+                  Học kỳ
+                </Typography>
+                <TextField
+                  id="lecturer-semester-filter"
+                  select
+                  size="small"
+                  value={selectedSemester}
+                  disabled={classes.loading || semesters.size === 0}
+                  onChange={(event) => chooseSemester(event.target.value)}
+                  slotProps={{ select: { displayEmpty: true } }}
+                  sx={{
+                    flex: { xs: 1, sm: 'none' },
+                    width: { xs: '100%', sm: 190 },
+                  }}
+                >
+                  <MenuItem value="">Tất cả học kỳ</MenuItem>
+                  {[...semesters].map(([id, { label, classCount }]) => (
+                    <MenuItem key={id} value={id}>{label} ({formatNumber(classCount)} lớp)</MenuItem>
+                  ))}
+                </TextField>
+              </Stack>
+              <Button
+                component={Link}
+                to={BORROW_REPORT}
+                size="small"
+                endIcon={<ArrowIcon />}
+                sx={{ whiteSpace: 'nowrap', flexShrink: 0, alignSelf: { xs: 'flex-start', sm: 'center' } }}
               >
-                <MenuItem value="">Tất cả học kỳ</MenuItem>
-                {[...semesters].map(([id, { label, classCount }]) => (
-                  <MenuItem key={id} value={id}>{label} ({formatNumber(classCount)} lớp)</MenuItem>
-                ))}
-              </TextField>
-              <Button component={Link} to={BORROW_REPORT} size="small" endIcon={<ArrowIcon />}>Báo cáo Mượn trả</Button>
+                Báo cáo Mượn trả
+              </Button>
             </Stack>
           }
         >
-          <ReportTable
-            rows={classRows.slice((Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) - 1) * CLASS_PAGE_SIZE, Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) * CLASS_PAGE_SIZE)}
-            rowKey={(row) => row.classId}
-            emptyText="Chưa có lớp được phân công."
-            pagination={classRows.length > CLASS_PAGE_SIZE ? {
-              page: Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))),
-              size: CLASS_PAGE_SIZE,
-              totalCount: classRows.length,
-              onPageChange: setClassPage,
-            } : undefined}
-            columns={[
-              {
-                key: 'classCode', label: 'Lớp',
-                render: (row) => (
-                  <Box>
-                    <b>{row.classCode}</b>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
+          <Box
+            sx={(theme) => ({
+              '& .MuiTableCell-root:first-of-type': {
+                minWidth: { xs: 200, sm: 240 },
+              },
+              '& .MuiTableCell-body': {
+                py: 1.25,
+                borderBottom: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#EDF2F7'}`,
+              },
+              '& .MuiTableRow-root:last-of-type .MuiTableCell-body': {
+                borderBottom: 0,
+              },
+              '& .MuiTableCell-alignRight': {
+                fontVariantNumeric: 'tabular-nums',
+              },
+            })}
+          >
+            <ReportTable
+              rows={classRows.slice((Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) - 1) * CLASS_PAGE_SIZE, Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))) * CLASS_PAGE_SIZE)}
+              rowKey={(row) => row.classId}
+              emptyText="Chưa có lớp được phân công."
+              pagination={classRows.length > CLASS_PAGE_SIZE ? {
+                page: Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE))),
+                size: CLASS_PAGE_SIZE,
+                totalCount: classRows.length,
+                onPageChange: setClassPage,
+              } : undefined}
+              columns={[
+                {
+                  key: 'classCode', label: 'Lớp',
+                  render: (row) => (
+                    <Box sx={{ minWidth: { xs: 190, sm: 230 } }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: 'text.primary' }}>
+                        {row.classCode}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                      >
+                        {[row.courseName, row.semesterCode].filter(Boolean).join(' · ')}
+                      </Typography>
+                    </Box>
+                  ),
+                },
+                { key: 'teamCount', label: 'Nhóm mượn (30 ngày)', align: 'right', render: (row) => formatNumber(row.teamCount) },
+                { key: 'requestCount', label: 'Tổng đơn (30 ngày)', align: 'right', render: (row) => formatNumber(row.requestCount) },
+                { key: 'holdingQuantity', label: 'Đang giữ hiện tại', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
+                {
+                  key: 'overdue', label: 'Đang quá hạn', align: 'right',
+                  render: (row) => row.overdue == null ? (active.loading ? '…' : '—') : (
+                    <Typography
+                      variant="body2"
+                      color={row.overdue ? 'error.main' : 'text.primary'}
+                      sx={{ fontWeight: row.overdue ? 700 : 400, fontVariantNumeric: 'tabular-nums' }}
+                    >
+                      {formatNumber(row.overdue)}
                     </Typography>
-                  </Box>
-                ),
-              },
-              { key: 'teamCount', label: 'Nhóm mượn (30 ngày)', align: 'right', render: (row) => formatNumber(row.teamCount) },
-              { key: 'requestCount', label: 'Tổng đơn (30 ngày)', align: 'right', render: (row) => formatNumber(row.requestCount) },
-              { key: 'holdingQuantity', label: 'Đang giữ hiện tại', align: 'right', render: (row) => formatNumber(row.holdingQuantity) },
-              {
-                key: 'overdue', label: 'Đang quá hạn', align: 'right',
-                render: (row) => row.overdue == null ? (active.loading ? '…' : '—') : (
-                  <Typography variant="body2" color={row.overdue ? 'error.main' : 'text.primary'} sx={{ fontWeight: row.overdue ? 700 : 400 }}>
-                    {formatNumber(row.overdue)}
-                  </Typography>
-                ),
-              },
-              {
-                key: 'damage', label: 'Hỏng / mất (30 ngày)', align: 'right',
-                sortValue: (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0),
-                render: (row) => formatNumber(row.damagedUnits) + ' / ' + formatNumber(row.lostUnits),
-              },
-              {
-                key: 'action', label: 'Chi tiết', align: 'right',
-                render: (row) => (
-                  <Button component={Link} to={trackingPath(row)} size="small" sx={{ whiteSpace: 'nowrap' }}>
-                    Theo dõi
-                  </Button>
-                ),
-              },
-            ]}
-          />
+                  ),
+                },
+                {
+                  key: 'damage', label: 'Hỏng / mất (30 ngày)', align: 'right',
+                  sortValue: (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits || 0),
+                  render: (row) => formatNumber(row.damagedUnits) + ' / ' + formatNumber(row.lostUnits),
+                },
+                {
+                  key: 'action', label: 'Chi tiết', align: 'right',
+                  render: (row) => (
+                    <Button component={Link} to={trackingPath(row)} size="small" sx={{ whiteSpace: 'nowrap' }}>
+                      Theo dõi
+                    </Button>
+                  ),
+                },
+              ]}
+            />
+          </Box>
         </ReportSection>
       </Box>
       {approval && (
