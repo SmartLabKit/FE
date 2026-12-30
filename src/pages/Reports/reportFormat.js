@@ -35,7 +35,6 @@ const LABELS = {
   Open: 'Đang mở',
   Confirmed: 'Đã xác nhận',
   Damaged: 'Hư hỏng',
-  Burnt: 'Cháy',
   Lost: 'Mất',
   Good: 'Tốt',
   Available: 'Sẵn sàng',
@@ -97,6 +96,28 @@ export const stockCardPath = (componentId) => `/reports?tab=movements&componentI
 export const inventoryReportPath = (status) => '/reports?tab=inventory' + (status ? '&status=' + status : '')
 
 export const getRows = (result) => (Array.isArray(result) ? result : result?.items || [])
+
+export function summarizePeriodAudits(audits, { fromDate, toDate }) {
+  const counts = { completed: 0, pending: 0, unresolved: 0 }
+  for (const audit of audits) {
+    const day = getVietnamDateInputValue(audit.auditDate)
+    if (!day || (fromDate && day < fromDate) || (toDate && day > toDate)) continue
+
+    if (audit.status === 'Completed') {
+      if (Number(audit.unresolvedExtrasCount) > 0) counts.unresolved += 1
+      else counts.completed += 1
+    } else if (audit.status === 'InProgress' || audit.status === 'Submitted') {
+      counts.pending += 1
+    }
+  }
+  return counts
+}
+
+export function compareBorrowedComponents(first, second, metric = 'totalQuantity') {
+  const secondary = metric === 'totalQuantity' ? 'timesBorrowed' : 'totalQuantity'
+  return second[metric] - first[metric] || second[secondary] - first[secondary] ||
+    (first.componentName || first.componentCode || '').localeCompare(second.componentName || second.componentCode || '', 'vi')
+}
 
 export const PERIOD_PRESETS = [
   { days: 7, label: '7 ngày' },

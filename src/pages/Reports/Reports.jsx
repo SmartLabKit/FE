@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { Box, Button, Menu, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
+import { Alert, Box, Button, Menu, MenuItem, Paper, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material'
 import { Download as DownloadIcon, ExpandMore as ExpandMoreIcon } from '@mui/icons-material'
 import { useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -33,6 +33,7 @@ export default function Reports() {
   const { hasRole } = useAuth()
   const isAdminOrManager = hasRole?.('Admin') || hasRole?.('InventoryManager')
   const isLabStaff = hasRole?.('LabStaff')
+  const isLabStaffOnly = isLabStaff && !isAdminOrManager
   const seesInventory = isAdminOrManager || isLabStaff
 
   const tabs = [
@@ -59,6 +60,7 @@ export default function Reports() {
   const [labRooms, setLabRooms] = useState([])
   const [receiptGroupBy, setReceiptGroupBy] = useState('month')
   const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState(null)
   const [roomMenuAnchor, setRoomMenuAnchor] = useState(null)
   const isLecturerOnly = hasRole?.('Lecturer') && !isAdminOrManager && !isLabStaff
   const canExportTab = tab !== 'movements'
@@ -208,9 +210,12 @@ export default function Reports() {
       startIcon={<DownloadIcon fontSize="small" />}
       disabled={exporting}
       onClick={async () => {
+        setExportError(null)
         setExporting(true)
         try {
-          await exportActiveReportTab({ tab, filters, isLecturerOnly, canSeeMoney: isAdminOrManager, receiptGroupBy, labRooms })
+          await exportActiveReportTab({ tab, filters, isLecturerOnly, isLabStaffOnly, canSeeMoney: isAdminOrManager, receiptGroupBy, labRooms })
+        } catch (error) {
+          setExportError({ tab, message: error.message || 'Đã xảy ra lỗi.' })
         } finally {
           setExporting(false)
         }
@@ -410,7 +415,7 @@ export default function Reports() {
                   slotProps={{ select: { displayEmpty: true } }}
                   sx={{ minWidth: 150, '& .MuiInputBase-root': { height: 40 } }}
                 >
-                  <MenuItem value="">Tất cả kỳ</MenuItem>
+                  <MenuItem value="">{isLabStaffOnly || isLecturerOnly ? 'Theo khoảng ngày' : 'Tất cả kỳ'}</MenuItem>
                   {semesters.map((s) => (
                     <MenuItem key={s.semesterId} value={s.semesterId}>
                       {s.term} {s.year} ({s.semesterCode})
@@ -506,13 +511,18 @@ export default function Reports() {
           )}
         </Paper>
 
+        {exportError?.tab === tab && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setExportError(null)}>
+            Không thể xuất Excel. {exportError.message}
+          </Alert>
+        )}
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
         {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} labRooms={labRooms} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} groupBy={receiptGroupBy} onGroupByChange={setReceiptGroupBy} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
-        {tab === 'borrowing' && <BorrowReportsTab filters={filters} />}
-        {tab === 'issues' && <IssueReportsTab filters={filters} />}
+        {tab === 'borrowing' && <BorrowReportsTab filters={filters} isLabStaffOnly={isLabStaffOnly} isLecturerOnly={isLecturerOnly} />}
+        {tab === 'issues' && <IssueReportsTab filters={filters} isLabStaffOnly={isLabStaffOnly} />}
       </>
     </PortalLayout>
   )

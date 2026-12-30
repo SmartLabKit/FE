@@ -33,7 +33,7 @@ import { issueReportService } from '../../services/issueReportService'
 import { getAllPages } from '../../utils/pagination'
 import CreateIssueReportDialog from './CreateIssueReportDialog'
 import IssueReportDetailDialog from './IssueReportDetailDialog'
-import { ISSUE_STATUSES, ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel } from './issueReportLabels'
+import { ISSUE_STATUSES, ISSUE_TYPES, formatDateTime, issueStatusOf, issueTypeLabel, normalizeIssueType } from './issueReportLabels'
 
 const PAGE_SIZE = 20
 const headCellSx = { fontWeight: 700 }
@@ -95,7 +95,9 @@ export default function IssueReports() {
   }, [showFilters, isInventoryManager])
 
   const isDisposalView = Boolean(disposalCardFilter)
-  const serverPage = isDisposalView ? 1 : page
+  const isDamagedFilter = issueType === 'Damaged'
+  const paginateLocally = isDisposalView || isDamagedFilter
+  const serverPage = paginateLocally ? 1 : page
 
   useEffect(() => {
     let active = true
@@ -104,7 +106,7 @@ export default function IssueReports() {
       setError('')
       try {
         const filters = {
-          issueType: issueType || undefined,
+          issueType: isDamagedFilter ? undefined : issueType || undefined,
           status: statusFilter || undefined,
           roomId: roomId || undefined,
           fromDate: fromDate || undefined,
@@ -113,8 +115,8 @@ export default function IssueReports() {
           sortBy,
           sortOrder,
         }
-        // Trạng thái xuất hủy được xác định ở FE, nên cần lọc trước khi chia trang.
-        const data = isDisposalView
+        // API lọc từng mã sự cố. Lọc nhóm Hư hỏng và trạng thái xuất hủy ở FE trước khi chia trang.
+        const data = paginateLocally
           ? await getAllPages(issueReportService.getIssueReports, filters)
           : await issueReportService.getIssueReports({ ...filters, page: serverPage, size: PAGE_SIZE })
         if (active) setResult(data)
@@ -128,7 +130,7 @@ export default function IssueReports() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [issueType, statusFilter, roomId, fromDate, toDate, itemCode, isDisposalView, serverPage, sortBy, sortOrder, reloadKey])
+  }, [issueType, isDamagedFilter, statusFilter, roomId, fromDate, toDate, itemCode, paginateLocally, serverPage, sortBy, sortOrder, reloadKey])
 
   // Các thẻ thống kê dùng cùng phạm vi lab, ngày và mã tìm kiếm, không dùng trạng thái/loại đang lọc bảng.
   useEffect(() => {
@@ -151,11 +153,15 @@ export default function IssueReports() {
   const rawItems = useMemo(() => (Array.isArray(result) ? result : result?.items || []), [result])
   const matchingItems = useMemo(() => {
     const label = DISPOSAL_LABELS[disposalCardFilter]
-    return label ? rawItems.filter((r) => issueStatusOf(r.status, r).label === label) : rawItems
-  }, [rawItems, disposalCardFilter])
-  const totalRows = isDisposalView ? matchingItems.length : (result?.totalCount ?? rawItems.length)
+    if (!paginateLocally) return rawItems
+    return rawItems.filter((report) =>
+      (!isDamagedFilter || normalizeIssueType(report.issueType) === 'Damaged') &&
+      (!label || issueStatusOf(report.status, report).label === label),
+    )
+  }, [rawItems, disposalCardFilter, isDamagedFilter, paginateLocally])
+  const totalRows = paginateLocally ? matchingItems.length : (result?.totalCount ?? rawItems.length)
   const currentPage = Math.min(page, Math.max(1, Math.ceil(totalRows / PAGE_SIZE)))
-  const items = isDisposalView ? matchingItems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : matchingItems
+  const items = paginateLocally ? matchingItems.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : matchingItems
   const isLostCardActive = issueType === 'Lost' && !statusFilter && !isDisposalView
   const handleIssueSort = (field, defaultDir = 'asc') => {
     if (sortBy === field) {

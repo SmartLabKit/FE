@@ -2,18 +2,13 @@ import { Chip } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
-import { getVietnamDateInputValue } from '../../utils/dateFormatting'
-import { formatMoney, formatNumber, formatPercent } from './reportFormat'
+import { getAllPages } from '../../utils/pagination'
+import { formatMoney, formatNumber, formatPercent, getRows, summarizePeriodAudits } from './reportFormat'
 import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
 
 function countByKey(list, key) {
   const found = (list || []).find((item) => item.key === key)
   return Number(found?.count || 0)
-}
-
-function getAuditRows(result) {
-  if (Array.isArray(result)) return result
-  return result?.items || []
 }
 
 /**
@@ -52,8 +47,10 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     [fromDate, toDate, roomId],
   )
   const audits = useReport(
-    () => inventoryService.getInventoryAudits({ roomId, page: 1, size: 200 }),
-    [roomId],
+    () => canSeeMoney
+      ? inventoryService.getInventoryAudits({ roomId, page: 1, size: 200 })
+      : getAllPages(inventoryService.getInventoryAudits, { roomId }),
+    [roomId, canSeeMoney],
   )
 
   const loading =
@@ -70,18 +67,19 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     audits.error ||
     (canSeeMoney ? stockValue.error || stockSummary.error || receipts.error || losses.error : '')
 
-  const auditRows = getAuditRows(audits.data).filter((audit) => {
-    const day = getVietnamDateInputValue(audit.auditDate)
-    if (!day) return false
-    if (fromDate && day < fromDate) return false
-    if (toDate && day > toDate) return false
-    return true
-  })
-  const completedAudits = auditRows.filter((a) => a.status === 'Completed').length
-  const pendingAudits = auditRows.filter((a) => a.status === 'InProgress' || a.status === 'Submitted').length
+  const auditCounts = summarizePeriodAudits(getRows(audits.data), filters)
+  const unresolvedAudits = canSeeMoney ? 0 : auditCounts.unresolved
+  const completedAudits = auditCounts.completed + (canSeeMoney ? auditCounts.unresolved : 0)
+  const pendingAudits = auditCounts.pending
+  const unfinishedAudits = pendingAudits + unresolvedAudits
+  const auditHint = [
+    `${formatNumber(pendingAudits)} đang kiểm / chờ duyệt`,
+    ...(!canSeeMoney ? [`${formatNumber(unresolvedAudits)} chờ xử lý thừa`] : []),
+  ].join(' · ')
 
   const openIssues = countByKey(issues.data?.byStatus, 'Open')
   const confirmedIssues = countByKey(issues.data?.byStatus, 'Confirmed')
+  const issueTotal = Number(issues.data?.totalIssues || 0)
   const overdueCount = Number(overdue.data?.totalCount || 0)
 
   const totalStockValue = Number(stockValue.data?.totalValue || 0)
@@ -98,22 +96,24 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     {
       key: 'audits',
       criterion: 'Kiểm kê & đối soát sổ kho trong kỳ',
-      detail: `${formatNumber(completedAudits)} phiên hoàn tất · ${formatNumber(pendingAudits)} phiên đang kiểm / chờ duyệt`,
-      ok: completedAudits > 0 && pendingAudits === 0,
-      statusText: pendingAudits > 0
-        ? `Còn ${pendingAudits} phiên chưa xong`
+      detail: `${formatNumber(completedAudits)} phiên hoàn tất · ${auditHint}`,
+      ok: completedAudits > 0 && unfinishedAudits === 0,
+      statusText: unfinishedAudits > 0
+        ? `Còn ${unfinishedAudits} phiên chưa xong`
         : completedAudits > 0
           ? 'Đã chốt sổ'
           : 'Chưa có kiểm kê',
-      color: pendingAudits > 0 ? 'warning' : completedAudits > 0 ? 'success' : 'default',
+      color: unfinishedAudits > 0 ? 'warning' : completedAudits > 0 ? 'success' : 'default',
     },
     {
       key: 'issues',
       criterion: 'Xử lý sự cố hư hỏng / mất',
-      detail: `${formatNumber(issues.data?.totalIssues || 0)} sự cố phát sinh · ${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`,
+      detail: `${formatNumber(issueTotal)} sự cố phát sinh · ${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`,
       ok: openIssues === 0,
-      statusText: openIssues === 0 ? 'Đã xử lý hết' : `Còn ${openIssues} sự cố mở`,
-      color: openIssues === 0 ? 'success' : 'warning',
+      statusText: openIssues > 0
+        ? `Còn ${openIssues} sự cố mở`
+        : canSeeMoney ? 'Đã xử lý hết' : issueTotal > 0 ? 'Đã xác nhận hết' : 'Không có sự cố',
+      color: openIssues > 0 ? 'warning' : !canSeeMoney && issueTotal === 0 ? 'default' : 'success',
     },
     {
       key: 'overdue',
@@ -183,7 +183,7 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
     {
       label: 'Kiểm kê trong kỳ',
       value: `${formatNumber(completedAudits)} hoàn tất`,
-      hint: `${formatNumber(pendingAudits)} đang kiểm / chờ duyệt`,
+      hint: auditHint,
     },
   ]
   const columns = canSeeMoney ? 4 : 2

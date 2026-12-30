@@ -6,7 +6,7 @@ import { Box, Button, InputAdornment, MenuItem, tableBodyClasses, tableCellClass
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { normalizeSearchText } from '../Components/componentHelpers'
-import { formatNumber, formatQuantityUnit, getRows } from './reportFormat'
+import { compareBorrowedComponents, formatNumber, formatQuantityUnit, getRows } from './reportFormat'
 import { ReportBar, ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 8
@@ -53,12 +53,10 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
 
   const components = getRows(data)
   const terms = normalizeSearchText(search).split(/\s+/).filter(Boolean)
-  const secondaryMetric = metric === 'totalQuantity' ? 'timesBorrowed' : 'totalQuantity'
   const rows = components.filter((row) => {
     const searchable = normalizeSearchText(`${row.componentName || ''} ${row.componentCode || ''}`)
     return terms.every((term) => searchable.includes(term))
-  }).sort((a, b) => b[metric] - a[metric] || b[secondaryMetric] - a[secondaryMetric] ||
-    (a.componentName || a.componentCode || '').localeCompare(b.componentName || b.componentCode || '', 'vi'))
+  }).sort((a, b) => compareBorrowedComponents(a, b, metric))
 
   const chartItems = rows.slice(0, CHART_SIZE).map((row) => {
     const label = row.componentName || row.componentCode
