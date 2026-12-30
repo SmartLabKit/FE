@@ -3,6 +3,7 @@ import { Apartment, FactCheckOutlined, NorthEast, PostAddOutlined, WarningAmber 
 import { Alert, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
@@ -213,10 +214,10 @@ export default function InventoryManagerDashboard() {
       }),
     },
   ]
-  const tiles = groups.map(({ key, label, hint, rows, count, report, icon: Icon, tone }) => ({
-    key, label, hint, color: tone + '.main', icon: <Icon fontSize="small" />,
+  const summaryItems = groups.map(({ key, label, hint, rows, count, report, tone }) => ({
+    label, hint, color: tone + '.main',
     value: key === 'stock' ? reportValue(counts, count) : reportValue(report, rows.length),
-    selected: selected === key,
+    active: selected === key,
     onClick: () => setSelected((current) => current === key ? '' : key),
   }))
   const topShortages = (stockAlerts.data ?? []).filter(({ shortage }) => shortage > 0).slice(0, 5)
@@ -226,8 +227,8 @@ export default function InventoryManagerDashboard() {
       title="Tổng quan kho"
       subtitle="Kiểm kê, xuất hủy và mức tồn linh kiện"
       action={<Chip icon={<Apartment />} label="Tất cả phòng lab" variant="outlined" sx={{ alignSelf: 'flex-start', bgcolor: 'background.paper' }} />}
-      tiles={tiles}
     >
+      <SummaryStatCards size="medium" items={summaryItems} />
       <Grid container columnSpacing={2}>
         <Grid size={{ xs: 12, lg: 7 }}>
           <DashboardWork key={selected} groups={groups} selected={selected} clear={() => setSelected('')} />

@@ -268,6 +268,7 @@ export default function StockReceipts() {
 
         {/* Thẻ tổng quan nhập kho */}
         <SummaryStatCards
+          size="medium"
           items={[
             {
               label: 'Tổng phiếu nhập',

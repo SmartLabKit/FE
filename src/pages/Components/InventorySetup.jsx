@@ -579,6 +579,7 @@ export default function InventorySetup() {
         )}
         {kind === 'categories' && (
           <SummaryStatCards
+            size="medium"
             items={[
               { label: 'Tổng danh mục', value: rows.length.toLocaleString('vi-VN') },
               {

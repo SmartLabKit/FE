@@ -151,6 +151,7 @@ export default function InventoryLedger() {
         {!everyLab && <Alert severity="info" sx={{ mb: 2 }}>Bạn xem được sổ kho của lab mình phụ trách.</Alert>}
 
         <SummaryStatCards
+          size="medium"
           items={(() => {
             const totalTx = summary?.totalTransactions ?? result?.totalCount ?? rows.length
             const hasFullRows = totalTx <= rows.length

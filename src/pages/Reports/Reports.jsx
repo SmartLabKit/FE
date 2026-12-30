@@ -410,7 +410,7 @@ export default function Reports() {
                   slotProps={{ select: { displayEmpty: true } }}
                   sx={{ minWidth: 150, '& .MuiInputBase-root': { height: 40 } }}
                 >
-                  <MenuItem value="">Tùy chọn kỳ</MenuItem>
+                  <MenuItem value="">Tất cả kỳ</MenuItem>
                   {semesters.map((s) => (
                     <MenuItem key={s.semesterId} value={s.semesterId}>
                       {s.term} {s.year} ({s.semesterCode})

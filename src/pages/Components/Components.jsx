@@ -736,6 +736,17 @@ export default function Components() {
             sx={{
               '& th, & td': { px: 0.75, py: 0.85, fontSize: 12.5 },
               '& .MuiTableSortLabel-icon': { fontSize: 14, ml: 0.2 },
+              '& .MuiTableCell-head.MuiTableCell-alignCenter .MuiTableSortLabel-root': {
+                position: 'relative',
+                px: '18px',
+                '& .MuiTableSortLabel-icon': {
+                  position: 'absolute',
+                  insetBlock: 0,
+                  insetInlineEnd: 0,
+                  m: 0,
+                  marginBlock: 'auto',
+                },
+              },
             }}
           >
             <TableHead>
@@ -761,22 +772,22 @@ export default function Components() {
                     <TableSortLabel {...getSortProps('room')}>Phòng lab</TableSortLabel>
                   </TableCell>
                 )}
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('total', 'desc')}>Tồn</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('borrowed', 'desc')}>Mượn</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('damaged', 'desc')}>Hỏng / Mất</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('reserved', 'desc')}>Giữ chỗ</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('borrowable', 'desc')}>Khả dụng</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('minStock', 'desc')}>Tối thiểu</TableSortLabel>
                 </TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -872,38 +883,41 @@ export default function Components() {
                         const stock = getComponentStockSummary(component)
                         return (
                           <>
-                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                            <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
                               {stock.total.toLocaleString('vi-VN')}
                               {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
                             </TableCell>
-                            <TableCell align="right" sx={{ color: 'text.secondary' }}>
+                            <TableCell align="center" sx={{ color: 'text.secondary' }}>
                               {component.trackingType === 'CONSUMABLE'
                                 ? '—'
                                 : stock.borrowed.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: stock.lost > 0 ? 'error.main' : stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell
+                              align="center"
+                              sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: stock.damaged > 0 || stock.lost > 0 ? 'error.main' : 'text.secondary' }}
+                            >
                               {component.trackingType === 'CONSUMABLE' ? (
                                 '—'
                               ) : stock.lost > 0 ? (
                                 <Tooltip title={`Hỏng: ${stock.damaged.toLocaleString('vi-VN')} · Mất (chờ xuất hủy): ${stock.lost.toLocaleString('vi-VN')}`} arrow>
                                   <span>
-                                    {stock.damaged.toLocaleString('vi-VN')} / <Box component="span" sx={{ color: 'error.main' }}>{stock.lost.toLocaleString('vi-VN')}</Box>
+                                    {stock.damaged.toLocaleString('vi-VN')} / {stock.lost.toLocaleString('vi-VN')}
                                   </span>
                                 </Tooltip>
                               ) : (
                                 stock.damaged.toLocaleString('vi-VN')
                               )}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell align="center" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
                               {stock.reserved.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
+                            <TableCell align="center" sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
                               {stock.borrowable.toLocaleString('vi-VN')}
                             </TableCell>
                           </>
                         )
                       })()}
-                      <TableCell align="right" sx={{ color: '#64748b' }}>
+                      <TableCell align="center" sx={{ color: '#64748b' }}>
                         {component.minStock == null ? '—' : Number(component.minStock).toLocaleString('vi-VN')}
                       </TableCell>
                       <TableCell>

@@ -11,6 +11,7 @@ import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { NAV_ITEMS, filterNavItems, getUserRoles, isNavActive } from './navConfig'
 import { useSidebarCollapsed } from './useSidebarCollapsed'
+import { useSidebarGroups } from './useSidebarGroups'
 import type { AppShellProps, NavCounts, NavItem, ShellUser } from './types'
 import { SHELL_COLORS, SIDEBAR_WIDTH_COLLAPSED, SIDEBAR_WIDTH_EXPANDED } from './types'
 
@@ -43,6 +44,9 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
   }) as Omit<NavCounts, 'labNewOrders'>
   const counts: NavCounts = { labNewOrders, ...approvalCounts }
   const items = filterNavItems(NAV_ITEMS, currentUser, hasPermission)
+  const isActive = (item: NavItem) => isNavActive(item, location.pathname, activeMenuKey)
+  const activeGroupPaths = items.filter((item) => item.children?.length && isActive(item)).map((item) => item.path)
+  const { openGroups, toggleGroup } = useSidebarGroups(currentUser.userId, activeGroupPaths)
 
   // Điều hướng, tôn trọng guard rời trang (form chưa lưu)
   const handleNavigate = (item: NavItem) => {
@@ -72,7 +76,6 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
     }
   }
 
-  const isActive = (item: NavItem) => isNavActive(item, location.pathname, activeMenuKey)
   // Trang chủ: mục điều hướng đầu tiên mà user được phép thấy (mặc định /dashboard)
   const homePath = items[0]?.path && items[0].path !== '#' ? items[0].path : '/dashboard'
   const handleGoHome = () => {
@@ -138,6 +141,8 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
           items={items}
           counts={counts}
           isActive={isActive}
+          openGroups={openGroups}
+          onToggleGroup={toggleGroup}
           onNavigate={handleNavigate}
           onToggleCollapsed={() => setMobileOpen(false)}
           homePath={homePath}
@@ -163,6 +168,8 @@ export default function AppShell({ children, currentRole, currentUser: propUser,
             items={items}
             counts={counts}
             isActive={isActive}
+            openGroups={openGroups}
+            onToggleGroup={toggleGroup}
             onNavigate={handleNavigate}
             onToggleCollapsed={() => setCollapsed(!collapsed)}
             homePath={homePath}

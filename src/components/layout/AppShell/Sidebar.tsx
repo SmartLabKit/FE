@@ -31,6 +31,8 @@ interface SidebarProps {
   collapsed: boolean
   variant: 'desktop' | 'mobile'
   isActive: (item: NavItem) => boolean
+  openGroups: Record<string, boolean>
+  onToggleGroup: (path: string) => void
   onNavigate: (item: NavItem) => void
   onToggleCollapsed: () => void
   /** Đường dẫn trang chủ (dùng cho href) và handler điều hướng về đó. */
@@ -96,6 +98,8 @@ export default function Sidebar({
   collapsed,
   variant,
   isActive,
+  openGroups,
+  onToggleGroup,
   onNavigate,
   onToggleCollapsed,
   homePath,
@@ -110,17 +114,6 @@ export default function Sidebar({
   // Mobile luôn hiển thị dạng mở rộng
   const isCollapsed = variant === 'desktop' && collapsed
   const width = isCollapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED
-
-  // Trạng thái mở/đóng từng nhóm menu (nhóm có mục đang active mặc định mở)
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {}
-    items.forEach((item) => {
-      if (item.children?.some((child) => isActive(child))) {
-        initial[item.path] = true
-      }
-    })
-    return initial
-  })
 
   // Popover cho nhóm menu khi thanh bên đang thu gọn (chỉ icon)
   const [flyout, setFlyout] = useState<{ anchorEl: HTMLElement; item: NavItem } | null>(null)
@@ -178,10 +171,6 @@ export default function Sidebar({
     observer.observe(container)
     return () => observer.disconnect()
   }, [measureActivePill])
-
-  const toggleGroup = (path: string) => {
-    setOpenGroups((prev) => ({ ...prev, [path]: !prev[path] }))
-  }
 
   const getGroupCount = (item: NavItem): number => {
     if (!item.children) return item.countKey ? counts[item.countKey] || 0 : 0
@@ -356,7 +345,7 @@ export default function Sidebar({
           const active = isActive(item)
           const hasChildren = Boolean(item.children?.length)
           const count = hasChildren ? getGroupCount(item) : (item.countKey ? counts[item.countKey] : 0)
-          const groupOpen = hasChildren && (openGroups[item.path] ?? active)
+          const groupOpen = hasChildren && openGroups[item.path] === true
 
           const button = (
             <ListItemButton
@@ -365,7 +354,7 @@ export default function Sidebar({
                   if (isCollapsed) {
                     setFlyout({ anchorEl: e.currentTarget, item })
                   } else {
-                    toggleGroup(item.path)
+                    onToggleGroup(item.path)
                   }
                   return
                 }
