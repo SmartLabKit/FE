@@ -45,6 +45,7 @@ import OriginDialog from '../../components/common/OriginDialog'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/stockDisposalService'
+import { getAllPages } from '../../utils/pagination'
 import { formatDateTime, rowsOf } from './inventoryLabels'
 
 const STATUS_MAP = {
@@ -82,6 +83,7 @@ export default function StockDisposals() {
   const [page, setPage] = useState(1)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [loading, setLoading] = useState(true)
+  const [disposalReloadKey, setDisposalReloadKey] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
@@ -120,33 +122,32 @@ export default function StockDisposals() {
   const [detailError, setDetailError] = useState('')
   const [reviewing, setReviewing] = useState(false)
 
-  const loadDisposals = useCallback(async () => {
-    if (statusFilter === PENDING_DISPOSAL_ISSUE) {
-      setDisposals([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    setError('')
-    try {
-      const data = await stockDisposalService.getDisposals({
-        roomId: roomFilter || undefined,
-        status: statusFilter || undefined,
-        search: search.trim() || undefined,
-        page: 1,
-        size: 200,
-      })
-      setDisposals(rowsOf(data))
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [roomFilter, statusFilter, search])
+  const searchQuery = search.trim()
+  const reloadDisposals = () => setDisposalReloadKey((key) => key + 1)
 
+  // Room and search define the scope of the counts. Status only filters the table.
   useEffect(() => {
-    loadDisposals()
-  }, [loadDisposals])
+    let active = true
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const rows = await getAllPages(stockDisposalService.getDisposals, {
+          roomId: roomFilter || undefined,
+          search: searchQuery || undefined,
+        })
+        if (active) setDisposals(rows)
+      } catch (err) {
+        if (active) setError(err.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [roomFilter, searchQuery, disposalReloadKey])
 
   const loadPendingDamagedIssues = useCallback(async () => {
     setPendingIssuesLoading(true)
@@ -453,7 +454,7 @@ export default function StockDisposals() {
       await stockDisposalService.createDisposal(payload)
       setCreateOpen(false)
       setNotice('Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.')
-      loadDisposals()
+      reloadDisposals()
       loadPendingDamagedIssues()
     } catch (err) {
       setError(err.message)
@@ -497,7 +498,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.approveDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã duyệt phiếu xuất hủy ${updated.disposalCode}`)
-      loadDisposals()
+      reloadDisposals()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -513,7 +514,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.rejectDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã từ chối phiếu xuất hủy ${updated.disposalCode}`)
-      loadDisposals()
+      reloadDisposals()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -533,7 +534,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.cancelDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã hủy phiếu xuất hủy ${updated.disposalCode} và hoàn lại tồn kho`)
-      loadDisposals()
+      reloadDisposals()
       loadPendingDamagedIssues()
     } catch (err) {
       setDetailError(err.message || 'Không thể hủy phiếu xuất hủy')
@@ -618,14 +619,19 @@ export default function StockDisposals() {
     }
   }
 
-  const pendingIssueCount = pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : openDamagedIssues.length.toLocaleString('vi-VN')
+  const pendingIssueCount = pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : filteredPendingIssues.length.toLocaleString('vi-VN')
+  const entriesLoading = (statusFilter !== PENDING_DISPOSAL_ISSUE && loading)
+    || ((!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE) && pendingIssuesLoading)
 
   const combinedEntries = useMemo(() => {
     const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
     const showDisposals = statusFilter !== PENDING_DISPOSAL_ISSUE
+    const matchingDisposals = showDisposals
+      ? displayedDisposals.filter((row) => !statusFilter || row.status === statusFilter)
+      : []
     return [
       ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
-      ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
+      ...matchingDisposals.map((row) => ({ kind: 'disposal', data: row })),
     ].sort((a, b) => {
       const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
       const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
@@ -678,7 +684,7 @@ export default function StockDisposals() {
             },
             {
               label: 'Chờ lập phiếu',
-              value: pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : filteredPendingIssues.length.toLocaleString('vi-VN'),
+              value: pendingIssueCount,
               color: '#B45309',
               active: statusFilter === PENDING_DISPOSAL_ISSUE,
               onClick: () => {
@@ -803,7 +809,7 @@ export default function StockDisposals() {
         <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
           {/* Dạng thẻ gọn cho mobile */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
-            {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
+            {entriesLoading ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} /></Box>
             ) : pagedCombinedEntries.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
@@ -930,7 +936,7 @@ export default function StockDisposals() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
+                {entriesLoading ? (
                   <TableSkeletonRows columns={8} rows={6} />
                 ) : (() => {
                   const combined = combinedEntries
@@ -1117,30 +1123,23 @@ export default function StockDisposals() {
               </TableBody>
             </Table>
           </TableContainer>
-          {(() => {
-            const totalCount =
-              (statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === '' ? filteredPendingIssues.length : 0) +
-              (statusFilter !== PENDING_DISPOSAL_ISSUE ? displayedDisposals.length : 0)
-            if (totalCount === 0) return null
-            const safePage = Math.min(page, Math.max(1, Math.ceil(totalCount / rowsPerPage)))
-            return (
-              <TablePagination
-                component="div"
-                count={totalCount}
-                page={safePage - 1}
-                onPageChange={(_, nextPage) => setPage(nextPage + 1)}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(e) => {
-                  setRowsPerPage(parseInt(e.target.value, 10))
-                  setPage(1)
-                }}
-                rowsPerPageOptions={[10, 20, 50]}
-                labelRowsPerPage="Số dòng/trang:"
-                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-                sx={{ borderTop: '1px solid', borderColor: 'divider' }}
-              />
-            )
-          })()}
+          {combinedEntries.length > 0 && (
+            <TablePagination
+              component="div"
+              count={combinedEntries.length}
+              page={safeCombinedPage - 1}
+              onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+              rowsPerPage={rowsPerPage}
+              onRowsPerPageChange={(e) => {
+                setRowsPerPage(parseInt(e.target.value, 10))
+                setPage(1)
+              }}
+              rowsPerPageOptions={[10, 20, 50]}
+              labelRowsPerPage="Số dòng/trang:"
+              labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+              sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+            />
+          )}
         </Card>
       </Box>
 
