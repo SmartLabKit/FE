@@ -8,7 +8,8 @@ const EMPTY = { toAccept: 0, toHandOver: 0, borrowing: 0, slips: 0, overdue: 0, 
 
 /**
  * Việc lab cần xử lý: toAccept = đơn GV đã duyệt chờ lab nhận, toHandOver = đơn tới ngày giao (hoặc đã qua),
- * slips = phiếu trả chờ duyệt cộng phiếu hẹn hôm nay hoặc trễ hẹn, overdue = đơn đang quá hạn. Tự tải lại khi BE báo có thay đổi.
+ * slips gồm phiếu trả chờ duyệt và đã hẹn. Số đỏ trên menu chỉ tính phiếu chờ duyệt hoặc đã đến hẹn.
+ * overdue = đơn đang quá hạn. Tự tải lại khi BE báo có thay đổi.
  * borrowing là số đơn theo bộ lọc Đang mượn, chỉ tải khi màn hình cần số này.
  */
 export function useLabTodo(enabled, { includeBorrowing = false } = {}) {
@@ -29,10 +30,10 @@ export function useLabTodo(enabled, { includeBorrowing = false } = {}) {
         const readyRows = ready?.items || []
         const toHandOver = readyRows.filter((request) => request.borrowDate && daysUntil(request.borrowDate) <= 0).length
         const slipsDue = approvedSlips.filter((slip) => daysUntil(slip.appointmentDate) <= 0).length
-        const slips = pendingSlips.length + slipsDue
+        const slips = pendingSlips.length + approvedSlips.length
         const overdue = Number(overdueRes?.totalCount ?? overdueRes?.total ?? 0) || 0
         const borrowing = Number(borrowingRes?.totalCount ?? borrowingRes?.total ?? 0) || 0
-        setTodo({ toAccept, toHandOver, borrowing, slips, overdue, total: toAccept + toHandOver + slips })
+        setTodo({ toAccept, toHandOver, borrowing, slips, overdue, total: toAccept + toHandOver + pendingSlips.length + slipsDue })
       })
       .catch(() => {})
   }, [enabled, includeBorrowing])

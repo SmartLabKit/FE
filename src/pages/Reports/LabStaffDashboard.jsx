@@ -352,7 +352,10 @@ export default function LabStaffDashboard() {
   }).sort((a, b) => a.day.localeCompare(b.day))
   const returnSchedule = approvedSlips.filter(inScope).flatMap((slip) => {
     const day = getVietnamDateInputValue(slip.appointmentDate ?? '')
-    return day ? [{ ...returnTask(slip, day < today ? 'Trễ hẹn nhận trả' : 'Nhận trả', 'Hẹn trả ' + formatDate(day), day < today ? 'error' : 'success'), day }] : []
+    if (!day) return []
+    const [label, tone] = day < today ? ['Trễ hẹn nhận trả', 'error']
+      : day === today ? ['Nhận trả', 'success'] : ['Sắp tới', 'info']
+    return [{ ...returnTask(slip, label, 'Hẹn trả ' + formatDate(day), tone), day }]
   }).sort((a, b) => a.day.localeCompare(b.day))
   const schedule = [...pickupSchedule, ...returnSchedule].sort((a, b) => a.day.localeCompare(b.day))
 
@@ -368,10 +371,11 @@ export default function LabStaffDashboard() {
       rows: pickupSchedule.filter(({ day }) => day <= today),
     },
     {
-      key: 'returns', label: 'Phiếu trả cần xử lý', hint: 'Chờ duyệt hoặc đã đến ngày hẹn', icon: AssignmentReturnOutlined, tone: 'success', report: slips,
+      key: 'returns', label: 'Phiếu trả cần xử lý', hint: 'Chờ duyệt hoặc đã hẹn nhận trả', icon: AssignmentReturnOutlined, tone: 'success', report: slips,
       rows: [
         ...returnSchedule.filter(({ day }) => day <= today),
         ...pendingSlips.filter(inScope).map((slip) => returnTask(slip, 'Chờ duyệt', slip.createdAt && 'Gửi ' + formatDate(slip.createdAt), 'warning')),
+        ...returnSchedule.filter(({ day }) => day > today),
       ],
     },
     {
