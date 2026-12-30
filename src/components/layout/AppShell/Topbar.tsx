@@ -417,6 +417,7 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
         anchorEl={anchor}
         open={Boolean(anchor)}
         onClose={closeMenu}
+        disableScrollLock
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{

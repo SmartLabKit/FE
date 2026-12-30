@@ -7,6 +7,11 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Reserve the scrollbar width on short pages and let MUI lock the same scroll container. */
+html {
+  overflow-y: scroll;
+}
+
 img, video, svg {
   max-width: 100%;
 }
