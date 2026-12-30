@@ -148,7 +148,7 @@ function Login() {
       sx={{
         position: 'relative',
         display: 'grid',
-        gridTemplateColumns: { xs: '1fr', lg: '45% 55%' },
+        gridTemplateColumns: { xs: '1fr', lg: '60% 40%' },
         minHeight: '100vh',
         bgcolor: '#FFFFFF',
         overflow: 'hidden',
