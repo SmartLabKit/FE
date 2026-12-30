@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 import {
   Box,
@@ -67,7 +67,8 @@ export default function ComponentCatalog() {
   const [morphingLayout, setMorphingLayout] = useState(false)
   const [sortOption, setSortOption] = useState('name:asc')
   const [page, setPage] = useState(0)
-  const [rowsPerPage, setRowsPerPage] = useState(12)
+  const [rowsPerPage, setRowsPerPage] = useState(24)
+  const catalogRef = useRef(null)
 
   // Tải sẵn chunk trang Chi tiết linh kiện để mở nhanh hơn
   useEffect(() => {
@@ -211,18 +212,45 @@ export default function ComponentCatalog() {
     })
   }, [filteredComponents, sortOption])
 
-  const pagedComponents = useMemo(() => {
-    const maxPage = Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1)
-    const safePage = Math.min(page, maxPage)
-    return sortedComponents.slice(safePage * rowsPerPage, (safePage + 1) * rowsPerPage)
-  }, [sortedComponents, page, rowsPerPage])
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1))
+  const pagedComponents = useMemo(
+    () => sortedComponents.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage),
+    [sortedComponents, currentPage, rowsPerPage],
+  )
+
+  const goToPage = (nextPage) => {
+    setPage(nextPage)
+    requestAnimationFrame(() => {
+      const catalog = catalogRef.current
+      if (!catalog) return
+      catalog.focus({ preventScroll: true })
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    })
+  }
+
+  const pagination = (
+    <TablePagination
+      component="div"
+      count={sortedComponents.length}
+      page={currentPage}
+      onPageChange={(_, nextPage) => goToPage(nextPage)}
+      rowsPerPage={rowsPerPage}
+      onRowsPerPageChange={(event) => {
+        setRowsPerPage(Number(event.target.value))
+        goToPage(0)
+      }}
+      rowsPerPageOptions={[24, 36, 48]}
+      labelRowsPerPage="Mỗi trang:"
+      labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+    />
+  )
 
   return (
     <PortalLayout
       headerTitle="Tra cứu linh kiện"
       headerSubtitle="Khám phá danh mục linh kiện, thông số và tồn kho thực tế"
     >
-      <Box sx={{ pb: 6 }}>
+      <Box component="section" aria-label="Danh mục linh kiện" ref={catalogRef} tabIndex={-1} sx={{ pb: 6, outline: 'none' }}>
         {/* Thanh tìm kiếm, lọc danh mục và chuyển đổi chế độ xem trên 1 hàng gọn */}
         <Box
           sx={{
@@ -469,17 +497,7 @@ export default function ComponentCatalog() {
               </TableBody>
             </Table>
           </TableContainer>
-          <TablePagination
-            component="div"
-            count={sortedComponents.length}
-            page={Math.min(page, Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1))}
-            onPageChange={(_, nextPage) => setPage(nextPage)}
-            rowsPerPage={rowsPerPage}
-            onRowsPerPageChange={(e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0) }}
-            rowsPerPageOptions={[12, 24, 48]}
-            labelRowsPerPage="Số dòng:"
-            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-          />
+          {pagination}
           </Paper>
         )}
 
@@ -624,52 +642,38 @@ export default function ComponentCatalog() {
                         {component.componentName}
                       </Typography>
 
-                      {/* Dòng trạng thái tồn kho: Dấu chấm xanh + Còn x cái (Đúng theo hình 2) */}
-                      {!hideStock && (
-                      <Box sx={{ mt: 'auto', display: 'flex', alignItems: 'center' }}>
-                        <Box
-                          component="span"
-                          sx={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: '50%',
-                            bgcolor: isAvailable ? '#10b981' : '#94a3b8',
-                            display: 'inline-block',
-                            mr: 0.75,
-                            flexShrink: 0,
-                          }}
-                        />
-                        <Typography
-                          sx={{
-                            fontSize: 13,
-                            fontWeight: 500,
-                            color: isAvailable ? '#475569' : '#94a3b8',
-                          }}
-                        >
-                          {isAvailable ? `Còn ${borrowableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
-                          {reservedQty > 0 ? ` · Giữ chỗ: ${reservedQty.toLocaleString('vi-VN')}` : ''}
-                        </Typography>
+                      <Box sx={{ mt: 'auto', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+                        <TrackingTypeBadge type={component.trackingType} />
+                        {!hideStock && (
+                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <Box
+                              component="span"
+                              sx={{
+                                width: 7,
+                                height: 7,
+                                borderRadius: '50%',
+                                bgcolor: isAvailable ? '#10b981' : '#94a3b8',
+                                display: 'inline-block',
+                                mr: 0.75,
+                                flexShrink: 0,
+                              }}
+                            />
+                            <Typography sx={{ fontSize: 13, fontWeight: 500, color: isAvailable ? '#475569' : '#94a3b8' }}>
+                              {isAvailable ? `Còn ${borrowableQty.toLocaleString('vi-VN')} ${unit}` : 'Hết hàng'}
+                              {reservedQty > 0 ? ` · Giữ chỗ: ${reservedQty.toLocaleString('vi-VN')}` : ''}
+                            </Typography>
+                          </Box>
+                        )}
                       </Box>
-                      )}
                     </CardContent>
                   </CardActionArea>
                 </Card>
               )
             })}
           </Box>
-          {sortedComponents.length > rowsPerPage && (
+          {sortedComponents.length > 0 && (
             <Paper variant="outlined" sx={{ mt: 2, borderRadius: 2.5, borderColor: 'divider' }}>
-              <TablePagination
-                component="div"
-                count={sortedComponents.length}
-                page={Math.min(page, Math.max(0, Math.ceil(sortedComponents.length / rowsPerPage) - 1))}
-                onPageChange={(_, nextPage) => setPage(nextPage)}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(e) => { setRowsPerPage(parseInt(e.target.value, 10)); setPage(0) }}
-                rowsPerPageOptions={[12, 24, 48]}
-                labelRowsPerPage="Hiển thị:"
-                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-              />
+              {pagination}
             </Paper>
           )}
           </>

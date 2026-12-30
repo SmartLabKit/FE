@@ -689,9 +689,12 @@ export default function Components() {
                           )}
                         </Box>
                         <CardContent sx={{ p: 1.75, flex: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                          <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
-                            {getDisplayCode(component)}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.75 }}>
+                            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                              {getDisplayCode(component)}
+                            </Typography>
+                            <TrackingTypeBadge type={component.trackingType} />
+                          </Box>
                           <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary', lineHeight: 1.35 }}>
                             {component.componentName}
                           </Typography>
