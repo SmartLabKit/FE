@@ -254,7 +254,7 @@ export default function Reports() {
       headerSubtitle="Thống kê kho, mượn trả và sự cố theo kỳ"
       headerActions={roomScopeSwitcher}
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Paper
           elevation={0}
           sx={{
@@ -513,7 +513,7 @@ export default function Reports() {
         {tab === 'movements' && <StockMovementTab filters={filters} />}
         {tab === 'borrowing' && <BorrowReportsTab filters={filters} />}
         {tab === 'issues' && <IssueReportsTab filters={filters} />}
-      </Box>
+      </>
     </PortalLayout>
   )
 }

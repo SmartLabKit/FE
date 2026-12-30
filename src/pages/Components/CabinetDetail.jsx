@@ -84,7 +84,7 @@ export default function CabinetDetail() {
 
   return (
     <PortalLayout headerTitle="Chi tiết tủ lưu trữ" headerSubtitle="Danh sách linh kiện hiện đang được cất trong tủ">
-      <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <>
         <Button startIcon={<BackIcon />} onClick={() => navigate('/class-setup/admin/cabinets')} sx={{ mb: 2, textTransform: 'none' }}>Danh sách tủ</Button>
         {error && <Alert severity="error">{error}</Alert>}
         {cabinet && <>
@@ -204,7 +204,7 @@ export default function CabinetDetail() {
             )}
           </Card>
         </>}
-      </Box>
+      </>
       {movePickerOpen && cabinet && (
         <BulkMovePickerDialog
           cabinet={cabinet}

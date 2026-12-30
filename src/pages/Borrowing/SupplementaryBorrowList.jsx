@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   InputAdornment,
   MenuItem,
   Paper,
@@ -415,7 +414,7 @@ export default function SupplementaryBorrowList() {
           : 'Theo dõi đơn mượn và mượn bổ sung'
       }
     >
-      <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
+      <>
         {/* Header Bar */}
         <Box sx={{ mb: isLecturer ? 0 : 3, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
           {!isLecturer && (
@@ -1351,7 +1350,7 @@ export default function SupplementaryBorrowList() {
             refreshData()
           }}
         />
-      </Container>
+      </>
     </PortalLayout>
   )
 }

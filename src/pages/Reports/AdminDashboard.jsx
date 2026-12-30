@@ -193,7 +193,7 @@ export default function AdminDashboard() {
 
   return (
     <PortalLayout>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Grid container columns={{ xs: 1, sm: 2, lg: 4 }} spacing={2} sx={{ mb: 2.5 }}>
           {groups.map((group) => {
             const Icon = group.icon
@@ -350,7 +350,7 @@ export default function AdminDashboard() {
             <DashboardReportLinks reports={REPORTS} columns={3} />
           </Grid>
         </Grid>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

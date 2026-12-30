@@ -511,7 +511,7 @@ export default function InventoryAudits({ embedded = false }) {
 
   const content = (
     <>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <SummaryStatCards
           items={[
@@ -682,7 +682,7 @@ export default function InventoryAudits({ embedded = false }) {
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
 
       {startOpen && (
         <StartAuditDialog

@@ -186,7 +186,7 @@ export default function IssueReports() {
         : showFilters
           ? 'Linh kiện hư hỏng hoặc mất do nhân viên lab ghi nhận'
           : 'Linh kiện hỏng hoặc mất trong đơn mượn của bạn'}>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {hasRole?.('Student') && (
           <Alert severity="info" sx={{ mb: 2 }}>
@@ -517,7 +517,7 @@ export default function IssueReports() {
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
 
       {createOpen && (
         <CreateIssueReportDialog

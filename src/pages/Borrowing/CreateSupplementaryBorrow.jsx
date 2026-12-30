@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   Grid,
   IconButton,
   InputAdornment,
@@ -455,7 +454,7 @@ export default function CreateSupplementaryBorrow() {
       headerTitle="Mượn thêm linh kiện"
       headerSubtitle="Gửi yêu cầu mượn bổ sung linh kiện cho đề tài đã được duyệt"
     >
-      <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 2.5 }}>
+      <>
         {/* Navigation Breadcrumb */}
         <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
           <Button
@@ -1275,7 +1274,7 @@ export default function CreateSupplementaryBorrow() {
             </Paper>
           </Grid>
         </Grid>
-      </Container>
+      </>
 
       <Snackbar
         open={toast.open}

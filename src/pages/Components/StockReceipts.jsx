@@ -244,7 +244,7 @@ export default function StockReceipts() {
 
   return (
     <PortalLayout headerTitle="Nhập kho" headerSubtitle="Các lần nhập hàng và trạng thái phiếu">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
         {/* Nút điều hướng đầu trang */}
@@ -615,7 +615,7 @@ export default function StockReceipts() {
         <Typography sx={{ mt: 1, color: '#697386', fontSize: 12 }}>
           Phiếu nhập được ghi nhận vào tồn kho ngay sau khi lưu thành công.
         </Typography>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

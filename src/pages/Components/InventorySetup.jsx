@@ -492,7 +492,7 @@ export default function InventorySetup() {
   if (kind === 'audits') {
     return (
       <PortalLayout headerTitle="Tủ & kiểm kê" headerSubtitle="Tủ lưu trữ và các phiên kiểm kê">
-        <Box sx={{ maxWidth: 1440, mx: 'auto' }}>{tabBar}</Box>
+        {tabBar}
         <InventoryAudits embedded />
       </PortalLayout>
     )
@@ -553,7 +553,7 @@ export default function InventorySetup() {
       headerTitle="Tủ & kiểm kê"
       headerSubtitle="Tủ lưu trữ và các phiên kiểm kê"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {tabBar}
 
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -1284,7 +1284,7 @@ export default function InventorySetup() {
             </Button>
           </DialogActions>
         </Dialog>
-      </Box>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

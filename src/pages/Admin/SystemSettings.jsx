@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -443,7 +442,7 @@ export default function SystemSettings() {
       headerTitle="Cài đặt hệ thống"
       headerSubtitle="Cấu hình hạn trả, nhắc nhở và sĩ số lớp (Dành cho Quản trị viên)"
     >
-      <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
+      <>
         <SummaryStatCards
           variant="flush"
           showActiveIndicator={false}
@@ -586,7 +585,7 @@ export default function SystemSettings() {
             {toast.message}
           </Alert>
         </Snackbar>
-      </Container>
+      </>
     </PortalLayout>
   )
 }

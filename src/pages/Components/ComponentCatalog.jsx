@@ -222,7 +222,7 @@ export default function ComponentCatalog() {
       headerTitle="Tra cứu linh kiện"
       headerSubtitle="Khám phá danh mục linh kiện, thông số và tồn kho thực tế"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto', pb: 6 }}>
+      <Box sx={{ pb: 6 }}>
         {/* Thanh tìm kiếm, lọc danh mục và chuyển đổi chế độ xem trên 1 hàng gọn */}
         <Box
           sx={{

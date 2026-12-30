@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Chip,
-  Container,
   Paper,
   Tab,
   Tabs,
@@ -235,10 +234,11 @@ export default function Profile() {
 
   return (
     <PortalLayout
+      contentMaxWidth={900}
       headerTitle="Hồ sơ cá nhân & Bảo mật"
       headerSubtitle="Quản lý thông tin định danh tài khoản và cập nhật mật khẩu đăng nhập"
     >
-      <Container maxWidth="md" disableGutters sx={{ py: 1 }}>
+      <>
         {/* Banner thông tin tài khoản */}
         <Paper
           elevation={0}
@@ -626,7 +626,7 @@ export default function Profile() {
             {toast.message}
           </Alert>
         </Snackbar>
-      </Container>
+      </>
     </PortalLayout>
   )
 }

@@ -460,7 +460,7 @@ export default function NewComponent() {
       headerTitle={componentId ? 'Cập nhật linh kiện' : 'Khai báo linh kiện mới'}
       headerSubtitle="Khai báo danh mục linh kiện chuẩn (tự sinh mã viết tắt tra cứu nhanh, tồn tối thiểu, YouTube & PDF hướng dẫn)"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Card
           component="form"
           noValidate
@@ -1117,7 +1117,7 @@ export default function NewComponent() {
             </Box>
           </CardContent>
         </Card>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Container, Paper, Typography } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material'
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material'
 import { useNavigate, useParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
@@ -83,8 +83,8 @@ export default function ReturnSlipDetail() {
   const canResend = [slip?.requesterId, slip?.createdBy].includes(user?.userId)
 
   return (
-    <PortalLayout headerTitle="Phiếu trả" headerSubtitle={slip?.slipCode || ''}>
-      <Container maxWidth="sm" disableGutters sx={{ py: 3 }}>
+    <PortalLayout contentMaxWidth={600} headerTitle="Phiếu trả" headerSubtitle={slip?.slipCode || ''}>
+      <>
         {slip && (
           <Button
             startIcon={<ArrowBackIcon />}
@@ -194,7 +194,7 @@ export default function ReturnSlipDetail() {
             )}
           </Paper>
         )}
-      </Container>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

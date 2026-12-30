@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Chip,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -571,7 +570,7 @@ export default function Users() {
       headerTitle="Quản lý Người dùng & Tài khoản"
       headerSubtitle="Quản lý danh sách tài khoản, trạng thái hoạt động và phân bổ vai trò hệ thống"
     >
-      <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+      <>
         <SummaryStatCards
           variant="flush"
           showActiveIndicator={false}
@@ -1780,7 +1779,7 @@ export default function Users() {
             {toast.message}
           </Alert>
         </Snackbar>
-      </Container>
+      </>
       <Dialog open={Boolean(resetConfirmUser)} onClose={() => setResetConfirmUser(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Đặt lại mật khẩu?</DialogTitle>
         <DialogContent>

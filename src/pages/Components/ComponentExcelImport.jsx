@@ -417,7 +417,7 @@ export default function ComponentExcelImport() {
       headerTitle="Nhập linh kiện từ tệp mẫu"
       headerSubtitle="Khai báo hàng loạt linh kiện kho từ tệp mẫu (.xlsx / .csv), tự sinh mã viết tắt tra cứu nhanh"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Button
             startIcon={<BackIcon />}
@@ -866,7 +866,7 @@ export default function ComponentExcelImport() {
             </CardContent>
           </Card>
         )}
-      </Box>
+      </>
       <Dialog open={Boolean(pendingFile)} onClose={() => setPendingFile(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Thay danh sách hiện tại bằng file mới?</DialogTitle>
         <DialogContent>

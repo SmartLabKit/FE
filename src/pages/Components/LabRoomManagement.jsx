@@ -327,7 +327,7 @@ export default function LabRoomManagement() {
       headerTitle="Quản lý phòng lab"
       headerSubtitle="Quản lý thông tin phòng và phân công nhân viên phụ trách"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
@@ -742,7 +742,7 @@ export default function LabRoomManagement() {
             <Button onClick={() => setAssignmentDialogOpen(false)} disabled={savingAssignment} sx={{ textTransform: 'none' }}>Đóng</Button>
           </DialogActions>
         </Dialog>
-      </Box>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

@@ -18,7 +18,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   InputAdornment,
   MenuItem,
   Paper,
@@ -732,11 +731,7 @@ export default function StudentProjectList() {
       headerTitle="Đề tài của tôi"
       headerSubtitle="Theo dõi tiến độ phê duyệt, thiết lập và quản lý dự án theo nhóm"
     >
-      <Container
-        maxWidth="xl"
-        disableGutters
-        sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box', pb: 5 }}
-      >
+      <Box sx={{ pb: 5 }}>
         {/* Header section đồng bộ với Nhóm & Lời mời */}
         <Box
           sx={{
@@ -1049,7 +1044,7 @@ export default function StudentProjectList() {
             )}
           </Stack>
         )}
-      </Container>
+      </Box>
     </PortalLayout>
   )
 }

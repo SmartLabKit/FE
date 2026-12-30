@@ -8,7 +8,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   Divider,
   Grid,
   InputAdornment,
@@ -877,11 +876,7 @@ export default function StudentGroupsPage() {
       headerTitle="Nhóm & Lời mời"
       headerSubtitle="Tạo nhóm, mời thành viên và phản hồi lời mời"
     >
-      <Container
-        maxWidth="xl"
-        disableGutters
-        sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box' }}
-      >
+      <>
         <Box>
           {/* ── 1. Chọn học kỳ & lớp học (GET /api/classes/my) ───────────────── */}
           <Paper
@@ -1805,7 +1800,7 @@ export default function StudentGroupsPage() {
             </>
           )}
         </Box>
-      </Container>
+      </>
 
       {/* ── Snackbar thông báo ─────────────────────────────────────────────── */}
       <Snackbar

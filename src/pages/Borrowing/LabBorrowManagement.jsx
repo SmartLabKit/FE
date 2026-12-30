@@ -6,7 +6,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -599,7 +598,7 @@ export default function LabBorrowManagement() {
       headerSubtitle="Xử lý đơn đã duyệt: giao linh kiện, nhận trả và theo dõi đơn của lab mình"
       activeMenuKey="handover"
     >
-      <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+      <>
         
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {realtimeUnavailable && (
@@ -1528,7 +1527,7 @@ export default function LabBorrowManagement() {
             )
           })()}
         </OriginDialog>
-      </Container>
+      </>
 
       {pickupRequest && (
         <PickupDateDialog request={pickupRequest} onClose={() => setPickupRequest(null)} onSave={savePickupDate} />

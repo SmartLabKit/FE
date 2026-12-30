@@ -146,7 +146,7 @@ export default function InventoryLedger() {
 
   return (
     <PortalLayout headerTitle="Sổ kho" headerSubtitle="Từng lần nhập, mượn, trả, chuyển tủ, điều chỉnh và thanh lý">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {!everyLab && <Alert severity="info" sx={{ mb: 2 }}>Bạn xem được sổ kho của lab mình phụ trách.</Alert>}
 
@@ -309,7 +309,7 @@ export default function InventoryLedger() {
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

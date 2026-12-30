@@ -202,7 +202,7 @@ export default function FinalSubmissionReview() {
 
   return (
     <PortalLayout headerTitle="Duyệt bài cuối kỳ" headerSubtitle="Bài nộp cuối kỳ đang chờ xác nhận, cũ nhất lên trước">
-      <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <>
         {!isLecturer && (
           <Alert severity="info" sx={{ mb: 2 }}>
             Chỉ giảng viên của lớp được xác nhận hoặc từ chối. Bạn đang xem ở chế độ theo dõi.
@@ -403,7 +403,7 @@ export default function FinalSubmissionReview() {
           rowsPerPageOptions={[PAGE_SIZE]}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
         />
-      </Box>
+      </>
 
       <Dialog
         open={Boolean(dialog)}

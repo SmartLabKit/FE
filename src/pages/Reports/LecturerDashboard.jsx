@@ -374,12 +374,12 @@ export default function LecturerDashboard() {
         />
       )}
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Grid
           container
           columns={{ xs: 1, sm: 2, lg: 4 }}
           spacing={2}
-          sx={{ mt: { xs: 1, sm: 0 }, mb: 2.5 }}
+          sx={{ mb: 2.5 }}
         >
           {groups.map(({ type, rows, loading, error }) => {
             const Icon = type.icon
@@ -692,7 +692,7 @@ export default function LecturerDashboard() {
             />
           </Box>
         </ReportSection>
-      </Box>
+      </>
       {approval && (
         <ProjectApprovalDialog
           project={approval} open onClose={() => setApproval(null)}

@@ -82,7 +82,7 @@ export default function Notifications() {
 
   return (
     <PortalLayout headerTitle="Thông báo" headerSubtitle="Tất cả thông báo gửi tới tài khoản của bạn">
-      <Box sx={{ maxWidth: 960, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
           <Box sx={{ px: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', borderBottom: '1px solid #eef0f6' }}>
@@ -148,7 +148,7 @@ export default function Notifications() {
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

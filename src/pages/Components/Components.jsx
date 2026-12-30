@@ -378,7 +378,7 @@ export default function Components() {
           : 'Tra cứu thông tin linh kiện phục vụ môn học và đồ án'
       }
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {notice && (
           <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>
@@ -934,7 +934,7 @@ export default function Components() {
             borderRadius: '0 0 6px 6px',
           }}
         />
-      </Box>
+      </>
     </PortalLayout>
   )
 }

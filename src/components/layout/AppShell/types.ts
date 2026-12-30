@@ -43,6 +43,7 @@ export interface AppShellProps {
   headerTitle?: string
   headerSubtitle?: string
   headerActions?: ReactNode
+  contentMaxWidth?: number
   currentRole?: string
   currentUser?: ShellUser
   activeMenuKey?: string

@@ -689,7 +689,7 @@ export default function StockDisposals() {
 
   return (
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {pendingItemsError && <Alert severity="error" sx={{ mb: 2 }}>{pendingItemsError}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
@@ -1109,7 +1109,7 @@ export default function StockDisposals() {
             />
           )}
         </Card>
-      </Box>
+      </>
 
       {/* Dialog lập phiếu xuất hủy */}
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>
