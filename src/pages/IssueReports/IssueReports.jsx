@@ -195,6 +195,7 @@ export default function IssueReports() {
         )}
 
         <SummaryStatCards
+          size="medium"
           items={[
             {
               label: 'Tổng sự cố',

@@ -637,9 +637,8 @@ export default function LabBorrowManagement() {
 
           return (
             <SummaryStatCards
-              variant="flush"
+              size="medium"
               columns={5}
-              wrapLabels
               items={[
                 orderCard({
                   label: 'Chờ lab xác nhận',

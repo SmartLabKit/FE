@@ -514,6 +514,7 @@ export default function InventoryAudits({ embedded = false }) {
       <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <SummaryStatCards
+          size="medium"
           items={[
             {
               label: 'Phiên kiểm kê',

@@ -561,6 +561,7 @@ export default function InventorySetup() {
 
         {kind === 'cabinets' && (
           <SummaryStatCards
+            size="medium"
             items={[
               { label: 'Tổng số tủ', value: rows.length.toLocaleString('vi-VN') },
               {

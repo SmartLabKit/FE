@@ -295,16 +295,17 @@ export default function Components() {
     setPage(0)
   }
 
-  const [stockCardFilter, setStockCardFilter] = useState('') // '' | 'reserved' | 'borrowable'
+  const [stockCardFilter, setStockCardFilter] = useState('') // '' | 'borrowable' | 'reserved' | 'borrowed' | 'damagedOrLost'
   const filtered = useMemo(() => {
     const normQuery = normalizeSearchText(query)
     const receiptLines = receiptByComponent(receiptDetail?.receiptId === receiptId ? receiptDetail : null)
     return applyReceivedFilter(scopedComponents, receivedFilter, { receiptLines, createdIds }).filter((component) => {
-      if (stockCardFilter === 'reserved' && getComponentStockSummary(component).reserved <= 0) {
-        return false
-      }
-      if (stockCardFilter === 'borrowable' && getComponentStockSummary(component).borrowable <= 0) {
-        return false
+      if (stockCardFilter) {
+        const showDamagedOrLost = stockCardFilter === 'damagedOrLost'
+        if (component.trackingType === 'CONSUMABLE' && (stockCardFilter === 'borrowed' || showDamagedOrLost)) return false
+        const stock = getComponentStockSummary(component)
+        const quantity = showDamagedOrLost ? stock.damaged + stock.lost : stock[stockCardFilter]
+        if (quantity <= 0) return false
       }
       // 1. Lọc theo Danh mục linh kiện
       if (categoryFilter) {
@@ -365,9 +366,18 @@ export default function Components() {
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
 
-  const totalQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).total, 0)
-  const reservedQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).reserved, 0)
-  const borrowableQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).borrowable, 0)
+  const stockTotals = scopedComponents.reduce((totals, component) => {
+    const stock = getComponentStockSummary(component)
+    totals.total += stock.total
+    totals.borrowable += stock.borrowable
+    totals.reserved += stock.reserved
+    if (component.trackingType !== 'CONSUMABLE') {
+      totals.borrowed += stock.borrowed
+      totals.damaged += stock.damaged
+      totals.lost += stock.lost
+    }
+    return totals
+  }, { total: 0, borrowable: 0, reserved: 0, borrowed: 0, damaged: 0, lost: 0 })
 
   return (
     <PortalLayout
@@ -387,6 +397,8 @@ export default function Components() {
         )}
 
         <SummaryStatCards
+          size="medium"
+          columns={6}
           items={[
             {
               label: 'Tổng linh kiện',
@@ -398,11 +410,21 @@ export default function Components() {
                 setPage(0)
               },
             },
-            { label: 'Tổng tồn kho', value: totalQuantity.toLocaleString('vi-VN'), color: '#245B8E' },
+            { label: 'Tổng tồn kho', value: stockTotals.total.toLocaleString('vi-VN'), color: '#245B8E' },
+            {
+              label: 'Có thể mượn',
+              value: stockTotals.borrowable.toLocaleString('vi-VN'),
+              color: '#15803d',
+              active: stockCardFilter === 'borrowable',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'borrowable' ? '' : 'borrowable'))
+                setPage(0)
+              },
+            },
             {
               label: 'Đang giữ chỗ',
-              value: reservedQuantity.toLocaleString('vi-VN'),
-              color: reservedQuantity > 0 ? '#B45309' : undefined,
+              value: stockTotals.reserved.toLocaleString('vi-VN'),
+              color: stockTotals.reserved > 0 ? '#B45309' : undefined,
               active: stockCardFilter === 'reserved',
               onClick: () => {
                 setStockCardFilter((prev) => (prev === 'reserved' ? '' : 'reserved'))
@@ -410,12 +432,22 @@ export default function Components() {
               },
             },
             {
-              label: 'Có thể mượn',
-              value: borrowableQuantity.toLocaleString('vi-VN'),
-              color: '#15803d',
-              active: stockCardFilter === 'borrowable',
+              label: 'Đang được mượn',
+              value: stockTotals.borrowed.toLocaleString('vi-VN'),
+              color: stockTotals.borrowed > 0 ? '#1F3A5F' : undefined,
+              active: stockCardFilter === 'borrowed',
               onClick: () => {
-                setStockCardFilter((prev) => (prev === 'borrowable' ? '' : 'borrowable'))
+                setStockCardFilter((prev) => (prev === 'borrowed' ? '' : 'borrowed'))
+                setPage(0)
+              },
+            },
+            {
+              label: 'Hỏng / Mất',
+              value: `${stockTotals.damaged.toLocaleString('vi-VN')} / ${stockTotals.lost.toLocaleString('vi-VN')}`,
+              color: stockTotals.lost > 0 ? '#9C3434' : stockTotals.damaged > 0 ? '#B45309' : undefined,
+              active: stockCardFilter === 'damagedOrLost',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'damagedOrLost' ? '' : 'damagedOrLost'))
                 setPage(0)
               },
             },
