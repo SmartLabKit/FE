@@ -3,13 +3,9 @@ import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
 import { getAllPages } from '../../utils/pagination'
-import { formatMoney, formatNumber, formatPercent, getRows, summarizePeriodAudits } from './reportFormat'
+import { loadPeriodActivity, loadPeriodStock, summarizePeriodReport } from './reportData'
+import { formatMoney, formatNumber, formatPercent } from './reportFormat'
 import { FlatMetricGrid, ReportSection, ReportTable } from './reportUi'
-
-function countByKey(list, key) {
-  const found = (list || []).find((item) => item.key === key)
-  return Number(found?.count || 0)
-}
 
 /**
  * Tab "Tổng kết kỳ": gom các chỉ số nhập kho, hao hụt/xuất hủy, sự cố, kiểm kê và mượn trả
@@ -18,86 +14,40 @@ function countByKey(list, key) {
 export default function PeriodSummaryTab({ filters, canSeeMoney }) {
   const { fromDate, toDate, roomId } = filters
 
-  const stockValue = useReport(
-    () => (canSeeMoney ? reportService.getStockValue({ roomId }) : Promise.resolve(null)),
-    [canSeeMoney, roomId],
-  )
-  const stockSummary = useReport(
-    () => (canSeeMoney ? reportService.getStockSummary({ roomId, status: 'Stocked', page: 1, size: 200 }) : Promise.resolve(null)),
-    [canSeeMoney, roomId],
-  )
-  const receipts = useReport(
-    () => (canSeeMoney ? reportService.getReceiptReport({ fromDate, toDate, roomId }) : Promise.resolve(null)),
-    [canSeeMoney, fromDate, toDate, roomId],
-  )
-  const losses = useReport(
-    () => (canSeeMoney ? reportService.getLosses({ fromDate, toDate, roomId }) : Promise.resolve(null)),
-    [canSeeMoney, fromDate, toDate, roomId],
-  )
-  const borrowSummary = useReport(
-    () => reportService.getBorrowSummary({ fromDate, toDate, roomId }),
-    [fromDate, toDate, roomId],
+  const stock = useReport(() => loadPeriodStock(roomId), [roomId], canSeeMoney)
+  const activity = useReport(
+    () => loadPeriodActivity(filters, canSeeMoney),
+    [fromDate, toDate, roomId, canSeeMoney],
   )
   const overdue = useReport(
     () => reportService.getOverdueBorrows({ roomId, page: 1, size: 1 }),
     [roomId],
   )
-  const issues = useReport(
-    () => reportService.getIssueSummary({ fromDate, toDate, roomId }),
-    [fromDate, toDate, roomId],
-  )
   const audits = useReport(
-    () => canSeeMoney
-      ? inventoryService.getInventoryAudits({ roomId, page: 1, size: 200 })
-      : getAllPages(inventoryService.getInventoryAudits, { roomId }),
-    [roomId, canSeeMoney],
+    () => getAllPages(inventoryService.getInventoryAudits, { roomId }),
+    [roomId],
   )
 
-  const loading =
-    borrowSummary.loading ||
-    overdue.loading ||
-    issues.loading ||
-    audits.loading ||
-    (canSeeMoney && (stockValue.loading || stockSummary.loading || receipts.loading || losses.loading))
+  const loading = activity.loading || overdue.loading || audits.loading || (canSeeMoney && stock.loading)
+  const error = activity.error || overdue.error || audits.error || (canSeeMoney ? stock.error : '')
+  const totals = summarizePeriodReport({
+    ...activity.data,
+    ...stock.data,
+    overdueCount: overdue.data?.totalCount,
+    audits: audits.data ?? [],
+  }, filters)
 
-  const error =
-    borrowSummary.error ||
-    overdue.error ||
-    issues.error ||
-    audits.error ||
-    (canSeeMoney ? stockValue.error || stockSummary.error || receipts.error || losses.error : '')
-
-  const auditCounts = summarizePeriodAudits(getRows(audits.data), filters)
-  const unresolvedAudits = canSeeMoney ? 0 : auditCounts.unresolved
-  const completedAudits = auditCounts.completed + (canSeeMoney ? auditCounts.unresolved : 0)
-  const pendingAudits = auditCounts.pending
+  const { completed: completedAudits, pending: pendingAudits, unresolved: unresolvedAudits } = totals.audits
   const unfinishedAudits = pendingAudits + unresolvedAudits
-  const auditHint = [
-    `${formatNumber(pendingAudits)} đang kiểm / chờ duyệt`,
-    ...(!canSeeMoney ? [`${formatNumber(unresolvedAudits)} chờ xử lý thừa`] : []),
-  ].join(' · ')
-
-  const openIssues = countByKey(issues.data?.byStatus, 'Open')
-  const confirmedIssues = countByKey(issues.data?.byStatus, 'Confirmed')
-  const issueTotal = Number(issues.data?.totalIssues || 0)
-  const overdueCount = Number(overdue.data?.totalCount || 0)
-
-  const totalStockValue = Number(stockValue.data?.totalValue || 0)
-  const totalLossValue = Number(losses.data?.totalValue || 0)
-  const lossRatio = totalStockValue > 0 ? (totalLossValue / totalStockValue) * 100 : 0
-  const stockItems = stockSummary.data?.items || []
-  const totalStockUnits = stockItems.reduce(
-    (sum, item) => sum + Number(item.available || 0) + Number(item.borrowed || 0),
-    0,
-  )
-  const totalComponentTypes = Number(stockSummary.data?.totalCount || stockItems.length || 0)
+  const auditHint = `${formatNumber(pendingAudits)} đang kiểm / chờ duyệt · ${formatNumber(unresolvedAudits)} chờ xử lý thừa`
+  const { openIssues, confirmedIssues, issueTotal, overdueCount, totalStockValue, totalLossValue, lossRatio } = totals
+  const needsLossReview = lossRatio !== null && lossRatio >= 2
 
   const checklistRows = [
     {
       key: 'audits',
       criterion: 'Kiểm kê & đối soát sổ kho trong kỳ',
       detail: `${formatNumber(completedAudits)} phiên hoàn tất · ${auditHint}`,
-      ok: completedAudits > 0 && unfinishedAudits === 0,
       statusText: unfinishedAudits > 0
         ? `Còn ${unfinishedAudits} phiên chưa xong`
         : completedAudits > 0
@@ -109,17 +59,15 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
       key: 'issues',
       criterion: 'Xử lý sự cố hư hỏng / mất',
       detail: `${formatNumber(issueTotal)} sự cố phát sinh · ${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`,
-      ok: openIssues === 0,
       statusText: openIssues > 0
         ? `Còn ${openIssues} sự cố mở`
-        : canSeeMoney ? 'Đã xử lý hết' : issueTotal > 0 ? 'Đã xác nhận hết' : 'Không có sự cố',
-      color: openIssues > 0 ? 'warning' : !canSeeMoney && issueTotal === 0 ? 'default' : 'success',
+        : issueTotal > 0 ? 'Đã xác nhận hết' : 'Không có sự cố',
+      color: openIssues > 0 ? 'warning' : issueTotal === 0 ? 'default' : 'success',
     },
     {
       key: 'overdue',
       criterion: 'Thu hồi đơn mượn quá hạn',
-      detail: `${formatNumber(borrowSummary.data?.totalRequests || 0)} đơn mượn trong kỳ · ${formatNumber(overdueCount)} đơn đang quá hạn`,
-      ok: overdueCount === 0,
+      detail: `${formatNumber(totals.totalRequests)} đơn mượn trong kỳ · ${formatNumber(overdueCount)} đơn đang quá hạn`,
       statusText: overdueCount === 0 ? 'Không có đơn trễ' : `Còn ${overdueCount} đơn quá hạn`,
       color: overdueCount === 0 ? 'success' : 'error',
     },
@@ -128,10 +76,11 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
           {
             key: 'lossRatio',
             criterion: 'Kiểm soát tỷ lệ hao hụt / giá trị tồn kho',
-            detail: `Hao hụt ${formatMoney(totalLossValue)} trên tổng giá trị kho ${formatMoney(totalStockValue)} (${formatPercent(lossRatio)})`,
-            ok: lossRatio < 2,
-            statusText: lossRatio < 2 ? 'Trong ngưỡng an toàn (< 2%)' : 'Cần rà soát (>= 2%)',
-            color: lossRatio < 2 ? 'success' : 'error',
+            detail: `Hao hụt ${formatMoney(totalLossValue)} · Giá trị tồn hiện tại ${formatMoney(totalStockValue)}`,
+            statusText: lossRatio === null
+              ? 'Không đủ dữ liệu để tính'
+              : needsLossReview ? 'Cần rà soát (≥ 2%)' : 'Dưới ngưỡng rà soát (< 2%)',
+            color: lossRatio === null ? 'default' : needsLossReview ? 'error' : 'success',
           },
         ]
       : []),
@@ -141,42 +90,42 @@ export default function PeriodSummaryTab({ filters, canSeeMoney }) {
       ? [
           {
             label: 'Tổng nhập trong kỳ',
-            value: formatMoney(receipts.data?.totalAmount),
-            hint: `${formatNumber(receipts.data?.receiptCount)} phiếu nhập hoàn tất`,
+            value: formatMoney(totals.receiptAmount),
+            hint: `${formatNumber(totals.receiptCount)} phiếu nhập hoàn tất`,
           },
           {
             label: 'Tổng hao hụt & xuất hủy',
             value: formatMoney(totalLossValue),
             valueColor: totalLossValue > 0 ? '#c62828' : undefined,
-            hint: `${formatNumber(losses.data?.lostUnits)} mất · ${formatNumber(losses.data?.retiredUnits)} thanh lý · ${formatNumber(losses.data?.adjustedOutQuantity)} kiểm kê giảm`,
+            hint: `${formatNumber(totals.lostUnits)} mất · ${formatNumber(totals.retiredUnits)} thanh lý · ${formatNumber(totals.adjustedOutQuantity)} điều chỉnh giảm`,
           },
           {
             label: 'Tỷ lệ hao hụt / Giá trị kho',
             value: formatPercent(lossRatio),
-            valueColor: lossRatio >= 2 ? '#c62828' : '#2e7d32',
+            valueColor: lossRatio === null ? undefined : needsLossReview ? '#c62828' : '#2e7d32',
             hint: `Giá trị tồn hiện tại: ${formatMoney(totalStockValue)}`,
           },
           {
             label: 'Tồn kho hiện tại',
-            value: formatNumber(totalStockUnits),
-            hint: `${formatNumber(totalComponentTypes)} loại linh kiện đang quản lý`,
+            value: formatNumber(totals.totalStockUnits),
+            hint: `${formatNumber(totals.totalComponentTypes)} mã từng có trong kho`,
           },
         ]
       : []),
     {
       label: 'Đơn mượn trong kỳ',
-      value: formatNumber(borrowSummary.data?.totalRequests),
-      hint: `Tỷ lệ từ chối: ${formatPercent(borrowSummary.data?.rejectionRate)}`,
+      value: formatNumber(totals.totalRequests),
+      hint: `Tỷ lệ từ chối: ${formatPercent(totals.rejectionRate)}`,
     },
     {
       label: 'Đơn đang quá hạn',
       value: formatNumber(overdueCount),
       valueColor: overdueCount > 0 ? '#c62828' : '#2e7d32',
-      hint: 'Tính tại thời điểm hiện tại',
+      hint: 'Tính tại thời điểm xem',
     },
     {
       label: 'Sự cố trong kỳ',
-      value: formatNumber(issues.data?.totalIssues),
+      value: formatNumber(issueTotal),
       valueColor: openIssues > 0 ? '#ef6c00' : undefined,
       hint: `${formatNumber(openIssues)} đang mở · ${formatNumber(confirmedIssues)} đã xác nhận`,
     },

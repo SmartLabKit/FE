@@ -10,6 +10,7 @@ import { inventoryService } from '../../services/inventoryService'
 import { academicService } from '../../services/academicService'
 import { isValidYmdDate } from '../../utils/dateFormatting'
 import { PERIOD_PRESETS, defaultPeriod, formatDayString } from './reportFormat'
+import { readStockStatus } from './reportData'
 import { exportActiveReportTab } from './exportReportExcel'
 import InventoryReportsTab from './InventoryReportsTab'
 import InOutBalanceTab from './InOutBalanceTab'
@@ -49,6 +50,11 @@ export default function Reports() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const tab = tabs.some((item) => item.value === requestedTab) ? requestedTab : tabs[0].value
+  const [view, setView] = useState({ tab, options: {} })
+  if (view.tab !== tab) setView({ tab, options: {} })
+  const viewOptions = view.tab === tab ? view.options : {}
+  const inventoryView = { ...viewOptions, status: readStockStatus(viewOptions.status ?? searchParams.get('status')) }
+  const changeViewOptions = (patch) => setView((current) => ({ tab, options: { ...current.options, ...patch } }))
 
   const usesPeriod = tab !== 'inventory'
 
@@ -213,7 +219,10 @@ export default function Reports() {
         setExportError(null)
         setExporting(true)
         try {
-          await exportActiveReportTab({ tab, filters, isLecturerOnly, isLabStaffOnly, canSeeMoney: isAdminOrManager, receiptGroupBy, labRooms })
+          await exportActiveReportTab({
+            tab, filters, isLecturerOnly, isLabStaffOnly, canSeeMoney: isAdminOrManager, receiptGroupBy, labRooms,
+            viewOptions: tab === 'inventory' ? inventoryView : viewOptions,
+          })
         } catch (error) {
           setExportError({ tab, message: error.message || 'Đã xảy ra lỗi.' })
         } finally {
@@ -517,11 +526,11 @@ export default function Reports() {
           </Alert>
         )}
         {tab === 'summary' && <PeriodSummaryTab filters={filters} canSeeMoney={isAdminOrManager} />}
-        {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} />}
-        {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} labRooms={labRooms} />}
+        {tab === 'inventory' && <InventoryReportsTab filters={filters} canSeeMoney={isAdminOrManager} viewOptions={inventoryView} onViewOptionsChange={changeViewOptions} />}
+        {tab === 'in-out-balance' && <InOutBalanceTab filters={filters} canSeeMoney={isAdminOrManager} labRooms={labRooms} viewOptions={viewOptions} onViewOptionsChange={changeViewOptions} />}
         {tab === 'receipts' && <ReceiptLossReportsTab filters={filters} groupBy={receiptGroupBy} onGroupByChange={setReceiptGroupBy} />}
         {tab === 'movements' && <StockMovementTab filters={filters} />}
-        {tab === 'borrowing' && <BorrowReportsTab filters={filters} isLabStaffOnly={isLabStaffOnly} isLecturerOnly={isLecturerOnly} />}
+        {tab === 'borrowing' && <BorrowReportsTab filters={filters} isLabStaffOnly={isLabStaffOnly} isLecturerOnly={isLecturerOnly} viewOptions={viewOptions} onViewOptionsChange={changeViewOptions} />}
         {tab === 'issues' && <IssueReportsTab filters={filters} isLabStaffOnly={isLabStaffOnly} />}
       </>
     </PortalLayout>

@@ -5,8 +5,8 @@ import SearchOutlined from '@mui/icons-material/SearchOutlined'
 import { Box, Button, InputAdornment, MenuItem, tableBodyClasses, tableCellClasses, TextField, Typography } from '@mui/material'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
-import { normalizeSearchText } from '../Components/componentHelpers'
-import { compareBorrowedComponents, formatNumber, formatQuantityUnit, getRows } from './reportFormat'
+import { filterBorrowedComponents } from './reportData'
+import { formatNumber, formatQuantityUnit, getRows } from './reportFormat'
 import { ReportBar, ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 8
@@ -41,10 +41,9 @@ const COLUMNS = [
   },
 ]
 
-export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
+export default function BorrowedComponentsReport({ fromDate, toDate, roomId, viewOptions, onViewOptionsChange }) {
   const searchInputRef = useRef(null)
-  const [search, setSearch] = useState('')
-  const [metric, setMetric] = useState('totalQuantity')
+  const { search = '', metric = 'totalQuantity' } = viewOptions
   const [page, setPage] = useState(1)
   const { data, loading, error } = useReport(
     () => reportService.getBorrowedComponents({ fromDate, toDate, roomId }),
@@ -52,11 +51,7 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
   )
 
   const components = getRows(data)
-  const terms = normalizeSearchText(search).split(/\s+/).filter(Boolean)
-  const rows = components.filter((row) => {
-    const searchable = normalizeSearchText(`${row.componentName || ''} ${row.componentCode || ''}`)
-    return terms.every((term) => searchable.includes(term))
-  }).sort((a, b) => compareBorrowedComponents(a, b, metric))
+  const rows = filterBorrowedComponents(components, search, metric)
 
   const chartItems = rows.slice(0, CHART_SIZE).map((row) => {
     const label = row.componentName || row.componentCode
@@ -67,9 +62,10 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
       display: metric === 'totalQuantity' ? formatQuantityUnit(row.totalQuantity, row.unit) : `${formatNumber(row.timesBorrowed)} đơn`,
     }
   })
-  const searchHasNoMatch = components.length > 0 && terms.length > 0 && rows.length === 0
+  const hasSearch = Boolean(search.trim())
+  const searchHasNoMatch = components.length > 0 && hasSearch && rows.length === 0
   const EmptyIcon = searchHasNoMatch ? SearchOffOutlined : InboxOutlined
-  const resultCount = terms.length > 0
+  const resultCount = hasSearch
     ? `${formatNumber(rows.length)} trên ${formatNumber(components.length)} mã`
     : `${formatNumber(components.length)} mã linh kiện`
 
@@ -105,7 +101,7 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
             value={search}
             size="small"
             onChange={(event) => {
-              setSearch(event.target.value)
+              onViewOptionsChange({ search: event.target.value })
               setPage(1)
             }}
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchOutlined fontSize="small" /></InputAdornment> } }}
@@ -117,7 +113,7 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
             value={metric}
             size="small"
             onChange={(event) => {
-              setMetric(event.target.value)
+              onViewOptionsChange({ metric: event.target.value })
               setPage(1)
             }}
             sx={{ minWidth: { sm: 168 } }}
@@ -174,7 +170,7 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId }) {
                 variant="outlined"
                 sx={{ mt: 0.5, textTransform: 'none' }}
                 onClick={() => {
-                  setSearch('')
+                  onViewOptionsChange({ search: '' })
                   setPage(1)
                   searchInputRef.current?.focus()
                 }}

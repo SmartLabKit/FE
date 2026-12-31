@@ -4,16 +4,11 @@ import { Box, Checkbox, FormControlLabel, TextField, Tooltip } from '@mui/materi
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { isLabRoomActive, labLabel } from '../../utils/labLabel'
+import { calcTurnover, loadInOutBalance } from './reportData'
 import { formatMoney, formatNumber, stockCardPath } from './reportFormat'
 import { FlatMetricGrid, ReportBar, ReportSection, ReportTable } from './reportUi'
 
 const PAGE_SIZE = 15
-
-function calcTurnover(outQty, openingQty, closingQty) {
-  const avg = (Number(openingQty || 0) + Number(closingQty || 0)) / 2
-  if (avg <= 0) return null
-  return Number(outQty || 0) / avg
-}
 
 function formatTurnover(value) {
   if (value == null) return '—'
@@ -23,23 +18,20 @@ function formatTurnover(value) {
 /**
  * Tab "Xuất – Nhập – Tồn": báo cáo tồn đầu kỳ, nhập trong kỳ, xuất/hủy trong kỳ, tồn cuối kỳ và hệ số quay vòng kho.
  */
-export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [] }) {
+export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [], viewOptions, onViewOptionsChange }) {
   const { fromDate, toDate, roomId } = filters
   const navigate = useNavigate()
-  const [search, setSearch] = useState('')
-  const [onlyWithActivity, setOnlyWithActivity] = useState(true)
+  const { search = '', onlyWithActivity = true } = viewOptions
   const [page, setPage] = useState(1)
 
   const query = useReport(
     () =>
-      reportService.getInOutBalance({
+      loadInOutBalance({
         fromDate,
         toDate,
         roomId,
         search: search.trim() || undefined,
         onlyWithActivity,
-        page: 1,
-        size: 500,
       }),
     [fromDate, toDate, roomId, search, onlyWithActivity],
   )
@@ -196,7 +188,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [] })
               placeholder="Tìm mã hoặc tên linh kiện..."
               value={search}
               onChange={(e) => {
-                setSearch(e.target.value)
+                onViewOptionsChange({ search: e.target.value })
                 setPage(1)
               }}
               sx={{ minWidth: 220 }}
@@ -207,7 +199,7 @@ export default function InOutBalanceTab({ filters, canSeeMoney, labRooms = [] })
                   size="small"
                   checked={onlyWithActivity}
                   onChange={(e) => {
-                    setOnlyWithActivity(e.target.checked)
+                    onViewOptionsChange({ onlyWithActivity: e.target.checked })
                     setPage(1)
                   }}
                 />

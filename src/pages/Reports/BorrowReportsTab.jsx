@@ -71,7 +71,7 @@ function KpiPill({ label, tooltip, isDark, tone = 'neutral' }) {
 }
 
 /** Tab "Mượn trả": thống kê đơn, theo lớp, linh kiện mượn nhiều, quá hạn, hư hỏng / mất. */
-export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOnly }) {
+export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOnly, viewOptions, onViewOptionsChange }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const dividerColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'
@@ -409,7 +409,7 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
         </Grid>
         {!isLecturerOnly && (
           <Grid size={12}>
-            <BorrowedComponentsReport {...period} />
+            <BorrowedComponentsReport {...period} viewOptions={viewOptions} onViewOptionsChange={onViewOptionsChange} />
           </Grid>
         )}
       </Grid>

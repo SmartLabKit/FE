@@ -1,8 +1,10 @@
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
+import { isLabRoomActive, labLabel } from '../../utils/labLabel'
 import { getAllPages } from '../../utils/pagination'
 import { groupIssueTypeCounts, issueTypeLabel } from '../IssueReports/issueReportLabels'
-import { compareBorrowedComponents, formatDate, formatDayString, getRows, summarizePeriodAudits, toLabel } from './reportFormat'
+import { calcTurnover, filterBorrowedComponents, loadInOutBalance, loadInventoryStock, loadPeriodActivity, loadPeriodStock, STOCK_FILTERS, summarizePeriodReport } from './reportData'
+import { formatDate, formatDayString, formatMonth, getRows, toLabel } from './reportFormat'
 
 const TRACKING_TYPE_LABELS = {
   CONSUMABLE: 'Tiêu hao',
@@ -45,7 +47,7 @@ function colLetter(colNumber) {
   return s
 }
 
-function addStyledSheet(wb, sheetName, title, periodLabel, columns, rows, { includeTotal = true } = {}) {
+function addStyledSheet(wb, sheetName, title, periodLabel, columns, rows, { includeTotal = true, totals = {} } = {}) {
   const ws = wb.addWorksheet(sheetName.slice(0, 31), {
     views: [{ state: 'frozen', ySplit: 4 }],
   })
@@ -116,8 +118,9 @@ function addStyledSheet(wb, sheetName, title, periodLabel, columns, rows, { incl
         const lines = Math.ceil(cell.value.length / estWidth)
         if (lines > maxLines) maxLines = lines
       }
-      if (col.numFmt && typeof cell.value === 'number') {
-        cell.numFmt = col.numFmt
+      const numFmt = rowData.numberFormats?.[col.key] ?? col.numFmt
+      if (numFmt && typeof cell.value === 'number') {
+        cell.numFmt = numFmt
       }
     })
     excelRow.height = maxLines > 1 ? Math.min(80, maxLines * 17 + 6) : 22
@@ -141,6 +144,9 @@ function addStyledSheet(wb, sheetName, title, periodLabel, columns, rows, { incl
 
       if (colIdx === labelColIdx) {
         cell.value = hasSummable ? 'TỔNG CỘNG' : `TỔNG CỘNG (${rows.length.toLocaleString('vi-VN')} dòng)`
+      } else if (Object.hasOwn(totals, col.key)) {
+        cell.value = totals[col.key]
+        cell.numFmt = col.numFmt
       } else if (col.numFmt && col.sum !== false) {
         const letter = colLetter(colIdx + 1)
         const cachedSum = rows.reduce((acc, r) => acc + (Number(r[col.key]) || 0), 0)
@@ -187,11 +193,14 @@ export async function exportActiveReportTab({
   canSeeMoney = false,
   receiptGroupBy = 'month',
   labRooms = [],
+  viewOptions = {},
 }) {
   const { fromDate, toDate, roomId } = filters || {}
   const period = { fromDate, toDate, roomId }
   const suffix = fileSuffix(fromDate, toDate)
-  const pLabel = periodText(fromDate, toDate)
+  const selectedRoom = labRooms.find((room) => room.roomId === roomId)
+  const roomLabel = selectedRoom ? labLabel(selectedRoom) : isLabStaffOnly ? 'Các lab phụ trách' : canSeeMoney ? 'Tất cả phòng Lab' : ''
+  const pLabel = [periodText(fromDate, toDate), roomLabel].filter(Boolean).join(' · ')
 
   const ExcelJSModule = await import('exceljs')
   const ExcelJS = ExcelJSModule.default || ExcelJSModule
@@ -200,9 +209,10 @@ export async function exportActiveReportTab({
   wb.created = new Date()
 
   if (tab === 'in-out-balance') {
-    const activeLabs = (labRooms || []).filter((r) => r.isActive !== false)
+    const { search = '', onlyWithActivity = true } = viewOptions
+    const activeLabs = labRooms.filter(isLabRoomActive)
     const [balanceRes, labRows] = await Promise.all([
-      reportService.getInOutBalance({ fromDate, toDate, roomId, onlyWithActivity: true, page: 1, size: 1000 }),
+      loadInOutBalance({ ...period, onlyWithActivity, search: search.trim() || undefined }),
       !roomId && activeLabs.length > 1
         ? Promise.all(
             activeLabs.map(async (room) => {
@@ -219,7 +229,7 @@ export async function exportActiveReportTab({
               const outQty = Number(res?.totalOutQty || 0)
               const closingQty = Number(res?.totalClosingQty || 0)
               const avgStock = (openingQty + closingQty) / 2
-              const turnover = avgStock > 0 ? outQty / avgStock : 0
+              const turnover = calcTurnover(outQty, openingQty, closingQty)
               return {
                 roomCode: room.roomCode || '',
                 roomName: room.roomName || '',
@@ -231,7 +241,7 @@ export async function exportActiveReportTab({
                 turnover,
               }
             }),
-          ).then((list) => list.sort((a, b) => b.turnover - a.turnover))
+          ).then((list) => list.sort((a, b) => (b.turnover ?? -1) - (a.turnover ?? -1)))
         : Promise.resolve([]),
     ])
 
@@ -255,11 +265,10 @@ export async function exportActiveReportTab({
       wb,
       'XuatNhapTon',
       'BÁO CÁO XUẤT – NHẬP – TỒN KHO',
-      pLabel,
+      [pLabel, search.trim() && `Tìm: ${search.trim()}`].filter(Boolean).join(' · '),
       balanceCols,
       items.map((row, idx) => {
-        const avg = (Number(row.openingQty || 0) + Number(row.closingQty || 0)) / 2
-        const turnover = avg > 0 ? Number(row.outQty || 0) / avg : 0
+        const turnover = calcTurnover(row.outQty, row.openingQty, row.closingQty)
         return {
           stt: idx + 1,
           componentCode: row.componentCode || '',
@@ -269,10 +278,11 @@ export async function exportActiveReportTab({
           inQty: Number(row.inQty || 0),
           outQty: Number(row.outQty || 0),
           closingQty: Number(row.closingQty || 0),
-          turnover: Number(turnover.toFixed(2)),
+          turnover,
           ...(canSeeMoney ? { closingValue: Number(row.closingValue || 0) } : {}),
         }
-      })
+      }),
+      { totals: { turnover: calcTurnover(balanceRes.totalOutQty, balanceRes.totalOpeningQty, balanceRes.totalClosingQty) } }
     )
 
     if (labRows.length > 0) {
@@ -295,7 +305,6 @@ export async function exportActiveReportTab({
         labRows.map((row, idx) => ({
           stt: idx + 1,
           ...row,
-          turnover: Number(row.turnover.toFixed(2)),
         }))
       )
     }
@@ -305,26 +314,26 @@ export async function exportActiveReportTab({
   }
 
   if (tab === 'borrowing') {
-    const exportAllRows = isLecturerOnly || isLabStaffOnly
+    const { search = '', metric = 'totalQuantity' } = viewOptions
     const [byClassRes, topRes, overdueRes, damagesRes] = await Promise.all([
       reportService.getClassUsage(period),
-      isLecturerOnly ? null : isLabStaffOnly ? reportService.getBorrowedComponents(period) : reportService.getTopComponents({ ...period, top: 20 }),
-      exportAllRows ? getAllPages(reportService.getOverdueBorrows, { roomId }) : reportService.getOverdueBorrows({ roomId, page: 1, size: 1000 }),
-      exportAllRows ? getAllPages(reportService.getDamages, period) : reportService.getDamages({ ...period, page: 1, size: 1000 }),
+      isLecturerOnly ? null : reportService.getBorrowedComponents(period),
+      getAllPages(reportService.getOverdueBorrows, { roomId }),
+      getAllPages(reportService.getDamages, period),
     ])
 
     addStyledSheet(
       wb,
       'MuonTheoLop',
       'BÁO CÁO MỨC MƯỢN LINH KIỆN THEO LỚP',
-      exportAllRows ? `${pLabel} · Đang giữ tính tại thời điểm xuất` : pLabel,
+      `${pLabel} · Đang giữ tính tại thời điểm xuất`,
       [
         { key: 'stt', header: 'STT', width: 7, align: 'center' },
         { key: 'classCode', header: 'Lớp', width: 16 },
         { key: 'requestCount', header: 'Số đơn', width: 11, align: 'right', numFmt: '#,##0' },
         { key: 'teamCount', header: 'Số nhóm', width: 11, align: 'right', numFmt: '#,##0' },
         { key: 'issuedQuantity', header: 'Đã giao', width: 12, align: 'right', numFmt: '#,##0' },
-        { key: 'returnedQuantity', header: exportAllRows ? 'Trả tốt' : 'Đã trả', width: 12, align: 'right', numFmt: '#,##0' },
+        { key: 'returnedQuantity', header: 'Trả tốt', width: 12, align: 'right', numFmt: '#,##0' },
         { key: 'holdingQuantity', header: 'Đang giữ', width: 12, align: 'right', numFmt: '#,##0' },
         { key: 'damagedUnits', header: 'Hỏng', width: 10, align: 'right', numFmt: '#,##0' },
         { key: 'lostUnits', header: 'Mất', width: 10, align: 'right', numFmt: '#,##0' },
@@ -343,20 +352,25 @@ export async function exportActiveReportTab({
     )
 
     if (!isLecturerOnly) {
-      const topRows = getRows(topRes)
-      const componentRows = isLabStaffOnly ? [...topRows].sort((a, b) => compareBorrowedComponents(a, b)) : topRows
+      const componentRows = filterBorrowedComponents(getRows(topRes), search, metric)
+      const orderLabel = metric === 'timesBorrowed' ? 'số đơn mượn' : 'số lượng mượn'
       addStyledSheet(
         wb,
         'LinhKienMuonNhieu',
-        isLabStaffOnly ? 'THỐNG KÊ LINH KIỆN MƯỢN THEO SỐ LƯỢNG' : 'TOP LINH KIỆN MƯỢN NHIỀU NHẤT',
-        topRes?.limit ? `${pLabel} · Kết quả chạm giới hạn ${topRes.limit} mã của máy chủ` : pLabel,
+        'THỐNG KÊ LINH KIỆN MƯỢN',
+        [
+          pLabel,
+          `Xếp theo ${orderLabel}`,
+          search.trim() && `Tìm: ${search.trim()}`,
+          topRes?.limit && `Kết quả chạm giới hạn ${topRes.limit} mã của máy chủ`,
+        ].filter(Boolean).join(' · '),
         [
           { key: 'stt', header: 'STT', width: 7, align: 'center' },
           { key: 'componentCode', header: 'Mã linh kiện', width: 18 },
           { key: 'componentName', header: 'Tên linh kiện', width: 38, wrap: true },
           { key: 'totalQuantity', header: 'Số lượng mượn', width: 16, align: 'right', numFmt: '#,##0' },
           { key: 'unit', header: 'Đơn vị', width: 12, align: 'center' },
-          { key: 'timesBorrowed', header: isLabStaffOnly ? 'Số đơn mượn' : 'Số lần mượn', width: 14, align: 'right', numFmt: '#,##0', sum: !isLabStaffOnly },
+          { key: 'timesBorrowed', header: 'Số đơn mượn', width: 14, align: 'right', numFmt: '#,##0', sum: false },
         ],
         componentRows.map((row, idx) => ({
           stt: idx + 1,
@@ -373,7 +387,7 @@ export async function exportActiveReportTab({
       wb,
       'DonQuaHan',
       'DANH SÁCH ĐƠN MƯỢN QUÁ HẠN',
-      'Tính tại thời điểm xuất báo cáo · Trễ lâu nhất trước',
+      ['Tính tại thời điểm xuất báo cáo', roomLabel, 'Trễ lâu nhất trước'].filter(Boolean).join(' · '),
       [
         { key: 'stt', header: 'STT', width: 7, align: 'center' },
         { key: 'requestCode', header: 'Mã đơn', width: 20 },
@@ -432,11 +446,14 @@ export async function exportActiveReportTab({
   }
 
   if (tab === 'inventory') {
+    const { status = 'Stocked', search = '', lowSearch = '', warrantyDays = 30 } = viewOptions
+    const statusLabel = STOCK_FILTERS.find((item) => item.value === status)?.label
+    const currentStockLabel = `Số liệu tồn kho hiện tại · ${roomLabel}`
     const [stockValueRes, stockRes, lowRes, warrantyRes] = await Promise.all([
       canSeeMoney ? reportService.getStockValue({ roomId }) : Promise.resolve(null),
-      reportService.getStockSummary({ roomId, page: 1, size: 1000 }),
-      reportService.getLowStock({ roomId, page: 1, size: 1000 }),
-      reportService.getWarrantyExpiring({ roomId, days: 30, page: 1, size: 1000 }),
+      loadInventoryStock({ roomId, status, search: search.trim() || undefined }),
+      getAllPages(reportService.getLowStock, { roomId, search: lowSearch.trim() || undefined }),
+      getAllPages(reportService.getWarrantyExpiring, { roomId, days: warrantyDays }),
     ])
 
     if (canSeeMoney && stockValueRes) {
@@ -447,7 +464,7 @@ export async function exportActiveReportTab({
         wb,
         'GiaTriKho',
         'BÁO CÁO GIÁ TRỊ TỒN KHO',
-        'Thiết bị theo giá mua, vật tư tiêu hao theo giá nhập gần nhất · Xuất bởi SmartLabKit',
+        `Thiết bị theo giá mua, vật tư tiêu hao theo giá nhập gần nhất · ${roomLabel}`,
         [
           { key: 'group', header: 'Phân loại', width: 20 },
           { key: 'name', header: 'Hạng mục', width: 38, wrap: true },
@@ -479,7 +496,7 @@ export async function exportActiveReportTab({
       wb,
       'TonKho',
       'BÁO CÁO TỒN KHO LINH KIỆN',
-      'Số liệu tồn kho hiện tại · Xuất bởi SmartLabKit',
+      [currentStockLabel, statusLabel, search.trim() && `Tìm: ${search.trim()}`].filter(Boolean).join(' · '),
       [
         { key: 'stt', header: 'STT', width: 7, align: 'center' },
         { key: 'componentCode', header: 'Mã linh kiện', width: 18 },
@@ -489,7 +506,7 @@ export async function exportActiveReportTab({
         { key: 'available', header: 'Sẵn sàng', width: 12, align: 'right', numFmt: '#,##0' },
         { key: 'borrowed', header: 'Đang mượn', width: 12, align: 'right', numFmt: '#,##0' },
         { key: 'lostOrRetired', header: 'Mất / Thanh lý', width: 15, align: 'right', numFmt: '#,##0' },
-        { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0' },
+        { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0', sum: false },
       ],
       getRows(stockRes).map((row, idx) => ({
         stt: idx + 1,
@@ -508,15 +525,15 @@ export async function exportActiveReportTab({
       wb,
       'SapHetHang',
       'LINH KIỆN SẮP HẾT HÀNG (DƯỚI MỨC TỐI THIỂU)',
-      'Số liệu tồn kho hiện tại · Xuất bởi SmartLabKit',
+      [currentStockLabel, lowSearch.trim() && `Tìm: ${lowSearch.trim()}`].filter(Boolean).join(' · '),
       [
         { key: 'stt', header: 'STT', width: 7, align: 'center' },
         { key: 'componentCode', header: 'Mã linh kiện', width: 18 },
         { key: 'componentName', header: 'Tên linh kiện', width: 38, wrap: true },
         { key: 'categoryName', header: 'Danh mục', width: 22 },
         { key: 'available', header: 'Còn trong tủ', width: 14, align: 'right', numFmt: '#,##0' },
-        { key: 'systemQuantity', header: 'Tổng toàn hệ thống', width: 18, align: 'right', numFmt: '#,##0' },
-        { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0' },
+        { key: 'systemQuantity', header: roomId ? 'Lab đã chọn (cả đang mượn)' : 'Mọi lab (cả đang mượn)', width: 24, align: 'right', numFmt: '#,##0' },
+        { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0', sum: false },
         { key: 'shortage', header: 'Cần mua thêm', width: 15, align: 'right', numFmt: '#,##0' },
       ],
       getRows(lowRes).map((row, idx) => ({
@@ -534,8 +551,8 @@ export async function exportActiveReportTab({
     addStyledSheet(
       wb,
       'SapHetBaoHanh',
-      'THIẾT BỊ SẮP HẾT BẢO HÀNH (30 NGÀY TỚI)',
-      'Số liệu hiện tại · Xuất bởi SmartLabKit',
+      `THIẾT BỊ SẮP HẾT BẢO HÀNH (${warrantyDays} NGÀY TỚI)`,
+      `Số liệu tại thời điểm xuất · ${roomLabel}`,
       [
         { key: 'stt', header: 'STT', width: 7, align: 'center' },
         { key: 'itemCode', header: 'Mã thiết bị', width: 18 },
@@ -581,10 +598,11 @@ export async function exportActiveReportTab({
       ],
       (receiptRes?.groups || []).map((g, idx) => ({
         stt: idx + 1,
-        group: g.key || '',
+        group: formatMonth(g.key) || '',
         count: Number(g.receiptCount ?? g.count ?? 0),
         amount: Number(g.amount ?? g.totalAmount ?? 0),
-      }))
+      })),
+      { totals: { count: Number(receiptRes?.receiptCount || 0), amount: Number(receiptRes?.totalAmount || 0) } }
     )
 
     addStyledSheet(
@@ -678,61 +696,75 @@ export async function exportActiveReportTab({
     return
   }
 
-  // Default: tab === 'summary' (Tổng kết kỳ)
-  const [byClassRes, overdueRes, lowRes, lossRes, labSummary] = await Promise.all([
+  // Tổng kết kỳ
+  const [byClassRes, overdueRes, lowRes, activity, audits, stock] = await Promise.all([
     reportService.getClassUsage(period),
-    isLabStaffOnly ? getAllPages(reportService.getOverdueBorrows, { roomId }) : reportService.getOverdueBorrows({ roomId, page: 1, size: 1000 }),
-    canSeeMoney ? reportService.getLowStock({ roomId, page: 1, size: 1000 }) : null,
-    canSeeMoney ? reportService.getLosses(period) : null,
-    isLabStaffOnly ? Promise.all([
-      reportService.getBorrowSummary(period),
-      reportService.getIssueSummary(period),
-      getAllPages(inventoryService.getInventoryAudits, { roomId }),
-    ]) : null,
+    getAllPages(reportService.getOverdueBorrows, { roomId }),
+    canSeeMoney ? getAllPages(reportService.getLowStock, { roomId }) : null,
+    loadPeriodActivity(period, canSeeMoney),
+    getAllPages(inventoryService.getInventoryAudits, { roomId }),
+    canSeeMoney ? loadPeriodStock(roomId) : null,
   ])
-
-  if (labSummary) {
-    const [borrowSummary, issues, audits] = labSummary
-    const auditCounts = summarizePeriodAudits(audits, period)
-    const issueCount = (status) => Number(issues?.byStatus?.find((group) => group.key === status)?.count || 0)
-    const selectedLab = labRooms.find((room) => room.roomId === roomId)
-    const labLabel = selectedLab ? selectedLab.roomCode : 'Các lab phụ trách'
-
-    addStyledSheet(
-      wb,
-      'TongKet',
-      'TỔNG KẾT VẬN HÀNH PHÒNG LAB',
-      `${pLabel} · ${labLabel}`,
-      [
-        { key: 'label', header: 'Chỉ số', width: 46 },
-        { key: 'value', header: 'Số lượng', width: 15, align: 'right', numFmt: '#,##0' },
-        { key: 'timing', header: 'Phạm vi thời gian', width: 27 },
-      ],
-      [
-        { label: 'Đơn mượn tạo trong kỳ', value: Number(borrowSummary?.totalRequests || 0), timing: 'Theo ngày tạo' },
-        { label: 'Đơn đang quá hạn', value: overdueRes.length, timing: 'Tại thời điểm xuất' },
-        { label: 'Sự cố ghi nhận trong kỳ', value: Number(issues?.totalIssues || 0), timing: 'Theo ngày ghi nhận' },
-        { label: 'Sự cố đang mở', value: issueCount('Open'), timing: 'Trong kỳ đang xem' },
-        { label: 'Sự cố đã xác nhận', value: issueCount('Confirmed'), timing: 'Trong kỳ đang xem' },
-        { label: 'Phiên kiểm kê hoàn tất', value: auditCounts.completed, timing: 'Theo ngày kiểm kê' },
-        { label: 'Phiên đang kiểm / chờ duyệt', value: auditCounts.pending, timing: 'Theo ngày kiểm kê' },
-        { label: 'Phiên chờ xử lý thừa', value: auditCounts.unresolved, timing: 'Theo ngày kiểm kê' },
-      ],
-      { includeTotal: false }
-    )
-  }
+  const summary = summarizePeriodReport({ ...activity, ...stock, audits, overdueCount: overdueRes.length }, period)
+  const lossRes = activity.losses
+  const moneyFormat = { value: '#,##0 "₫"' }
+  addStyledSheet(
+    wb,
+    'TongKet',
+    canSeeMoney ? 'TỔNG KẾT VẬN HÀNH KHO THEO KỲ' : 'TỔNG KẾT VẬN HÀNH PHÒNG LAB',
+    pLabel,
+    [
+      { key: 'label', header: 'Chỉ số', width: 46 },
+      { key: 'value', header: 'Giá trị', width: 27, align: 'right', numFmt: '#,##0', wrap: true },
+      { key: 'timing', header: 'Phạm vi thời gian / Ghi chú', width: 57, wrap: true },
+    ],
+    [
+      ...(canSeeMoney ? [
+        { label: 'Tổng nhập trong kỳ', value: summary.receiptAmount, timing: 'Theo ngày nhập kho', numberFormats: moneyFormat },
+        { label: 'Phiếu nhập hoàn tất', value: summary.receiptCount, timing: 'Theo ngày nhập kho' },
+        { label: 'Tổng hao hụt & xuất hủy', value: summary.totalLossValue, timing: 'Theo dữ liệu hao hụt trong kỳ', numberFormats: moneyFormat },
+        { label: 'Thiết bị mất', value: summary.lostUnits, timing: 'Theo dữ liệu hao hụt trong kỳ' },
+        { label: 'Thiết bị thanh lý', value: summary.retiredUnits, timing: 'Theo dữ liệu hao hụt trong kỳ' },
+        { label: 'Số lượng điều chỉnh giảm', value: summary.adjustedOutQuantity, timing: 'Theo dữ liệu hao hụt trong kỳ' },
+        { label: 'Giá trị tồn hiện tại', value: summary.totalStockValue, timing: 'Tại thời điểm xuất', numberFormats: moneyFormat },
+        {
+          label: 'Tỷ lệ hao hụt / Giá trị kho',
+          value: summary.lossRatio === null ? 'Không đủ dữ liệu để tính' : summary.lossRatio / 100,
+          timing: 'Hao hụt trong kỳ chia giá trị tồn hiện tại',
+          numberFormats: { value: '0.#%' },
+        },
+        { label: 'Tồn kho hiện tại', value: summary.totalStockUnits, timing: 'Sẵn sàng + đang mượn tại thời điểm xuất' },
+        { label: 'Mã từng có trong kho', value: summary.totalComponentTypes, timing: 'Trong phạm vi phòng Lab đang chọn' },
+      ] : []),
+      { label: 'Đơn mượn tạo trong kỳ', value: summary.totalRequests, timing: 'Theo ngày tạo' },
+      ...(canSeeMoney ? [{
+        label: 'Tỷ lệ từ chối',
+        value: summary.rejectionRate === null ? '—' : summary.rejectionRate / 100,
+        timing: 'Trong số đơn được duyệt hoặc từ chối',
+        numberFormats: { value: '0.#%' },
+      }] : []),
+      { label: 'Đơn đang quá hạn', value: summary.overdueCount, timing: 'Tại thời điểm xuất' },
+      { label: 'Sự cố ghi nhận trong kỳ', value: summary.issueTotal, timing: 'Theo ngày ghi nhận' },
+      { label: 'Sự cố đang mở', value: summary.openIssues, timing: 'Trong kỳ đang xem' },
+      { label: 'Sự cố đã xác nhận', value: summary.confirmedIssues, timing: 'Trong kỳ đang xem' },
+      { label: 'Phiên kiểm kê hoàn tất', value: summary.audits.completed, timing: 'Theo ngày kiểm kê' },
+      { label: 'Phiên đang kiểm / chờ duyệt', value: summary.audits.pending, timing: 'Theo ngày kiểm kê' },
+      { label: 'Phiên chờ xử lý thừa', value: summary.audits.unresolved, timing: 'Theo ngày kiểm kê' },
+    ],
+    { includeTotal: false }
+  )
 
   addStyledSheet(
     wb,
     'MuonTheoLop',
     'TỔNG KẾT MƯỢN TRẢ THEO LỚP',
-    pLabel,
+    `${pLabel} · Đang giữ tính tại thời điểm xuất`,
     [
       { key: 'stt', header: 'STT', width: 7, align: 'center' },
       { key: 'classCode', header: 'Lớp', width: 16 },
       { key: 'requestCount', header: 'Số đơn', width: 11, align: 'right', numFmt: '#,##0' },
       { key: 'issuedQuantity', header: 'Đã giao', width: 12, align: 'right', numFmt: '#,##0' },
-      { key: 'returnedQuantity', header: 'Đã trả', width: 12, align: 'right', numFmt: '#,##0' },
+      { key: 'returnedQuantity', header: 'Trả tốt', width: 12, align: 'right', numFmt: '#,##0' },
       { key: 'holdingQuantity', header: 'Đang giữ', width: 12, align: 'right', numFmt: '#,##0' },
       { key: 'damagedUnits', header: 'Hỏng', width: 10, align: 'right', numFmt: '#,##0' },
       { key: 'lostUnits', header: 'Mất', width: 10, align: 'right', numFmt: '#,##0' },
@@ -753,7 +785,7 @@ export async function exportActiveReportTab({
     wb,
     'DonQuaHan',
     'ĐƠN MƯỢN QUÁ HẠN',
-    'Tính tại thời điểm xuất báo cáo',
+    ['Tính tại thời điểm xuất báo cáo', roomLabel].filter(Boolean).join(' · '),
     [
       { key: 'stt', header: 'STT', width: 7, align: 'center' },
       { key: 'requestCode', header: 'Mã đơn', width: 20 },
@@ -778,14 +810,14 @@ export async function exportActiveReportTab({
     wb,
     'SapHetHang',
     'LINH KIỆN SẮP HẾT HÀNG',
-    'Số liệu tồn kho hiện tại',
+    `Số liệu tồn kho hiện tại · ${roomLabel}`,
     [
       { key: 'stt', header: 'STT', width: 7, align: 'center' },
       { key: 'componentCode', header: 'Mã linh kiện', width: 18 },
       { key: 'componentName', header: 'Linh kiện', width: 38, wrap: true },
       { key: 'categoryName', header: 'Danh mục', width: 22 },
       { key: 'available', header: 'Còn trong tủ', width: 14, align: 'right', numFmt: '#,##0' },
-      { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0' },
+      { key: 'minStock', header: 'Tồn tối thiểu', width: 14, align: 'right', numFmt: '#,##0', sum: false },
       { key: 'shortage', header: 'Cần mua thêm', width: 15, align: 'right', numFmt: '#,##0' },
     ],
     getRows(lowRes).map((row, idx) => ({
