@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useReport } from '../../hooks/useReport'
 import {
   Alert,
   Box,
@@ -207,9 +208,6 @@ function MoveStockDialog({ stock, cabinets, onClose, onSaved }) {
  * - canMove (staff của lab chứa tủ, hoặc Admin): chuyển vật tư sang tủ Tiêu hao khác trong cùng lab.
  */
 export default function CabinetConsumablesTab({ cabinet, cabinets, canMove, onChanged, showToast }) {
-  const [stocks, setStocks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
@@ -218,28 +216,14 @@ export default function CabinetConsumablesTab({ cabinet, cabinets, canMove, onCh
   const [batchModal, setBatchModal] = useState(null) // 'selected' | 'all' | null
   const [selectedIds, setSelectedIds] = useState([])
 
-  useEffect(() => {
-    let active = true
-    const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const data = await inventoryService.getConsumableStocks({ cabinetId: cabinet.cabinetId, page: 1, size: 100 })
-        if (active) {
-          setStocks(rowsOf(data))
-          setSelectedIds([])
-        }
-      } catch (loadError) {
-        if (active) setError(extractErrorMessage(loadError, 'Không thể tải tồn vật tư tiêu hao.'))
-      } finally {
-        if (active) setLoading(false)
-      }
-    }, 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [cabinet.cabinetId, reloadKey])
+  const { data, loading, error } = useReport(
+    () => inventoryService.getConsumableStocks({ cabinetId: cabinet.cabinetId, page: 1, size: 100 })
+      .catch((loadError) => { throw new Error(extractErrorMessage(loadError, 'Không thể tải tồn vật tư tiêu hao.')) }),
+    [cabinet.cabinetId],
+    true,
+    { revision: reloadKey, retainData: 'scope' },
+  )
+  const stocks = useMemo(() => rowsOf(data), [data])
 
   const handleMoved = (message, severity = 'success') => {
     setMoving(null)

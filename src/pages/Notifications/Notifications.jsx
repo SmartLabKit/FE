@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useReport } from '../../hooks/useReport'
 import { DoneAll as DoneAllIcon } from '@mui/icons-material'
 import {
   Alert, Box, Button, Chip, CircularProgress, List, ListItemButton, Paper, Tab,
@@ -21,48 +22,37 @@ export default function Notifications() {
   const { hasRole } = useAuth()
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [dismissedErrorKey, setDismissedErrorKey] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
   useEntityChanged(bumpReload)
 
-  useEffect(() => {
-    let active = true
-    const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const data = await notificationService.getMyNotifications({
-          isRead: filter === 'unread' ? false : undefined,
-          page,
-          size: PAGE_SIZE,
-        })
-        if (active) setResult(data)
-      } catch (loadError) {
-        if (active) setError(loadError.message)
-      } finally {
-        if (active) setLoading(false)
-      }
-    }, 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [filter, page, reloadKey])
+  const { data: result, loading, error: loadError } = useReport(
+    () => notificationService.getMyNotifications({
+      isRead: filter === 'unread' ? false : undefined,
+      page,
+      size: PAGE_SIZE,
+    }),
+    [filter, page],
+    true,
+    { revision: reloadKey, retainData: 'scope' },
+  )
+  const errorKey = JSON.stringify([filter, page, reloadKey])
+  const error = actionError || (dismissedErrorKey === errorKey ? '' : loadError)
 
   const items = Array.isArray(result) ? result : result?.items || []
 
   const handleClickItem = async (notification) => {
+    setActionError('')
     try {
       if (!notification.isRead) {
         await notificationService.markAsRead(notification.notificationId)
         notifyBell()
       }
     } catch (markError) {
-      setError(markError.message)
+      setActionError(markError.message)
       return
     }
     const path = getNotificationPath(notification, hasRole)
@@ -71,19 +61,23 @@ export default function Notifications() {
   }
 
   const handleMarkAll = async () => {
+    setActionError('')
     try {
       await notificationService.markAllAsRead()
       notifyBell()
       setReloadKey((key) => key + 1)
     } catch (markError) {
-      setError(markError.message)
+      setActionError(markError.message)
     }
   }
 
   return (
     <PortalLayout headerTitle="Thông báo" headerSubtitle="Tất cả thông báo gửi tới tài khoản của bạn">
       <>
-        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => {
+          if (actionError) setActionError('')
+          else setDismissedErrorKey(errorKey)
+        }}>{error}</Alert>}
         <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
           <Box sx={{ px: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', borderBottom: '1px solid #eef0f6' }}>
             <Tabs
@@ -91,6 +85,8 @@ export default function Notifications() {
               onChange={(_, value) => {
                 setFilter(value)
                 setPage(1)
+                setActionError('')
+                setDismissedErrorKey(null)
               }}
             >
               <Tab value="all" label="Tất cả" sx={{ textTransform: 'none', fontWeight: 600 }} />
@@ -141,8 +137,12 @@ export default function Notifications() {
           <TablePagination
             component="div"
             count={result?.totalCount || 0}
-            page={page - 1}
-            onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+            page={result ? page - 1 : 0}
+            onPageChange={(_, nextPage) => {
+              setPage(nextPage + 1)
+              setActionError('')
+              setDismissedErrorKey(null)
+            }}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}

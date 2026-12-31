@@ -92,17 +92,18 @@ export default function AdminDashboard() {
 
   const today = getVietnamDateInputValue()
   const overduePage = filter === 'overdue' ? page : 1
-  const semesters = useReport(() => academicService.getSemesters(), [revision])
-  const classes = useReport(() => academicService.getClasses(), [revision])
-  const rooms = useReport(() => inventoryService.getLabRooms(), [revision])
-  const dashboard = useReport(() => reportService.getDashboard(), [revision])
+  const refreshOptions = { revision, retainData: 'scope' }
+  const semesters = useReport(() => academicService.getSemesters(), [], true, refreshOptions)
+  const classes = useReport(() => academicService.getClasses(), [], true, refreshOptions)
+  const rooms = useReport(() => inventoryService.getLabRooms(), [], true, refreshOptions)
+  const dashboard = useReport(() => reportService.getDashboard(), [], true, refreshOptions)
   const { balance: inventory, balanceTo, tiles: monthlyStockTiles, receiptsTo } = useMonthlyStock(dashboard.data, { revision })
   const incidents = useReport(() => issueReportService.getIssueReports({
     status: 'Open', page: 1, size: 1,
-  }), [revision])
+  }), [], true, refreshOptions)
   const overdue = useReport(() => reportService.getOverdueBorrows({
     page: overduePage, size: PAGE_SIZE,
-  }), [overduePage, revision])
+  }), [overduePage], true, refreshOptions)
 
   const openSemesters = getRows(semesters.data).filter((semester) =>
     semester.isActive && getVietnamDateInputValue(semester.endDate) >= today,

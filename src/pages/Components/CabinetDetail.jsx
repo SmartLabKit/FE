@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useReport } from '../../hooks/useReport'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, Button, Card, CardContent, Chip, Snackbar, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, Typography } from '@mui/material'
 import { ArrowBack as BackIcon, FactCheck as AuditIcon, SwapHoriz as MoveIcon } from '@mui/icons-material'
@@ -18,8 +19,6 @@ export default function CabinetDetail() {
   const { cabinetId } = useParams()
   const navigate = useNavigate()
   const { hasRole, hasPermission } = useAuth()
-  const [cabinet, setCabinet] = useState(null)
-  const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
@@ -30,6 +29,13 @@ export default function CabinetDetail() {
   const [startingAudit, setStartingAudit] = useState(false)
   const [movePickerOpen, setMovePickerOpen] = useState(false)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
+  const { data: cabinet, error } = useReport(
+    () => inventoryService.getCabinet(cabinetId)
+      .catch((loadError) => { throw new Error(extractErrorMessage(loadError, 'Không thể tải thông tin tủ.')) }),
+    [cabinetId],
+    Boolean(cabinetId),
+    { revision: reloadKey, retainData: 'scope' },
+  )
 
   const isManager = hasRole('Admin') || hasRole('InventoryManager')
   const canManageItems = isManager || hasPermission('COMPONENT_MANAGE')
@@ -43,14 +49,6 @@ export default function CabinetDetail() {
   const canReport = ownLab && hasRole('LabStaff')
   const showsItems = cabinet?.trackingType !== 'CONSUMABLE'
   const targetCabinets = cabinets.filter((item) => item.roomId === cabinet?.roomId)
-
-  useEffect(() => {
-    let active = true
-    inventoryService.getCabinet(cabinetId)
-      .then((data) => { if (active) setCabinet(data) })
-      .catch((loadError) => { if (active) setError(extractErrorMessage(loadError, 'Không thể tải thông tin tủ.')) })
-    return () => { active = false }
-  }, [cabinetId, reloadKey])
 
   useEffect(() => {
     let active = true

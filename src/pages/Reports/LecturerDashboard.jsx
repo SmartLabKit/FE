@@ -232,21 +232,22 @@ export default function LecturerDashboard() {
 
   const refresh = () => setRevision((current) => current + 1)
   useEntityChanged(refresh)
-  const classes = useReport(() => academicService.getMyClasses(), [revision])
-  const approvals = useReport(() => getAllRows(projectService.getPendingApprovalProjects), [revision])
-  const finals = useReport(() => getAllRows(projectService.getFinalSubmissions), [revision])
-  const active = useReport(getActiveLoans, [revision])
-  const usage = useReport(() => reportService.getClassUsage({}), [revision])
+  const refreshOptions = { revision, retainData: 'scope' }
+  const classes = useReport(() => academicService.getMyClasses(), [], true, refreshOptions)
+  const approvals = useReport(() => getAllRows(projectService.getPendingApprovalProjects), [], true, refreshOptions)
+  const finals = useReport(() => getAllRows(projectService.getFinalSubmissions), [], true, refreshOptions)
+  const active = useReport(getActiveLoans, [], true, refreshOptions)
+  const usage = useReport(() => reportService.getClassUsage({}), [], true, refreshOptions)
 
   const classList = getRows(classes.data)
   const classIds = classList.map((row) => row.classId)
-  const groupCounts = useReport(() => getClassTeamCounts(classIds), [classIds, revision], classIds.length > 0)
+  const groupCounts = useReport(() => getClassTeamCounts(classIds), [classIds], classIds.length > 0, refreshOptions)
   const selectedClass = classList.find((row) => row.classId === params.get('classId'))
   const duplicateCode = selectedClass && classList.some((row) =>
     row.classId !== selectedClass.classId && row.classCode === selectedClass.classCode,
   )
   // The approval lists return only the class code. A reused code is resolved by the project's class ID.
-  const scopedProjects = useReport(() => projectService.getMyProjects(), [revision], Boolean(duplicateCode))
+  const scopedProjects = useReport(() => projectService.getMyProjects(), [], Boolean(duplicateCode), refreshOptions)
   const projectClassIds = new Map(getRows(scopedProjects.data).map((row) => [row.projectId, row.classId]))
   const classScopeLoading = Boolean(params.get('classId')) && classes.loading
   const approvalScope = duplicateCode ? scopedProjects : classes

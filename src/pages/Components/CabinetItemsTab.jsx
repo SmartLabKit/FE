@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useReport } from '../../hooks/useReport'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
@@ -548,9 +549,6 @@ function RetireItemDialog({ item, onClose, onSaved }) {
 export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove, canReport, onChanged, showToast }) {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
@@ -558,33 +556,17 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
   const [dialog, setDialog] = useState(null)
   const [selectedIds, setSelectedIds] = useState([])
 
-  useEffect(() => {
-    let active = true
-    const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const data = await inventoryService.getComponentItems({
-          cabinetId: cabinet.cabinetId,
-          status: status || undefined,
-          page,
-          size: PAGE_SIZE,
-        })
-        if (active) {
-          setResult(data)
-          setSelectedIds([])
-        }
-      } catch (loadError) {
-        if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách thiết bị.'))
-      } finally {
-        if (active) setLoading(false)
-      }
-    }, 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [cabinet.cabinetId, status, page, reloadKey])
+  const { data: result, loading, error } = useReport(
+    () => inventoryService.getComponentItems({
+      cabinetId: cabinet.cabinetId,
+      status: status || undefined,
+      page,
+      size: PAGE_SIZE,
+    }).catch((loadError) => { throw new Error(extractErrorMessage(loadError, 'Không thể tải danh sách thiết bị.')) }),
+    [cabinet.cabinetId, status, page],
+    true,
+    { revision: reloadKey, retainData: 'scope' },
+  )
 
   const items = useMemo(() => rowsOf(result), [result])
   const movableItems = useMemo(() => items.filter((item) => item.status === 'Available'), [items])
@@ -649,6 +631,7 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
             onChange={(event) => {
               setStatus(event.target.value)
               setPage(1)
+              setSelectedIds([])
             }}
             slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
             sx={{ minWidth: 180 }}
@@ -808,8 +791,11 @@ export default function CabinetItemsTab({ cabinet, cabinets, canManage, canMove,
       <TablePagination
         component="div"
         count={result?.totalCount || 0}
-        page={page - 1}
-        onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+        page={result ? page - 1 : 0}
+        onPageChange={(_, nextPage) => {
+          setPage(nextPage + 1)
+          setSelectedIds([])
+        }}
         rowsPerPage={PAGE_SIZE}
         rowsPerPageOptions={[PAGE_SIZE]}
         labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}

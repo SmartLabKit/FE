@@ -45,9 +45,11 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId, vie
   const searchInputRef = useRef(null)
   const { search = '', metric = 'totalQuantity' } = viewOptions
   const [page, setPage] = useState(1)
-  const { data, loading, error } = useReport(
+  const { data, loading, fetching, error } = useReport(
     () => reportService.getBorrowedComponents({ fromDate, toDate, roomId }),
     [fromDate, toDate, roomId],
+    true,
+    { retainData: 'previous' },
   )
 
   const components = getRows(data)
@@ -74,6 +76,7 @@ export default function BorrowedComponentsReport({ fromDate, toDate, roomId, vie
       title="Thống kê linh kiện mượn"
       subtitle="Tính theo ngày bàn giao, trong thời gian và phòng lab đang chọn"
       loading={loading}
+      refreshing={fetching && !loading}
       error={error}
     >
       <Box sx={{

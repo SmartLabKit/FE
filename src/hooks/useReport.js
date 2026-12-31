@@ -1,47 +1,56 @@
 import { useEffect, useRef, useState } from 'react'
+import { useScopedRequest } from './useScopedRequest'
 
 /**
  * Tải dữ liệu 1 báo cáo và tự tải lại khi deps thay đổi (bộ lọc, trang...).
  * - fetcher: hàm async trả về dữ liệu, ví dụ () => reportService.getLowStock(params)
  * - enabled = false thì không gọi API (dùng khi role không được xem hoặc thiếu tham số bắt buộc).
- * Việc tải được đẩy vào setTimeout (giống useLabBorrowRequests) để không setState đồng bộ trong effect;
- * biến `active` chặn kết quả của request cũ khi bộ lọc đổi nhanh hoặc component đã unmount.
- * fetcher được giữ trong ref để effect chỉ chạy lại khi giá trị trong deps thay đổi (so sánh qua depsKey).
+ * - revision: tải lại với cùng bộ lọc mà không đổi phạm vi dữ liệu.
+ * - retainData: 'scope' giữ kết quả của phạm vi hiện tại, 'previous' giữ cả kết quả của phạm vi trước.
+ *   Khi giữ kết quả, fetching báo đang tải và loading dành cho lúc chưa có dữ liệu để hiển thị.
  */
-export function useReport(fetcher, deps, enabled = true) {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(enabled)
-  const [error, setError] = useState('')
+export function useReport(fetcher, deps, enabled = true, { revision = 0, retainData } = {}) {
+  const [read, setRead] = useState({ snapshot: null, requestKey: null, loading: enabled, error: '' })
   const fetcherRef = useRef(fetcher)
-  const depsKey = JSON.stringify(deps)
+  const scopeKey = JSON.stringify(deps)
+  const requestKey = JSON.stringify([enabled, scopeKey, revision])
+  const startRequest = useScopedRequest(requestKey)
 
   useEffect(() => {
     fetcherRef.current = fetcher
   })
 
   useEffect(() => {
-    let active = true
     const timer = window.setTimeout(async () => {
+      const isCurrent = startRequest(requestKey)
+      if (!isCurrent) return
+
       if (!enabled) {
-        setLoading(false)
+        setRead((previous) => ({ ...previous, loading: false }))
         return
       }
-      setLoading(true)
-      setError('')
+      setRead((previous) => ({ ...previous, requestKey, loading: true, error: '' }))
       try {
         const result = await fetcherRef.current()
-        if (active) setData(result)
+        if (isCurrent()) setRead({ snapshot: { data: result, scopeKey }, requestKey, loading: false, error: '' })
       } catch (loadError) {
-        if (active) setError(loadError.message)
-      } finally {
-        if (active) setLoading(false)
+        if (isCurrent()) setRead((previous) => ({ ...previous, requestKey, loading: false, error: loadError.message }))
       }
     }, 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [enabled, depsKey])
+    return () => window.clearTimeout(timer)
+  }, [enabled, scopeKey, requestKey, startRequest])
 
-  return { data, loading, error }
+  if (!retainData) {
+    return { data: read.snapshot?.data ?? null, loading: read.loading, error: read.error }
+  }
+
+  const fetching = enabled && (read.requestKey !== requestKey || read.loading)
+  const snapshot = enabled && (retainData === 'previous' || read.snapshot?.scopeKey === scopeKey) ? read.snapshot : null
+  return {
+    data: snapshot?.data ?? null,
+    dataKey: snapshot?.scopeKey,
+    loading: fetching && !snapshot,
+    fetching,
+    error: enabled && !fetching ? read.error : '',
+  }
 }

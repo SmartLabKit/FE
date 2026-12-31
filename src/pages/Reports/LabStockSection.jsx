@@ -72,7 +72,7 @@ export default function LabStockSection({ title, action, labs, roomsLoading, roo
     } catch {
       return [roomId, null]
     }
-  }))), [roomIds, revision], roomIds.length > 0)
+  }))), [roomIds], roomIds.length > 0, { revision, retainData: 'scope' })
   const stockFailed = roomIds.some((roomId) => stock.data?.get(roomId) === null)
   const totals = roomIds.length && roomIds.every((roomId) => Array.isArray(stock.data?.get(roomId)))
     ? summarizeStock(labs, stock.data)

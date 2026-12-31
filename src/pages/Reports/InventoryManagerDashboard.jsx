@@ -154,21 +154,22 @@ export default function InventoryManagerDashboard() {
   useEntityChanged(() => setRevision((value) => value + 1))
   const { fromDate, toDate } = defaultPeriod(30)
   const borrowingReportTo = '/reports?' + new URLSearchParams({ tab: 'borrowing', fromDate, toDate })
-  const counts = useReport(() => reportService.getDashboard(), [revision])
-  const submittedAudits = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'Submitted' }), [revision])
-  const pendingDisposalItems = useReport(stockDisposalService.getPendingItems, [revision])
-  const stockAlerts = useReport(loadStockAlerts, [revision])
+  const refreshOptions = { revision, retainData: 'scope' }
+  const counts = useReport(() => reportService.getDashboard(), [], true, refreshOptions)
+  const submittedAudits = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'Submitted' }), [], true, refreshOptions)
+  const pendingDisposalItems = useReport(stockDisposalService.getPendingItems, [], true, refreshOptions)
+  const stockAlerts = useReport(loadStockAlerts, [], true, refreshOptions)
   const monthly = useMonthlyStock(counts.data, { revision })
-  const labs = useReport(() => inventoryService.getLabRooms(), [revision])
+  const labs = useReport(() => inventoryService.getLabRooms(), [], true, refreshOptions)
   const allLabs = labs.data ?? []
   const stockRoom = allLabs.find(({ roomId }) => roomId === stockRoomId)
   const topBorrowed = useReport(
     () => reportService.getTopComponents({ fromDate, toDate, top: PREVIEW_SIZE }),
-    [fromDate, toDate, revision],
+    [fromDate, toDate], true, refreshOptions,
   )
   const warranty = useReport(
     () => reportService.getWarrantyExpiring({ days: 30, page: 1, size: PREVIEW_SIZE }),
-    [toDate, revision],
+    [toDate], true, refreshOptions,
   )
   const { outOfStockCount: out, belowMinStockCount: below } = counts.data ?? {}
 

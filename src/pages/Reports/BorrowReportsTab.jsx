@@ -15,6 +15,7 @@ const brokenOf = (row) => Number(row.damagedUnits || 0) + Number(row.lostUnits |
 const sumOf = (rows, pick) => rows.reduce((total, row) => total + Number(pick(row) || 0), 0)
 
 const PAGE_SIZE = 10
+const KEEP_REPORT_DATA = { retainData: 'previous' }
 
 const componentCell = (row) => <b>{row.componentName}</b>
 
@@ -82,44 +83,52 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
   const period = { fromDate, toDate, roomId }
   const previousPeriod = getPreviousPeriod(fromDate, toDate)
 
-  const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId], !isLecturerOnly)
-  const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId])
+  const summary = useReport(() => reportService.getBorrowSummary(period), [fromDate, toDate, roomId], !isLecturerOnly, KEEP_REPORT_DATA)
+  const byClass = useReport(() => reportService.getClassUsage(period), [fromDate, toDate, roomId], true, KEEP_REPORT_DATA)
   const previousByClass = useReport(
     () => reportService.getClassUsage({ fromDate: previousPeriod.fromDate, toDate: previousPeriod.toDate, roomId }),
     [previousPeriod?.fromDate, previousPeriod?.toDate, roomId],
     isLecturerOnly && Boolean(previousPeriod),
+    KEEP_REPORT_DATA,
   )
 
   const [classPage, setClassPage] = useState(1)
   const [overduePage, setOverduePage] = useState(1)
   const overdue = useReport(
-    () => reportService.getOverdueBorrows({ roomId, page: overduePage, size: PAGE_SIZE }),
-    [roomId, overduePage],
+    async () => ({
+      page: overduePage,
+      result: await reportService.getOverdueBorrows({ roomId, page: overduePage, size: PAGE_SIZE }),
+    }),
+    [roomId, overduePage], true, KEEP_REPORT_DATA,
   )
 
   const [damagePage, setDamagePage] = useState(1)
   const damages = useReport(
-    () => reportService.getDamages({ ...period, page: damagePage, size: PAGE_SIZE }),
-    [fromDate, toDate, roomId, damagePage],
+    async () => ({
+      page: damagePage,
+      result: await reportService.getDamages({ ...period, page: damagePage, size: PAGE_SIZE }),
+    }),
+    [fromDate, toDate, roomId, damagePage], true, KEEP_REPORT_DATA,
   )
 
   const classRows = [...getRows(byClass.data)].sort((a, b) => b.issuedQuantity - a.issuedQuantity)
   const chartClasses = classRows.slice(0, CHART_MAX_CLASSES)
-  const classTotal = (pick) => (
-    byClass.data && !byClass.loading && !byClass.error ? formatNumber(sumOf(classRows, pick)) : '—'
+  const classTotal = (pick, dataKey = byClass.dataKey) => (
+    byClass.data && byClass.dataKey === dataKey && !byClass.error ? formatNumber(sumOf(classRows, pick)) : '—'
   )
   const brokenTotal = sumOf(classRows, brokenOf)
   const currentRequestTotal = sumOf(classRows, (row) => row.requestCount)
   const classesWithDeliveries = classRows.filter((row) => Number(row.requestCount) > 0).length
   const previousRequestTotal = sumOf(getRows(previousByClass.data), (row) => row.requestCount)
+  const canComparePeriods = !byClass.fetching && !byClass.error && byClass.data && !previousByClass.fetching
   let requestChangePill = null
-  if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.error) {
+  if (canComparePeriods && previousByClass.error) {
     requestChangePill = {
       label: 'Lỗi so sánh',
       tooltip: `Không thể tải dữ liệu kỳ trước: ${previousByClass.error}`,
       tone: 'warning',
     }
-  } else if (!byClass.loading && !previousByClass.loading && byClass.data && previousByClass.data) {
+  } else if (canComparePeriods && previousByClass.data) {
     if (previousRequestTotal === 0 && currentRequestTotal > 0) {
       requestChangePill = {
         label: 'Mới',
@@ -137,7 +146,9 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
   const returnedGoodTotal = sumOf(classRows, (row) => row.returnedQuantity)
   const returnOutcomeTotal = returnedGoodTotal + brokenTotal
   const holdingTotal = sumOf(classRows, (row) => row.holdingQuantity)
-  const overdueTotal = Number(overdue.data?.totalCount ?? getRows(overdue.data).length ?? 0)
+  const overdueResult = overdue.data?.result
+  const damageResult = damages.data?.result
+  const overdueTotal = Number(overdueResult?.totalCount ?? getRows(overdueResult).length)
   const safeClassPage = Math.min(classPage, Math.max(1, Math.ceil(classRows.length / CLASS_PAGE_SIZE)))
   const pagedClassRows = classRows.slice((safeClassPage - 1) * CLASS_PAGE_SIZE, safeClassPage * CLASS_PAGE_SIZE)
 
@@ -259,20 +270,26 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
       )}
 
       {!isLecturerOnly && (
-        <ReportSection title="Thống kê đơn mượn"  loading={summary.loading} error={summary.error} metricBand>
+        <ReportSection
+          title="Thống kê đơn mượn"
+          loading={summary.loading}
+          refreshing={!summary.loading && (summary.fetching || byClass.fetching)}
+          error={summary.error}
+          metricBand
+        >
           {summary.data && (
             <>
               <FlatMetricGrid
                 columns={{ xs: 1, sm: 2, md: 3 }}
                 items={[
                   { label: 'Đơn tạo trong kỳ', value: formatNumber(summary.data.totalRequests) },
-                  { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity), hint: isLabStaffOnly ? 'Theo ngày bàn giao' : undefined },
-                  { label: 'Linh kiện đang mượn', value: classTotal((row) => row.holdingQuantity), hint: isLabStaffOnly ? 'Tại thời điểm xem' : 'số món, tính tại lúc này' },
+                  { label: 'Thiết bị giao trong kỳ', value: classTotal((row) => row.issuedQuantity, summary.dataKey), hint: isLabStaffOnly ? 'Theo ngày bàn giao' : undefined },
+                  { label: 'Linh kiện đang mượn', value: classTotal((row) => row.holdingQuantity, summary.dataKey), hint: isLabStaffOnly ? 'Tại thời điểm xem' : 'số món, tính tại lúc này' },
                   {
                     label: 'Trả hỏng hoặc mất',
                     hint: isLabStaffOnly ? 'Theo ngày ghi nhận kết quả' : 'trong kỳ',
-                    value: classTotal(brokenOf),
-                    valueColor: !byClass.data ? undefined : brokenTotal > 0 ? CHART_DANGER : '#2e7d32',
+                    value: classTotal(brokenOf, summary.dataKey),
+                    valueColor: byClass.dataKey === summary.dataKey ? (brokenTotal > 0 ? CHART_DANGER : '#2e7d32') : undefined,
                   },
                   { label: 'Tỉ lệ từ chối', value: formatPercent(summary.data.rejectionRate) },
                   { label: isLabStaffOnly ? 'Thời gian ra quyết định trung bình' : 'Thời gian duyệt trung bình', value: formatDuration(summary.data.averageApprovalHours) },
@@ -331,6 +348,7 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
             <ReportSection
               title="Kết quả trả linh kiện trong kỳ"
               loading={byClass.loading}
+              refreshing={byClass.fetching && !byClass.loading}
               error={byClass.error}
               sx={{ height: '100%' }}
             >
@@ -349,6 +367,7 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
           <ReportSection
             title={isLecturerOnly ? 'Mức mượn theo lớp phụ trách' : 'Mức mượn theo lớp'}
             loading={byClass.loading}
+            refreshing={byClass.fetching && !byClass.loading}
             error={byClass.error}
             sx={{ height: '100%' }}
           >
@@ -381,6 +400,7 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
             title="Số liệu theo lớp"
             subtitle={showTimingNotes ? 'Đã giao, trả tốt và hỏng/mất tính trong kỳ. Đang giữ tính tại thời điểm xem.' : undefined}
             loading={byClass.loading}
+            refreshing={byClass.fetching && !byClass.loading}
             error={byClass.error}
           >
             <ReportTable
@@ -418,10 +438,11 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
         title="Đơn mượn quá hạn"
         subtitle={showTimingNotes ? 'Tính tại thời điểm xem, trong phạm vi phụ trách' : undefined}
         loading={overdue.loading}
+        refreshing={overdue.fetching && !overdue.loading}
         error={overdue.error}
       >
         <ReportTable
-          rows={getRows(overdue.data)}
+          rows={getRows(overdueResult)}
           rowKey={(row) => row.borrowRequestId}
           onRowClick={openBorrowRequest}
           emptyText="Không có đơn mượn quá hạn."
@@ -439,17 +460,18 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
             { key: 'dueDate', label: 'Hạn trả', render: (row) => formatDate(row.dueDate) },
             { key: 'daysOverdue', label: 'Trễ', align: 'right', render: (row) => <Chip size="small" color="error" label={`${row.daysOverdue} ngày`} /> },
           ]}
-          pagination={{ page: overduePage, size: PAGE_SIZE, totalCount: overdue.data?.totalCount, onPageChange: setOverduePage }}
+          pagination={{ page: overdue.data?.page ?? 1, size: PAGE_SIZE, totalCount: overdueResult?.totalCount, onPageChange: (page) => !overdue.fetching && setOverduePage(page) }}
         />
       </ReportSection>
 
       <ReportSection
         title="Linh kiện hư hỏng / mất khi trả"
         loading={damages.loading}
+        refreshing={damages.fetching && !damages.loading}
         error={damages.error}
       >
         <ReportTable
-          rows={getRows(damages.data)}
+          rows={getRows(damageResult)}
           onRowClick={openBorrowRequest}
           rowKey={(row) => `${row.borrowRequestId}-${row.componentCode}-${row.itemCode || ''}-${row.returnedAt}`}
           emptyText="Không có linh kiện hư hỏng hoặc mất trong kỳ."
@@ -479,7 +501,7 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
             },
             { key: 'returnedAt', label: 'Ngày trả', render: (row) => formatDate(row.returnedAt) },
           ]}
-          pagination={{ page: damagePage, size: PAGE_SIZE, totalCount: damages.data?.totalCount, onPageChange: setDamagePage }}
+          pagination={{ page: damages.data?.page ?? 1, size: PAGE_SIZE, totalCount: damageResult?.totalCount, onPageChange: (page) => !damages.fetching && setDamagePage(page) }}
         />
       </ReportSection>
     </>

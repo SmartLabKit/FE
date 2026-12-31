@@ -296,7 +296,8 @@ export default function AuditLogs() {
   const [showFilters, setShowFilters] = useState(true)
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
-  const [page, setPage] = useState(1)
+  const [pageRequest, setPageRequest] = useState({ page: 1, attempt: 0 })
+  const setPage = (page) => setPageRequest(({ attempt }) => ({ page, attempt: attempt + 1 }))
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('desc')
   const [selected, setSelected] = useState(null)
@@ -309,8 +310,20 @@ export default function AuditLogs() {
     ...periodRange(applied),
   }
   const logs = useReport(
-    () => auditLogService.getAuditLogs({ ...query, page, size: PAGE_SIZE, sortBy, sortOrder }),
-    [query, page, sortBy, sortOrder]
+    async () => {
+      const params = { ...query, size: PAGE_SIZE, sortBy, sortOrder }
+      const page = pageRequest.page
+      const result = await auditLogService.getAuditLogs({ ...params, page })
+      const lastPage = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE))
+      if (page > lastPage && result?.items?.length === 0) {
+        const lastResult = await auditLogService.getAuditLogs({ ...params, page: lastPage })
+        return { ...lastResult, pageNumber: lastPage }
+      }
+      return { ...result, pageNumber: page }
+    },
+    [query, sortBy, sortOrder],
+    true,
+    { revision: pageRequest, retainData: 'scope' },
   )
   const rows = useMemo(() => logs.data?.items || [], [logs.data])
   const handleLogSort = (field, defaultDir = 'asc') => {
@@ -508,10 +521,9 @@ export default function AuditLogs() {
               },
             ]}
           />
-          <Paper variant="outlined" sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
-          {logs.error ? (
-            <Alert severity="error" sx={{ m: 2 }}>{logs.error}</Alert>
-          ) : (
+          <Paper variant="outlined" aria-busy={logs.fetching || undefined} sx={{ borderColor: '#d8dced', overflow: 'hidden' }}>
+          {logs.error && <Alert severity="error" sx={{ m: 2 }}>{logs.error}</Alert>}
+          {(!logs.error || logs.data) && (
             <>
               <TableContainer sx={{ position: 'relative' }}>
                 <Table size="small" sx={{ '& th, & td': { px: 1.5, py: 1 } }}>
@@ -586,7 +598,8 @@ export default function AuditLogs() {
               <TablePagination
                 component="div"
                 count={logs.data?.totalCount || 0}
-                page={page - 1}
+                page={(logs.data?.pageNumber ?? 1) - 1}
+                disabled={logs.fetching}
                 onPageChange={(_, next) => setPage(next + 1)}
                 rowsPerPage={PAGE_SIZE}
                 rowsPerPageOptions={[PAGE_SIZE]}

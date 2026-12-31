@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import {
-  Alert, Box, Card, CardActionArea, CardContent, Chip, Paper, Skeleton, Table, TableBody, TableCell,
+  Alert, Box, Card, CardActionArea, CardContent, Chip, LinearProgress, Paper, Skeleton, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, Typography, useTheme,
 } from '@mui/material'
 import { ArrowForward, InboxOutlined } from '@mui/icons-material'
@@ -17,7 +17,7 @@ export function WarrantyRemainingChip({ daysLeft }) {
 }
 
 /** Khung 1 khối báo cáo: tiêu đề, nút/bộ lọc bên phải, trạng thái tải và lỗi. */
-export function ReportSection({ title, subtitle, action, loading, error, children, metricBand = false, sx = [] }) {
+export function ReportSection({ title, subtitle, action, loading, refreshing = false, error, children, metricBand = false, sx = [] }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
   const borderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#CBD5E1'
@@ -25,6 +25,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
   return (
     <Paper
       elevation={0}
+      aria-busy={refreshing || undefined}
       sx={[
         {
           bgcolor: isDark ? '#18181B' : '#FFFFFF',
@@ -39,6 +40,7 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
     >
       <Box
         sx={{
+          position: 'relative',
           px: 2.5,
           py: 1.75,
           display: 'flex',
@@ -54,6 +56,9 @@ export function ReportSection({ title, subtitle, action, loading, error, childre
           {subtitle && <Typography sx={{ color: 'text.secondary', fontSize: 12, mt: 0.25 }}>{subtitle}</Typography>}
         </Box>
         {action}
+        {refreshing && (
+          <LinearProgress aria-label="Đang cập nhật số liệu" sx={{ position: 'absolute', inset: 'auto 0 0' }} />
+        )}
       </Box>
       {error ? (
         <Alert severity="error" sx={{ m: 2 }}>{error}</Alert>

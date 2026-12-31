@@ -315,7 +315,8 @@ export default function LabStaffDashboard() {
   const [revision, setRevision] = useState(0)
   useEntityChanged(() => setRevision((value) => value + 1))
   const today = getVietnamDateInputValue()
-  const labs = useReport(() => inventoryService.getLabRooms(), [revision])
+  const refreshOptions = { revision, retainData: 'scope' }
+  const labs = useReport(() => inventoryService.getLabRooms(), [], true, refreshOptions)
   const assigned = (labs.data ?? []).filter(({ isMine }) => isMine)
   const requestedRoom = searchParams.get('roomId')
   const room = assigned.find(({ roomId }) => roomId === requestedRoom) ?? (assigned.length === 1 ? assigned[0] : undefined)
@@ -325,10 +326,10 @@ export default function LabStaffDashboard() {
 
   const borrows = useReport(() => Promise.all(borrowStatuses.map((status) => (
     getAllPages(borrowService.getLabBorrowRequests, { status })
-  ))), [revision], hasLabs)
-  const slips = useReport(() => Promise.all(['Pending', 'Approved'].map((status) => returnSlipService.getAll({ status }))), [revision], hasLabs)
-  const openIssuesReport = useReport(() => getAllPages(issueReportService.getIssueReports, { status: 'Open' }), [revision], hasLabs)
-  const openAuditsReport = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'InProgress' }), [revision], hasLabs)
+  ))), [], hasLabs, refreshOptions)
+  const slips = useReport(() => Promise.all(['Pending', 'Approved'].map((status) => returnSlipService.getAll({ status }))), [], hasLabs, refreshOptions)
+  const openIssuesReport = useReport(() => getAllPages(issueReportService.getIssueReports, { status: 'Open' }), [], hasLabs, refreshOptions)
+  const openAuditsReport = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'InProgress' }), [], hasLabs, refreshOptions)
   const [approved = [], ready = [], borrowing = [], overdue = []] = borrows.data ?? []
   const [pendingSlips = [], approvedSlips = []] = slips.data ?? []
   const inScope = (row) => activeRoomIds.has(row.roomId)

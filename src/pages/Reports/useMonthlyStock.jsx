@@ -13,7 +13,7 @@ export function useMonthlyStock(summary, { enabled = true, revision = 0 } = {}) 
   const monthLabel = formatMonth(month)
   const balance = useReport(() => reportService.getInOutBalance({
     fromDate, toDate, onlyWithActivity: false, page: 1, size: 1,
-  }), [fromDate, toDate, revision], enabled)
+  }), [fromDate, toDate], enabled, { revision, retainData: 'scope' })
 
   const reportPath = (tab) => '/reports?' + new URLSearchParams({ tab, fromDate, toDate })
   const balanceTo = reportPath('in-out-balance')
