@@ -596,22 +596,22 @@ export async function exportStockReceiptDocumentPdf(receipt, lines = []) {
 
     <table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a;">
       <thead>
-        <tr style="background:#f1f5f9;">
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:34px;">STT</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:left;">Tên, nhãn hiệu, quy cách linh kiện</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:85px;">Mã số</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:54px;">ĐVT</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:center;width:86px;">Tủ lưu trữ</th>
-          <th colspan="2" style="border:1px solid #334155;padding:6px;text-align:center;">Số lượng</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:right;width:90px;">Đơn giá</th>
-          <th rowspan="2" style="border:1px solid #334155;padding:6px;text-align:right;width:98px;">Thành tiền</th>
+        <tr>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:center;width:34px;">STT</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:left;">Tên, nhãn hiệu, quy cách linh kiện</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:center;width:85px;">Mã số</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:center;width:54px;">ĐVT</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:center;width:86px;">Tủ lưu trữ</th>
+          <th colspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:center;">Số lượng</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:right;width:90px;">Đơn giá</th>
+          <th rowspan="2" style="background:#f1f5f9;border:1px solid #334155;padding:6px;text-align:right;width:98px;">Thành tiền</th>
         </tr>
-        <tr style="background:#f1f5f9;">
-          <th style="border:1px solid #334155;padding:5px;text-align:center;width:62px;">Chứng từ</th>
-          <th style="border:1px solid #334155;padding:5px;text-align:center;width:62px;">Thực nhập</th>
+        <tr>
+          <th style="background:#f1f5f9;border:1px solid #334155;padding:5px;text-align:center;width:62px;">Chứng từ</th>
+          <th style="background:#f1f5f9;border:1px solid #334155;padding:5px;text-align:center;width:62px;">Thực nhập</th>
         </tr>
-        <tr style="background:#f8fafc;">
-          ${['A', 'B', 'C', 'D', 'E', '1', '2', '3', '4'].map((c) => `<th style="border:1px solid #334155;padding:4px;text-align:center;font-size:11px;">${c}</th>`).join('')}
+        <tr>
+          ${['A', 'B', 'C', 'D', 'E', '1', '2', '3', '4'].map((c) => `<th style="background:#f8fafc;border:1px solid #334155;padding:4px;text-align:center;font-size:11px;">${c}</th>`).join('')}
         </tr>
       </thead>
       <tbody>
