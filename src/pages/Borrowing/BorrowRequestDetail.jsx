@@ -138,7 +138,7 @@ export default function BorrowRequestDetail() {
 
   return (
     <PortalLayout headerTitle="Chi tiết đơn mượn" headerSubtitle={request?.requestCode || 'Đơn mượn của tôi'}>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Button
           startIcon={<ArrowBackIcon />}
           onClick={goBack}
@@ -330,7 +330,7 @@ export default function BorrowRequestDetail() {
             </Box>
           </Stack>
         )}
-      </Box>
+      </>
 
       {returnOpen && canReturn && (
         <ReturnSlipDialog

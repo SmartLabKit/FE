@@ -52,6 +52,7 @@ import { academicService } from '../../services/academicService'
 import { userService } from '../../services/userService'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useScopedRequest } from '../../hooks/useScopedRequest'
 import { useAuth } from '../../context/AuthContext'
 import { useBreadcrumbLabel } from '../../context/BreadcrumbContext'
 
@@ -212,6 +213,8 @@ async function previewRosterFile(file, enrolledLookup) {
   }
 }
 
+const EMPTY_STUDENTS = []
+
 export default function ImportRosterFaculty() {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -238,8 +241,10 @@ export default function ImportRosterFaculty() {
   useBreadcrumbLabel(selectedClassCode)
 
   // State danh sách sinh viên thực tế trong lớp
-  const [students, setStudents] = useState([])
-  const [loadingStudents, setLoadingStudents] = useState(false)
+  const [roster, setRoster] = useState(null)
+  const students = roster?.classId === selectedClassId ? roster.students : EMPTY_STUDENTS
+  const loadingStudents = Boolean(selectedClassId) && roster?.classId !== selectedClassId
+  const startRosterRequest = useScopedRequest(selectedClassId)
   const [studentSearch, setStudentSearch] = useState('')
   const [studentFilter, setStudentFilter] = useState('all')
   const [studentPage, setStudentPage] = useState(0)
@@ -417,32 +422,29 @@ export default function ImportRosterFaculty() {
   }, [courseFilteredClasses, onlyMissingLecturer, classSearch])
 
   // Tải danh sách sinh viên thực tế của lớp
-  const fetchClassStudents = useCallback(async (classId) => {
-    if (!classId) {
-      setStudents([])
-      return
-    }
-    setLoadingStudents(true)
-    try {
-      const data = await academicService.getClassStudents(classId)
-      setStudents(Array.isArray(data) ? data : [])
-    } catch (err) {
-      console.warn('Không thể tải danh sách sinh viên của lớp:', err)
-      setStudents([])
-    } finally {
-      setLoadingStudents(false)
-    }
-  }, [])
+  const fetchClassStudents = useCallback((classId) => {
+    if (!classId) return
+    const isCurrent = startRosterRequest(classId)
+    if (!isCurrent) return
+
+    return academicService.getClassStudents(classId)
+      .then((data) => {
+        if (isCurrent()) setRoster({ classId, students: Array.isArray(data) ? data : EMPTY_STUDENTS })
+      })
+      .catch((err) => {
+        if (!isCurrent()) return
+        console.warn('Không thể tải danh sách sinh viên của lớp:', err)
+        setRoster((previous) => previous?.classId === classId ? previous : { classId, students: EMPTY_STUDENTS })
+      })
+  }, [startRosterRequest])
 
   // Sinh viên vừa kích hoạt tài khoản thì trạng thái tự đổi, không cần tải lại trang
-  const reloadStudents = useCallback(() => {
-    if (!selectedClassId) return
-    academicService
-      .getClassStudents(selectedClassId)
-      .then((data) => setStudents(Array.isArray(data) ? data : []))
-      .catch(() => {})
-  }, [selectedClassId])
+  const reloadStudents = useCallback(() => fetchClassStudents(selectedClassId), [fetchClassStudents, selectedClassId])
   useEntityChanged(reloadStudents)
+
+  useEffect(() => {
+    reloadStudents()
+  }, [reloadStudents])
 
   const { hasPermission } = useAuth()
   const canManageRoster = hasPermission('ACADEMIC_MANAGE')
@@ -528,89 +530,57 @@ export default function ImportRosterFaculty() {
     setSelectedSemester(sem)
     if (sem === 'ALL') {
       if (classes.length > 0 && !classes.some((c) => c.classId === selectedClassId)) {
-        const nextId = classes[0].classId
-        setSelectedClassId(nextId)
-        fetchClassStudents(nextId)
+        selectClass(classes[0].classId)
       }
     } else {
       const inSem = classes.filter((c) => c.semesterCode === sem)
       if (inSem.length > 0 && !inSem.some((c) => c.classId === selectedClassId)) {
-        const nextId = inSem[0].classId
-        setSelectedClassId(nextId)
-        fetchClassStudents(nextId)
+        selectClass(inSem[0].classId)
       }
     }
   }
 
   // Tải danh sách lớp
-  const fetchClasses = useCallback(async () => {
-    setLoadingClasses(true)
-    try {
-      const data = await academicService.getClasses()
-      const classList = Array.isArray(data) ? data : data?.items || []
-      classList.sort((a, b) => {
-        const weightDiff = getSemesterWeight(b.semesterCode) - getSemesterWeight(a.semesterCode)
-        if (weightDiff !== 0) return weightDiff
-        return (a.classCode || '').localeCompare(b.classCode || '')
-      })
-      setClasses(classList)
-      const targetId = selectedClassId || (classList.length > 0 ? classList[0].classId : '')
-      if (targetId) {
-        if (!selectedClassId) setSelectedClassId(targetId)
-        if (targetId !== selectedClassId) setAssignedResult(null)
-        fetchClassStudents(targetId)
-      }
-    } catch (err) {
-      setToast({
-        open: true,
-        message: err.message || 'Không thể tải danh sách lớp học',
-        severity: 'error',
-      })
-    } finally {
-      setLoadingClasses(false)
-    }
-  }, [selectedClassId, fetchClassStudents])
+  const classListScope = JSON.stringify([requestedSemester, requestedClassId])
+  const startClassListRequest = useScopedRequest(classListScope)
+  const fetchClasses = useCallback((onLoaded) => {
+    const isCurrent = startClassListRequest(classListScope)
+    if (!isCurrent) return
 
-  useEffect(() => {
-    let ignore = false
-    academicService
-      .getClasses()
+    return academicService.getClasses()
       .then((data) => {
-        if (!ignore) {
-          const classList = Array.isArray(data) ? data : data?.items || []
-          classList.sort((a, b) => {
-            const weightDiff = getSemesterWeight(b.semesterCode) - getSemesterWeight(a.semesterCode)
-            if (weightDiff !== 0) return weightDiff
-            return (a.classCode || '').localeCompare(b.classCode || '')
-          })
-          setClasses(classList)
-          const requestedClass = classList.find((c) => c.classId === requestedClassId)
-          const firstInSemester = classList.find((c) => c.semesterCode === requestedSemester)
-          const initialClass = requestedClass || firstInSemester || classList[0]
-          if (requestedSemester && !firstInSemester && !requestedClass) setSelectedSemester('ALL')
-          if (initialClass) {
-            setSelectedClassId(initialClass.classId)
-            fetchClassStudents(initialClass.classId)
-          }
-        }
+        if (!isCurrent()) return
+        const classList = Array.isArray(data) ? data : data?.items || []
+        const sorted = [...classList].sort((a, b) => {
+          const weightDiff = getSemesterWeight(b.semesterCode) - getSemesterWeight(a.semesterCode)
+          if (weightDiff !== 0) return weightDiff
+          return (a.classCode || '').localeCompare(b.classCode || '')
+        })
+        setClasses(sorted)
+        onLoaded?.(sorted)
       })
       .catch((err) => {
-        if (!ignore) {
-          setToast({
-            open: true,
-            message: err.message || 'Không thể tải danh sách lớp học',
-            severity: 'error',
-          })
-        }
+        if (!isCurrent()) return
+        setToast({
+          open: true,
+          message: err.message || 'Không thể tải danh sách lớp học',
+          severity: 'error',
+        })
       })
       .finally(() => {
-        if (!ignore) setLoadingClasses(false)
+        if (isCurrent()) setLoadingClasses(false)
       })
+  }, [classListScope, startClassListRequest, setToast])
 
-    return () => {
-      ignore = true
-    }
-  }, [fetchClassStudents, requestedClassId, requestedSemester])
+  useEffect(() => {
+    fetchClasses((rows) => {
+      const requestedClass = rows.find((c) => c.classId === requestedClassId)
+      const firstInSemester = rows.find((c) => c.semesterCode === requestedSemester)
+      const initialClass = requestedClass || firstInSemester || rows[0]
+      if (requestedSemester && !firstInSemester && !requestedClass) setSelectedSemester('ALL')
+      if (initialClass) setSelectedClassId(initialClass.classId)
+    })
+  }, [fetchClasses, requestedClassId, requestedSemester])
 
   // Tải danh sách giảng viên từ hệ thống
   useEffect(() => {
@@ -803,7 +773,6 @@ export default function ImportRosterFaculty() {
     setSelectedStudentIds([])
     handleClearStudentCombo()
     setAssignedResult(null)
-    fetchClassStudents(newClassId)
   }
 
   // Danh sách sinh viên sau khi lọc theo tab trạng thái và từ khóa tìm kiếm
@@ -1341,6 +1310,7 @@ export default function ImportRosterFaculty() {
       severity: 'success',
     })
     fetchClasses()
+    reloadStudents()
     return res
   }
 

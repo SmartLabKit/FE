@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from 'react'
 import {
   Box,
   Chip,
-  Container,
   Divider,
   InputAdornment,
   Paper,
@@ -224,7 +223,7 @@ export default function Roles() {
       headerTitle="Phân quyền & Vai trò hệ thống"
       headerSubtitle="Cấu hình danh mục quyền hạn chi tiết cho từng nhóm vai trò trong SmartLabKit"
     >
-      <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+      <>
         <SummaryStatCards
           variant="flush"
           columns={3}
@@ -627,7 +626,7 @@ export default function Roles() {
             {toast.message}
           </Alert>
         </Snackbar>
-      </Container>
+      </>
     </PortalLayout>
   )
 }

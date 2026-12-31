@@ -8,10 +8,10 @@ import DotStatus from '../../components/common/DotStatus'
 import { formatNumber } from './reportFormat'
 import { ReportSection, StatTile } from './reportUi'
 
-export function DashboardFrame({ title, subtitle, action, tiles, children }) {
+export function DashboardFrame({ title, subtitle, action, tiles = [], children }) {
   return (
     <PortalLayout>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 2.5 }}>
           <Box>
             <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}>{title}</Typography>
@@ -19,15 +19,17 @@ export function DashboardFrame({ title, subtitle, action, tiles, children }) {
           </Box>
           {action}
         </Stack>
-        <Grid container columns={{ xs: 1, sm: 2, lg: tiles.length }} spacing={2} sx={{ mb: 2.5 }}>
-          {tiles.map(({ key, ...tile }) => (
-            <Grid key={key} size={1}>
-              <StatTile {...tile} />
-            </Grid>
-          ))}
-        </Grid>
+        {tiles.length > 0 && (
+          <Grid container columns={{ xs: 1, sm: 2, lg: tiles.length }} spacing={2} sx={{ mb: 2.5 }}>
+            {tiles.map(({ key, ...tile }) => (
+              <Grid key={key} size={1}>
+                <StatTile {...tile} />
+              </Grid>
+            ))}
+          </Grid>
+        )}
         {children}
-      </Box>
+      </>
     </PortalLayout>
   )
 }

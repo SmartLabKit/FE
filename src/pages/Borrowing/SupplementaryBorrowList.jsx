@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   InputAdornment,
   MenuItem,
   Paper,
@@ -23,7 +22,6 @@ import {
   TextField,
   Tooltip,
   Typography,
-  useTheme,
 } from '@mui/material'
 import {
   Add as AddIcon,
@@ -33,6 +31,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import DotStatus from '../../components/common/DotStatus'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { borrowService } from '../../services/borrowService'
@@ -62,9 +63,7 @@ function isRequestOverdue(borrow) {
 export default function SupplementaryBorrowList() {
   const navigate = useNavigate()
   const location = useLocation()
-  const theme = useTheme()
   const { user } = useAuth()
-  const isDark = theme.palette.mode === 'dark'
 
   const isLecturer = user?.roleLabel === 'LECTURER' || user?.roles?.includes('Lecturer')
 
@@ -74,6 +73,11 @@ export default function SupplementaryBorrowList() {
   const [studentDataError, setStudentDataError] = useState('')
   const [borrowStatusFilter, setBorrowStatusFilter] = useState('all') // 'all' | 'active' | 'overdue' | 'history'
   const [borrowSearch, setBorrowSearch] = useState('')
+  const { tableProps: borrowTableProps, capture: captureBorrowColumns } = useStableTableColumns(borrowSearch)
+  const changeBorrowStatus = (status) => {
+    if (!loadingStudentData && status !== borrowStatusFilter) captureBorrowColumns()
+    setBorrowStatusFilter(status)
+  }
   const [lecturerProjects, setLecturerProjects] = useState([])
   const [classRequests, setClassRequests] = useState([])
   const [loadingLecturerProjects, setLoadingLecturerProjects] = useState(false)
@@ -415,7 +419,7 @@ export default function SupplementaryBorrowList() {
           : 'Theo dõi đơn mượn và mượn bổ sung'
       }
     >
-      <Container maxWidth="xl" disableGutters sx={{ maxWidth: 1240, mx: 'auto', py: 3 }}>
+      <>
         {/* Header Bar */}
         <Box sx={{ mb: isLecturer ? 0 : 3, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
           {!isLecturer && (
@@ -449,98 +453,37 @@ export default function SupplementaryBorrowList() {
         </Box>
 
         {isLecturer && (
-          <Paper
-            elevation={0}
-            sx={{
-              mb: 2,
-              borderRadius: '14px',
-              bgcolor: isDark ? '#18181B' : '#FFFFFF',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}`,
-              overflow: 'hidden',
-              display: 'grid',
-              gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-            }}
-          >
-            {[
-              {
-                label: 'Tổng đề tài',
-                value: classProjects.length.toLocaleString('vi-VN'),
-                active: projectStatusFilter === 'all',
-                dotColor: isDark ? '#60A5FA' : '#0B4F96',
-                onClick: () => { setProjectStatusFilter('all'); setProjectPage(0) },
-              },
+          <SummaryStatCards
+            size="medium"
+            items={[
+              { label: 'Tổng đề tài', value: classProjects.length, status: 'all' },
               {
                 label: 'Chờ GV duyệt',
-                value: statusCounts.pending.toLocaleString('vi-VN'),
-                color: statusCounts.pending > 0 ? (isDark ? '#FBBF24' : '#B45309') : null,
-                dotColor: statusCounts.pending > 0 ? '#F59E0B' : (isDark ? '#52525B' : '#94A3B8'),
-                active: projectStatusFilter === 'Submitted',
-                onClick: () => { setProjectStatusFilter('Submitted'); setProjectPage(0) },
+                value: statusCounts.pending,
+                color: statusCounts.pending > 0 ? '#B45309' : undefined,
+                status: 'Submitted',
               },
               {
                 label: 'Đang mượn',
-                value: statusCounts.borrowing.toLocaleString('vi-VN'),
-                color: statusCounts.borrowing > 0 ? (isDark ? '#60A5FA' : '#0B4F96') : null,
-                dotColor: isDark ? '#3B82F6' : '#0B4F96',
-                active: projectStatusFilter === 'borrow:borrowing',
-                onClick: () => { setProjectStatusFilter('borrow:borrowing'); setProjectPage(0) },
+                value: statusCounts.borrowing,
+                color: statusCounts.borrowing > 0 ? '#0B4F96' : undefined,
+                status: 'borrow:borrowing',
               },
               {
                 label: 'Quá hạn',
-                value: statusCounts.overdue.toLocaleString('vi-VN'),
-                color: statusCounts.overdue > 0 ? (isDark ? '#F87171' : '#B91C1C') : null,
-                dotColor: statusCounts.overdue > 0 ? '#EF4444' : (isDark ? '#52525B' : '#94A3B8'),
-                active: projectStatusFilter === 'borrow:overdue',
-                onClick: () => { setProjectStatusFilter('borrow:overdue'); setProjectPage(0) },
+                value: statusCounts.overdue,
+                color: statusCounts.overdue > 0 ? '#9C3434' : undefined,
+                status: 'borrow:overdue',
               },
-            ].map((kpi, idx) => (
-              <Box
-                key={kpi.label}
-                onClick={kpi.onClick}
-                sx={{
-                  px: 2.5,
-                  py: 2.25,
-                  minWidth: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  bgcolor: kpi.active ? 'action.hover' : 'transparent',
-                  transition: 'background-color 160ms ease',
-                  '&:hover': { bgcolor: 'action.hover' },
-                  borderRight: {
-                    xs: idx % 2 === 0 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
-                    md: idx < 3 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
-                  },
-                  borderBottom: {
-                    xs: idx < 2 ? `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}` : 'none',
-                    md: 'none',
-                  },
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: kpi.dotColor, flexShrink: 0 }} />
-                  <Typography sx={{ fontSize: 12, fontWeight: 500, color: isDark ? '#A1A1AA' : '#64748B' }} noWrap>
-                    {kpi.label}
-                  </Typography>
-                </Box>
-                <Typography
-                  sx={{
-                    mt: 1.5,
-                    fontSize: 'clamp(2rem, 2.5vw, 2.5rem)',
-                    fontWeight: 700,
-                    lineHeight: 1,
-                    letterSpacing: '-0.02em',
-                    color: kpi.color || (isDark ? '#FAFAFA' : '#0F172A'),
-                    fontVariantNumeric: 'tabular-nums',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {kpi.value}
-                </Typography>
-              </Box>
-            ))}
-          </Paper>
+            ].map(({ status, ...item }) => ({
+              ...item,
+              active: projectStatusFilter === status,
+              onClick: () => {
+                setProjectStatusFilter(status)
+                setProjectPage(0)
+              },
+            }))}
+          />
         )}
 
         {isLecturer && (
@@ -925,7 +868,7 @@ export default function SupplementaryBorrowList() {
                 <Button
                   size="small"
                   variant={borrowStatusFilter === 'all' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('all')}
+                  onClick={() => changeBorrowStatus('all')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Tất cả ({studentBorrowCounts.all})
@@ -933,7 +876,7 @@ export default function SupplementaryBorrowList() {
                 <Button
                   size="small"
                   variant={borrowStatusFilter === 'active' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('active')}
+                  onClick={() => changeBorrowStatus('active')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Đang xử lý ({studentBorrowCounts.active})
@@ -942,7 +885,7 @@ export default function SupplementaryBorrowList() {
                   size="small"
                   color="error"
                   variant={borrowStatusFilter === 'overdue' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('overdue')}
+                  onClick={() => changeBorrowStatus('overdue')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Quá hạn ({studentBorrowCounts.overdue})
@@ -951,7 +894,7 @@ export default function SupplementaryBorrowList() {
                   size="small"
                   color="success"
                   variant={borrowStatusFilter === 'history' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('history')}
+                  onClick={() => changeBorrowStatus('history')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Lịch sử ({studentBorrowCounts.history})
@@ -1056,7 +999,7 @@ export default function SupplementaryBorrowList() {
                 </Box>
 
                 <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                  <Table size="small">
+                  <StableColumnTable {...borrowTableProps} size="small">
                     <TableHead sx={{ bgcolor: '#fafbff' }}>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>
@@ -1142,7 +1085,7 @@ export default function SupplementaryBorrowList() {
                         </TableRow>
                       )}
                     </TableBody>
-                  </Table>
+                  </StableColumnTable>
                 </TableContainer>
               </>
             )}
@@ -1351,7 +1294,7 @@ export default function SupplementaryBorrowList() {
             refreshData()
           }}
         />
-      </Container>
+      </>
     </PortalLayout>
   )
 }

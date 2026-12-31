@@ -3,10 +3,10 @@ import { Apartment, FactCheckOutlined, NorthEast, PostAddOutlined, WarningAmber 
 import { Alert, Button, Chip, Grid, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { Link } from 'react-router-dom'
+import SummaryStatCards from '../../components/common/SummaryStatCards'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
-import { issueReportService } from '../../services/issueReportService'
 import { reportService } from '../../services/reportService'
 import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/stockDisposalService'
 import { getAllPages } from '../../utils/pagination'
@@ -156,9 +156,8 @@ export default function InventoryManagerDashboard() {
   const borrowingReportTo = '/reports?' + new URLSearchParams({ tab: 'borrowing', fromDate, toDate })
   const counts = useReport(() => reportService.getDashboard(), [revision])
   const submittedAudits = useReport(() => getAllPages(inventoryService.getInventoryAudits, { status: 'Submitted' }), [revision])
-  const pendingDisposalIssues = useReport(() => stockDisposalService.getPendingIssues(), [revision])
+  const pendingDisposalItems = useReport(stockDisposalService.getPendingItems, [revision])
   const stockAlerts = useReport(loadStockAlerts, [revision])
-  const issues = useReport(() => issueReportService.getIssueReports({ status: 'Open', page: 1, size: 1 }), [revision])
   const monthly = useMonthlyStock(counts.data, { revision })
   const labs = useReport(() => inventoryService.getLabRooms(), [revision])
   const allLabs = labs.data ?? []
@@ -175,18 +174,18 @@ export default function InventoryManagerDashboard() {
 
   const groups = [
     {
-      key: 'pendingDisposalIssues', label: 'Chờ lập phiếu', hint: 'Linh kiện chờ lập phiếu xuất hủy', tone: 'warning', icon: PostAddOutlined,
-      report: pendingDisposalIssues,
-      rows: (pendingDisposalIssues.data ?? []).map((issue) => ({
-        key: issue.issueReportId,
-        title: issue.componentName || issue.itemCode || 'Linh kiện chờ xuất hủy',
+      key: 'pendingDisposalItems', label: 'Chờ lập phiếu', hint: 'Linh kiện chờ lập phiếu xuất hủy', tone: 'warning', icon: PostAddOutlined,
+      report: pendingDisposalItems,
+      rows: (pendingDisposalItems.data ?? []).map((item) => ({
+        key: item.itemId,
+        title: item.componentName || item.itemCode || 'Linh kiện chờ xuất hủy',
         status: 'Chờ lập phiếu',
         tone: 'warning',
         icon: PostAddOutlined,
-        details: [issue.itemCode, issue.roomCode, issueTypeLabel(issue.issueType)].filter(Boolean).join(' · '),
+        details: [item.itemCode, item.roomCode, issueTypeLabel(item.issueType), item.auditId && 'Kiểm kê'].filter(Boolean).join(' · '),
         to: disposalsTo + '?' + new URLSearchParams({
           status: PENDING_DISPOSAL_ISSUE,
-          ...(issue.itemCode ? { search: issue.itemCode } : {}),
+          ...(item.itemCode ? { search: item.itemCode } : {}),
         }),
       })),
     },
@@ -215,10 +214,10 @@ export default function InventoryManagerDashboard() {
       }),
     },
   ]
-  const tiles = groups.map(({ key, label, hint, rows, count, report, icon: Icon, tone }) => ({
-    key, label, hint, color: tone + '.main', icon: <Icon fontSize="small" />,
+  const summaryItems = groups.map(({ key, label, hint, rows, count, report, tone }) => ({
+    label, hint, color: tone + '.main',
     value: key === 'stock' ? reportValue(counts, count) : reportValue(report, rows.length),
-    selected: selected === key,
+    active: selected === key,
     onClick: () => setSelected((current) => current === key ? '' : key),
   }))
   const topShortages = (stockAlerts.data ?? []).filter(({ shortage }) => shortage > 0).slice(0, 5)
@@ -228,24 +227,24 @@ export default function InventoryManagerDashboard() {
       title="Tổng quan kho"
       subtitle="Kiểm kê, xuất hủy và mức tồn linh kiện"
       action={<Chip icon={<Apartment />} label="Tất cả phòng lab" variant="outlined" sx={{ alignSelf: 'flex-start', bgcolor: 'background.paper' }} />}
-      tiles={tiles}
     >
+      <SummaryStatCards size="medium" items={summaryItems} />
       <Grid container columnSpacing={2}>
         <Grid size={{ xs: 12, lg: 7 }}>
           <DashboardWork key={selected} groups={groups} selected={selected} clear={() => setSelected('')} />
         </Grid>
         <Grid size={{ xs: 12, lg: 5 }}>
           <ReportSection title="Tồn kho và sự cố" >
-            {(counts.error || monthly.balance.error || issues.error) && (
+            {(counts.error || monthly.balance.error || pendingDisposalItems.error) && (
               <Alert severity="warning" sx={{ m: 2 }}>Một số số liệu kho và sự cố chưa tải được.</Alert>
             )}
             <StockMetrics
               counts={counts} balance={monthly.balance} balanceTo={monthly.balanceTo}
               issue={{
-                label: 'Sự cố chờ xuất hủy',
-                value: reportValue(pendingDisposalIssues, pendingDisposalIssues.data?.length),
-                to: '/issue-reports?status=Confirmed',
-                color: pendingDisposalIssues.data?.length > 0 ? 'warning.main' : undefined,
+                label: 'Linh kiện chờ xuất hủy',
+                value: reportValue(pendingDisposalItems, pendingDisposalItems.data?.length),
+                to: disposalsTo + '?status=' + PENDING_DISPOSAL_ISSUE,
+                color: pendingDisposalItems.data?.length > 0 ? 'warning.main' : undefined,
               }}
             />
           </ReportSection>

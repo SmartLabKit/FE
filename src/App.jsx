@@ -8,6 +8,7 @@ import { ColorModeProvider, isPublicLightRoute } from './context/ColorModeContex
 import RequireRole from './components/common/RequireRole'
 
 const HomePage = lazy(() => import('./pages/HomePage'))
+const AuthLayout = lazy(() => import('./pages/Auth/AuthLayout.jsx'))
 const Login = lazy(() => import('./pages/Login/Login.jsx'))
 const ForgotPassword = lazy(() => import('./pages/Auth/ForgotPassword.jsx'))
 const ResetPassword = lazy(() => import('./pages/Auth/ResetPassword.jsx'))
@@ -78,9 +79,11 @@ function App() {
               <Route path="/homepage" element={<HomePage />} />
 
               {/* Luồng Xác thực & Tài khoản (Public) */}
-              <Route path="/login" element={<Login />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route element={<AuthLayout />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+              </Route>
 
               {/* Hồ sơ cá nhân & Bảo mật (Đăng nhập) */}
               <Route path="/profile" element={<RequireRole><Profile /></RequireRole>} />

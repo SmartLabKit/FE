@@ -636,7 +636,7 @@ export default function InventoryAuditDetail() {
 
   return (
     <PortalLayout headerTitle="Phiên kiểm kê" headerSubtitle="Đếm thực tế trong tủ và đối chiếu với số trên hệ thống">
-      <Box sx={{ maxWidth: 1100, mx: 'auto' }}>
+      <>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
           <Button
             startIcon={<BackIcon />}
@@ -1338,7 +1338,7 @@ export default function InventoryAuditDetail() {
 
           </>
         )}
-      </Box>
+      </>
 
       <Dialog open={Boolean(leaveTarget)} onClose={() => !savingDraft && setLeaveTarget(null)} fullWidth maxWidth="xs">
         <DialogTitle sx={{ fontWeight: 800 }}>Bạn chưa lưu tạm</DialogTitle>

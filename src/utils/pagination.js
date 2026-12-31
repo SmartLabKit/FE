@@ -1,6 +1,5 @@
-export async function getAllPages(read, params) {
+export async function getAllPages(read, params, { size = 100 } = {}) {
   const rows = []
-  const size = 100
   for (let page = 1; ; page += 1) {
     const result = await read({ ...params, page, size })
     const items = Array.isArray(result) ? result : result?.items ?? []

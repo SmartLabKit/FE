@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { exportDisposalDocumentPdf } from '../../utils/officialDocumentPdf'
 import {
   Add as AddIcon,
@@ -15,7 +15,6 @@ import {
   Button,
   Card,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -23,6 +22,7 @@ import {
   IconButton,
   MenuItem,
   Paper,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -40,11 +40,13 @@ import SummaryStatCards from '../../components/common/SummaryStatCards'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
+import { useEntityChanged } from '../../hooks/useEntityChanged'
 import DotStatus from '../../components/common/DotStatus'
 import OriginDialog from '../../components/common/OriginDialog'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
 import { PENDING_DISPOSAL_ISSUE, stockDisposalService } from '../../services/stockDisposalService'
+import { getAllPages } from '../../utils/pagination'
 import { formatDateTime, rowsOf } from './inventoryLabels'
 
 const STATUS_MAP = {
@@ -55,7 +57,7 @@ const STATUS_MAP = {
 }
 
 const PAGE_SIZE = 10
-const ISSUE_PAGE_SIZE = 5
+const EMPTY_ROWS = []
 
 function statusChip(status) {
   const info = STATUS_MAP[status] || { label: status, color: 'default' }
@@ -70,29 +72,31 @@ export default function StockDisposals() {
   const { hasPermission } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedDisposalId = searchParams.get('open')
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
-  const [openDamagedIssues, setOpenDamagedIssues] = useState([])
-  const [pendingIssuesLoading, setPendingIssuesLoading] = useState(true)
-  const [pendingIssuesError, setPendingIssuesError] = useState('')
+  const pendingRequestRef = useRef(null)
+  const tableRef = useRef(null)
 
-  const [disposals, setDisposals] = useState([])
+  const [lists, setLists] = useState({ snapshot: null, pending: null, disposals: null })
   const [page, setPage] = useState(1)
-  const [rowsPerPage, setRowsPerPage] = useState(10)
-  const [loading, setLoading] = useState(true)
+  const [rowsPerPage, setRowsPerPage] = useState(PAGE_SIZE)
+  const [disposalReloadKey, setDisposalReloadKey] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pdfBusy, setPdfBusy] = useState(false)
 
   const [rooms, setRooms] = useState([])
   const [lostWaitDays, setLostWaitDays] = useState(7)
+  const [currentTime, setCurrentTime] = useState(Date.now)
   const [roomFilter, setRoomFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState(() => {
     const status = searchParams.get('status')
     return status === PENDING_DISPOSAL_ISSUE || status === 'Pending' ? status : ''
   })
+  const [savedTableLayout, setSavedTableLayout] = useState(null)
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -120,51 +124,75 @@ export default function StockDisposals() {
   const [detailError, setDetailError] = useState('')
   const [reviewing, setReviewing] = useState(false)
 
-  const loadDisposals = useCallback(async () => {
-    if (statusFilter === PENDING_DISPOSAL_ISSUE) {
-      setDisposals([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    setError('')
-    try {
-      const data = await stockDisposalService.getDisposals({
-        roomId: roomFilter || undefined,
-        status: statusFilter || undefined,
-        search: search.trim() || undefined,
-        page: 1,
-        size: 200,
-      })
-      setDisposals(rowsOf(data))
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [roomFilter, statusFilter, search])
+  const searchQuery = search.trim()
+  const scope = JSON.stringify([roomFilter, searchQuery])
+  const reloadDisposals = useCallback(() => setDisposalReloadKey((key) => key + 1), [])
+  useEntityChanged(reloadDisposals)
+
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigationType])
 
   useEffect(() => {
-    loadDisposals()
-  }, [loadDisposals])
+    let active = true
+    const timer = window.setTimeout(() => {
+      // The pending items are filtered locally. Only a refresh needs to fetch them again.
+      if (pendingRequestRef.current?.key !== disposalReloadKey) {
+        const promise = stockDisposalService.getPendingItems().then(
+          (rows) => ({ rows, error: '' }),
+          () => ({ rows: null, error: 'Không thể tải danh sách linh kiện chờ lập phiếu xuất hủy.' }),
+        )
+        pendingRequestRef.current = { key: disposalReloadKey, promise }
+      }
+      const pendingRequest = pendingRequestRef.current.promise
+      const disposalRequest = getAllPages(stockDisposalService.getDisposals, {
+        roomId: roomFilter || undefined,
+        search: searchQuery || undefined,
+      }).then(
+        (rows) => ({ scope, rows, error: '' }),
+        (err) => ({ scope, rows: null, error: err.message }),
+      )
 
-  const loadPendingDamagedIssues = useCallback(async () => {
-    setPendingIssuesLoading(true)
-    setPendingIssuesError('')
-    try {
-      setOpenDamagedIssues(await stockDisposalService.getPendingIssues())
-    } catch {
-      setOpenDamagedIssues([])
-      setPendingIssuesError('Không thể tải danh sách linh kiện chờ lập phiếu xuất hủy.')
-    } finally {
-      setPendingIssuesLoading(false)
+      pendingRequest.then((pending) => {
+        if (active) setLists((previous) => previous.pending === pending ? previous : { ...previous, pending })
+      })
+      disposalRequest.then((disposals) => {
+        if (active) setLists((previous) => ({ ...previous, disposals }))
+      })
+
+      // Publish both lists together so an item moving between them is only shown once.
+      Promise.all([pendingRequest, disposalRequest]).then(([pending, disposals]) => {
+        if (!active) return
+        setLists((previous) => {
+          const last = previous.snapshot
+          const refreshFailed = Boolean(pending.error || disposals.error)
+          const keepPreviousRows = refreshFailed && last?.scope === scope && last.pending.rows != null && last.disposals.rows != null
+          return {
+            ...previous,
+            snapshot: {
+              scope,
+              pending: { ...pending, rows: keepPreviousRows ? last.pending.rows : pending.rows },
+              disposals: { ...disposals, rows: keepPreviousRows ? last.disposals.rows : disposals.rows },
+            },
+          }
+        })
+      })
+    }, 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
     }
-  }, [])
+  }, [roomFilter, searchQuery, scope, disposalReloadKey])
+
+  const currentSnapshot = lists.snapshot?.scope === scope ? lists.snapshot : null
+  const disposalList = currentSnapshot?.disposals ?? (lists.disposals?.scope === scope ? lists.disposals : null)
+  const pendingList = lists.snapshot?.pending ?? lists.pending
+  const disposals = disposalList?.rows ?? EMPTY_ROWS
+  const pendingRows = pendingList?.rows ?? EMPTY_ROWS
 
   useEffect(() => {
     inventoryService.getLabRooms().then((data) => setRooms(rowsOf(data))).catch(() => {})
     stockDisposalService.getLostWaitDays().then(setLostWaitDays).catch(() => {})
-    loadPendingDamagedIssues()
     const loadAllComponents = async () => {
       try {
         const all = await inventoryService.getComponents()
@@ -174,7 +202,12 @@ export default function StockDisposals() {
       }
     }
     loadAllComponents()
-  }, [loadPendingDamagedIssues])
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   // Khi mở dialog lập phiếu, tải danh sách tất cả tủ để map nhanh mã con -> phòng lab
   useEffect(() => {
@@ -310,10 +343,10 @@ export default function StockDisposals() {
     }
   }, [])
 
-  const openCreateFromIssue = useCallback(async (rawIssue) => {
+  const openCreateForItem = useCallback(async (rawIssue) => {
     if (!rawIssue) return
     let issue = rawIssue
-    if ((!issue.cabinetId || !issue.componentId) && issue.issueReportId) {
+    if ((!issue.cabinetId || !issue.componentId || !issue.roomId) && issue.issueReportId) {
       try {
         const detailData = await issueReportService.getIssueReport(issue.issueReportId)
         issue = {
@@ -324,32 +357,32 @@ export default function StockDisposals() {
           itemId: issue.itemId || issue.componentItemId || detailData?.componentItemId || detailData?.item?.itemId || '',
           itemCode: issue.itemCode || detailData?.itemCode || detailData?.item?.itemCode || '',
           serialNumber: issue.serialNumber || detailData?.item?.serialNumber || '',
-          status: detailData?.item?.status || 'Damaged',
+          itemStatus: detailData?.item?.status || issue.itemStatus,
         }
       } catch {
         // fallback to rawIssue
       }
     }
 
-    const typeLabel = issue.issueType === 'Lost' ? 'Mất' : 'Hư hỏng'
-    const targetRoomId = issue.roomId || rooms[0]?.roomId || ''
+    const targetRoomId = issue.roomId || ''
     const targetCompId = issue.componentId || ''
     const targetCabId = issue.cabinetId || ''
     const itemId = issue.itemId || issue.componentItemId || ''
 
     setCreateRoomId(targetRoomId)
-    setCreateReason(
-      issue.issueType === 'Lost'
-        ? `Xuất mất mát tài sản: ${issue.description || ''}`.trim()
-        : `Xuất hủy theo sự cố (${typeLabel}): ${issue.description || ''}`.trim(),
-    )
+    if (issue.auditId) {
+      setCreateReason(`Xuất thiếu hụt kiểm kê (${issue.roomCode || 'Lab'})`)
+    } else {
+      const reason = issue.issueType === 'Lost' ? 'Xuất mất mát tài sản' : 'Xuất hủy thiết bị hư hỏng'
+      setCreateReason(`${reason}: ${issue.description || issue.itemCode || ''}`.trim())
+    }
     setCreateNote('')
     setLines([{
       componentId: targetCompId,
       cabinetId: targetCabId,
       itemId,
       quantity: 1,
-      note: '',
+      note: issue.auditId ? 'Thiếu hụt kiểm kê' : '',
     }])
     if (itemId && issue.itemCode) {
       setRoomItems([{
@@ -358,7 +391,7 @@ export default function StockDisposals() {
         serialNumber: issue.serialNumber || '',
         componentId: targetCompId,
         cabinetId: targetCabId,
-        status: issue.status || 'Damaged',
+        status: issue.itemStatus || (issue.issueType === 'Lost' ? 'Lost' : 'Damaged'),
       }])
     } else {
       setRoomItems([])
@@ -367,7 +400,7 @@ export default function StockDisposals() {
     if (targetRoomId && targetCompId) {
       loadComponentItemsForLine(targetRoomId, targetCompId, targetCabId)
     }
-  }, [rooms, loadComponentItemsForLine])
+  }, [loadComponentItemsForLine])
 
   useEffect(() => {
     const fromIssue = location.state?.fromIssue
@@ -376,7 +409,7 @@ export default function StockDisposals() {
 
     if (fromIssue) {
       consumedIssueRef.current = true
-      openCreateFromIssue(fromIssue)
+      openCreateForItem(fromIssue)
       navigate(location.pathname, { replace: true, state: null })
       return
     }
@@ -419,7 +452,7 @@ export default function StockDisposals() {
       setCreateOpen(true)
       navigate(location.pathname, { replace: true, state: null })
     }
-  }, [location.state, location.pathname, navigate, rooms, openCreateFromIssue, loadComponentItemsForLine])
+  }, [location.state, location.pathname, navigate, rooms, openCreateForItem, loadComponentItemsForLine])
 
   const openCreateDialog = () => {
     setCreateRoomId(rooms[0]?.roomId || '')
@@ -453,8 +486,7 @@ export default function StockDisposals() {
       await stockDisposalService.createDisposal(payload)
       setCreateOpen(false)
       setNotice('Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.')
-      loadDisposals()
-      loadPendingDamagedIssues()
+      reloadDisposals()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -497,7 +529,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.approveDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã duyệt phiếu xuất hủy ${updated.disposalCode}`)
-      loadDisposals()
+      reloadDisposals()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -513,7 +545,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.rejectDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã từ chối phiếu xuất hủy ${updated.disposalCode}`)
-      loadDisposals()
+      reloadDisposals()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -533,8 +565,7 @@ export default function StockDisposals() {
       const updated = await stockDisposalService.cancelDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã hủy phiếu xuất hủy ${updated.disposalCode} và hoàn lại tồn kho`)
-      loadDisposals()
-      loadPendingDamagedIssues()
+      reloadDisposals()
     } catch (err) {
       setDetailError(err.message || 'Không thể hủy phiếu xuất hủy')
     } finally {
@@ -551,29 +582,28 @@ export default function StockDisposals() {
     }
   }
 
-  const filteredPendingIssues = useMemo(() => {
-    const selectedRoomCode = rooms.find((r) => r.roomId === roomFilter)?.roomCode || ''
-    const q = search.trim().toLowerCase()
+  const filteredPendingItems = useMemo(() => {
+    const q = searchQuery.toLowerCase()
     const toVnYmd = (value) => {
       if (!value) return ''
       const date = new Date(value)
       if (Number.isNaN(date.getTime())) return ''
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(date)
     }
-    return openDamagedIssues.filter((issue) => {
-      if (selectedRoomCode && issue.roomCode !== selectedRoomCode) return false
+    return pendingRows.filter((item) => {
+      if (roomFilter && item.roomId !== roomFilter) return false
       if (q) {
-        const hay = `${issue.itemCode || ''} ${issue.componentName || ''} ${issue.description || ''} ${issue.reportedBy?.fullName || ''}`.toLowerCase()
-        if (!hay.includes(q)) return false
+        const searchable = [item.itemCode, item.componentName, item.description, item.reportedBy?.fullName].join(' ').toLowerCase()
+        if (!searchable.includes(q)) return false
       }
       if (fromDate || toDate) {
-        const ymd = toVnYmd(issue.reportedAt || issue.createdAt)
+        const ymd = toVnYmd(item.recordedAt)
         if (fromDate && ymd < fromDate) return false
         if (toDate && ymd > toDate) return false
       }
       return true
     })
-  }, [openDamagedIssues, rooms, roomFilter, search, fromDate, toDate])
+  }, [pendingRows, roomFilter, searchQuery, fromDate, toDate])
 
   const displayedDisposals = useMemo(() => {
     const toVnYmd = (value) => {
@@ -618,14 +648,53 @@ export default function StockDisposals() {
     }
   }
 
-  const pendingIssueCount = pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : openDamagedIssues.length.toLocaleString('vi-VN')
+  const pendingItemsError = pendingList?.error
+  const pendingItemCount = pendingList?.rows ? filteredPendingItems.length.toLocaleString('vi-VN') : pendingItemsError ? '—' : '…'
+  const totalEntryCount = !currentSnapshot ? '…' : currentSnapshot.disposals.rows && currentSnapshot.pending.rows
+    ? (displayedDisposals.length + filteredPendingItems.length).toLocaleString('vi-VN') : '—'
+  const entriesLoading = statusFilter === PENDING_DISPOSAL_ISSUE ? !pendingList : statusFilter ? !disposalList : !currentSnapshot
+  const tableLayoutKey = JSON.stringify([scope, fromDate, toDate, rowsPerPage])
+  const statusTableLayout = savedTableLayout?.key === tableLayoutKey ? savedTableLayout : null
+
+  useLayoutEffect(() => {
+    const container = tableRef.current?.parentElement
+    if (!statusTableLayout || !container || typeof ResizeObserver === 'undefined') return undefined
+
+    const observer = new ResizeObserver(() => {
+      if (Math.round(container.getBoundingClientRect().width) !== statusTableLayout.containerWidth) {
+        setSavedTableLayout((previous) => previous === statusTableLayout ? null : previous)
+      }
+    })
+    observer.observe(container, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [statusTableLayout])
+
+  const changeStatusFilter = (nextStatus) => {
+    const table = tableRef.current
+    const heading = table?.tHead?.rows[0]
+    if (nextStatus !== statusFilter && !entriesLoading && table?.offsetWidth && heading) {
+      const bounds = table.getBoundingClientRect()
+      const containerBounds = table.parentElement.getBoundingClientRect()
+      setSavedTableLayout({
+        key: tableLayoutKey,
+        containerWidth: Math.round(containerBounds.width),
+        tableWidth: bounds.width,
+        columnWidths: Array.from(heading.cells, (cell) => cell.getBoundingClientRect().width),
+      })
+    }
+    setStatusFilter(nextStatus)
+    setPage(1)
+  }
 
   const combinedEntries = useMemo(() => {
     const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
     const showDisposals = statusFilter !== PENDING_DISPOSAL_ISSUE
+    const matchingDisposals = showDisposals
+      ? displayedDisposals.filter((row) => !statusFilter || row.status === statusFilter)
+      : []
     return [
-      ...(showPending ? filteredPendingIssues.map((issue) => ({ kind: 'pending', data: issue })) : []),
-      ...(showDisposals ? displayedDisposals.map((row) => ({ kind: 'disposal', data: row })) : []),
+      ...(showPending ? filteredPendingItems.map((item) => ({ kind: 'pending', data: item })) : []),
+      ...matchingDisposals.map((row) => ({ kind: 'disposal', data: row })),
     ].sort((a, b) => {
       const codeOf = (e) => (e.kind === 'pending' ? e.data.itemCode || '' : e.data.disposalCode || '')
       const qtyOf = (e) => (e.kind === 'pending' ? 1 : Number(e.data.totalQuantity ?? e.data.itemCount ?? 0))
@@ -633,7 +702,7 @@ export default function StockDisposals() {
         const raw = e.kind === 'pending' ? e.data.purchasePrice : e.data.totalValue
         return raw != null ? Number(raw) : null
       }
-      const timeOf = (e) => new Date((e.kind === 'pending' ? (e.data.reportedAt || e.data.createdAt) : e.data.createdAt) || 0).getTime()
+      const timeOf = (e) => new Date((e.kind === 'pending' ? e.data.recordedAt : e.data.createdAt) || 0).getTime()
       let cmp = 0
       if (sortBy === 'disposalCode') cmp = String(codeOf(a)).localeCompare(String(codeOf(b)))
       else if (sortBy === 'itemCount') cmp = qtyOf(a) - qtyOf(b)
@@ -647,7 +716,7 @@ export default function StockDisposals() {
       } else cmp = timeOf(a) - timeOf(b)
       return sortDir === 'asc' ? cmp : -cmp
     })
-  }, [statusFilter, filteredPendingIssues, displayedDisposals, sortBy, sortDir])
+  }, [statusFilter, filteredPendingItems, displayedDisposals, sortBy, sortDir])
 
   const safeCombinedPage = Math.min(page, Math.max(1, Math.ceil(combinedEntries.length / rowsPerPage)))
   const pagedCombinedEntries = useMemo(() => {
@@ -655,56 +724,78 @@ export default function StockDisposals() {
     return combinedEntries.slice(startIdx, startIdx + rowsPerPage)
   }, [combinedEntries, safeCombinedPage, rowsPerPage])
 
+  const renderPendingAction = (item) => {
+    const isLost = item.itemStatus === 'Lost'
+    const dayMs = 86_400_000
+    const remainingDays = isLost && item.lostAt && lostWaitDays > 0
+      ? Math.max(0, Math.ceil((Date.parse(item.lostAt) + lostWaitDays * dayMs - currentTime) / dayMs))
+      : 0
+    return (
+      <Button
+        size="small"
+        variant="outlined"
+        color={isLost ? 'error' : 'warning'}
+        disabled={remainingDays > 0}
+        title={remainingDays > 0 ? `Đang chờ tìm lại, còn ${remainingDays} ngày` : 'Lập phiếu xuất hủy'}
+        onClick={() => openCreateForItem(item)}
+        sx={(theme) => ({
+          textTransform: 'none',
+          fontWeight: 700,
+          whiteSpace: 'nowrap',
+          px: 1.25,
+          ...(theme.palette.mode === 'dark' && {
+            bgcolor: 'rgba(248,113,113,0.10)',
+            border: '1px solid rgba(248,113,113,0.32)',
+            color: '#FCA5A5',
+            '&:hover': {
+              bgcolor: 'rgba(248,113,113,0.18)',
+              borderColor: 'rgba(248,113,113,0.42)',
+            },
+          }),
+        })}
+      >
+        {remainingDays > 0 ? `Chờ ${remainingDays} ngày` : 'Lập phiếu'}
+      </Button>
+    )
+  }
+
   return (
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {pendingIssuesError && <Alert severity="error" sx={{ mb: 2 }}>{pendingIssuesError}</Alert>}
+        {disposalList?.error && <Alert severity="error" sx={{ mb: 2 }}>{disposalList.error}</Alert>}
+        {pendingItemsError && <Alert severity="error" sx={{ mb: 2 }}>{pendingItemsError}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
-          variant="flush"
+          size="medium"
           items={[
             {
               label: 'Tổng danh sách',
-              value: (
-                displayedDisposals.length + (pendingIssuesLoading || pendingIssuesError ? 0 : filteredPendingIssues.length)
-              ).toLocaleString('vi-VN'),
+              value: totalEntryCount,
               active: statusFilter === '',
-              onClick: () => {
-                setStatusFilter('')
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(''),
             },
             {
               label: 'Chờ lập phiếu',
-              value: pendingIssuesLoading ? '…' : pendingIssuesError ? '—' : filteredPendingIssues.length.toLocaleString('vi-VN'),
+              value: pendingItemCount,
               color: '#B45309',
               active: statusFilter === PENDING_DISPOSAL_ISSUE,
-              onClick: () => {
-                setStatusFilter((prev) => (prev === PENDING_DISPOSAL_ISSUE ? '' : PENDING_DISPOSAL_ISSUE))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === PENDING_DISPOSAL_ISSUE ? '' : PENDING_DISPOSAL_ISSUE),
             },
             {
               label: 'Hoàn tất',
               value: displayedDisposals.filter((d) => d.status === 'Completed').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
               active: statusFilter === 'Completed',
-              onClick: () => {
-                setStatusFilter((prev) => (prev === 'Completed' ? '' : 'Completed'))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === 'Completed' ? '' : 'Completed'),
             },
             {
               label: 'Đã hủy',
               value: displayedDisposals.filter((d) => d.status === 'Cancelled').length.toLocaleString('vi-VN'),
               color: '#64748B',
               active: statusFilter === 'Cancelled',
-              onClick: () => {
-                setStatusFilter((prev) => (prev === 'Cancelled' ? '' : 'Cancelled'))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === 'Cancelled' ? '' : 'Cancelled'),
             },
           ]}
         />
@@ -738,12 +829,12 @@ export default function StockDisposals() {
               size="small"
               label="Trạng thái"
               value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+              onChange={(e) => changeStatusFilter(e.target.value)}
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-              sx={{ minWidth: 145 }}
+              sx={{ width: { xs: '100%', sm: 190 } }}
             >
               <MenuItem value="">Tất cả</MenuItem>
-              <MenuItem value={PENDING_DISPOSAL_ISSUE}>Chờ lập phiếu ({pendingIssueCount})</MenuItem>
+              <MenuItem value={PENDING_DISPOSAL_ISSUE}>Chờ lập phiếu ({pendingItemCount})</MenuItem>
               <MenuItem value="Completed">Hoàn tất</MenuItem>
               <MenuItem value="Cancelled">Đã hủy</MenuItem>
             </TextField>
@@ -800,60 +891,46 @@ export default function StockDisposals() {
           </Button>
         </Stack>
 
-        <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
+        <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none', overflowAnchor: 'none' }}>
           {/* Dạng thẻ gọn cho mobile */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
-            {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} /></Box>
+            {entriesLoading ? (
+              Array.from({ length: rowsPerPage }, (_, index) => (
+                <Paper key={index} variant="outlined" aria-hidden="true" sx={{ p: 1.5, borderRadius: 2, minHeight: statusFilter === PENDING_DISPOSAL_ISSUE ? 126 : 91 }}>
+                  <Skeleton width="50%" />
+                  <Skeleton width="75%" />
+                  <Skeleton width="65%" />
+                </Paper>
+              ))
             ) : pagedCombinedEntries.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
                 {statusFilter === PENDING_DISPOSAL_ISSUE
-                  ? pendingIssuesError || 'Không có sự cố nào chờ lập phiếu xuất hủy.'
+                  ? pendingItemsError || 'Không có linh kiện nào chờ lập phiếu xuất hủy.'
                   : 'Chưa có phiếu xuất hủy nào.'}
               </Typography>
             ) : (
               pagedCombinedEntries.map((entry) => {
                 if (entry.kind === 'pending') {
-                  const issue = entry.data
+                  const item = entry.data
                   return (
-                    <Paper key={`m-pending-${issue.issueReportId}`} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                    <Paper key={`m-pending-${item.itemId}`} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
-                          {issue.itemCode || '—'}
+                          {item.itemCode || '—'}
                         </Typography>
                         <DotStatus color="warning" label="Chờ lập phiếu" />
                       </Box>
                       <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                        {issue.componentName || '—'}
+                        {item.componentName || '—'}
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                        {[issue.roomCode, issue.reportedBy?.fullName, formatDateTime(issue.reportedAt || issue.createdAt)].filter(Boolean).join(' · ')}
+                        {[item.roomCode, item.auditId ? 'Kiểm kê' : item.reportedBy?.fullName, formatDateTime(item.recordedAt)].filter(Boolean).join(' · ')}
                       </Typography>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
                         <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                          {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
+                          {item.purchasePrice != null ? `${Number(item.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
                         </Typography>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          color="warning"
-                          onClick={() => openCreateFromIssue(issue)}
-                          sx={(theme) => ({
-                            textTransform: 'none',
-                            fontWeight: 700,
-                            ...(theme.palette.mode === 'dark' && {
-                              bgcolor: 'rgba(248,113,113,0.10)',
-                              border: '1px solid rgba(248,113,113,0.32)',
-                              color: '#FCA5A5',
-                              '&:hover': {
-                                bgcolor: 'rgba(248,113,113,0.18)',
-                                borderColor: 'rgba(248,113,113,0.42)',
-                              },
-                            }),
-                          })}
-                        >
-                          Lập phiếu
-                        </Button>
+                        {renderPendingAction(item)}
                       </Box>
                     </Paper>
                   )
@@ -883,8 +960,21 @@ export default function StockDisposals() {
               })
             )}
           </Box>
-          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
+          <TableContainer sx={{
+            display: { xs: 'none', md: 'block' },
+            ...(entriesLoading && { overflowY: 'hidden' }),
+          }}>
+            <Table ref={tableRef} size="small" sx={{
+              '& th, & td': { px: 1.25 },
+              '& .MuiTableBody-root .MuiTableRow-root': { animation: 'none' },
+              ...(entriesLoading && { '& tbody td': { height: 52 } }),
+              ...(statusTableLayout && { tableLayout: 'fixed', width: statusTableLayout.tableWidth }),
+            }}>
+              {statusTableLayout && (
+                <colgroup>
+                  {statusTableLayout.columnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+                </colgroup>
+              )}
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 36 }}>#</TableCell>
@@ -930,8 +1020,8 @@ export default function StockDisposals() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {loading || (pendingIssuesLoading && (!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE)) ? (
-                  <TableSkeletonRows columns={8} rows={6} />
+                {entriesLoading ? (
+                  <TableSkeletonRows columns={8} rows={rowsPerPage} withIconColumn={-1} />
                 ) : (() => {
                   const combined = combinedEntries
                   if (combined.length === 0) {
@@ -939,7 +1029,7 @@ export default function StockDisposals() {
                       <TableRow>
                         <TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                           {statusFilter === PENDING_DISPOSAL_ISSUE
-                            ? pendingIssuesError || 'Không có sự cố nào chờ lập phiếu xuất hủy.'
+                            ? pendingItemsError || 'Không có linh kiện nào chờ lập phiếu xuất hủy.'
                             : 'Chưa có phiếu xuất hủy nào.'}
                         </TableCell>
                       </TableRow>
@@ -949,22 +1039,22 @@ export default function StockDisposals() {
                   const pagedRows = pagedCombinedEntries
                   return pagedRows.map((entry, rowIndex) => {
                     if (entry.kind === 'pending') {
-                      const issue = entry.data
+                      const item = entry.data
                       return (
-                        <TableRow key={`pending-${issue.issueReportId}`} hover>
+                        <TableRow key={`pending-${item.itemId}`} hover>
                           <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{startIdx + rowIndex + 1}</TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
                             <Typography sx={{ fontWeight: 700, fontSize: 13, color: 'text.primary' }}>
-                              {issue.itemCode || '—'}
+                              {item.itemCode || '—'}
                             </Typography>
                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.3 }}>
-                              {issue.roomCode || '—'}
+                              {[item.roomCode, item.auditId && 'Kiểm kê'].filter(Boolean).join(' · ') || '—'}
                             </Typography>
                           </TableCell>
                           <TableCell sx={{ maxWidth: 280 }}>
                             <Typography
                               variant="body2"
-                              title={issue.componentName || ''}
+                              title={item.componentName || ''}
                               sx={{
                                 fontWeight: 600,
                                 color: 'text.primary',
@@ -974,63 +1064,25 @@ export default function StockDisposals() {
                                 overflow: 'hidden',
                               }}
                             >
-                              {issue.componentName || '—'}
+                              {item.componentName || '—'}
                             </Typography>
                           </TableCell>
                           <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                             <Chip size="small" color="info" label="1" sx={{ fontSize: 11 }} />
                           </TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: issue.purchasePrice != null ? 'text.primary' : 'text.secondary' }}>
-                            {issue.purchasePrice != null ? `${Number(issue.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
+                          <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap', color: item.purchasePrice != null ? 'text.primary' : 'text.secondary' }}>
+                            {item.purchasePrice != null ? `${Number(item.purchasePrice).toLocaleString('vi-VN')} ₫` : '—'}
                           </TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
                             <Typography variant="body2" sx={{ fontSize: 12.5, color: 'text.primary' }}>
-                              {formatDateTime(issue.reportedAt || issue.createdAt)}
+                              {formatDateTime(item.recordedAt)}
                             </Typography>
                           </TableCell>
                           <TableCell sx={{ whiteSpace: 'nowrap' }}>
                             <DotStatus color="warning" label="Chờ lập phiếu" />
                           </TableCell>
                           <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                            {(() => {
-                              const isLost = issue.issueType === 'Lost'
-                              const reportedMs = new Date(issue.reportedAt || issue.createdAt || 0).getTime()
-                              const eligibleMs = reportedMs + lostWaitDays * 86400000
-                              const remainingDays = isLost && lostWaitDays > 0 && reportedMs > 0 && Date.now() < eligibleMs
-                                ? Math.max(1, Math.ceil((eligibleMs - Date.now()) / 86400000))
-                                : 0
-                              return (
-                                <Button
-                                  size="small"
-                                  variant="outlined"
-                                  color={isLost ? 'error' : 'warning'}
-                                  disabled={remainingDays > 0}
-                                  title={
-                                    remainingDays > 0
-                                      ? `Đang chờ tìm lại (${lostWaitDays} ngày từ khi báo thất lạc, còn ${remainingDays} ngày)`
-                                      : 'Lập phiếu xuất hủy'
-                                  }
-                                  onClick={() => openCreateFromIssue(issue)}
-                                  sx={(theme) => ({
-                                    textTransform: 'none',
-                                    fontWeight: 700,
-                                    whiteSpace: 'nowrap',
-                                    px: 1.25,
-                                    ...(theme.palette.mode === 'dark' && {
-                                      bgcolor: 'rgba(248,113,113,0.10)',
-                                      border: '1px solid rgba(248,113,113,0.32)',
-                                      color: '#FCA5A5',
-                                      '&:hover': {
-                                        bgcolor: 'rgba(248,113,113,0.18)',
-                                        borderColor: 'rgba(248,113,113,0.42)',
-                                      },
-                                    }),
-                                  })}
-                                >
-                                  {remainingDays > 0 ? `Chờ ${remainingDays} ngày` : 'Lập phiếu'}
-                                </Button>
-                              )
-                            })()}
+                            {renderPendingAction(item)}
                           </TableCell>
                         </TableRow>
                       )
@@ -1117,32 +1169,23 @@ export default function StockDisposals() {
               </TableBody>
             </Table>
           </TableContainer>
-          {(() => {
-            const totalCount =
-              (statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === '' ? filteredPendingIssues.length : 0) +
-              (statusFilter !== PENDING_DISPOSAL_ISSUE ? displayedDisposals.length : 0)
-            if (totalCount === 0) return null
-            const safePage = Math.min(page, Math.max(1, Math.ceil(totalCount / rowsPerPage)))
-            return (
-              <TablePagination
-                component="div"
-                count={totalCount}
-                page={safePage - 1}
-                onPageChange={(_, nextPage) => setPage(nextPage + 1)}
-                rowsPerPage={rowsPerPage}
-                onRowsPerPageChange={(e) => {
-                  setRowsPerPage(parseInt(e.target.value, 10))
-                  setPage(1)
-                }}
-                rowsPerPageOptions={[10, 20, 50]}
-                labelRowsPerPage="Số dòng/trang:"
-                labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-                sx={{ borderTop: '1px solid', borderColor: 'divider' }}
-              />
-            )
-          })()}
+          <TablePagination
+            component="div"
+            count={entriesLoading ? 0 : combinedEntries.length}
+            page={entriesLoading ? 0 : safeCombinedPage - 1}
+            onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(parseInt(e.target.value, 10))
+              setPage(1)
+            }}
+            rowsPerPageOptions={[10, 20, 50]}
+            labelRowsPerPage="Số dòng/trang:"
+            labelDisplayedRows={({ from, to, count }) => entriesLoading ? 'Đang tải…' : `${from}–${to} / ${count}`}
+            sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+          />
         </Card>
-      </Box>
+      </>
 
       {/* Dialog lập phiếu xuất hủy */}
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>

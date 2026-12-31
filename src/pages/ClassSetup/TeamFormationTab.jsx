@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DotStatus from '../../components/common/DotStatus'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import {
@@ -47,6 +47,7 @@ import { academicService } from '../../services/academicService'
 import { extractErrorMessage } from '../../services/api'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useScopedRequest } from '../../hooks/useScopedRequest'
 import AutoAssignDialog from './AutoAssignDialog'
 
 /** 17 bạn, tối đa 4 → [4, 4, 3, 3, 3]; null khi không chia được theo cỡ nhóm (BE cũng chặn). */
@@ -232,6 +233,8 @@ export default function TeamFormationTab({
   const [classStudents, setClassStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [pageError, setPageError] = useState('')
+  const hasOverview = useRef(false)
+  const startOverviewRequest = useScopedRequest(classId)
 
   // State form Cấu hình nhóm (Khối 3)
   const [minTeamSize, setMinTeamSize] = useState('')
@@ -255,71 +258,53 @@ export default function TeamFormationTab({
   const [selectedTeamForMove, setSelectedTeamForMove] = useState(null)
   const [manualAssignOpen, setManualAssignOpen] = useState(false)
 
-  /**
-   * Tải tổng quan chia nhóm duy nhất 1 lần khi tab mount (hoặc khi classId thay đổi)
-   */
-  useEffect(() => {
-    let active = true
-
-    if (!classId) return
-
-    const fetchOverview = async () => {
-      setLoading(true)
-      setPageError('')
-      setSettingsError('')
-      setSettingsSuccess('')
-      setSelectedStudentIds([])
-      try {
-        const [data, studentList] = await Promise.all([
-          getTeamFormationOverview(classId),
-          academicService.getClassStudents(classId).catch(() => []),
-        ])
-        if (active && data) {
-          setOverview(data)
-          setClassStudents(Array.isArray(studentList) ? studentList : [])
-          setMinTeamSize(data.minTeamSize !== null && data.minTeamSize !== undefined ? data.minTeamSize : '')
-          setMaxTeamSize(data.maxTeamSize !== null && data.maxTeamSize !== undefined ? data.maxTeamSize : '')
-          setDeadline(toDatetimeLocalInput(data.deadline))
-        }
-      } catch (err) {
-        if (active) {
-          setPageError(extractErrorMessage(err, 'Không thể tải thông tin chia nhóm của lớp'))
-        }
-      } finally {
-        if (active) {
-          setLoading(false)
-        }
-      }
-    }
-
-    fetchOverview()
-
-    return () => {
-      active = false
-    }
-  }, [classId])
-
-  // Tải lại sau khi thay đổi (hoặc khi sinh viên vừa đổi nhóm), giữ nguyên ô cấu hình đang nhập
+  // Dùng chung một luồng tải cho lần đầu và khi làm mới dữ liệu.
   const reload = useCallback(() => {
     if (!classId) return
-    Promise.all([
+    const isCurrent = startOverviewRequest(classId)
+    if (!isCurrent) return
+
+    return Promise.all([
       getTeamFormationOverview(classId),
-      academicService.getClassStudents(classId).catch(() => []),
+      academicService.getClassStudents(classId).catch((err) => {
+        if (hasOverview.current) throw err
+        return []
+      }),
     ])
       .then(([data, studentList]) => {
+        if (!isCurrent()) return
+        setPageError('')
         if (!data) return
+
         const nextStudents = Array.isArray(studentList) ? studentList : []
         const merged = mergeTeamOverviewStudents(data, nextStudents)
         setOverview(data)
         setClassStudents(nextStudents)
+        if (!hasOverview.current) {
+          setMinTeamSize(data.minTeamSize ?? '')
+          setMaxTeamSize(data.maxTeamSize ?? '')
+          setDeadline(toDatetimeLocalInput(data.deadline))
+          hasOverview.current = true
+        }
         setSelectedStudentIds((previous) =>
           previous.filter((id) =>
             merged.unassignedStudents.some((student) => student.studentProfileId === id && !isNotActivated(student))
           )
         )
       })
-      .catch(() => {})
-  }, [classId])
+      .catch((err) => {
+        if (isCurrent() && !hasOverview.current) {
+          setPageError(extractErrorMessage(err, 'Không thể tải thông tin chia nhóm của lớp'))
+        }
+      })
+      .finally(() => {
+        if (isCurrent()) setLoading(false)
+      })
+  }, [classId, startOverviewRequest])
+
+  useEffect(() => {
+    reload()
+  }, [reload])
   useEntityChanged(reload)
 
   const mergedStudents = useMemo(
@@ -380,6 +365,8 @@ export default function TeamFormationTab({
         setSettingsError('')
         try {
           const data = await closeTeamFormation(classId)
+          // Phản hồi ghi mới hơn các lượt đọc bắt đầu trước khi lưu.
+          if (!startOverviewRequest(classId)) return
           setOverview(data)
           setDeadline(toDatetimeLocalInput(data.deadline))
         } catch (closeError) {
@@ -474,6 +461,7 @@ export default function TeamFormationTab({
 
     try {
       const data = await updateTeamSettings(classId, payload)
+      if (!startOverviewRequest(classId)) return
       setOverview(data)
       setSettingsSuccess('Đã lưu, sinh viên trong lớp được báo.')
     } catch (err) {

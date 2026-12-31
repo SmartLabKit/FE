@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTableSort } from '../../hooks/useTableSort'
 import { Close as CloseIcon, FactCheck as AuditIcon } from '@mui/icons-material'
 import {
   Alert,
   Box,
   Button,
-  Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -16,7 +14,6 @@ import {
   Paper,
   Select,
   Stack,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -33,15 +30,19 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
-import { AUDIT_STATUSES, auditStatusOf, formatDateTime, rowsOf } from './inventoryLabels'
+import { AUDIT_STATUSES, auditStatusOf, formatDateTime } from './inventoryLabels'
 import { labLabel } from '../../utils/labLabel'
+import { getAllPages } from '../../utils/pagination'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 
 const PAGE_SIZE = 10
 const headCellSx = { fontWeight: 700, color: 'text.primary' }
+const hasUnresolvedExtras = (audit) => Number(audit.unresolvedExtrasCount || 0) > 0
 
 const TRACKING_CARDS = [
   { value: 'CONSUMABLE', label: 'Tiêu hao', desc: 'Đếm và nhập số lượng còn lại' },
@@ -438,52 +439,55 @@ function StartAuditDialog({ onClose, onStarted }) {
  */
 export default function InventoryAudits({ embedded = false }) {
   const navigate = useNavigate()
-  const { hasRole, hasPermission } = useAuth()
+  const { hasRole } = useAuth()
   const canCount = hasRole('LabStaff')
   const isLabStaffOnly = hasRole('LabStaff') && !hasRole('Admin') && !hasRole('InventoryManager')
-  const canApprove = hasPermission('INVENTORY_AUDIT_APPROVE')
   const [status, setStatus] = useState('')
+  const [extraFilter, setExtraFilter] = useState('')
   const [page, setPage] = useState(1)
-  const [result, setResult] = useState(null)
+  const [audits, setAudits] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [startOpen, setStartOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const quietReload = useRef(false)
-
-  const reloadQuietly = useCallback(() => {
-    quietReload.current = true
-    setReloadKey((key) => key + 1)
-  }, [])
+  const reloadQuietly = useCallback(() => setReloadKey((key) => key + 1), [])
   useEntityChanged(reloadQuietly)
 
+  // Các thẻ đếm toàn bộ phiên được phép xem. Bộ lọc chỉ áp dụng cho bảng.
   useEffect(() => {
     let active = true
-    const timer = window.setTimeout(async () => {
-      if (!quietReload.current) setLoading(true)
-      quietReload.current = false
-      setError('')
-      try {
-        const data = await inventoryService.getInventoryAudits({ status: status || undefined, page, size: PAGE_SIZE })
-        if (active) setResult(data)
-      } catch (loadError) {
+    getAllPages(inventoryService.getInventoryAudits)
+      .then((rows) => {
+        if (!active) return
+        setAudits(rows)
+        setError('')
+      })
+      .catch((loadError) => {
         if (active) setError(extractErrorMessage(loadError, 'Không thể tải danh sách kiểm kê.'))
-      } finally {
+      })
+      .finally(() => {
         if (active) setLoading(false)
-      }
-    }, 0)
+      })
     return () => {
       active = false
-      window.clearTimeout(timer)
     }
-  }, [status, page, reloadKey])
+  }, [reloadKey])
 
-  const audits = useMemo(() => rowsOf(result), [result])
+  const summary = useMemo(() => {
+    const reviewed = audits.filter((audit) => audit.status === 'Completed')
+    const unresolved = reviewed.filter(hasUnresolvedExtras).length
+    return {
+      submitted: audits.filter((audit) => audit.status === 'Submitted').length,
+      unresolved,
+      completed: reviewed.length - unresolved,
+    }
+  }, [audits])
   const distinctRoomCount = useMemo(
     () => new Set(audits.map((a) => a.roomCode).filter(Boolean)).size,
     [audits]
   )
   const showLabColumn = !isLabStaffOnly || distinctRoomCount > 1
+  const { tableProps, capture } = useStableTableColumns(showLabColumn)
   const auditSortAccessors = useMemo(() => ({
     auditDate: { get: (a) => a.auditDate, type: 'date' },
     roomCode: (a) => a.roomCode || '',
@@ -492,66 +496,55 @@ export default function InventoryAudits({ embedded = false }) {
     discrepancy: { get: (a) => a.discrepancyCount ?? a.discrepancies ?? 0, type: 'number' },
     status: (a) => a.status || '',
   }), [])
-  const [extraFilter, setExtraFilter] = useState('') // '' | 'unresolved' | 'clean'
-  const visibleAudits = useMemo(() => {
-    if (extraFilter === 'unresolved') {
-      return audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0)
-    }
-    if (extraFilter === 'clean') {
-      return audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) === 0)
-    }
-    return audits
-  }, [audits, extraFilter])
-  const { sortedRows: sortedAudits, getSortProps: getAuditSortProps } = useTableSort(visibleAudits, auditSortAccessors)
+  const matchingAudits = useMemo(() => audits.filter((audit) =>
+    (!status || audit.status === status) && (!extraFilter || hasUnresolvedExtras(audit) === (extraFilter === 'unresolved')),
+  ), [audits, status, extraFilter])
+  const { sortedRows: sortedAudits, getSortProps: getAuditSortProps } = useTableSort(matchingAudits, auditSortAccessors, {
+    onSortChange: () => setPage(1),
+  })
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(sortedAudits.length / PAGE_SIZE)))
+  const pageAudits = sortedAudits.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  const applyFilter = (nextStatus, nextExtraFilter = '') => {
+    if (!loading) capture()
+    setStatus(nextStatus)
+    setExtraFilter(nextExtraFilter)
+    setPage(1)
+  }
 
   const content = (
     <>
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <SummaryStatCards
+          size="medium"
           items={[
             {
               label: 'Phiên kiểm kê',
-              value: (result?.totalCount ?? audits.length).toLocaleString('vi-VN'),
+              value: audits.length.toLocaleString('vi-VN'),
               active: status === '' && extraFilter === '',
-              onClick: () => {
-                setStatus('')
-                setExtraFilter('')
-                setPage(1)
-              },
+              onClick: () => applyFilter(''),
             },
             {
               label: 'Chờ duyệt',
-              value: audits.filter((a) => a.status === 'Submitted').length.toLocaleString('vi-VN'),
+              value: summary.submitted.toLocaleString('vi-VN'),
               color: '#245B8E',
               active: status === 'Submitted' && extraFilter === '',
-              onClick: () => {
-                setExtraFilter('')
-                setStatus((prev) => (prev === 'Submitted' ? '' : 'Submitted'))
-                setPage(1)
-              },
+              onClick: () => applyFilter(status === 'Submitted' ? '' : 'Submitted'),
             },
             {
               label: 'Chờ xử lý thừa',
-              value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) > 0).length.toLocaleString('vi-VN'),
+              value: summary.unresolved.toLocaleString('vi-VN'),
               color: '#8F5212',
               active: extraFilter === 'unresolved',
-              onClick: () => {
-                setStatus('Completed')
-                setExtraFilter((prev) => (prev === 'unresolved' ? '' : 'unresolved'))
-                setPage(1)
-              },
+              onClick: () => extraFilter === 'unresolved' ? applyFilter('') : applyFilter('Completed', 'unresolved'),
             },
             {
               label: 'Hoàn tất',
-              value: audits.filter((a) => a.status === 'Completed' && Number(a.unresolvedExtrasCount || 0) === 0).length.toLocaleString('vi-VN'),
+              value: summary.completed.toLocaleString('vi-VN'),
               color: '#1F5E40',
               active: extraFilter === 'clean',
-              onClick: () => {
-                setStatus('Completed')
-                setExtraFilter((prev) => (prev === 'clean' ? '' : 'clean'))
-                setPage(1)
-              },
+              onClick: () => extraFilter === 'clean' ? applyFilter('') : applyFilter('Completed', 'clean'),
             },
           ]}
         />
@@ -573,11 +566,7 @@ export default function InventoryAudits({ embedded = false }) {
             size="small"
             label="Trạng thái"
             value={status}
-            onChange={(event) => {
-              setStatus(event.target.value)
-              setExtraFilter('')
-              setPage(1)
-            }}
+            onChange={(event) => applyFilter(event.target.value)}
             slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             sx={{ minWidth: 180 }}
           >
@@ -592,7 +581,7 @@ export default function InventoryAudits({ embedded = false }) {
         </Box>
         <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           <TableContainer>
-            <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
+            <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 36, color: 'text.secondary' }}>#</TableCell>
@@ -621,9 +610,10 @@ export default function InventoryAudits({ embedded = false }) {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={showLabColumn ? 8 : 7} rows={6} withIconColumn={showLabColumn ? 3 : 2} />
-                ) : sortedAudits.map((audit, rowIndex) => {
+                  <TableSkeletonRows columns={showLabColumn ? 8 : 7} rows={PAGE_SIZE} withIconColumn={showLabColumn ? 3 : 2} />
+                ) : pageAudits.map((audit, rowIndex) => {
                   const auditStatus = auditStatusOf(audit.status)
+                  const hasPendingExtras = audit.status === 'Completed' && hasUnresolvedExtras(audit)
                   const iconColor = audit.status === 'Completed' ? '#16a34a' : audit.status === 'Submitted' ? '#d97706' : '#2563eb'
                   return (
                     <TableRow
@@ -632,7 +622,7 @@ export default function InventoryAudits({ embedded = false }) {
                       onClick={() => navigate(`/class-setup/admin/inventory-audits/${audit.auditId}`)}
                       sx={{ cursor: 'pointer' }}
                     >
-                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(page - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
+                      <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{(currentPage - 1) * PAGE_SIZE + rowIndex + 1}</TableCell>
                       <TableCell sx={{ fontSize: 12.5, lineHeight: 1.35 }}>{formatDateTime(audit.auditDate)}</TableCell>
                       {showLabColumn && <TableCell sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{audit.roomCode}</TableCell>}
                       <TableCell>
@@ -669,34 +659,34 @@ export default function InventoryAudits({ embedded = false }) {
                       <TableCell sx={{ maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{audit.note || '—'}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <DotStatus
-                          color={audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0 ? 'warning' : auditStatus.color}
-                          label={
-                            audit.status === 'Completed' && (audit.unresolvedExtrasCount || 0) > 0
-                              ? `Chờ xử lý thừa (${audit.unresolvedExtrasCount})`
-                              : auditStatus.label
-                          }
+                          color={hasPendingExtras ? 'warning' : auditStatus.color}
+                          label={hasPendingExtras ? `Chờ xử lý thừa (${audit.unresolvedExtrasCount})` : auditStatus.label}
                         />
                       </TableCell>
                     </TableRow>
                   )
                 })}
-                {!loading && audits.length === 0 && (
-                  <TableRow><TableCell colSpan={8} align="center" sx={{ py: 4, color: 'text.secondary' }}>Chưa có phiên kiểm kê nào.</TableCell></TableRow>
+                {!loading && matchingAudits.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={showLabColumn ? 8 : 7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                      {audits.length === 0 ? 'Chưa có phiên kiểm kê nào.' : 'Không có phiên kiểm kê phù hợp.'}
+                    </TableCell>
+                  </TableRow>
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
           <TablePagination
             component="div"
-            count={result?.totalCount || 0}
-            page={page - 1}
+            count={sortedAudits.length}
+            page={currentPage - 1}
             onPageChange={(_, nextPage) => setPage(nextPage + 1)}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
 
       {startOpen && (
         <StartAuditDialog

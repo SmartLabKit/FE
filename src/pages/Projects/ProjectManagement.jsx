@@ -19,7 +19,6 @@ import {
   ButtonBase,
   Chip,
   CircularProgress,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -1297,7 +1296,7 @@ export default function ProjectManagement() {
 
   return (
     <PortalLayout headerTitle="Thiết lập đề tài" headerSubtitle={team?.teamName || 'Quản lý đề tài nhóm'}>
-      <Container maxWidth="xl" disableGutters sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box', pb: 5 }}>
+      <Box sx={{ pb: 5 }}>
         {/* Cụm Sub-header: Nút Back gọn + Tên nhóm + Badge Lớp */}
         <Box
           sx={{
@@ -1976,7 +1975,7 @@ export default function ProjectManagement() {
             )}
           </Stack>
         )}
-      </Container>
+      </Box>
 
       <Dialog open={submitDialogOpen} onClose={() => !submitting && !loadingDeadline && setSubmitDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle sx={{ fontWeight: 800 }}>Xác nhận gửi duyệt đề tài</DialogTitle>

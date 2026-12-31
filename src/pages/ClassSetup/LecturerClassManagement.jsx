@@ -480,7 +480,7 @@ export default function LecturerClassManagement() {
   }
 
   return (
-    <Stack spacing={2} sx={{ width: '100%', maxWidth: 1440, minWidth: 0, mx: 'auto', alignItems: 'stretch' }}>
+    <Stack spacing={2} sx={{ minWidth: 0 }}>
       {pageError && <Alert severity="error">{pageError}</Alert>}
       {semesterError && <Alert severity="warning">Không tải được danh sách học kỳ: {semesterError}. Danh sách lớp vẫn được tải không lọc.</Alert>}
 
@@ -804,7 +804,7 @@ export default function LecturerClassManagement() {
 
               <Box sx={{ mt: 2.5 }}>
                 {classSubTab === 1 ? (
-                  <TeamFormationTab classId={selectedClassId} />
+                  <TeamFormationTab key={selectedClassId} classId={selectedClassId} />
                 ) : (
                   <Stack spacing={2.5}>
                     {studentError && <Alert severity="error">{studentError}</Alert>}

@@ -1,4 +1,7 @@
 import api, { extractErrorMessage } from './api'
+import { inventoryService } from './inventoryService'
+
+const BORROWED_COMPONENTS_LIMIT = 50
 
 function unwrap(response) {
   return response.data?.data ?? response.data
@@ -176,6 +179,42 @@ export const reportService = {
    */
   async getTopComponents(params) {
     return getReport('/api/reports/borrowing/top-components', params, 'Không thể tải linh kiện mượn nhiều nhất')
+  },
+
+  /** Số lượng đã giao trong kỳ. Nếu toàn hệ thống chạm giới hạn, thử tổng hợp theo lab. */
+  async getBorrowedComponents(params) {
+    const top = BORROWED_COMPONENTS_LIMIT
+    const items = await reportService.getTopComponents({ ...params, top })
+    if (items.length < top) return { items }
+    const limitedResult = { items, limit: top }
+    if (params.roomId) return limitedResult
+
+    const rooms = await inventoryService.getLabRooms().catch(() => [])
+    if (rooms.length < 2) return limitedResult
+
+    // Một đơn chỉ thuộc một lab nhận đồ, nên cả số lượng và số đơn đều cộng được theo lab.
+    const results = await Promise.allSettled(rooms.map(({ roomId }) =>
+      reportService.getTopComponents({ ...params, roomId, top }),
+    ))
+    if (results.some((result) => result.status !== 'fulfilled' || result.value.length >= top)) return limitedResult
+
+    const totals = new Map()
+    for (const row of results.flatMap((result) => result.value)) {
+      const total = totals.get(row.componentId)
+      if (total) {
+        total.totalQuantity += row.totalQuantity
+        total.timesBorrowed += row.timesBorrowed
+      } else {
+        totals.set(row.componentId, { ...row })
+      }
+    }
+
+    // Giữ số liệu gốc nếu một lab bị thiếu trong danh sách hoặc dữ liệu đổi giữa các lượt tải.
+    const matchesOverall = items.every((row) => {
+      const total = totals.get(row.componentId)
+      return total?.totalQuantity === row.totalQuantity && total.timesBorrowed === row.timesBorrowed
+    })
+    return matchesOverall ? { items: [...totals.values()] } : limitedResult
   },
 
 

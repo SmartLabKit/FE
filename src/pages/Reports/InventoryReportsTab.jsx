@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Box, Button, Chip, Grid, MenuItem, TextField, Typography } from '@mui/material'
-import { Download as DownloadIcon } from '@mui/icons-material'
+import { Box, Chip, Grid, MenuItem, TextField, Typography } from '@mui/material'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useReport } from '../../hooks/useReport'
 import { reportService } from '../../services/reportService'
 import { getAllPages } from '../../utils/pagination'
+import { STOCK_FILTERS, loadInventoryStock } from './reportData'
 import { CHART_COLORS, formatDate, formatMoney, formatMoneyAxis, formatNumber, formatQuantityUnit, getRows, stockCardPath, toLabel } from './reportFormat'
 import { FlatMetricGrid, ReportSection, ReportTable, WarrantyRemainingChip } from './reportUi'
 import { BarChart, ShareDonut } from './reportCharts'
@@ -13,38 +13,6 @@ import { locationLabel } from '../../utils/locationLabel'
 
 const PAGE_SIZE = 10
 const MAX_ROOMS = 10
-
-const STOCK_FILTERS = [
-  { value: 'Stocked', label: 'Từng có trong kho' },
-  { value: 'OutOfStock', label: 'Hết hàng' },
-  { value: 'BelowMinStock', label: 'Dưới mức tối thiểu (còn hàng)' },
-  { value: 'LowStock', label: 'Sắp hết' },
-  { value: 'All', label: 'Mọi linh kiện' },
-]
-
-// Bộ lọc LowStock của API bao gồm cả mã đã hết hàng. Tách riêng nhóm còn hàng như trên Tổng quan.
-async function loadStockSummary({ status, ...filters }) {
-  const belowMinimum = status === 'BelowMinStock'
-  const rows = await getAllPages(reportService.getStockSummary, {
-    ...filters, status: belowMinimum ? 'LowStock' : status,
-  })
-  return belowMinimum ? rows.filter((row) => row.available > 0) : rows
-}
-
-async function exportFilteredStock(rows) {
-  const XLSX = await import('xlsx')
-  const sheet = XLSX.utils.aoa_to_sheet([
-    ['Mã linh kiện', 'Tên linh kiện', 'Danh mục', 'Loại quản lý', 'Đơn vị', 'Sẵn sàng', 'Đang mượn',
-      'Mất/Thanh lý', 'Tổng tồn hệ thống', 'Tồn tối thiểu', 'Cảnh báo thiếu'],
-    ...rows.map((row) => [
-      row.componentCode, row.componentName, row.categoryName, row.trackingType, row.unit, row.available,
-      row.borrowed, row.lostOrRetired, row.systemQuantity, row.minStock, row.isLowStock ? 'Thiếu hàng' : 'Bình thường',
-    ]),
-  ])
-  const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, sheet, 'TonKho')
-  XLSX.writeFile(workbook, 'BaoCao_TonKho.xlsx')
-}
 
 function stockChip(row) {
   if (row.available === 0 && row.borrowed > 0) return <Chip size="small" color="info" label="Cho mượn hết" />
@@ -64,31 +32,24 @@ const SELECT_MENU_PROPS = {
 const componentCell = (row) => <b>{row.componentName}</b>
 
 /** Tab "Tồn kho": tồn theo linh kiện, sắp hết, sắp hết bảo hành, giá trị kho (chỉ role xem được tiền). */
-export default function InventoryReportsTab({ filters, canSeeMoney }) {
+export default function InventoryReportsTab({ filters, canSeeMoney, viewOptions, onViewOptionsChange }) {
   const { roomId } = filters
+  const { status, search = '', lowSearch = '', warrantyDays = 30 } = viewOptions
   const navigate = useNavigate()
   const openStockCard = (row) => navigate(stockCardPath(row.componentId))
 
-  const [searchParams, setSearchParams] = useSearchParams()
-  const status = STOCK_FILTERS.some((item) => item.value === searchParams.get('status')) ? searchParams.get('status') : 'Stocked'
-  const [search, setSearch] = useState('')
+  const [, setSearchParams] = useSearchParams()
   const [summaryPage, setSummaryPage] = useState(1)
-  const summaryParams = { roomId, search: search.trim() || undefined, status: status === 'All' ? undefined : status }
   const summary = useReport(
-    () => loadStockSummary(summaryParams),
+    () => loadInventoryStock({ roomId, search: search.trim() || undefined, status }),
     [roomId, search, status],
   )
-  // API xuất Excel chỉ lấy trang đầu (tối đa 100 mã) và không hỗ trợ lọc riêng nhóm còn hàng.
-  const exportFromRows = status === 'BelowMinStock' || summary.data?.length > 100
-
-  const [lowSearch, setLowSearch] = useState('')
   const [lowPage, setLowPage] = useState(1)
   const lowStock = useReport(
-    () => reportService.getLowStock({ roomId, search: lowSearch.trim() || undefined, page: 1, size: 5000 }),
+    () => getAllPages(reportService.getLowStock, { roomId, search: lowSearch.trim() || undefined }),
     [roomId, lowSearch],
   )
 
-  const [warrantyDays, setWarrantyDays] = useState(30)
   const [warrantyPage, setWarrantyPage] = useState(1)
   const warranty = useReport(
     () => reportService.getWarrantyExpiring({ days: warrantyDays, roomId, page: warrantyPage, size: PAGE_SIZE }),
@@ -186,9 +147,13 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               label="Hiện"
               value={status}
               onChange={(event) => {
-                const next = new URLSearchParams(searchParams)
-                next.set('status', event.target.value)
-                setSearchParams(next, { replace: true })
+                const status = event.target.value
+                onViewOptionsChange({ status })
+                setSearchParams((params) => {
+                  const next = new URLSearchParams(params)
+                  next.set('status', status)
+                  return next
+                }, { replace: true })
                 setSummaryPage(1)
               }}
               slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}
@@ -201,7 +166,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
               placeholder="Tìm tên, mã linh kiện..."
               value={search}
               onChange={(event) => {
-                setSearch(event.target.value)
+                onViewOptionsChange({ search: event.target.value })
                 setSummaryPage(1)
               }}
               sx={{ minWidth: 220 }}
@@ -237,7 +202,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             placeholder="Tìm tên, mã linh kiện..."
             value={lowSearch}
             onChange={(event) => {
-              setLowSearch(event.target.value)
+              onViewOptionsChange({ lowSearch: event.target.value })
               setLowPage(1)
             }}
             sx={{ minWidth: 220 }}
@@ -253,7 +218,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             { key: 'componentName', label: 'Linh kiện', render: componentCell },
             { key: 'categoryName', label: 'Danh mục' },
             { key: 'available', label: roomId || !canSeeMoney ? 'Còn tại lab' : 'Còn trong tủ', align: 'right', render: (row) => formatQuantityUnit(row.available, row.unit) },
-            { key: 'systemQuantity', label: 'Mọi lab (cả đang mượn)', align: 'right', render: (row) => formatNumber(row.systemQuantity) },
+            { key: 'systemQuantity', label: roomId ? 'Lab đã chọn (cả đang mượn)' : 'Mọi lab (cả đang mượn)', align: 'right', render: (row) => formatNumber(row.systemQuantity) },
             { key: 'minStock', label: 'Tối thiểu', align: 'right', render: (row) => formatNumber(row.minStock) },
             { key: 'shortage', label: 'Cần mua thêm', align: 'right', render: (row) => <Chip size="small" color="warning" label={formatNumber(row.shortage)} /> },
             ...(canSeeMoney ? [{ key: 'lastUnitPrice', label: 'Giá nhập gần nhất', align: 'right', render: (row) => (row.lastUnitPrice == null ? '—' : formatMoney(row.lastUnitPrice)) }] : []),
@@ -273,7 +238,7 @@ export default function InventoryReportsTab({ filters, canSeeMoney }) {
             label="Trong vòng"
             value={warrantyDays}
             onChange={(event) => {
-              setWarrantyDays(Number(event.target.value))
+              onViewOptionsChange({ warrantyDays: Number(event.target.value) })
               setWarrantyPage(1)
             }}
             slotProps={{ select: { MenuProps: SELECT_MENU_PROPS } }}

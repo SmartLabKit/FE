@@ -10,9 +10,20 @@ export const ISSUE_STATUSES = [
   { value: 'Cancelled', label: 'Đã hủy', color: 'default' },
 ]
 
+export const normalizeIssueType = (value) => value === 'Burnt' ? 'Damaged' : value
+
 export const issueTypeLabel = (value) => {
-  if (value === 'Burnt') return 'Hư hỏng'
-  return ISSUE_TYPES.find((type) => type.value === value)?.label || value || '—'
+  const key = normalizeIssueType(value)
+  return ISSUE_TYPES.find((type) => type.value === key)?.label || key || '—'
+}
+
+export function groupIssueTypeCounts(groups) {
+  const counts = new Map()
+  for (const group of groups ?? []) {
+    const key = normalizeIssueType(group.key)
+    counts.set(key, (counts.get(key) || 0) + Number(group.count || 0))
+  }
+  return Array.from(counts, ([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count)
 }
 
 export const issueStatusOf = (statusOrReport, extra) => {

@@ -10,7 +10,7 @@ import {
   Inventory2Outlined as SupplementIcon,
 } from '@mui/icons-material'
 import {
-  Alert, Box, Button, ButtonBase, Grid, Menu, MenuItem, Paper, Snackbar, Stack, TextField, Typography,
+  Alert, Box, Button, ButtonBase, Grid, Menu, MenuItem, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -25,7 +25,7 @@ import { reportService } from '../../services/reportService'
 import { getTeamFormationOverview } from '../../services/teamFormationApi'
 import ProjectApprovalDialog from '../Borrowing/ProjectApprovalDialog'
 import { formatDate, formatNumber, getRows } from './reportFormat'
-import { ReportSection, ReportTable } from './reportUi'
+import { ReportSection, ReportTable, StatTile } from './reportUi'
 import { UI_TOKENS } from '../../theme/index.js'
 
 const PAGE_SIZE = 100
@@ -374,93 +374,33 @@ export default function LecturerDashboard() {
         />
       )}
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        <Paper
-          variant="outlined"
-          sx={(theme) => ({
-            ...surfaceSx(theme),
-            mt: { xs: 1, sm: 0 },
-            mb: 2,
-            borderRadius: 1.5,
-            overflow: 'hidden',
-            display: 'grid',
-            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-          })}
+      <>
+        <Grid
+          container
+          columns={{ xs: 1, sm: 2, lg: 4 }}
+          spacing={2}
+          sx={{ mb: 2.5 }}
         >
-          {groups.map(({ type, rows, loading, error }, index) => {
+          {groups.map(({ type, rows, loading, error }) => {
             const Icon = type.icon
             const selected = category === type.key
             const displayValue = loading ? '…' : error ? '—' : formatNumber(rows.length)
+            const overdueIsPositive = type.key === 'overdue' && !loading && !error && rows.length > 0
             return (
-              <ButtonBase
-                key={type.key}
-                onClick={() => chooseCategory(selected ? '' : type.key)}
-                aria-pressed={selected}
-                sx={(theme) => {
-                  const dividerColor = theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#D8E0EB'
-                  const toneColor = theme.palette[type.tone].main
-                  return {
-                    position: 'relative',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
-                    textAlign: 'left',
-                    px: { xs: 1.75, sm: 2.25 },
-                    py: { xs: 1.5, sm: 1.75 },
-                    minWidth: 0,
-                    gap: 1,
-                    borderRight: {
-                      xs: index % 2 === 0 ? `1px solid ${dividerColor}` : 'none',
-                      md: index < groups.length - 1 ? `1px solid ${dividerColor}` : 'none',
-                    },
-                    borderBottom: {
-                      xs: index < 2 ? `1px solid ${dividerColor}` : 'none',
-                      md: 'none',
-                    },
-                    bgcolor: selected ? alpha(toneColor, theme.palette.mode === 'dark' ? 0.1 : 0.05) : 'transparent',
-                    boxShadow: selected ? `inset 0 -2px 0 ${toneColor}` : 'none',
-                    transition: 'background-color 150ms ease, box-shadow 150ms ease',
-                    '&:hover': {
-                      bgcolor: selected
-                        ? alpha(toneColor, theme.palette.mode === 'dark' ? 0.14 : 0.07)
-                        : theme.palette.action.hover,
-                    },
-                  }
-                }}
-              >
-                <Stack direction="row" spacing={1} sx={{ width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, fontSize: 12.5, lineHeight: 1.35 }}>
-                    {type.label}
-                  </Typography>
-                  <Box
-                    sx={(theme) => ({
-                      color: alpha(theme.palette[type.tone].main, theme.palette.mode === 'dark' ? 0.9 : 0.8),
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    })}
-                  >
-                    <Icon sx={{ fontSize: 18 }} />
-                  </Box>
-                </Stack>
-                <Typography
-                  component="span"
-                  sx={{
-                    fontWeight: 750,
-                    fontSize: { xs: 24, sm: 26 },
-                    lineHeight: 1.2,
-                    fontVariantNumeric: 'tabular-nums',
-                    color: type.key === 'overdue' && !loading && !error && rows.length > 0 ? 'error.main' : 'text.primary',
-                  }}
-                >
-                  {displayValue}
-                </Typography>
-              </ButtonBase>
+              <Grid key={type.key} size={1}>
+                <StatTile
+                  label={type.label}
+                  value={displayValue}
+                  icon={<Icon fontSize="small" />}
+                  color={type.tone + '.main'}
+                  valueColor={overdueIsPositive ? 'error.main' : 'text.primary'}
+                  selected={selected}
+                  onClick={() => chooseCategory(selected ? '' : type.key)}
+                />
+              </Grid>
             )
           })}
-        </Paper>
+        </Grid>
 
         <Grid container spacing={2} sx={{ mb: 2 }}>
           <Grid size={{ xs: 12, lg: 7 }}>
@@ -752,7 +692,7 @@ export default function LecturerDashboard() {
             />
           </Box>
         </ReportSection>
-      </Box>
+      </>
       {approval && (
         <ProjectApprovalDialog
           project={approval} open onClose={() => setApproval(null)}

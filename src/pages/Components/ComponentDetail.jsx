@@ -190,7 +190,7 @@ export default function ComponentDetail() {
 
   if (loading && !component) {
     return (
-      <PortalLayout headerTitle="Chi tiết linh kiện">
+      <PortalLayout contentMaxWidth={640} headerTitle="Chi tiết linh kiện">
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
           <CircularProgress size={36} sx={{ color: '#1F3A5F' }} />
         </Box>
@@ -200,8 +200,8 @@ export default function ComponentDetail() {
 
   if (!component) {
     return (
-      <PortalLayout headerTitle="Chi tiết linh kiện">
-        <Box sx={{ maxWidth: 680, mx: 'auto', py: 6, textAlign: 'center' }}>
+      <PortalLayout contentMaxWidth={640} headerTitle="Chi tiết linh kiện">
+        <Box sx={{ py: 6, textAlign: 'center' }}>
           <Alert severity="error" sx={{ mb: 2 }}>{error || 'Không tìm thấy linh kiện.'}</Alert>
           <Button variant="contained" onClick={() => navigate('/components/catalog')} sx={{ textTransform: 'none' }}>
             Quay lại danh mục linh kiện
@@ -218,8 +218,8 @@ export default function ComponentDetail() {
   const refPrice = getComponentLatestPrice(component)
 
   return (
-    <PortalLayout headerTitle="Chi tiết linh kiện">
-      <Box sx={{ maxWidth: 640, mx: 'auto', pb: 8, px: { xs: 1.5, sm: 2 } }}>
+    <PortalLayout contentMaxWidth={640} headerTitle="Chi tiết linh kiện">
+      <Box sx={{ pb: 8 }}>
         {/* Nút quay lại: < Linh kiện (Đúng theo hình 3) */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Button

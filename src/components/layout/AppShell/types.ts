@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 /** Thông tin người dùng hiện tại (lấy từ /api/auth/me qua AuthContext). */
 export interface ShellUser {
+  userId?: string
   name?: string
   email?: string
   roles?: string[]
@@ -43,6 +44,7 @@ export interface AppShellProps {
   headerTitle?: string
   headerSubtitle?: string
   headerActions?: ReactNode
+  contentMaxWidth?: number
   currentRole?: string
   currentUser?: ShellUser
   activeMenuKey?: string

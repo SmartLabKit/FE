@@ -1132,7 +1132,7 @@ export default function StockInwards() {
           : 'Nhập hàng từ tệp mẫu Excel hoặc chọn linh kiện theo danh mục; lưu phiếu là hàng vào kho ngay'
       }
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Box sx={{ mb: 2 }}>
           <Button
             startIcon={<BackIcon />}
@@ -1870,7 +1870,7 @@ export default function StockInwards() {
             </Box>
           </CardContent>
         </Card>
-      </Box>
+      </>
       {declareRow && (
         <DeclareComponentDialog
           row={declareRow}

@@ -74,9 +74,11 @@ export default function FinalSubmissionReview() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [sortOrder, setSortOrder] = useState('oldest')
-  const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [submissions, setSubmissions] = useState(null)
+  const queryKey = JSON.stringify([search, classId, page])
+  const loading = submissions?.key !== queryKey
+  const result = loading ? null : submissions.result
+  const error = loading ? '' : submissions.error
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
@@ -107,8 +109,6 @@ export default function FinalSubmissionReview() {
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
       try {
         const data = await projectService.getFinalSubmissions({
           search: search || undefined,
@@ -116,18 +116,20 @@ export default function FinalSubmissionReview() {
           page,
           size: PAGE_SIZE,
         })
-        if (active) setResult(data)
+        if (active) setSubmissions({ key: queryKey, result: data, error: '' })
       } catch (loadError) {
-        if (active) setError(loadError.message)
-      } finally {
-        if (active) setLoading(false)
+        if (active) setSubmissions((previous) => ({
+          key: queryKey,
+          result: previous?.key === queryKey ? previous.result : null,
+          error: loadError.message,
+        }))
       }
     }, 0)
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [search, classId, page, reloadKey])
+  }, [search, classId, page, reloadKey, queryKey])
 
   const items = useMemo(() => {
     const raw = Array.isArray(result) ? result : result?.items || []
@@ -202,7 +204,7 @@ export default function FinalSubmissionReview() {
 
   return (
     <PortalLayout headerTitle="Duyệt bài cuối kỳ" headerSubtitle="Bài nộp cuối kỳ đang chờ xác nhận, cũ nhất lên trước">
-      <Box sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <>
         {!isLecturer && (
           <Alert severity="info" sx={{ mb: 2 }}>
             Chỉ giảng viên của lớp được xác nhận hoặc từ chối. Bạn đang xem ở chế độ theo dõi.
@@ -397,13 +399,13 @@ export default function FinalSubmissionReview() {
         <TablePagination
           component="div"
           count={result?.totalCount || 0}
-          page={page - 1}
+          page={Math.min(page - 1, Math.max(0, Math.ceil((result?.totalCount || 0) / PAGE_SIZE) - 1))}
           onPageChange={(_, nextPage) => setPage(nextPage + 1)}
           rowsPerPage={PAGE_SIZE}
           rowsPerPageOptions={[PAGE_SIZE]}
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
         />
-      </Box>
+      </>
 
       <Dialog
         open={Boolean(dialog)}

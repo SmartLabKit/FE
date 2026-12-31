@@ -238,7 +238,7 @@ export default function StockReceiptDetail() {
 
   return (
     <PortalLayout headerTitle="Chi tiết phiếu nhập" headerSubtitle="Thông tin chứng từ, hàng hóa và hóa đơn">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <Button startIcon={<BackIcon />} onClick={() => navigate('/class-setup/admin/stock-receipts')} sx={{ textTransform: 'none' }}>
@@ -791,7 +791,7 @@ export default function StockReceiptDetail() {
             </Typography>
           </DialogContent>
         </Dialog>
-      </Box>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

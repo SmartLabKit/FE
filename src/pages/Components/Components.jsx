@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react'
 import {
   Add as AddIcon,
   Inventory as InventoryIcon,
@@ -12,7 +12,6 @@ import {
   Card,
   CardContent,
   Chip,
-  CircularProgress,
   Grid,
   MenuItem,
   Skeleton,
@@ -29,7 +28,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useTableSort } from '../../hooks/useTableSort'
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
@@ -65,6 +64,8 @@ const TRACKING_TYPE_OPTIONS = [
   { value: 'CONSUMABLE', label: 'Tiêu hao', short: 'Tiêu hao' },
   { value: 'REUSABLE', label: 'Tái sử dụng', short: 'Tái sử dụng' },
 ]
+const EMPTY_COMPONENTS = []
+const COMPONENT_CARD_SIZE = { xs: 12, sm: 6, md: 4, lg: 3 }
 
 export default function Components() {
   const { user, hasRole } = useAuth()
@@ -76,21 +77,20 @@ export default function Components() {
   const isLabStaff = !canManage && (user?.roleLabel === 'LABSTAFF' || hasRole?.('LabStaff'))
 
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const roomFilter = searchParams.get('room') || ''
   const [receipts, setReceipts] = useState([])
   const [receiptDetail, setReceiptDetail] = useState(null)
-  const [components, setComponents] = useState([])
+  const [inventory, setInventory] = useState(null)
   const [categories, setCategories] = useState([])
-  const [myRooms, setMyRooms] = useState([])
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [viewMode, setViewMode] = usePersistedViewMode('sk_view_components', 'table')
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState(
     location.state?.createdComponentName
@@ -98,68 +98,78 @@ export default function Components() {
       : ''
   )
 
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigationType])
+
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
   const bumpLive = useCallback(() => setLiveKey((key) => key + 1), [])
   useEntityChanged(bumpLive)
 
-  const [allLabRooms, setAllLabRooms] = useState([])
+  const [allLabRooms, setAllLabRooms] = useState(null)
+  const myRooms = useMemo(() => (allLabRooms || []).filter((room) => room.isMine), [allLabRooms])
 
   useEffect(() => {
     let active = true
-    Promise.all([
-      inventoryService.getCategories().catch(() => []),
-      inventoryService.getLabRooms().catch(() => []),
-    ])
-      .then(([catList, labRooms]) => {
-        if (!active) return
-        const roomList = Array.isArray(labRooms) ? labRooms : []
-        setCategories(Array.isArray(catList) ? catList : [])
-        setAllLabRooms(roomList)
-        setMyRooms(isLabStaff ? roomList.filter((r) => r.isMine) : [])
+    inventoryService.getCategories()
+      .then((items) => {
+        if (active) setCategories(items)
       })
       .catch(() => {})
+    inventoryService.getLabRooms()
+      .then((rooms) => {
+        if (active) setAllLabRooms(rooms)
+      })
+      .catch(() => {
+        if (active) setAllLabRooms((rooms) => rooms ?? [])
+      })
     return () => {
       active = false
     }
-  }, [liveKey, isLabStaff])
+  }, [liveKey])
 
   const activeRoomId = useMemo(() => {
     if (isLabStaff && myRooms.length === 1) {
       return myRooms[0].roomId
     }
     if (roomFilter && roomFilter !== 'unassigned') {
-      const matched = allLabRooms.find((r) => r.roomCode === roomFilter)
+      const matched = allLabRooms?.find((r) => r.roomCode === roomFilter)
       return matched?.roomId || ''
     }
     return ''
   }, [isLabStaff, myRooms, roomFilter, allLabRooms])
 
+  const waitingForRooms = allLabRooms === null && (isLabStaff || Boolean(roomFilter && roomFilter !== 'unassigned'))
+  const hasNoAssignedLabs = isLabStaff && allLabRooms !== null && myRooms.length === 0
+  const hasInventoryForRoom = inventory?.roomId === activeRoomId
+  const components = !waitingForRooms && hasInventoryForRoom ? inventory.items : EMPTY_COMPONENTS
+  const inventoryError = !waitingForRooms && hasInventoryForRoom ? inventory.error : ''
+  const inventoryLoading = waitingForRooms || (!hasNoAssignedLabs && !hasInventoryForRoom)
+
   useEffect(() => {
-    if (isLabStaff && allLabRooms.length === 0) return undefined
+    if (waitingForRooms || hasNoAssignedLabs) return undefined
     let active = true
-    setLoading(true)
     const params = activeRoomId
       ? { page: 1, size: 1000, roomId: activeRoomId }
       : { page: 1, size: 1000 }
     inventoryService
       .getComponents(params)
       .then((items) => {
-        if (active) {
-          setComponents(items)
-          setLoading(false)
-        }
+        if (active) setInventory({ roomId: activeRoomId, items, error: '' })
       })
       .catch((loadError) => {
-        if (active) {
-          setError(extractErrorMessage(loadError, 'Không thể tải danh sách linh kiện.'))
-          setLoading(false)
-        }
+        if (!active) return
+        setInventory((previous) => ({
+          roomId: activeRoomId,
+          items: previous?.roomId === activeRoomId ? previous.items : EMPTY_COMPONENTS,
+          error: extractErrorMessage(loadError, 'Không thể tải danh sách linh kiện.'),
+        }))
       })
     return () => {
       active = false
     }
-  }, [liveKey, isLabStaff, allLabRooms.length, activeRoomId])
+  }, [liveKey, waitingForRooms, hasNoAssignedLabs, activeRoomId])
 
   // Ô lọc "Mới nhập" nằm trên đường dẫn để bấm từ phiếu nhập sang và tải lại trang vẫn giữ
   const createdIds = useMemo(() => location.state?.createdIds || [], [location.state])
@@ -169,6 +179,7 @@ export default function Components() {
   const receiptId = receivedFilter === 'receipt' ? searchParams.get('receipt') || '' : ''
   const showsReceipt = ['today', '7', '30', 'receipt'].includes(receivedFilter)
   const showsCreatedAt = ['none', 'created'].includes(receivedFilter)
+  const loading = inventoryLoading || Boolean(receiptId && receiptDetail?.requestedId !== receiptId)
 
   const setReceivedFilter = (received, receipt = '') => {
     const next = new URLSearchParams(searchParams)
@@ -204,10 +215,12 @@ export default function Components() {
     inventoryService
       .getStockReceipt(receiptId)
       .then((data) => {
-        if (active) setReceiptDetail(data)
+        if (active) setReceiptDetail({ requestedId: receiptId, data })
       })
       .catch((loadError) => {
-        if (active) setError(extractErrorMessage(loadError, 'Không thể tải phiếu nhập.'))
+        if (!active) return
+        setReceiptDetail({ requestedId: receiptId, data: null })
+        setError(extractErrorMessage(loadError, 'Không thể tải phiếu nhập.'))
       })
     return () => {
       active = false
@@ -236,7 +249,7 @@ export default function Components() {
     () => myRooms.map((r) => r.roomCode).filter(Boolean).sort((a, b) => a.localeCompare(b, 'vi')),
     [myRooms]
   )
-  const showRoomColumn = !(isLabStaff && assignedRoomCodes.length === 1)
+  const showRoomColumn = !isLabStaff || assignedRoomCodes.length > 1
   const columnCount = 11 + Number(showRoomColumn) + Number(canManage) + Number(showsReceipt) + Number(showsCreatedAt)
 
   const scopedComponents = useMemo(() => {
@@ -295,16 +308,17 @@ export default function Components() {
     setPage(0)
   }
 
-  const [stockCardFilter, setStockCardFilter] = useState('') // '' | 'reserved' | 'borrowable'
+  const [stockCardFilter, setStockCardFilter] = useState('') // '' | 'borrowable' | 'reserved' | 'borrowed' | 'damagedOrLost'
   const filtered = useMemo(() => {
     const normQuery = normalizeSearchText(query)
-    const receiptLines = receiptByComponent(receiptDetail?.receiptId === receiptId ? receiptDetail : null)
+    const receiptLines = receiptByComponent(receiptDetail?.requestedId === receiptId ? receiptDetail.data : null)
     return applyReceivedFilter(scopedComponents, receivedFilter, { receiptLines, createdIds }).filter((component) => {
-      if (stockCardFilter === 'reserved' && getComponentStockSummary(component).reserved <= 0) {
-        return false
-      }
-      if (stockCardFilter === 'borrowable' && getComponentStockSummary(component).borrowable <= 0) {
-        return false
+      if (stockCardFilter) {
+        const showDamagedOrLost = stockCardFilter === 'damagedOrLost'
+        if (component.trackingType === 'CONSUMABLE' && (stockCardFilter === 'borrowed' || showDamagedOrLost)) return false
+        const stock = getComponentStockSummary(component)
+        const quantity = showDamagedOrLost ? stock.damaged + stock.lost : stock[stockCardFilter]
+        if (quantity <= 0) return false
       }
       // 1. Lọc theo Danh mục linh kiện
       if (categoryFilter) {
@@ -358,16 +372,27 @@ export default function Components() {
     { defaultBy: null, onSortChange: () => setPage(0) }
   )
 
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(sortedFiltered.length / rowsPerPage) - 1))
   const paginatedRows = useMemo(() => {
-    const start = page * rowsPerPage
+    const start = currentPage * rowsPerPage
     return sortedFiltered.slice(start, start + rowsPerPage)
-  }, [sortedFiltered, page, rowsPerPage])
+  }, [sortedFiltered, currentPage, rowsPerPage])
 
   const shownReceipts = showsReceipt ? filtered.map((component) => component.shownReceipt).filter(Boolean) : []
+  const loadingReceiptSummary = showsReceipt && loading && (receivedFilter !== 'receipt' || Boolean(receiptId))
 
-  const totalQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).total, 0)
-  const reservedQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).reserved, 0)
-  const borrowableQuantity = scopedComponents.reduce((sum, component) => sum + getComponentStockSummary(component).borrowable, 0)
+  const stockTotals = scopedComponents.reduce((totals, component) => {
+    const stock = getComponentStockSummary(component)
+    totals.total += stock.total
+    totals.borrowable += stock.borrowable
+    totals.reserved += stock.reserved
+    if (component.trackingType !== 'CONSUMABLE') {
+      totals.borrowed += stock.borrowed
+      totals.damaged += stock.damaged
+      totals.lost += stock.lost
+    }
+    return totals
+  }, { total: 0, borrowable: 0, reserved: 0, borrowed: 0, damaged: 0, lost: 0 })
 
   return (
     <PortalLayout
@@ -378,8 +403,8 @@ export default function Components() {
           : 'Tra cứu thông tin linh kiện phục vụ môn học và đồ án'
       }
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      <>
+        {(error || inventoryError) && <Alert severity="error" sx={{ mb: 2 }}>{error || inventoryError}</Alert>}
         {notice && (
           <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>
             {notice}
@@ -387,6 +412,8 @@ export default function Components() {
         )}
 
         <SummaryStatCards
+          size="medium"
+          columns={6}
           items={[
             {
               label: 'Tổng linh kiện',
@@ -398,11 +425,21 @@ export default function Components() {
                 setPage(0)
               },
             },
-            { label: 'Tổng tồn kho', value: totalQuantity.toLocaleString('vi-VN'), color: '#245B8E' },
+            { label: 'Tổng tồn kho', value: stockTotals.total.toLocaleString('vi-VN'), color: '#245B8E' },
+            {
+              label: 'Có thể mượn',
+              value: stockTotals.borrowable.toLocaleString('vi-VN'),
+              color: '#15803d',
+              active: stockCardFilter === 'borrowable',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'borrowable' ? '' : 'borrowable'))
+                setPage(0)
+              },
+            },
             {
               label: 'Đang giữ chỗ',
-              value: reservedQuantity.toLocaleString('vi-VN'),
-              color: reservedQuantity > 0 ? '#B45309' : undefined,
+              value: stockTotals.reserved.toLocaleString('vi-VN'),
+              color: stockTotals.reserved > 0 ? '#B45309' : undefined,
               active: stockCardFilter === 'reserved',
               onClick: () => {
                 setStockCardFilter((prev) => (prev === 'reserved' ? '' : 'reserved'))
@@ -410,12 +447,22 @@ export default function Components() {
               },
             },
             {
-              label: 'Có thể mượn',
-              value: borrowableQuantity.toLocaleString('vi-VN'),
-              color: '#15803d',
-              active: stockCardFilter === 'borrowable',
+              label: 'Đang được mượn',
+              value: stockTotals.borrowed.toLocaleString('vi-VN'),
+              color: stockTotals.borrowed > 0 ? '#1F3A5F' : undefined,
+              active: stockCardFilter === 'borrowed',
               onClick: () => {
-                setStockCardFilter((prev) => (prev === 'borrowable' ? '' : 'borrowable'))
+                setStockCardFilter((prev) => (prev === 'borrowed' ? '' : 'borrowed'))
+                setPage(0)
+              },
+            },
+            {
+              label: 'Hỏng / Mất',
+              value: `${stockTotals.damaged.toLocaleString('vi-VN')} / ${stockTotals.lost.toLocaleString('vi-VN')}`,
+              color: stockTotals.lost > 0 ? '#9C3434' : stockTotals.damaged > 0 ? '#B45309' : undefined,
+              active: stockCardFilter === 'damagedOrLost',
+              onClick: () => {
+                setStockCardFilter((prev) => (prev === 'damagedOrLost' ? '' : 'damagedOrLost'))
                 setPage(0)
               },
             },
@@ -505,7 +552,9 @@ export default function Components() {
                 </MenuItem>
               ))}
             </TextField>
-            {isLabStaff && assignedRoomCodes.length === 1 ? (
+            {isLabStaff && waitingForRooms ? (
+              <Skeleton variant="rounded" width={150} height={36} />
+            ) : isLabStaff && assignedRoomCodes.length === 1 ? (
               <Chip
                 size="small"
                 variant="outlined"
@@ -576,12 +625,16 @@ export default function Components() {
           </Box>
         </Box>
 
-        {shownReceipts.length > 0 && (
+        {(loadingReceiptSummary || shownReceipts.length > 0) && (
           <Alert severity="info" sx={{ borderRadius: 0, border: '1px solid #d8dced', borderTop: 0 }}>
-            <strong>{shownReceipts.length}</strong> linh kiện · nhập{' '}
-            <strong>{shownReceipts.reduce((sum, r) => sum + receivedQuantity(r), 0).toLocaleString('vi-VN')}</strong> đơn vị · thành tiền{' '}
-            <strong>{shownReceipts.reduce((sum, r) => sum + receivedAmount(r), 0).toLocaleString('vi-VN')} ₫</strong>
-            {receivedFilter !== 'receipt' && ' (tính phiếu gần nhất của mỗi linh kiện)'}
+            {loadingReceiptSummary ? 'Đang tải số liệu nhập kho...' : (
+              <>
+                <strong>{shownReceipts.length}</strong> linh kiện · nhập{' '}
+                <strong>{shownReceipts.reduce((sum, r) => sum + receivedQuantity(r), 0).toLocaleString('vi-VN')}</strong> đơn vị · thành tiền{' '}
+                <strong>{shownReceipts.reduce((sum, r) => sum + receivedAmount(r), 0).toLocaleString('vi-VN')} ₫</strong>
+                {receivedFilter !== 'receipt' && ' (tính phiếu gần nhất của mỗi linh kiện)'}
+              </>
+            )}
           </Alert>
         )}
 
@@ -589,13 +642,14 @@ export default function Components() {
           <Box sx={{ p: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
             {loading ? (
               <Grid container spacing={2}>
-                {Array.from({ length: 8 }).map((_, idx) => (
-                  <Grid key={`comp-sk-${idx}`} size={{ xs: 6, sm: 4, md: 3 }}>
+                {Array.from({ length: rowsPerPage }).map((_, idx) => (
+                  <Grid key={`comp-sk-${idx}`} size={COMPONENT_CARD_SIZE}>
                     <Card variant="outlined" sx={{ borderColor: 'divider', overflow: 'hidden' }}>
-                      <Skeleton variant="rectangular" height={150} animation="wave" />
-                      <CardContent sx={{ p: 1.5 }}>
+                      <Skeleton variant="rectangular" height={155} animation="wave" />
+                      <CardContent sx={{ p: 1.75, minHeight: canManage ? 158 : 126 }}>
                         <Skeleton variant="text" width="80%" animation="wave" />
                         <Skeleton variant="text" width="50%" animation="wave" />
+                        <Skeleton variant="text" width="65%" animation="wave" />
                       </CardContent>
                     </Card>
                   </Grid>
@@ -615,7 +669,7 @@ export default function Components() {
                   const unit = String(component.unit || 'cái').trim().toLowerCase()
                   const labs = (component.roomCodes || []).join(', ')
                   return (
-                    <Grid key={component.componentId} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+                    <Grid key={component.componentId} size={COMPONENT_CARD_SIZE}>
                       <Card
                         variant="outlined"
                         onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
@@ -657,9 +711,12 @@ export default function Components() {
                           )}
                         </Box>
                         <CardContent sx={{ p: 1.75, flex: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                          <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
-                            {getDisplayCode(component)}
-                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 0.75 }}>
+                            <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 700 }}>
+                              {getDisplayCode(component)}
+                            </Typography>
+                            <TrackingTypeBadge type={component.trackingType} />
+                          </Box>
                           <Typography sx={{ fontWeight: 700, fontSize: 14, color: 'text.primary', lineHeight: 1.35 }}>
                             {component.componentName}
                           </Typography>
@@ -698,12 +755,24 @@ export default function Components() {
             )}
           </Box>
         ) : (
-        <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
+        <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0, ...(loading && { overflowY: 'hidden' }) }}>
           <Table
             size="small"
             sx={{
               '& th, & td': { px: 0.75, py: 0.85, fontSize: 12.5 },
+              ...(loading && { '& tbody td': { height: 50.5 } }),
               '& .MuiTableSortLabel-icon': { fontSize: 14, ml: 0.2 },
+              '& .MuiTableCell-head.MuiTableCell-alignCenter .MuiTableSortLabel-root': {
+                position: 'relative',
+                px: '18px',
+                '& .MuiTableSortLabel-icon': {
+                  position: 'absolute',
+                  insetBlock: 0,
+                  insetInlineEnd: 0,
+                  m: 0,
+                  marginBlock: 'auto',
+                },
+              },
             }}
           >
             <TableHead>
@@ -729,22 +798,22 @@ export default function Components() {
                     <TableSortLabel {...getSortProps('room')}>Phòng lab</TableSortLabel>
                   </TableCell>
                 )}
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('total', 'desc')}>Tồn</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('borrowed', 'desc')}>Mượn</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('damaged', 'desc')}>Hỏng / Mất</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('reserved', 'desc')}>Giữ chỗ</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('borrowable', 'desc')}>Khả dụng</TableSortLabel>
                 </TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
                   <TableSortLabel {...getSortProps('minStock', 'desc')}>Tối thiểu</TableSortLabel>
                 </TableCell>
                 <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -759,7 +828,7 @@ export default function Components() {
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableSkeletonRows columns={columnCount} rows={8} />
+                <TableSkeletonRows columns={columnCount} rows={rowsPerPage} />
               ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={columnCount} align="center" sx={{ py: 4, color: 'text.secondary' }}>
@@ -782,7 +851,7 @@ export default function Components() {
                       }}
                     >
                       <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>
-                        {page * rowsPerPage + rowIndex + 1}
+                        {currentPage * rowsPerPage + rowIndex + 1}
                       </TableCell>
                       <TableCell sx={{ minWidth: 130, maxWidth: 180 }}>
                         <Typography sx={{ fontWeight: 600, fontSize: 13, color: 'text.primary', lineHeight: 1.3 }}>
@@ -840,38 +909,41 @@ export default function Components() {
                         const stock = getComponentStockSummary(component)
                         return (
                           <>
-                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                            <TableCell align="center" sx={{ whiteSpace: 'nowrap' }}>
                               {stock.total.toLocaleString('vi-VN')}
                               {component.unit ? ` ${String(component.unit).trim().toLowerCase()}` : ''}
                             </TableCell>
-                            <TableCell align="right" sx={{ color: 'text.secondary' }}>
+                            <TableCell align="center" sx={{ color: 'text.secondary' }}>
                               {component.trackingType === 'CONSUMABLE'
                                 ? '—'
                                 : stock.borrowed.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: stock.lost > 0 ? 'error.main' : stock.damaged > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell
+                              align="center"
+                              sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: stock.damaged > 0 || stock.lost > 0 ? 'error.main' : 'text.secondary' }}
+                            >
                               {component.trackingType === 'CONSUMABLE' ? (
                                 '—'
                               ) : stock.lost > 0 ? (
                                 <Tooltip title={`Hỏng: ${stock.damaged.toLocaleString('vi-VN')} · Mất (chờ xuất hủy): ${stock.lost.toLocaleString('vi-VN')}`} arrow>
                                   <span>
-                                    {stock.damaged.toLocaleString('vi-VN')} / <Box component="span" sx={{ color: 'error.main' }}>{stock.lost.toLocaleString('vi-VN')}</Box>
+                                    {stock.damaged.toLocaleString('vi-VN')} / {stock.lost.toLocaleString('vi-VN')}
                                   </span>
                                 </Tooltip>
                               ) : (
                                 stock.damaged.toLocaleString('vi-VN')
                               )}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
+                            <TableCell align="center" sx={{ fontWeight: 700, color: stock.reserved > 0 ? 'warning.main' : 'text.secondary' }}>
                               {stock.reserved.toLocaleString('vi-VN')}
                             </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
+                            <TableCell align="center" sx={{ fontWeight: 700, color: stock.borrowable > 0 ? 'success.main' : 'text.secondary' }}>
                               {stock.borrowable.toLocaleString('vi-VN')}
                             </TableCell>
                           </>
                         )
                       })()}
-                      <TableCell align="right" sx={{ color: '#64748b' }}>
+                      <TableCell align="center" sx={{ color: '#64748b' }}>
                         {component.minStock == null ? '—' : Number(component.minStock).toLocaleString('vi-VN')}
                       </TableCell>
                       <TableCell>
@@ -919,7 +991,7 @@ export default function Components() {
         <TablePagination
           component="div"
           count={filtered.length}
-          page={page}
+          page={currentPage}
           onPageChange={handleChangePage}
           rowsPerPage={rowsPerPage}
           onRowsPerPageChange={handleChangeRowsPerPage}
@@ -934,7 +1006,7 @@ export default function Components() {
             borderRadius: '0 0 6px 6px',
           }}
         />
-      </Box>
+      </>
     </PortalLayout>
   )
 }

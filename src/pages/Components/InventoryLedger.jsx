@@ -9,7 +9,6 @@ import {
   CircularProgress,
   MenuItem,
   Paper,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -22,6 +21,8 @@ import {
 } from '@mui/material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -54,10 +55,7 @@ export default function InventoryLedger() {
   const [page, setPage] = useState(1)
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('desc')
-  const [result, setResult] = useState(null)
-  const [summary, setSummary] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [ledger, setLedger] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -76,6 +74,13 @@ export default function InventoryLedger() {
   const invalidRange = Boolean(filters.fromDate && filters.toDate && filters.fromDate > filters.toDate)
   const componentId = filters.component?.componentId
   const { roomId, type, fromDate, toDate } = filters
+  const scope = JSON.stringify([componentId, roomId, type, fromDate, toDate])
+  const queryKey = JSON.stringify([scope, page, sortBy, sortOrder])
+  const loading = !invalidRange && ledger?.key !== queryKey
+  const result = ledger?.key === queryKey ? ledger.result : null
+  const summary = ledger?.scope === scope ? ledger.summary : null
+  const error = ledger?.key === queryKey ? ledger.error : ''
+  const { tableProps, capture } = useStableTableColumns(scope)
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
@@ -86,8 +91,6 @@ export default function InventoryLedger() {
     if (invalidRange) return undefined
     let active = true
     const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
       try {
         const filterParams = {
           componentId: componentId || undefined,
@@ -101,20 +104,23 @@ export default function InventoryLedger() {
           inventoryService.getInventoryTransactionsSummary(filterParams).catch(() => null),
         ])
         if (active) {
-          setResult(data)
-          setSummary(summaryData)
+          setLedger({ key: queryKey, scope, result: data, summary: summaryData, error: '' })
         }
       } catch (loadError) {
-        if (active) setError(extractErrorMessage(loadError, 'Không thể tải sổ kho.'))
-      } finally {
-        if (active) setLoading(false)
+        if (active) setLedger((previous) => ({
+          key: queryKey,
+          scope,
+          result: previous?.key === queryKey ? previous.result : null,
+          summary: previous?.scope === scope ? previous.summary : null,
+          error: extractErrorMessage(loadError, 'Không thể tải sổ kho.'),
+        }))
       }
     }, 0)
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [componentId, roomId, type, fromDate, toDate, page, sortBy, sortOrder, invalidRange, liveKey])
+  }, [componentId, roomId, type, fromDate, toDate, page, sortBy, sortOrder, invalidRange, liveKey, queryKey, scope])
 
   const update = (patch) => {
     setFilters((current) => ({ ...current, ...patch }))
@@ -138,6 +144,10 @@ export default function InventoryLedger() {
   })
 
   const [directionFilter, setDirectionFilter] = useState('') // '' | 'in' | 'out'
+  const changeDirection = (direction) => {
+    if (!loading) capture()
+    setDirectionFilter((previous) => previous === direction ? '' : direction)
+  }
   const visibleRows = useMemo(() => {
     if (directionFilter === 'in') return rows.filter((r) => Number(r.quantityChange || 0) > 0)
     if (directionFilter === 'out') return rows.filter((r) => Number(r.quantityChange || 0) < 0)
@@ -146,11 +156,12 @@ export default function InventoryLedger() {
 
   return (
     <PortalLayout headerTitle="Sổ kho" headerSubtitle="Từng lần nhập, mượn, trả, chuyển tủ, điều chỉnh và thanh lý">
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         {!everyLab && <Alert severity="info" sx={{ mb: 2 }}>Bạn xem được sổ kho của lab mình phụ trách.</Alert>}
 
         <SummaryStatCards
+          size="medium"
           items={(() => {
             const totalTx = summary?.totalTransactions ?? result?.totalCount ?? rows.length
             const hasFullRows = totalTx <= rows.length
@@ -169,21 +180,21 @@ export default function InventoryLedger() {
                 label: 'Tổng giao dịch',
                 value: totalTx.toLocaleString('vi-VN'),
                 active: directionFilter === '',
-                onClick: () => setDirectionFilter(''),
+                onClick: () => changeDirection(''),
               },
               {
                 label: 'Tổng tăng kho',
                 value: totalInc != null ? `+${totalInc.toLocaleString('vi-VN')}` : '—',
                 color: '#1F5E40',
                 active: directionFilter === 'in',
-                onClick: () => setDirectionFilter((prev) => (prev === 'in' ? '' : 'in')),
+                onClick: () => changeDirection('in'),
               },
               {
                 label: 'Tổng giảm kho',
                 value: totalDec != null ? `−${totalDec.toLocaleString('vi-VN')}` : '—',
                 color: '#9C3434',
                 active: directionFilter === 'out',
-                onClick: () => setDirectionFilter((prev) => (prev === 'out' ? '' : 'out')),
+                onClick: () => changeDirection('out'),
               },
               {
                 label: 'Biến động ròng',
@@ -265,7 +276,7 @@ export default function InventoryLedger() {
           </Box>
 
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.1, py: 1 } }}>
+            <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: 1.1, py: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap' }}><TableSortLabel {...getLedgerSortProps('createdAt', 'desc')}>Thời gian</TableSortLabel></TableCell>
@@ -297,19 +308,19 @@ export default function InventoryLedger() {
                   <TableRow><TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 4, color: 'text.secondary' }}>Không có dòng nào.</TableCell></TableRow>
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
           <TablePagination
             component="div"
             count={result?.totalCount || 0}
-            page={page - 1}
+            page={Math.min(page - 1, Math.max(0, Math.ceil((result?.totalCount || 0) / PAGE_SIZE) - 1))}
             onPageChange={(_, nextPage) => setPage(nextPage + 1)}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}
             labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           />
         </Paper>
-      </Box>
+      </>
     </PortalLayout>
   )
 }

@@ -111,9 +111,11 @@ function AnimatedStatValue({ value }) {
 export default function SummaryStatCards({
   items = [],
   variant = 'cards',
+  size = 'small',
   columns = 4,
   showActiveIndicator = true,
   flushValueSize = 'clamp(20px, 1.8vw, 26px)',
+  wrapLabels = false,
 }) {
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -200,7 +202,7 @@ export default function SummaryStatCards({
                     fontSize: 13,
                     fontWeight: 500,
                     lineHeight: 1.35,
-                    whiteSpace: 'nowrap',
+                    whiteSpace: wrapLabels ? 'normal' : 'nowrap',
                   }}
                 >
                   {item.label}
@@ -241,13 +243,19 @@ export default function SummaryStatCards({
     )
   }
 
+  const medium = size === 'medium'
+  const paddingY = medium ? 1.75 : 1.5
+
   return (
-    <Grid container spacing={1.5} sx={{ mb: 2 }}>
+    <Grid container columns={{ xs: 2, md: Math.min(items.length, columns) }} spacing={1.5} sx={{ mb: 2 }}>
       {items.map((item) => {
         const displayColor = resolveColor(item.color)
         return (
-          <Grid key={item.label} size={{ xs: 6, md: 12 / Math.min(items.length, 4) }}>
+          <Grid key={item.label} size={1}>
             <Card
+              component={item.onClick ? 'button' : 'div'}
+              type={item.onClick ? 'button' : undefined}
+              aria-pressed={item.onClick ? Boolean(item.active) : undefined}
               variant="outlined"
               onClick={item.onClick}
               onMouseMove={(e) => {
@@ -261,7 +269,11 @@ export default function SummaryStatCards({
                 borderColor: item.active ? (item.color ? displayColor : 'primary.main') : 'divider',
                 borderWidth: item.active ? 1.5 : 1,
                 bgcolor: item.active ? 'action.hover' : 'background.paper',
+                display: 'flex',
+                width: '100%',
                 height: '100%',
+                p: 0,
+                textAlign: 'left',
                 cursor: item.onClick ? 'pointer' : 'default',
                 userSelect: item.onClick ? 'none' : 'auto',
                 transition: 'border-color 180ms ease, background-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease',
@@ -286,17 +298,27 @@ export default function SummaryStatCards({
                     : (isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(11, 79, 150, 0.28)'),
                   '&::after': { opacity: 1 },
                 },
+                '&:focus-visible': {
+                  outline: '2px solid',
+                  outlineColor: 'primary.main',
+                  outlineOffset: 2,
+                },
               }}
             >
-              <CardContent sx={{ position: 'relative', zIndex: 1, py: 1.5, px: 2, '&:last-child': { pb: 1.5 } }}>
-                <Typography sx={{ fontSize: 12, color: 'text.secondary', fontWeight: 500 }}>
+              <CardContent
+                component="span"
+                sx={{ flex: 1, minWidth: 0, position: 'relative', zIndex: 1, py: paddingY, px: 2, '&:last-child': { pb: paddingY } }}
+              >
+                <Typography component="span" sx={{ display: 'block', fontSize: medium ? 13 : 12, color: 'text.secondary', fontWeight: 500 }}>
                   {item.label}
                 </Typography>
                 <Typography
+                  component="span"
                   noWrap
                   title={typeof item.value === 'string' ? item.value : undefined}
                   sx={{
-                    fontSize: 20,
+                    display: 'block',
+                    fontSize: medium ? 22 : 20,
                     fontWeight: 700,
                     color: displayColor,
                     mt: 0.25,
@@ -307,7 +329,7 @@ export default function SummaryStatCards({
                   <AnimatedStatValue value={item.value} />
                 </Typography>
                 {item.hint && (
-                  <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
+                  <Typography component="span" sx={{ display: 'block', fontSize: medium ? 12 : 11, color: 'text.secondary', mt: 0.25 }}>
                     {item.hint}
                   </Typography>
                 )}

@@ -343,7 +343,7 @@ export default function AuditLogs() {
   return (
     <PortalLayout headerTitle="Nhật ký thao tác" headerSubtitle="Ai đã làm gì, lúc nào, từ đâu: đăng nhập, tài khoản, vai trò, quyền và cài đặt">
       {/* Trên màn hình < xl (gồm 1280px) xếp bộ lọc phía trên để bảng không bị bóp hẹp cắt cột; từ xl trở lên đặt bên trái */}
-      <Box sx={{ maxWidth: 1440, mx: 'auto', display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: { xs: 'column', xl: 'row' } }}>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', flexDirection: { xs: 'column', xl: 'row' } }}>
         <Paper
           variant="outlined"
           sx={{

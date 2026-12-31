@@ -8,7 +8,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Container,
   Divider,
   Grid,
   InputAdornment,
@@ -63,6 +62,7 @@ import {
   respondLeaderTransfer,
 } from '../../services/teamFormationApi'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useScopedRequest } from '../../hooks/useScopedRequest'
 import TeamProgressSteps from './TeamProgressSteps'
 
 // ─── Constants & Helpers ──────────────────────────────────────────────────────
@@ -448,6 +448,8 @@ function InvitationsCard({ invitations, isOpen, respondingKey, onRespond, compac
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
+const EMPTY_LIST = []
+
 export default function StudentGroupsPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -466,20 +468,30 @@ export default function StudentGroupsPage() {
   const [classesError, setClassesError] = useState('')
 
   // ── State dữ liệu chính ───────────────────────────────────────────────────
-  const [overview, setOverview] = useState(null)
-  const [currentTeam, setCurrentTeam] = useState(null) // null = 404 (chưa có nhóm)
-  const [myInvitations, setMyInvitations] = useState([])
-  const [myProjects, setMyProjects] = useState([])
-  const [loadingData, setLoadingData] = useState(false)
+  const [classData, setClassData] = useState(null)
+  const [unscopedInvitations, setUnscopedInvitations] = useState(EMPTY_LIST)
+  const activeClassData = classData?.classId === selectedClassId ? classData : null
+  const overview = activeClassData?.overview ?? null
+  const currentTeam = activeClassData?.team ?? null
+  const myInvitations = selectedClassId ? activeClassData?.invitations ?? EMPTY_LIST : unscopedInvitations
+  const myProjects = activeClassData?.projects ?? EMPTY_LIST
+  const loadingData = Boolean(selectedClassId) && !activeClassData
+  const startClassRequest = useScopedRequest(selectedClassId)
 
   // ── State tạo nhóm ────────────────────────────────────────────────────────
   const [newTeamName, setNewTeamName] = useState('')
   const [creatingTeam, setCreatingTeam] = useState(false)
 
   // ── State ứng viên & thao tác thành viên ──────────────────────────────────
-  const [candidates, setCandidates] = useState([])
+  const [candidateData, setCandidateData] = useState(null)
   const [candidateSearch, setCandidateSearch] = useState('')
-  const [loadingCandidates, setLoadingCandidates] = useState(false)
+  const candidateTeamId = activeClassData?.candidateTeamId
+  const activeCandidateData = candidateTeamId && candidateData?.classId === selectedClassId && candidateData.teamId === candidateTeamId
+    ? candidateData
+    : null
+  const candidates = activeCandidateData?.rows ?? EMPTY_LIST
+  const loadingCandidates = Boolean(candidateTeamId) && !activeCandidateData
+  const startCandidateRequest = useScopedRequest(selectedClassId)
   const [invitingId, setInvitingId] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
   const [respondingKey, setRespondingKey] = useState(null)
@@ -549,24 +561,31 @@ export default function StudentGroupsPage() {
   }
 
   // ── Tải danh sách ứng viên (chỉ khi là Leader & nhóm chưa đầy) ────────────
-  const fetchCandidates = useCallback(async (classId) => {
-    if (!classId) return
-    setLoadingCandidates(true)
+  const fetchCandidates = useCallback(async (classId, teamId) => {
+    const isCurrent = startCandidateRequest(classId)
+    if (!isCurrent) return
+    if (!teamId) {
+      setCandidateData(null)
+      return
+    }
+
     try {
       const list = await getTeamCandidates(classId)
-      setCandidates(Array.isArray(list) ? list : [])
+      if (isCurrent()) setCandidateData({ classId, teamId, rows: Array.isArray(list) ? list : EMPTY_LIST })
     } catch {
-      setCandidates([])
-    } finally {
-      setLoadingCandidates(false)
+      if (isCurrent()) setCandidateData((previous) => previous?.classId === classId && previous.teamId === teamId
+        ? previous
+        : { classId, teamId, rows: EMPTY_LIST })
     }
-  }, [])
+  }, [startCandidateRequest])
 
   // ── Tải toàn bộ dữ liệu màn hình cho lớp đang chọn ────────────────────────
   const fetchPageData = useCallback(
-    async (classId, { silent = false } = {}) => {
+    async (classId) => {
       if (!classId) return
-      if (!silent) setLoadingData(true)
+      const isCurrent = startClassRequest(classId)
+      if (!isCurrent) return
+
       try {
         const [ov, team, invites, projects] = await Promise.all([
           getTeamFormationOverview(classId),
@@ -574,35 +593,32 @@ export default function StudentGroupsPage() {
           getMyInvitations(),
           projectService.getMyProjects().catch(() => []),
         ])
-        setOverview(ov)
-        setCurrentTeam(team)
-        // Lời mời của lớp khác hiện ở trang lớp đó, không khóa theo trạng thái chọn nhóm của lớp đang xem
-        setMyInvitations(Array.isArray(invites) ? invites.filter((inv) => !inv.classId || inv.classId === classId) : [])
-        setMyProjects(Array.isArray(projects) ? projects : [])
+        if (!isCurrent()) return
 
-        if (team && !team.isFull) {
-          const myRec = findMyMemberRecord(team, user)
-          const leaderFlag = myRec ? isMemberLeader(myRec) : team.members?.length === 1
-          if (leaderFlag) {
-            fetchCandidates(classId)
-          } else {
-            setCandidates([])
-          }
-        } else {
-          setCandidates([])
-        }
+        const myRec = findMyMemberRecord(team, user)
+        const isLeader = myRec ? isMemberLeader(myRec) : team?.members?.length === 1
+        const candidateTeamId = isLeader && !team.isFull ? team.teamId : null
+        setClassData({
+          classId,
+          overview: ov,
+          team,
+          invitations: Array.isArray(invites) ? invites.filter((inv) => !inv.classId || inv.classId === classId) : EMPTY_LIST,
+          projects: Array.isArray(projects) ? projects : EMPTY_LIST,
+          candidateTeamId,
+        })
+        fetchCandidates(classId, candidateTeamId)
       } catch (err) {
+        if (!isCurrent()) return
+        setClassData((previous) => previous?.classId === classId ? previous : { classId })
         showToast(err.message || 'Không thể tải dữ liệu nhóm và lời mời', 'error')
-      } finally {
-        if (!silent) setLoadingData(false)
       }
     },
-    [user, fetchCandidates, showToast]
+    [user, fetchCandidates, showToast, startClassRequest]
   )
 
   // Nhóm, lời mời hoặc đề nghị làm trưởng nhóm đổi ở nơi khác thì tự tải lại
   const reloadQuietly = useCallback(() => {
-    if (selectedClassId) fetchPageData(selectedClassId, { silent: true })
+    if (selectedClassId) fetchPageData(selectedClassId)
   }, [fetchPageData, selectedClassId])
   useEntityChanged(reloadQuietly)
 
@@ -642,7 +658,7 @@ export default function StudentGroupsPage() {
 
     getMyInvitations()
       .then((list) => {
-        if (!ignore) setMyInvitations(Array.isArray(list) ? list : [])
+        if (!ignore) setUnscopedInvitations(Array.isArray(list) ? list : EMPTY_LIST)
       })
       .catch(() => {})
 
@@ -756,7 +772,7 @@ export default function StudentGroupsPage() {
       const team = await createTeam(selectedClassId, newTeamName.trim())
       setNewTeamName('')
       showToast(`Đã tạo nhóm "${team?.teamName || newTeamName.trim()}" thành công! Bạn là Trưởng nhóm.`)
-      await fetchPageData(selectedClassId, { silent: true })
+      await fetchPageData(selectedClassId)
     } catch (err) {
       showToast(err.message || 'Không thể tạo nhóm', 'error')
     } finally {
@@ -781,10 +797,10 @@ export default function StudentGroupsPage() {
         payloadDecision === 'Accepted' ? 'success' : 'info'
       )
       if (selectedClassId) {
-        await fetchPageData(selectedClassId, { silent: true })
+        await fetchPageData(selectedClassId)
       } else {
         const list = await getMyInvitations()
-        setMyInvitations(Array.isArray(list) ? list : [])
+        setUnscopedInvitations(Array.isArray(list) ? list : EMPTY_LIST)
       }
     } catch (err) {
       showToast(err.message || 'Phản hồi lời mời thất bại', 'error')
@@ -800,7 +816,7 @@ export default function StudentGroupsPage() {
     try {
       await inviteMember(currentTeam.teamId, studentProfileId)
       showToast(`Đã gửi lời mời tham gia nhóm tới ${fullName}!`)
-      await fetchPageData(selectedClassId, { silent: true })
+      await fetchPageData(selectedClassId)
     } catch (err) {
       showToast(err.message || 'Gửi lời mời thất bại', 'error')
     } finally {
@@ -833,7 +849,7 @@ export default function StudentGroupsPage() {
       await respondLeaderTransfer(currentTeam.teamId, decision)
       if (decision === 'Accepted') showToast('Bạn đã là trưởng nhóm.')
       else showToast('Đã từ chối làm trưởng nhóm.', 'info')
-      await fetchPageData(selectedClassId, { silent: true })
+      await fetchPageData(selectedClassId)
     } catch (err) {
       showToast(err.message || 'Thao tác thất bại', 'error')
     } finally {
@@ -850,7 +866,6 @@ export default function StudentGroupsPage() {
       if (type === 'transfer' && member) {
         await changeTeamLeader(currentTeam.teamId, member.studentProfileId)
         showToast(`Đã gửi đề nghị, chờ ${member.fullName} xác nhận làm trưởng nhóm.`)
-        setCandidates([])
       } else if (type === 'remove' && member) {
         await removeMember(currentTeam.teamId, member.studentProfileId)
         showToast(`Đã xóa thành viên ${member.fullName} khỏi nhóm.`)
@@ -860,10 +875,9 @@ export default function StudentGroupsPage() {
       } else if (type === 'leave') {
         await leaveTeam(currentTeam.teamId)
         showToast(leaderIsAlone ? 'Đã giải tán nhóm.' : 'Bạn đã rời nhóm thành công.', 'info')
-        setCandidates([])
       }
       setPendingConfirm(null)
-      await fetchPageData(selectedClassId, { silent: true })
+      await fetchPageData(selectedClassId)
     } catch (err) {
       showToast(err.message || 'Thao tác thất bại', 'error')
     } finally {
@@ -877,11 +891,7 @@ export default function StudentGroupsPage() {
       headerTitle="Nhóm & Lời mời"
       headerSubtitle="Tạo nhóm, mời thành viên và phản hồi lời mời"
     >
-      <Container
-        maxWidth="xl"
-        disableGutters
-        sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box' }}
-      >
+      <>
         <Box>
           {/* ── 1. Chọn học kỳ & lớp học (GET /api/classes/my) ───────────────── */}
           <Paper
@@ -1805,7 +1815,7 @@ export default function StudentGroupsPage() {
             </>
           )}
         </Box>
-      </Container>
+      </>
 
       {/* ── Snackbar thông báo ─────────────────────────────────────────────── */}
       <Snackbar

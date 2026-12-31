@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControl, IconButton, InputAdornment, MenuItem, Paper, Select, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
+  FormControl, IconButton, InputAdornment, MenuItem, Paper, Select, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { useTableSort } from '../../hooks/useTableSort'
 import { Add as AddIcon, Edit as EditIcon, Inventory2 as ComponentsIcon, PersonAdd as PersonAddIcon, Search as SearchIcon } from '@mui/icons-material'
@@ -10,6 +10,8 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import DotStatus from '../../components/common/DotStatus'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useAuth } from '../../context/AuthContext'
 import { extractErrorMessage } from '../../services/api'
 import { inventoryService } from '../../services/inventoryService'
@@ -60,6 +62,7 @@ export default function LabRoomManagement() {
 
   const [rooms, setRooms] = useState([])
   const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive' | 'unassigned'
+  const { tableProps, capture } = useStableTableColumns()
   const [roomSearch, setRoomSearch] = useState('')
   const hasAssignedStaff = (room) => {
     const list = Array.isArray(room.assignedStaff) ? room.assignedStaff : (Array.isArray(room.staff) ? room.staff : [])
@@ -113,7 +116,6 @@ export default function LabRoomManagement() {
   const [assignmentError, setAssignmentError] = useState('')
 
   const loadRooms = useCallback(async (isSubscribed = () => true) => {
-    setLoading(true)
     setError('')
     try {
       const data = await inventoryService.getLabRooms()
@@ -131,7 +133,6 @@ export default function LabRoomManagement() {
     } catch (loadError) {
       if (isSubscribed()) {
         setError(extractErrorMessage(loadError, 'Không thể tải danh sách phòng lab.'))
-        setRooms([])
       }
     } finally {
       if (isSubscribed()) setLoading(false)
@@ -327,25 +328,25 @@ export default function LabRoomManagement() {
       headerTitle="Quản lý phòng lab"
       headerSubtitle="Quản lý thông tin phòng và phân công nhân viên phụ trách"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
         <SummaryStatCards
-          variant="flush"
+          size="medium"
           items={[
             {
               label: 'Tổng phòng lab',
               value: statRooms.length.toLocaleString('vi-VN'),
               active: statusFilter === 'all',
-              onClick: () => setStatusFilter('all'),
+              onClick: () => { if (!loading) capture(); setStatusFilter('all') },
             },
             {
               label: 'Đang hoạt động',
               value: statRooms.filter(isLabRoomActive).length.toLocaleString('vi-VN'),
               color: '#1F5E40',
               active: statusFilter === 'active',
-              onClick: () => setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active')),
+              onClick: () => { if (!loading) capture(); setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active')) },
             },
             {
               label: 'Tổng số tủ',
@@ -384,7 +385,7 @@ export default function LabRoomManagement() {
                 <Select
                   value={statusFilter}
                   displayEmpty
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => { if (!loading) capture(); setStatusFilter(e.target.value) }}
                   MenuProps={{
                     disableScrollLock: true,
                     anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
@@ -458,7 +459,7 @@ export default function LabRoomManagement() {
           </Box>
 
           <TableContainer>
-            <Table size="small">
+            <StableColumnTable {...tableProps} size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
@@ -599,7 +600,7 @@ export default function LabRoomManagement() {
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
         </Paper>
 
@@ -742,7 +743,7 @@ export default function LabRoomManagement() {
             <Button onClick={() => setAssignmentDialogOpen(false)} disabled={savingAssignment} sx={{ textTransform: 'none' }}>Đóng</Button>
           </DialogActions>
         </Dialog>
-      </Box>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )

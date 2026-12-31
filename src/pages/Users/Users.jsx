@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Chip,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
@@ -20,7 +19,6 @@ import {
   Select,
   Snackbar,
   Alert,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -56,6 +54,8 @@ import {
 import PortalLayout from '../../components/layout/PortalLayout'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import AccountStatusChip from '../../components/common/AccountStatusChip'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { userService } from '../../services/userService'
@@ -560,8 +560,10 @@ export default function Users() {
   const activeUserCount = useMemo(() => users.filter((u) => u.isActive).length, [users])
   const pendingActivationCount = useMemo(() => users.filter((u) => !u.isActive && u.activationPending).length, [users])
   const lockedUserCount = useMemo(() => users.filter((u) => !u.isActive && !u.activationPending).length, [users])
+  const { tableProps, capture } = useStableTableColumns(pageSize)
 
   const toggleStatusCard = (nextStatus) => {
+    if (!loading) capture()
     setSelectedStatus((prev) => (prev === nextStatus ? '' : nextStatus))
     setPage(0)
   }
@@ -571,7 +573,7 @@ export default function Users() {
       headerTitle="Quản lý Người dùng & Tài khoản"
       headerSubtitle="Quản lý danh sách tài khoản, trạng thái hoạt động và phân bổ vai trò hệ thống"
     >
-      <Container maxWidth="xl" disableGutters sx={{ py: 1 }}>
+      <>
         <SummaryStatCards
           variant="flush"
           showActiveIndicator={false}
@@ -582,6 +584,7 @@ export default function Users() {
               value: Number(totalItems || users.length).toLocaleString('vi-VN'),
               active: selectedStatus === '',
               onClick: () => {
+                if (!loading) capture()
                 setSelectedStatus('')
                 setPage(0)
               },
@@ -692,6 +695,7 @@ export default function Users() {
                   value={selectedStatus}
                   label="Trạng thái"
                   onChange={(e) => {
+                    if (!loading) capture()
                     setSelectedStatus(e.target.value)
                     setPage(0)
                   }}
@@ -906,7 +910,7 @@ export default function Users() {
           </Box>
 
           <TableContainer sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
-            <Table size="small" sx={{ '& th, & td': { px: { md: 0.9, lg: 1.1 }, py: 1.1 } }}>
+            <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: { md: 0.9, lg: 1.1 }, py: 1.1 } }}>
               <TableHead sx={{ bgcolor: 'action.hover' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700, fontSize: 11.5, color: 'text.secondary', width: 34 }}>#</TableCell>
@@ -1159,7 +1163,7 @@ export default function Users() {
                   ))
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
 
           {/* Phân trang */}
@@ -1780,7 +1784,7 @@ export default function Users() {
             {toast.message}
           </Alert>
         </Snackbar>
-      </Container>
+      </>
       <Dialog open={Boolean(resetConfirmUser)} onClose={() => setResetConfirmUser(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, fontSize: 16 }}>Đặt lại mật khẩu?</DialogTitle>
         <DialogContent>

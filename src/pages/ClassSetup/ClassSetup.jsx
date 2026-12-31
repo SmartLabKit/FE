@@ -1,13 +1,14 @@
-import { useEffect } from 'react'
-import { Box, Container } from '@mui/material'
+import { lazy, useEffect } from 'react'
+import { Box } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SemesterClassManager from './SemesterClassManager'
 import CourseManager from './CourseManager'
-import ImportRosterFaculty from './ImportRosterFaculty'
 import GroupInviteManager from './GroupInviteManager'
 import LecturerClassManagement from './LecturerClassManagement'
 import { useAuth } from '../../context/AuthContext'
+
+const ImportRosterFaculty = lazy(() => import('./ImportRosterFaculty'))
 
 /**
  * ClassSetup Component: Giao diện quản lý Học kỳ, Môn học, Lớp & Nhóm (MF2)
@@ -70,11 +71,7 @@ export default function ClassSetup() {
 
   return (
     <PortalLayout headerTitle={headerTitle} headerSubtitle={headerSubtitle}>
-      <Container
-        maxWidth="xl"
-        disableGutters
-        sx={{ width: '100%', maxWidth: 1600, minWidth: 0, mx: 'auto', boxSizing: 'border-box' }}
-      >
+      <>
         {/* Vai trò ADMIN: Hiển thị tính năng theo URL */}
         {isAdminRoute && (
           <Box>
@@ -111,7 +108,7 @@ export default function ClassSetup() {
             <GroupInviteManager />
           </Box>
         )}
-      </Container>
+      </>
     </PortalLayout>
   )
 }

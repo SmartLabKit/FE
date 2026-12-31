@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  Grid, InputAdornment, MenuItem, Tab, Tabs, Table, TableBody, TableCell, TableContainer, TableHead,
+  Grid, InputAdornment, MenuItem, Tab, Tabs, TableBody, TableCell, TableContainer, TableHead,
   TablePagination, TableRow, TableSortLabel, TextField, Typography,
 } from '@mui/material'
 import { useTableSort } from '../../hooks/useTableSort'
@@ -20,6 +20,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 import ViewModeToggle, { runViewModeTransition, toViewTransitionId, usePersistedViewMode } from '../../components/common/ViewModeToggle'
@@ -181,6 +183,7 @@ export default function InventorySetup() {
   const [cabinetTypeFilter, setCabinetTypeFilter] = useState('')
   const [cabinetSort, setCabinetSort] = useState('code')
   const [cabinetView, setCabinetView] = usePersistedViewMode('sk_view_cabinets', 'table')
+  const { tableProps, capture } = useStableTableColumns(JSON.stringify([kind, roomFilter, cabinetSearch, cabinetView, rowsPerPage]))
   const [dialogOpen, setDialogOpen] = useState(false)
   const [showFieldHints, setShowFieldHints] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -255,7 +258,7 @@ export default function InventorySetup() {
         setLoading(false)
       }
     }
-  }, [canManageCategories, isLabStaff, kind, roomFilter])
+  }, [canManageCategories, isLabStaff, kind, roomFilter, setRows, setRooms])
 
   // Dữ liệu đổi ở nơi khác thì tải lại lặng lẽ, giữ nguyên bộ lọc và trang đang xem
   const reloadQuietly = useCallback(() => load(() => true, false, true), [load])
@@ -492,7 +495,7 @@ export default function InventorySetup() {
   if (kind === 'audits') {
     return (
       <PortalLayout headerTitle="Tủ & kiểm kê" headerSubtitle="Tủ lưu trữ và các phiên kiểm kê">
-        <Box sx={{ maxWidth: 1440, mx: 'auto' }}>{tabBar}</Box>
+        {tabBar}
         <InventoryAudits embedded />
       </PortalLayout>
     )
@@ -553,7 +556,7 @@ export default function InventorySetup() {
       headerTitle="Tủ & kiểm kê"
       headerSubtitle="Tủ lưu trữ và các phiên kiểm kê"
     >
-      <Box sx={{ maxWidth: 1440, mx: 'auto' }}>
+      <>
         {tabBar}
 
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -561,6 +564,7 @@ export default function InventorySetup() {
 
         {kind === 'cabinets' && (
           <SummaryStatCards
+            size="medium"
             items={[
               { label: 'Tổng số tủ', value: rows.length.toLocaleString('vi-VN') },
               {
@@ -578,6 +582,7 @@ export default function InventorySetup() {
         )}
         {kind === 'categories' && (
           <SummaryStatCards
+            size="medium"
             items={[
               { label: 'Tổng danh mục', value: rows.length.toLocaleString('vi-VN') },
               {
@@ -594,7 +599,7 @@ export default function InventorySetup() {
             <Box sx={{ px: 2, pt: 1.5, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
               <Tabs
                 value={cabinetTypeFilter}
-                onChange={(_, val) => setCabinetTypeFilter(val)}
+                onChange={(_, val) => { if (!loading) capture(); setCabinetTypeFilter(val) }}
                 sx={{
                   minHeight: 38,
                   '& .MuiTabs-indicator': { bgcolor: '#16a34a', height: 2.5 },
@@ -805,7 +810,7 @@ export default function InventorySetup() {
           </Box>
         ) : (
         <TableContainer sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderTop: 0 }}>
-          <Table size="small">
+          <StableColumnTable {...tableProps} size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
                 {kind === 'cabinets' ? (
@@ -1040,7 +1045,7 @@ export default function InventorySetup() {
                 </TableRow>
               )}
             </TableBody>
-          </Table>
+          </StableColumnTable>
         </TableContainer>
         )}
         {filteredRows.length > 0 && (
@@ -1284,7 +1289,7 @@ export default function InventorySetup() {
             </Button>
           </DialogActions>
         </Dialog>
-      </Box>
+      </>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )
