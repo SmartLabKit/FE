@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { exportDisposalDocumentPdf } from '../../utils/officialDocumentPdf'
 import {
   Add as AddIcon,
@@ -15,7 +15,6 @@ import {
   Button,
   Card,
   Chip,
-  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -23,6 +22,7 @@ import {
   IconButton,
   MenuItem,
   Paper,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -41,7 +41,6 @@ import TableSkeletonRows from '../../components/common/TableSkeletonRows'
 import TrackingTypeBadge from '../../components/common/TrackingTypeBadge'
 import { useAuth } from '../../context/AuthContext'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
-import { useReport } from '../../hooks/useReport'
 import DotStatus from '../../components/common/DotStatus'
 import OriginDialog from '../../components/common/OriginDialog'
 import { inventoryService } from '../../services/inventoryService'
@@ -58,7 +57,7 @@ const STATUS_MAP = {
 }
 
 const PAGE_SIZE = 10
-const ISSUE_PAGE_SIZE = 5
+const EMPTY_ROWS = []
 
 function statusChip(status) {
   const info = STATUS_MAP[status] || { label: status, color: 'default' }
@@ -73,15 +72,16 @@ export default function StockDisposals() {
   const { hasPermission } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedDisposalId = searchParams.get('open')
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
+  const pendingRequestRef = useRef(null)
 
-  const [disposals, setDisposals] = useState([])
+  const [lists, setLists] = useState({ snapshot: null, pending: null, disposals: null })
   const [page, setPage] = useState(1)
-  const [rowsPerPage, setRowsPerPage] = useState(10)
-  const [loading, setLoading] = useState(true)
+  const [rowsPerPage, setRowsPerPage] = useState(PAGE_SIZE)
   const [disposalReloadKey, setDisposalReloadKey] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -123,33 +123,70 @@ export default function StockDisposals() {
   const [reviewing, setReviewing] = useState(false)
 
   const searchQuery = search.trim()
+  const scope = JSON.stringify([roomFilter, searchQuery])
   const reloadDisposals = useCallback(() => setDisposalReloadKey((key) => key + 1), [])
   useEntityChanged(reloadDisposals)
-  const pendingItems = useReport(stockDisposalService.getPendingItems, [disposalReloadKey])
 
-  // Room and search define the scope of the counts. Status only filters the table.
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigationType])
+
   useEffect(() => {
     let active = true
-    const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
-      try {
-        const rows = await getAllPages(stockDisposalService.getDisposals, {
-          roomId: roomFilter || undefined,
-          search: searchQuery || undefined,
-        })
-        if (active) setDisposals(rows)
-      } catch (err) {
-        if (active) setError(err.message)
-      } finally {
-        if (active) setLoading(false)
+    const timer = window.setTimeout(() => {
+      // The pending items are filtered locally. Only a refresh needs to fetch them again.
+      if (pendingRequestRef.current?.key !== disposalReloadKey) {
+        const promise = stockDisposalService.getPendingItems().then(
+          (rows) => ({ rows, error: '' }),
+          () => ({ rows: null, error: 'Không thể tải danh sách linh kiện chờ lập phiếu xuất hủy.' }),
+        )
+        pendingRequestRef.current = { key: disposalReloadKey, promise }
       }
+      const pendingRequest = pendingRequestRef.current.promise
+      const disposalRequest = getAllPages(stockDisposalService.getDisposals, {
+        roomId: roomFilter || undefined,
+        search: searchQuery || undefined,
+      }).then(
+        (rows) => ({ scope, rows, error: '' }),
+        (err) => ({ scope, rows: null, error: err.message }),
+      )
+
+      pendingRequest.then((pending) => {
+        if (active) setLists((previous) => previous.pending === pending ? previous : { ...previous, pending })
+      })
+      disposalRequest.then((disposals) => {
+        if (active) setLists((previous) => ({ ...previous, disposals }))
+      })
+
+      // Publish both lists together so an item moving between them is only shown once.
+      Promise.all([pendingRequest, disposalRequest]).then(([pending, disposals]) => {
+        if (!active) return
+        setLists((previous) => {
+          const last = previous.snapshot
+          const refreshFailed = Boolean(pending.error || disposals.error)
+          const keepPreviousRows = refreshFailed && last?.scope === scope && last.pending.rows != null && last.disposals.rows != null
+          return {
+            ...previous,
+            snapshot: {
+              scope,
+              pending: { ...pending, rows: keepPreviousRows ? last.pending.rows : pending.rows },
+              disposals: { ...disposals, rows: keepPreviousRows ? last.disposals.rows : disposals.rows },
+            },
+          }
+        })
+      })
     }, 0)
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [roomFilter, searchQuery, disposalReloadKey])
+  }, [roomFilter, searchQuery, scope, disposalReloadKey])
+
+  const currentSnapshot = lists.snapshot?.scope === scope ? lists.snapshot : null
+  const disposalList = currentSnapshot?.disposals ?? (lists.disposals?.scope === scope ? lists.disposals : null)
+  const pendingList = lists.snapshot?.pending ?? lists.pending
+  const disposals = disposalList?.rows ?? EMPTY_ROWS
+  const pendingRows = pendingList?.rows ?? EMPTY_ROWS
 
   useEffect(() => {
     inventoryService.getLabRooms().then((data) => setRooms(rowsOf(data))).catch(() => {})
@@ -551,7 +588,7 @@ export default function StockDisposals() {
       if (Number.isNaN(date.getTime())) return ''
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(date)
     }
-    return (pendingItems.data ?? []).filter((item) => {
+    return pendingRows.filter((item) => {
       if (roomFilter && item.roomId !== roomFilter) return false
       if (q) {
         const searchable = [item.itemCode, item.componentName, item.description, item.reportedBy?.fullName].join(' ').toLowerCase()
@@ -564,7 +601,7 @@ export default function StockDisposals() {
       }
       return true
     })
-  }, [pendingItems.data, roomFilter, searchQuery, fromDate, toDate])
+  }, [pendingRows, roomFilter, searchQuery, fromDate, toDate])
 
   const displayedDisposals = useMemo(() => {
     const toVnYmd = (value) => {
@@ -609,10 +646,11 @@ export default function StockDisposals() {
     }
   }
 
-  const pendingItemsError = pendingItems.error && 'Không thể tải danh sách linh kiện chờ lập phiếu xuất hủy.'
-  const pendingItemCount = pendingItemsError ? '—' : pendingItems.data ? filteredPendingItems.length.toLocaleString('vi-VN') : '…'
-  const entriesLoading = (statusFilter !== PENDING_DISPOSAL_ISSUE && loading)
-    || ((!statusFilter || statusFilter === PENDING_DISPOSAL_ISSUE) && pendingItems.loading && !pendingItems.data)
+  const pendingItemsError = pendingList?.error
+  const pendingItemCount = pendingList?.rows ? filteredPendingItems.length.toLocaleString('vi-VN') : pendingItemsError ? '—' : '…'
+  const totalEntryCount = !currentSnapshot ? '…' : currentSnapshot.disposals.rows && currentSnapshot.pending.rows
+    ? (displayedDisposals.length + filteredPendingItems.length).toLocaleString('vi-VN') : '—'
+  const entriesLoading = statusFilter === PENDING_DISPOSAL_ISSUE ? !pendingList : statusFilter ? !disposalList : !currentSnapshot
 
   const combinedEntries = useMemo(() => {
     const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
@@ -691,6 +729,7 @@ export default function StockDisposals() {
     <PortalLayout headerTitle="Phiếu xuất hủy / Thanh lý" headerSubtitle="Lập biên bản và duyệt xuất hủy hàng hư hỏng hoặc hết hạn">
       <>
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
+        {disposalList?.error && <Alert severity="error" sx={{ mb: 2 }}>{disposalList.error}</Alert>}
         {pendingItemsError && <Alert severity="error" sx={{ mb: 2 }}>{pendingItemsError}</Alert>}
         {notice && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
@@ -699,9 +738,7 @@ export default function StockDisposals() {
           items={[
             {
               label: 'Tổng danh sách',
-              value: pendingItemsError
-                ? '—'
-                : (displayedDisposals.length + filteredPendingItems.length).toLocaleString('vi-VN'),
+              value: totalEntryCount,
               active: statusFilter === '',
               onClick: () => {
                 setStatusFilter('')
@@ -836,7 +873,13 @@ export default function StockDisposals() {
           {/* Dạng thẻ gọn cho mobile */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
             {entriesLoading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress size={24} /></Box>
+              Array.from({ length: rowsPerPage }, (_, index) => (
+                <Paper key={index} variant="outlined" aria-hidden="true" sx={{ p: 1.5, borderRadius: 2, minHeight: statusFilter === PENDING_DISPOSAL_ISSUE ? 126 : 91 }}>
+                  <Skeleton width="50%" />
+                  <Skeleton width="75%" />
+                  <Skeleton width="65%" />
+                </Paper>
+              ))
             ) : pagedCombinedEntries.length === 0 ? (
               <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
                 {statusFilter === PENDING_DISPOSAL_ISSUE
@@ -895,8 +938,8 @@ export default function StockDisposals() {
               })
             )}
           </Box>
-          <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
+          <TableContainer sx={{ display: { xs: 'none', md: 'block' }, ...(entriesLoading && { overflowY: 'hidden' }) }}>
+            <Table size="small" sx={{ '& th, & td': { px: 1.25 }, ...(entriesLoading && { '& tbody td': { height: 52 } }) }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 36 }}>#</TableCell>
@@ -943,7 +986,7 @@ export default function StockDisposals() {
               </TableHead>
               <TableBody>
                 {entriesLoading ? (
-                  <TableSkeletonRows columns={8} rows={6} />
+                  <TableSkeletonRows columns={8} rows={rowsPerPage} withIconColumn={-1} />
                 ) : (() => {
                   const combined = combinedEntries
                   if (combined.length === 0) {
@@ -1091,23 +1134,21 @@ export default function StockDisposals() {
               </TableBody>
             </Table>
           </TableContainer>
-          {combinedEntries.length > 0 && (
-            <TablePagination
-              component="div"
-              count={combinedEntries.length}
-              page={safeCombinedPage - 1}
-              onPageChange={(_, nextPage) => setPage(nextPage + 1)}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={(e) => {
-                setRowsPerPage(parseInt(e.target.value, 10))
-                setPage(1)
-              }}
-              rowsPerPageOptions={[10, 20, 50]}
-              labelRowsPerPage="Số dòng/trang:"
-              labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-              sx={{ borderTop: '1px solid', borderColor: 'divider' }}
-            />
-          )}
+          <TablePagination
+            component="div"
+            count={entriesLoading ? 0 : combinedEntries.length}
+            page={entriesLoading ? 0 : safeCombinedPage - 1}
+            onPageChange={(_, nextPage) => setPage(nextPage + 1)}
+            rowsPerPage={rowsPerPage}
+            onRowsPerPageChange={(e) => {
+              setRowsPerPage(parseInt(e.target.value, 10))
+              setPage(1)
+            }}
+            rowsPerPageOptions={[10, 20, 50]}
+            labelRowsPerPage="Số dòng/trang:"
+            labelDisplayedRows={({ from, to, count }) => entriesLoading ? 'Đang tải…' : `${from}–${to} / ${count}`}
+            sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+          />
         </Card>
       </>
 
