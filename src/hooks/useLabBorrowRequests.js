@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { borrowService } from '../services/borrowService'
 import { createNotificationsHubConnection, startSignalRConnection } from '../utils/signalrConnection'
 
@@ -10,17 +10,26 @@ function getRows(result) {
 }
 
 export function useLabBorrowRequests({ status, overdue, search, page, size = 20, oldestFirst = true }) {
-  const [requests, setRequests] = useState([])
-  const [requestResult, setRequestResult] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [list, setList] = useState(null)
+  const latestRequest = useRef(0)
+  const key = JSON.stringify([status, overdue, search, page, size, oldestFirst])
+  const activeKey = useRef(key)
+  const loading = list?.key !== key
+  const requestResult = loading ? null : list.result
+  const requests = useMemo(() => getRows(requestResult), [requestResult])
+  const error = loading ? '' : list.error
   const [realtimeUnavailable, setRealtimeUnavailable] = useState(
     () => !localStorage.getItem('smartlabkit_token'),
   )
 
+  useLayoutEffect(() => {
+    activeKey.current = key
+    return () => { activeKey.current = null }
+  }, [key])
+
   const refresh = useCallback(async () => {
-    setLoading(true)
-    setError('')
+    if (activeKey.current !== key) return
+    const request = ++latestRequest.current
     try {
       const requestsResponse = await borrowService.getLabBorrowRequests({
         status: status || undefined,
@@ -31,14 +40,15 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20,
         size,
       })
 
-      setRequestResult(requestsResponse)
-      setRequests(getRows(requestsResponse))
+      if (activeKey.current === key && latestRequest.current === request) setList({ key, result: requestsResponse, error: '' })
     } catch (loadError) {
-      setError(loadError.message || 'Không thể tải dữ liệu đơn mượn Lab.')
-    } finally {
-      setLoading(false)
+      if (activeKey.current === key && latestRequest.current === request) setList((previous) => ({
+        key,
+        result: previous?.key === key ? previous.result : null,
+        error: loadError.message || 'Không thể tải dữ liệu đơn mượn Lab.',
+      }))
     }
-  }, [oldestFirst, overdue, page, search, size, status])
+  }, [key, oldestFirst, overdue, page, search, size, status])
 
   useEffect(() => {
     let active = true
@@ -48,6 +58,7 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20,
     return () => {
       active = false
       window.clearTimeout(timer)
+      latestRequest.current += 1
     }
   }, [refresh])
 

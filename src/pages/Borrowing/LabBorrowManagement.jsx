@@ -271,7 +271,7 @@ export default function LabBorrowManagement() {
   const [search, setSearch] = useState('')
   const [semesterId, setSemesterId] = useState('')
   const [semesters, setSemesters] = useState([])
-  const [myRooms, setMyRooms] = useState([])
+  const [myRooms, setMyRooms] = useState(null)
   const [page, setPage] = useState(1)
   const [showReturnSlipsOnly, setShowReturnSlipsOnly] = useState(initialTab === 3)
 
@@ -298,7 +298,8 @@ export default function LabBorrowManagement() {
     return () => { active = false }
   }, [isLabStaff])
 
-  const hideLabColumn = isLabStaff && myRooms.length === 1
+  const waitingForRoomScope = isLabStaff && myRooms === null
+  const hideLabColumn = isLabStaff && myRooms?.length === 1
 
   const {
     requests,
@@ -849,13 +850,11 @@ export default function LabBorrowManagement() {
 
           <Divider />
 
-          {loading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
-          ) : (
-            <>
             {/* Dạng thẻ gọn cho mobile để thấy ngay trạng thái và nút thao tác */}
             <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
-              {sortedRequests.length === 0 ? (
+              {loading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
+              ) : sortedRequests.length === 0 ? (
                 <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
                   Không có đơn mượn nào phù hợp.
                 </Typography>
@@ -917,7 +916,10 @@ export default function LabBorrowManagement() {
                 })
               )}
             </Box>
-            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            {waitingForRoomScope && (
+              <Box sx={{ display: { xs: 'none', md: 'flex' }, justifyContent: 'center', py: 5 }}><CircularProgress /></Box>
+            )}
+            <TableContainer sx={{ display: { xs: 'none', md: waitingForRoomScope ? 'none' : 'block' } }}>
               <Table size="small" sx={{ tableLayout: 'fixed', width: '100%' }}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
@@ -950,6 +952,13 @@ export default function LabBorrowManagement() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
+                  {loading && (
+                    <TableRow>
+                      <TableCell colSpan={hideLabColumn ? 7 : 8} align="center" sx={{ py: 5 }}>
+                        <CircularProgress />
+                      </TableCell>
+                    </TableRow>
+                  )}
                   {sortedRequests.map((request) => {
                     const overdueRow = isOverdue(request)
                     const isMutedDueDate = ['Returned', 'ClosedWithLoss', 'Cancelled'].includes(request.status)
@@ -1095,12 +1104,10 @@ export default function LabBorrowManagement() {
                 </TableBody>
               </Table>
             </TableContainer>
-            </>
-          )}
           <TablePagination
             component="div"
             count={totalCount}
-            page={page - 1}
+            page={Math.min(page - 1, Math.max(0, Math.ceil(totalCount / PAGE_SIZE) - 1))}
             onPageChange={(_, nextPage) => setPage(nextPage + 1)}
             rowsPerPage={PAGE_SIZE}
             rowsPerPageOptions={[PAGE_SIZE]}

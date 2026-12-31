@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
 import { useTableSort } from '../../hooks/useTableSort'
@@ -20,7 +20,6 @@ import {
   Grid,
   IconButton,
   MenuItem,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -31,11 +30,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
@@ -52,6 +53,7 @@ const formatMoney = (value) => Number(value || 0).toLocaleString('vi-VN')
 
 export default function StockReceipts() {
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const [params] = useSearchParams()
   const requestedFrom = params.get('fromDate')?.trim()
   const requestedTo = params.get('toDate')?.trim()
@@ -70,13 +72,15 @@ export default function StockReceipts() {
   // State phân trang: mặc định 10 phiếu 1 trang, cho phép đổi 10, 20, 30
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
+  const { tableProps, capture } = useStableTableColumns(JSON.stringify([keyword, supplierFilter, fromDate, toDate, rowsPerPage]))
+
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [navigationType])
 
   // Dữ liệu đổi ở nơi khác (người khác thao tác) thì tự tải lại, không cần F5
   const [liveKey, setLiveKey] = useState(0)
-  const bumpLive = useCallback(() => {
-    setLoading(true)
-    setLiveKey((key) => key + 1)
-  }, [])
+  const bumpLive = useCallback(() => setLiveKey((key) => key + 1), [])
   useEntityChanged(bumpLive)
 
   useEffect(() => {
@@ -204,6 +208,7 @@ export default function StockReceipts() {
   }
 
   const handleStatusChange = (e) => {
+    if (!loading) capture()
     setStatusFilter(e.target.value)
     setPage(0)
   }
@@ -275,6 +280,7 @@ export default function StockReceipts() {
               value: receipts.length.toLocaleString('vi-VN'),
               active: statusFilter === '',
               onClick: () => {
+                if (!loading) capture()
                 setStatusFilter('')
                 setPage(0)
               },
@@ -285,6 +291,7 @@ export default function StockReceipts() {
               color: '#1F5E40',
               active: statusFilter === 'Completed',
               onClick: () => {
+                if (!loading) capture()
                 setStatusFilter((prev) => (prev === 'Completed' ? '' : 'Completed'))
                 setPage(0)
               },
@@ -295,6 +302,7 @@ export default function StockReceipts() {
               color: '#64748B',
               active: statusFilter === 'Cancelled',
               onClick: () => {
+                if (!loading) capture()
                 setStatusFilter((prev) => (prev === 'Cancelled' ? '' : 'Cancelled'))
                 setPage(0)
               },
@@ -480,7 +488,7 @@ export default function StockReceipts() {
         </Box>
 
         <TableContainer sx={{ display: { xs: 'none', md: 'block' }, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px 10px 0 0' }}>
-          <Table size="small" sx={{ '& th, & td': { px: 1.25 } }}>
+          <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: 1.25 } }}>
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
                 <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 44, whiteSpace: 'nowrap' }}>#</TableCell>
@@ -507,7 +515,7 @@ export default function StockReceipts() {
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableSkeletonRows columns={8} rows={6} withIconColumn={1} />
+                <TableSkeletonRows columns={8} rows={rowsPerPage} withIconColumn={1} />
               ) : paginatedReceipts.map((receipt, rowIndex) => {
                 const qty = receipt.totalQuantity ?? (receipt.items ? receipt.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0) : null)
                 const iconColor = receipt.status === 'Cancelled' ? '#64748b' : '#16a34a'
@@ -590,7 +598,7 @@ export default function StockReceipts() {
                 </TableRow>
               )}
             </TableBody>
-          </Table>
+          </StableColumnTable>
         </TableContainer>
 
         {/* Thanh phân trang: Mặc định 10 phiếu/trang, cho phép chọn 10, 20, 30 */}

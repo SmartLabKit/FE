@@ -48,18 +48,6 @@ img, video, svg {
   }
 }
 
-.MuiTableBody-root .MuiTableRow-root {
-  animation: skRowIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.MuiTableBody-root .MuiTableRow-root:nth-child(1) { animation-delay: 0ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(2) { animation-delay: 12ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(3) { animation-delay: 24ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(4) { animation-delay: 36ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(5) { animation-delay: 48ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(6) { animation-delay: 60ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(7) { animation-delay: 72ms; }
-.MuiTableBody-root .MuiTableRow-root:nth-child(n+8) { animation-delay: 84ms; }
-
 .MuiTableRow-root,
 .MuiButton-root,
 .MuiCard-root,
@@ -265,10 +253,6 @@ html[data-theme="dark"] .MuiAlert-standardInfo {
   background-color: rgba(59, 130, 246, 0.12) !important;
   color: #BFDBFE !important;
   border-color: rgba(59, 130, 246, 0.28) !important;
-}
-
-html[data-catalog-morphing="true"] .MuiTableBody-root .MuiTableRow-root {
-  animation: none !important;
 }
 
 ::view-transition-group(*) {

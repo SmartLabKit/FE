@@ -78,6 +78,7 @@ export default function StockDisposals() {
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
   const pendingRequestRef = useRef(null)
+  const tableRef = useRef(null)
 
   const [lists, setLists] = useState({ snapshot: null, pending: null, disposals: null })
   const [page, setPage] = useState(1)
@@ -95,6 +96,7 @@ export default function StockDisposals() {
     const status = searchParams.get('status')
     return status === PENDING_DISPOSAL_ISSUE || status === 'Pending' ? status : ''
   })
+  const [savedTableLayout, setSavedTableLayout] = useState(null)
   const [search, setSearch] = useState(() => searchParams.get('search') || '')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -651,6 +653,38 @@ export default function StockDisposals() {
   const totalEntryCount = !currentSnapshot ? '…' : currentSnapshot.disposals.rows && currentSnapshot.pending.rows
     ? (displayedDisposals.length + filteredPendingItems.length).toLocaleString('vi-VN') : '—'
   const entriesLoading = statusFilter === PENDING_DISPOSAL_ISSUE ? !pendingList : statusFilter ? !disposalList : !currentSnapshot
+  const tableLayoutKey = JSON.stringify([scope, fromDate, toDate, rowsPerPage])
+  const statusTableLayout = savedTableLayout?.key === tableLayoutKey ? savedTableLayout : null
+
+  useLayoutEffect(() => {
+    const container = tableRef.current?.parentElement
+    if (!statusTableLayout || !container || typeof ResizeObserver === 'undefined') return undefined
+
+    const observer = new ResizeObserver(() => {
+      if (Math.round(container.getBoundingClientRect().width) !== statusTableLayout.containerWidth) {
+        setSavedTableLayout((previous) => previous === statusTableLayout ? null : previous)
+      }
+    })
+    observer.observe(container, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [statusTableLayout])
+
+  const changeStatusFilter = (nextStatus) => {
+    const table = tableRef.current
+    const heading = table?.tHead?.rows[0]
+    if (nextStatus !== statusFilter && !entriesLoading && table?.offsetWidth && heading) {
+      const bounds = table.getBoundingClientRect()
+      const containerBounds = table.parentElement.getBoundingClientRect()
+      setSavedTableLayout({
+        key: tableLayoutKey,
+        containerWidth: Math.round(containerBounds.width),
+        tableWidth: bounds.width,
+        columnWidths: Array.from(heading.cells, (cell) => cell.getBoundingClientRect().width),
+      })
+    }
+    setStatusFilter(nextStatus)
+    setPage(1)
+  }
 
   const combinedEntries = useMemo(() => {
     const showPending = statusFilter === PENDING_DISPOSAL_ISSUE || statusFilter === ''
@@ -740,40 +774,28 @@ export default function StockDisposals() {
               label: 'Tổng danh sách',
               value: totalEntryCount,
               active: statusFilter === '',
-              onClick: () => {
-                setStatusFilter('')
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(''),
             },
             {
               label: 'Chờ lập phiếu',
               value: pendingItemCount,
               color: '#B45309',
               active: statusFilter === PENDING_DISPOSAL_ISSUE,
-              onClick: () => {
-                setStatusFilter((prev) => (prev === PENDING_DISPOSAL_ISSUE ? '' : PENDING_DISPOSAL_ISSUE))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === PENDING_DISPOSAL_ISSUE ? '' : PENDING_DISPOSAL_ISSUE),
             },
             {
               label: 'Hoàn tất',
               value: displayedDisposals.filter((d) => d.status === 'Completed').length.toLocaleString('vi-VN'),
               color: '#1F5E40',
               active: statusFilter === 'Completed',
-              onClick: () => {
-                setStatusFilter((prev) => (prev === 'Completed' ? '' : 'Completed'))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === 'Completed' ? '' : 'Completed'),
             },
             {
               label: 'Đã hủy',
               value: displayedDisposals.filter((d) => d.status === 'Cancelled').length.toLocaleString('vi-VN'),
               color: '#64748B',
               active: statusFilter === 'Cancelled',
-              onClick: () => {
-                setStatusFilter((prev) => (prev === 'Cancelled' ? '' : 'Cancelled'))
-                setPage(1)
-              },
+              onClick: () => changeStatusFilter(statusFilter === 'Cancelled' ? '' : 'Cancelled'),
             },
           ]}
         />
@@ -807,9 +829,9 @@ export default function StockDisposals() {
               size="small"
               label="Trạng thái"
               value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
+              onChange={(e) => changeStatusFilter(e.target.value)}
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-              sx={{ minWidth: 145 }}
+              sx={{ width: { xs: '100%', sm: 190 } }}
             >
               <MenuItem value="">Tất cả</MenuItem>
               <MenuItem value={PENDING_DISPOSAL_ISSUE}>Chờ lập phiếu ({pendingItemCount})</MenuItem>
@@ -869,7 +891,7 @@ export default function StockDisposals() {
           </Button>
         </Stack>
 
-        <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none' }}>
+        <Card variant="outlined" sx={{ borderColor: 'divider', boxShadow: 'none', overflowAnchor: 'none' }}>
           {/* Dạng thẻ gọn cho mobile */}
           <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.25, p: 1.5 }}>
             {entriesLoading ? (
@@ -938,8 +960,21 @@ export default function StockDisposals() {
               })
             )}
           </Box>
-          <TableContainer sx={{ display: { xs: 'none', md: 'block' }, ...(entriesLoading && { overflowY: 'hidden' }) }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1.25 }, ...(entriesLoading && { '& tbody td': { height: 52 } }) }}>
+          <TableContainer sx={{
+            display: { xs: 'none', md: 'block' },
+            ...(entriesLoading && { overflowY: 'hidden' }),
+          }}>
+            <Table ref={tableRef} size="small" sx={{
+              '& th, & td': { px: 1.25 },
+              '& .MuiTableBody-root .MuiTableRow-root': { animation: 'none' },
+              ...(entriesLoading && { '& tbody td': { height: 52 } }),
+              ...(statusTableLayout && { tableLayout: 'fixed', width: statusTableLayout.tableWidth }),
+            }}>
+              {statusTableLayout && (
+                <colgroup>
+                  {statusTableLayout.columnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+                </colgroup>
+              )}
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', width: 36 }}>#</TableCell>

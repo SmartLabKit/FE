@@ -32,6 +32,8 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import { runViewModeTransition } from '../../components/common/ViewModeToggle'
 import DotStatus from '../../components/common/DotStatus'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import ProjectApprovalDialog from './ProjectApprovalDialog'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import { borrowService } from '../../services/borrowService'
@@ -71,6 +73,11 @@ export default function SupplementaryBorrowList() {
   const [studentDataError, setStudentDataError] = useState('')
   const [borrowStatusFilter, setBorrowStatusFilter] = useState('all') // 'all' | 'active' | 'overdue' | 'history'
   const [borrowSearch, setBorrowSearch] = useState('')
+  const { tableProps: borrowTableProps, capture: captureBorrowColumns } = useStableTableColumns(borrowSearch)
+  const changeBorrowStatus = (status) => {
+    if (!loadingStudentData && status !== borrowStatusFilter) captureBorrowColumns()
+    setBorrowStatusFilter(status)
+  }
   const [lecturerProjects, setLecturerProjects] = useState([])
   const [classRequests, setClassRequests] = useState([])
   const [loadingLecturerProjects, setLoadingLecturerProjects] = useState(false)
@@ -861,7 +868,7 @@ export default function SupplementaryBorrowList() {
                 <Button
                   size="small"
                   variant={borrowStatusFilter === 'all' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('all')}
+                  onClick={() => changeBorrowStatus('all')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Tất cả ({studentBorrowCounts.all})
@@ -869,7 +876,7 @@ export default function SupplementaryBorrowList() {
                 <Button
                   size="small"
                   variant={borrowStatusFilter === 'active' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('active')}
+                  onClick={() => changeBorrowStatus('active')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Đang xử lý ({studentBorrowCounts.active})
@@ -878,7 +885,7 @@ export default function SupplementaryBorrowList() {
                   size="small"
                   color="error"
                   variant={borrowStatusFilter === 'overdue' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('overdue')}
+                  onClick={() => changeBorrowStatus('overdue')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Quá hạn ({studentBorrowCounts.overdue})
@@ -887,7 +894,7 @@ export default function SupplementaryBorrowList() {
                   size="small"
                   color="success"
                   variant={borrowStatusFilter === 'history' ? 'contained' : 'outlined'}
-                  onClick={() => setBorrowStatusFilter('history')}
+                  onClick={() => changeBorrowStatus('history')}
                   sx={{ textTransform: 'none', borderRadius: 1.5, fontSize: 12, fontWeight: 700, py: 0.35 }}
                 >
                   Lịch sử ({studentBorrowCounts.history})
@@ -992,7 +999,7 @@ export default function SupplementaryBorrowList() {
                 </Box>
 
                 <TableContainer sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #f0f2f5', borderRadius: 1.5 }}>
-                  <Table size="small">
+                  <StableColumnTable {...borrowTableProps} size="small">
                     <TableHead sx={{ bgcolor: '#fafbff' }}>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#6b7280', py: 1.2 }}>
@@ -1078,7 +1085,7 @@ export default function SupplementaryBorrowList() {
                         </TableRow>
                       )}
                     </TableBody>
-                  </Table>
+                  </StableColumnTable>
                 </TableContainer>
               </>
             )}

@@ -12,7 +12,6 @@ import {
   MenuItem,
   Paper,
   Snackbar,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -27,6 +26,8 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { issueReportService } from '../../services/issueReportService'
@@ -63,10 +64,8 @@ export default function IssueReports() {
   const [page, setPage] = useState(1)
   const [sortBy, setSortBy] = useState('createdAt')
   const [sortOrder, setSortOrder] = useState('desc')
-  const [result, setResult] = useState(null)
+  const [list, setList] = useState(null)
   const [summaryItems, setSummaryItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   // Dữ liệu đổi ở nơi khác thì tự tải lại
   const bumpReload = useCallback(() => setReloadKey((key) => key + 1), [])
@@ -98,12 +97,15 @@ export default function IssueReports() {
   const isDamagedFilter = issueType === 'Damaged'
   const paginateLocally = isDisposalView || isDamagedFilter
   const serverPage = paginateLocally ? 1 : page
+  const queryKey = JSON.stringify([issueType, statusFilter, roomId, fromDate, toDate, itemCode, paginateLocally, serverPage, sortBy, sortOrder])
+  const loading = list?.key !== queryKey
+  const result = loading ? null : list.data
+  const error = loading ? '' : list.error
+  const { tableProps, capture } = useStableTableColumns(JSON.stringify([roomId, fromDate, toDate, itemCode, isInventoryManager || labRooms.length !== 1]))
 
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(async () => {
-      setLoading(true)
-      setError('')
       try {
         const filters = {
           issueType: isDamagedFilter ? undefined : issueType || undefined,
@@ -119,18 +121,20 @@ export default function IssueReports() {
         const data = paginateLocally
           ? await getAllPages(issueReportService.getIssueReports, filters)
           : await issueReportService.getIssueReports({ ...filters, page: serverPage, size: PAGE_SIZE })
-        if (active) setResult(data)
+        if (active) setList({ key: queryKey, data, error: '' })
       } catch (loadError) {
-        if (active) setError(loadError.message)
-      } finally {
-        if (active) setLoading(false)
+        if (active) setList((previous) => ({
+          key: queryKey,
+          data: previous?.key === queryKey ? previous.data : null,
+          error: loadError.message,
+        }))
       }
     }, 0)
     return () => {
       active = false
       window.clearTimeout(timer)
     }
-  }, [issueType, isDamagedFilter, statusFilter, roomId, fromDate, toDate, itemCode, paginateLocally, serverPage, sortBy, sortOrder, reloadKey])
+  }, [issueType, isDamagedFilter, statusFilter, roomId, fromDate, toDate, itemCode, paginateLocally, serverPage, sortBy, sortOrder, reloadKey, queryKey])
 
   // Các thẻ thống kê dùng cùng phạm vi lab, ngày và mã tìm kiếm, không dùng trạng thái/loại đang lọc bảng.
   useEffect(() => {
@@ -208,6 +212,7 @@ export default function IssueReports() {
               value: summaryItems.length.toLocaleString('vi-VN'),
               active: !statusFilter && !issueType && !disposalCardFilter,
               onClick: () => {
+                if (!loading) capture()
                 setStatusFilter('')
                 setIssueType('')
                 setDisposalCardFilter('')
@@ -221,6 +226,7 @@ export default function IssueReports() {
               active: disposalCardFilter === 'pending',
               onClick: () => {
                 const next = disposalCardFilter === 'pending' ? '' : 'pending'
+                if (!loading) capture()
                 setDisposalCardFilter(next)
                 setStatusFilter(next ? 'Confirmed' : '')
                 setIssueType('')
@@ -234,6 +240,7 @@ export default function IssueReports() {
               active: disposalCardFilter === 'disposed',
               onClick: () => {
                 const next = disposalCardFilter === 'disposed' ? '' : 'disposed'
+                if (!loading) capture()
                 setDisposalCardFilter(next)
                 setStatusFilter(next ? 'Confirmed' : '')
                 setIssueType('')
@@ -246,6 +253,7 @@ export default function IssueReports() {
               color: '#9C3434',
               active: isLostCardActive,
               onClick: () => {
+                if (!loading) capture()
                 setDisposalCardFilter('')
                 setStatusFilter('')
                 setIssueType(isLostCardActive ? '' : 'Lost')
@@ -447,7 +455,7 @@ export default function IssueReports() {
           </Box>
 
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-            <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
+            <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 44, color: 'text.secondary' }}>#</TableCell>
@@ -512,7 +520,7 @@ export default function IssueReports() {
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
           <TablePagination
             component="div"

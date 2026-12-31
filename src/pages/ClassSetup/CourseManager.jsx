@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import DotStatus from '../../components/common/DotStatus'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
   Alert,
@@ -19,7 +21,6 @@ import {
   Select,
   Snackbar,
   Switch,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -59,6 +60,7 @@ export default function CourseManager() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive' | 'unassignedLab'
   const [labFilter, setLabFilter] = useState('all')
+  const { tableProps, capture } = useStableTableColumns(JSON.stringify([search, labFilter]))
 
   // State Modal Thêm / Sửa môn học
   const [openModal, setOpenModal] = useState(false)
@@ -329,6 +331,7 @@ export default function CourseManager() {
             hint: 'Toàn bộ danh mục',
             active: statusFilter === 'all' && labFilter === 'all',
             onClick: () => {
+              if (!loading) capture()
               setStatusFilter('all')
               setLabFilter('all')
               setPage(0)
@@ -341,6 +344,7 @@ export default function CourseManager() {
             hint: 'Sẵn sàng mở lớp',
             active: statusFilter === 'active',
             onClick: () => {
+              if (!loading) capture()
               setStatusFilter((prev) => (prev === 'active' ? 'all' : 'active'))
               setPage(0)
             },
@@ -352,6 +356,7 @@ export default function CourseManager() {
             hint: 'Ngừng áp dụng',
             active: statusFilter === 'inactive',
             onClick: () => {
+              if (!loading) capture()
               setStatusFilter((prev) => (prev === 'inactive' ? 'all' : 'inactive'))
               setPage(0)
             },
@@ -364,6 +369,7 @@ export default function CourseManager() {
                 hint: 'Cần gán phòng phụ trách',
                 active: statusFilter === 'unassignedLab',
                 onClick: () => {
+                  if (!loading) capture()
                   setStatusFilter((prev) => (prev === 'unassignedLab' ? 'all' : 'unassignedLab'))
                   setLabFilter('all')
                   setPage(0)
@@ -501,7 +507,7 @@ export default function CourseManager() {
         }}
       >
         <TableContainer>
-          <Table sx={{ minWidth: 650 }}>
+          <StableColumnTable {...tableProps} sx={{ minWidth: 650 }}>
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 800, fontSize: 11, color: 'text.secondary', whiteSpace: 'nowrap' }}>
@@ -600,7 +606,7 @@ export default function CourseManager() {
                 ))
               )}
             </TableBody>
-          </Table>
+          </StableColumnTable>
         </TableContainer>
         <TablePagination
           component="div"

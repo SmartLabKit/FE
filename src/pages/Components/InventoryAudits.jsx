@@ -14,7 +14,6 @@ import {
   Paper,
   Select,
   Stack,
-  Table,
   TableBody,
   TableCell,
   TableContainer,
@@ -31,6 +30,8 @@ import PortalLayout from '../../components/layout/PortalLayout'
 import SummaryStatCards from '../../components/common/SummaryStatCards'
 import DotStatus from '../../components/common/DotStatus'
 import TableSkeletonRows from '../../components/common/TableSkeletonRows'
+import StableColumnTable from '../../components/common/StableColumnTable'
+import useStableTableColumns from '../../hooks/useStableTableColumns'
 import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
@@ -486,6 +487,7 @@ export default function InventoryAudits({ embedded = false }) {
     [audits]
   )
   const showLabColumn = !isLabStaffOnly || distinctRoomCount > 1
+  const { tableProps, capture } = useStableTableColumns(showLabColumn)
   const auditSortAccessors = useMemo(() => ({
     auditDate: { get: (a) => a.auditDate, type: 'date' },
     roomCode: (a) => a.roomCode || '',
@@ -504,6 +506,7 @@ export default function InventoryAudits({ embedded = false }) {
   const pageAudits = sortedAudits.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const applyFilter = (nextStatus, nextExtraFilter = '') => {
+    if (!loading) capture()
     setStatus(nextStatus)
     setExtraFilter(nextExtraFilter)
     setPage(1)
@@ -578,7 +581,7 @@ export default function InventoryAudits({ embedded = false }) {
         </Box>
         <Paper variant="outlined" sx={{ borderColor: 'divider', borderTop: 0, borderRadius: '0 0 10px 10px' }}>
           <TableContainer>
-            <Table size="small" sx={{ '& th, & td': { px: 1 } }}>
+            <StableColumnTable {...tableProps} size="small" sx={{ '& th, & td': { px: 1 } }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: 'action.hover' }}>
                   <TableCell sx={{ ...headCellSx, whiteSpace: 'nowrap', width: 36, color: 'text.secondary' }}>#</TableCell>
@@ -607,7 +610,7 @@ export default function InventoryAudits({ embedded = false }) {
               </TableHead>
               <TableBody>
                 {loading ? (
-                  <TableSkeletonRows columns={showLabColumn ? 8 : 7} rows={6} withIconColumn={showLabColumn ? 3 : 2} />
+                  <TableSkeletonRows columns={showLabColumn ? 8 : 7} rows={PAGE_SIZE} withIconColumn={showLabColumn ? 3 : 2} />
                 ) : pageAudits.map((audit, rowIndex) => {
                   const auditStatus = auditStatusOf(audit.status)
                   const hasPendingExtras = audit.status === 'Completed' && hasUnresolvedExtras(audit)
@@ -671,7 +674,7 @@ export default function InventoryAudits({ embedded = false }) {
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+            </StableColumnTable>
           </TableContainer>
           <TablePagination
             component="div"
