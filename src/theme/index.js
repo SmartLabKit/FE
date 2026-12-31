@@ -33,10 +33,10 @@ export const UI_TOKENS = {
   surfaces: {
     light: {
       sidebar: '#FFFFFF',
-      main: '#E2E8F0',
+      main: '#F8FAFC',
       card: '#FFFFFF',
       input: '#F8FAFC',
-      border: '#CBD5E1',
+      border: '#E2E8F0',
       borderHover: '#CBD5E1',
       textPrimary: '#0F172A',
       textSecondary: '#475569',
