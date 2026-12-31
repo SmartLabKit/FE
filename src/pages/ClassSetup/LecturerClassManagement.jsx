@@ -804,7 +804,7 @@ export default function LecturerClassManagement() {
 
               <Box sx={{ mt: 2.5 }}>
                 {classSubTab === 1 ? (
-                  <TeamFormationTab classId={selectedClassId} />
+                  <TeamFormationTab key={selectedClassId} classId={selectedClassId} />
                 ) : (
                   <Stack spacing={2.5}>
                     {studentError && <Alert severity="error">{studentError}</Alert>}

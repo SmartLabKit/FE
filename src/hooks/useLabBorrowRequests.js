@@ -9,10 +9,10 @@ function getRows(result) {
   return []
 }
 
-export function useLabBorrowRequests({ status, overdue, search, page, size = 20, oldestFirst = true }) {
+export function useLabBorrowRequests({ status, overdue, semesterId, search, page, size = 20, oldestFirst = true }) {
   const [list, setList] = useState(null)
   const latestRequest = useRef(0)
-  const key = JSON.stringify([status, overdue, search, page, size, oldestFirst])
+  const key = JSON.stringify([status, overdue, semesterId, search, page, size, oldestFirst])
   const activeKey = useRef(key)
   const loading = list?.key !== key
   const requestResult = loading ? null : list.result
@@ -34,6 +34,7 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20,
       const requestsResponse = await borrowService.getLabBorrowRequests({
         status: status || undefined,
         overdue: overdue ? true : undefined,
+        semesterId: semesterId || undefined,
         search: search || undefined,
         oldestFirst: oldestFirst ? true : undefined,
         page,
@@ -48,7 +49,7 @@ export function useLabBorrowRequests({ status, overdue, search, page, size = 20,
         error: loadError.message || 'Không thể tải dữ liệu đơn mượn Lab.',
       }))
     }
-  }, [key, oldestFirst, overdue, page, search, size, status])
+  }, [key, oldestFirst, overdue, page, search, semesterId, size, status])
 
   useEffect(() => {
     let active = true

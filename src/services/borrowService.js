@@ -245,7 +245,7 @@ export const borrowService = {
    * Danh sách đơn cho nhân viên lab: đơn thuộc lab mình phụ trách (Admin thấy tất cả).
    * GET /api/borrow-requests
    * Quyền: BORROW_ISSUE (Admin, LabStaff)
-   * Query: Search (string), Status (string), Overdue (bool), Page (int), Size (int)
+   * Query: Search (string), Status (string), Overdue (bool), SemesterId (guid), Page (int), Size (int)
    * Trả về (200): PagedResult
    * Lỗi có thể gặp: 403
    */

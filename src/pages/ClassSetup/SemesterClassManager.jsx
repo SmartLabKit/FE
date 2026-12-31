@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import VietnameseDateField from '../../components/common/VietnameseDateField'
 import { useEntityChanged } from '../../hooks/useEntityChanged'
+import { useScopedRequest } from '../../hooks/useScopedRequest'
 import { useTableSort } from '../../hooks/useTableSort'
 import DotStatus from '../../components/common/DotStatus'
 import {
@@ -234,14 +235,19 @@ function suggestSemesterCode(startDate) {
   return `${prefix}${String(info.year % 100).padStart(2, '0')}`
 }
 
+const EMPTY_CLASSES = []
+
 export default function SemesterClassManager({ onNext }) {
   // State dữ liệu
   const [semesters, setSemesters] = useState([])
   const [courses, setCourses] = useState([])
-  const [classes, setClasses] = useState([])
+  const [classList, setClassList] = useState(null)
   const [selectedYear, setSelectedYear] = useState(() => Number(getVietnamDateInputValue().slice(0, 4)))
   const [statusFilter, setStatusFilter] = useState('open')
   const [selectedSemesterId, setSelectedSemesterId] = useState('')
+  const classes = classList?.semesterId === selectedSemesterId ? classList.rows : EMPTY_CLASSES
+  const loadingClasses = Boolean(selectedSemesterId) && classList?.semesterId !== selectedSemesterId
+  const startClassRequest = useScopedRequest(selectedSemesterId)
   const [classSearch, setClassSearch] = useState('')
   const [courseFilter, setCourseFilter] = useState('all')
 
@@ -314,15 +320,22 @@ export default function SemesterClassManager({ onNext }) {
 
   useEffect(() => {
     if (!selectedSemesterId) return
+    const isCurrent = startClassRequest(selectedSemesterId)
+    if (!isCurrent) return
+
     academicService
       .getClasses(selectedSemesterId)
       .then((data) => {
-        setClasses(data || [])
+        if (isCurrent()) setClassList({ semesterId: selectedSemesterId, rows: data || EMPTY_CLASSES })
       })
       .catch((err) => {
+        if (!isCurrent()) return
+        setClassList((previous) => previous?.semesterId === selectedSemesterId
+          ? previous
+          : { semesterId: selectedSemesterId, rows: EMPTY_CLASSES })
         showToast(err.message, 'error')
       })
-  }, [selectedSemesterId, showToast, liveKey])
+  }, [selectedSemesterId, showToast, liveKey, startClassRequest])
 
   // ==================== XỬ LÝ HỌC KỲ ====================
   const handleOpenCreateSemester = () => {
@@ -521,8 +534,7 @@ export default function SemesterClassManager({ onNext }) {
         showToast('Cập nhật thông tin lớp học thành công!', 'success')
       }
       setClassModalOpen(false)
-      const refreshed = await academicService.getClasses(selectedSemesterId)
-      setClasses(refreshed || [])
+      bumpLive()
     } catch (err) {
       showToast(err.message, 'error')
     } finally {
@@ -539,16 +551,12 @@ export default function SemesterClassManager({ onNext }) {
         showToast(`Đã xóa học kỳ ${itemToDelete.name}`, 'success')
         const updatedSems = await academicService.getSemesters()
         setSemesters(updatedSems || [])
-        if (selectedSemesterId === itemToDelete.id) {
-          const replacement = filterSemesters(updatedSems || [], selectedYear, statusFilter, getVietnamDateInputValue())[0]
-          setSelectedSemesterId(replacement?.semesterId || '')
-          if (!replacement) setClasses([])
-        }
+        const replacement = filterSemesters(updatedSems || [], selectedYear, statusFilter, getVietnamDateInputValue())[0]
+        setSelectedSemesterId((current) => current === itemToDelete.id ? replacement?.semesterId || '' : current)
       } else {
         await academicService.deleteClass(itemToDelete.id)
         showToast(`Đã xóa lớp học ${itemToDelete.name}`, 'success')
-        const refreshed = await academicService.getClasses(selectedSemesterId)
-        setClasses(refreshed || [])
+        bumpLive()
       }
       setDeleteConfirmOpen(false)
     } catch (err) {
@@ -640,7 +648,6 @@ export default function SemesterClassManager({ onNext }) {
   const selectFirstSemester = (list) => {
     const next = list[0]
     setSelectedSemesterId(next?.semesterId || '')
-    if (!next) setClasses([])
   }
 
   const handleYearChange = (event) => {
@@ -1155,11 +1162,11 @@ export default function SemesterClassManager({ onNext }) {
                     <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
                       <ClassIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                        {instructorFilter === 'unassigned'
+                        {loadingClasses ? 'Đang tải danh sách lớp...' : instructorFilter === 'unassigned'
                           ? 'Tất cả lớp trong kỳ đều đã có giảng viên'
                           : 'Không có lớp học nào khớp bộ lọc'}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', visibility: loadingClasses ? 'hidden' : 'visible' }}>
                         {instructorFilter !== 'all' || effectiveCourseFilter !== 'all' || classSearch.trim()
                           ? 'Thử đổi bộ lọc để xem các lớp học khác'
                           : 'Bấm nút "Thêm lớp" để tạo lớp học mới'}
