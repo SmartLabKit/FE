@@ -104,6 +104,7 @@ export default function StockDisposals() {
   const [sortDir, setSortDir] = useState('desc')
 
   const [createOpen, setCreateOpen] = useState(false)
+  const [createSource, setCreateSource] = useState(null)
   const [createRoomId, setCreateRoomId] = useState('')
   const [createCategoryFilter, setCreateCategoryFilter] = useState('')
   const [createReason, setCreateReason] = useState('')
@@ -117,6 +118,7 @@ export default function StockDisposals() {
   const [quickSearchOptions, setQuickSearchOptions] = useState([])
   const [quickSearchLoading, setQuickSearchLoading] = useState(false)
   const [lines, setLines] = useState([])
+  const [createError, setCreateError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   const [detail, setDetail] = useState(null)
@@ -396,6 +398,8 @@ export default function StockDisposals() {
     } else {
       setRoomItems([])
     }
+    setCreateSource(issue.auditId && targetRoomId && targetCompId && itemId ? 'audit' : null)
+    setCreateError('')
     setCreateOpen(true)
     if (targetRoomId && targetCompId) {
       loadComponentItemsForLine(targetRoomId, targetCompId, targetCabId)
@@ -449,18 +453,28 @@ export default function StockDisposals() {
         setLines([{ componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])
         setRoomItems([])
       }
+      setCreateSource(missing.length > 0 ? 'audit' : null)
+      setCreateError('')
       setCreateOpen(true)
       navigate(location.pathname, { replace: true, state: null })
     }
   }, [location.state, location.pathname, navigate, rooms, openCreateForItem, loadComponentItemsForLine])
 
   const openCreateDialog = () => {
+    setCreateSource(null)
     setCreateRoomId(rooms[0]?.roomId || '')
     setCreateCategoryFilter('')
     setCreateReason('')
     setCreateNote('')
     setLines([{ componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])
+    setCreateError('')
     setCreateOpen(true)
+  }
+
+  const closeCreateDialog = () => {
+    setCreateOpen(false)
+    setCreateSource(null)
+    setCreateError('')
   }
 
   const updateLine = (index, patch) => {
@@ -468,7 +482,7 @@ export default function StockDisposals() {
   }
 
   const handleCreateSubmit = async () => {
-    setError('')
+    setCreateError('')
     setSubmitting(true)
     try {
       const payload = {
@@ -484,11 +498,11 @@ export default function StockDisposals() {
         })),
       }
       await stockDisposalService.createDisposal(payload)
-      setCreateOpen(false)
+      closeCreateDialog()
       setNotice('Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.')
       reloadDisposals()
     } catch (err) {
-      setError(err.message)
+      setCreateError(err.message || 'Không thể lập phiếu xuất hủy')
     } finally {
       setSubmitting(false)
     }
@@ -524,14 +538,14 @@ export default function StockDisposals() {
   const handleApprove = async () => {
     if (!detail) return
     setReviewing(true)
-    setError('')
+    setDetailError('')
     try {
       const updated = await stockDisposalService.approveDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã duyệt phiếu xuất hủy ${updated.disposalCode}`)
       reloadDisposals()
     } catch (err) {
-      setError(err.message)
+      setDetailError(err.message || 'Không thể duyệt phiếu xuất hủy')
     } finally {
       setReviewing(false)
     }
@@ -540,14 +554,14 @@ export default function StockDisposals() {
   const handleReject = async () => {
     if (!detail) return
     setReviewing(true)
-    setError('')
+    setDetailError('')
     try {
       const updated = await stockDisposalService.rejectDisposal(detail.disposalId, reviewNote)
       setDetail(updated)
       setNotice(`Đã từ chối phiếu xuất hủy ${updated.disposalCode}`)
       reloadDisposals()
     } catch (err) {
-      setError(err.message)
+      setDetailError(err.message || 'Không thể từ chối phiếu xuất hủy')
     } finally {
       setReviewing(false)
     }
@@ -638,11 +652,11 @@ export default function StockDisposals() {
   const printDisposal = async () => {
     if (!detail || pdfBusy) return
     setPdfBusy(true)
-    setError('')
+    setDetailError('')
     try {
       await exportDisposalDocumentPdf(detail)
     } catch (e) {
-      setError(e?.message || 'Không thể xuất file PDF.')
+      setDetailError(e?.message || 'Không thể xuất file PDF.')
     } finally {
       setPdfBusy(false)
     }
@@ -1188,15 +1202,18 @@ export default function StockDisposals() {
       </>
 
       {/* Dialog lập phiếu xuất hủy */}
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="md" fullWidth>
+      <Dialog open={createOpen} onClose={closeCreateDialog} maxWidth="md" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, pb: 1.5 }}>
           Lập phiếu xuất hủy / thanh lý
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 400, mt: 0.25 }}>
-            Chọn phòng lab, lọc theo danh mục và chọn linh kiện, tủ lưu trữ cần xuất hủy
+            {createSource === 'audit'
+              ? 'Dữ liệu được cố định theo biên bản kiểm kê — kiểm tra thông tin và bổ sung ghi chú nếu cần'
+              : 'Chọn phòng lab, lọc theo danh mục và chọn linh kiện, tủ lưu trữ cần xuất hủy'}
           </Typography>
         </DialogTitle>
         <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
           {(() => {
+            const isAuditLocked = createSource === 'audit'
             const createCategoryOptions = Array.from(
               new Set(components.map((c) => c.categoryName).filter(Boolean))
             ).sort((a, b) => a.localeCompare(b, 'vi'))
@@ -1213,7 +1230,7 @@ export default function StockDisposals() {
             {/* Khối 1: Phòng lab & Danh mục */}
             <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
               <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1.5, color: 'text.primary' }}>
-                1. Chọn phòng lab & lọc danh mục
+                {isAuditLocked ? '1. Phòng lab' : '1. Chọn phòng lab & lọc danh mục'}
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
                 <TextField
@@ -1221,31 +1238,34 @@ export default function StockDisposals() {
                   label="Phòng lab"
                   size="small"
                   value={createRoomId}
+                  disabled={isAuditLocked}
                   onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
                   sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
                 >
                   {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
                 </TextField>
-                <TextField
-                  select
-                  size="small"
-                  label="Danh mục linh kiện"
-                  value={createCategoryFilter}
-                  onChange={(e) => setCreateCategoryFilter(e.target.value)}
-                  sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
-                  slotProps={{
-                    select: {
-                      displayEmpty: true,
-                      MenuProps: { PaperProps: { sx: { maxHeight: 240 } } },
-                    },
-                    inputLabel: { shrink: true },
-                  }}
-                >
-                  <MenuItem value="">Tất cả danh mục</MenuItem>
-                  {createCategoryOptions.map((cat) => (
-                    <MenuItem key={cat} value={cat}>{cat}</MenuItem>
-                  ))}
-                </TextField>
+                {!isAuditLocked && (
+                  <TextField
+                    select
+                    size="small"
+                    label="Danh mục linh kiện"
+                    value={createCategoryFilter}
+                    onChange={(e) => setCreateCategoryFilter(e.target.value)}
+                    sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
+                    slotProps={{
+                      select: {
+                        displayEmpty: true,
+                        MenuProps: { PaperProps: { sx: { maxHeight: 240 } } },
+                      },
+                      inputLabel: { shrink: true },
+                    }}
+                  >
+                    <MenuItem value="">Tất cả danh mục</MenuItem>
+                    {createCategoryOptions.map((cat) => (
+                      <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+                    ))}
+                  </TextField>
+                )}
               </Stack>
             </Box>
 
@@ -1255,14 +1275,16 @@ export default function StockDisposals() {
                 <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
                   2. Danh sách hàng xuất hủy ({lines.length})
                 </Typography>
-                <Button
-                  size="small"
-                  startIcon={<AddIcon />}
-                  onClick={() => setLines((prev) => [...prev, { componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])}
-                  sx={{ textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
-                >
-                  Thêm dòng
-                </Button>
+                {!isAuditLocked && (
+                  <Button
+                    size="small"
+                    startIcon={<AddIcon />}
+                    onClick={() => setLines((prev) => [...prev, { componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])}
+                    sx={{ textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
+                  >
+                    Thêm dòng
+                  </Button>
+                )}
               </Box>
               <Stack spacing={1.25}>
                 {lines.map((line, idx) => {
@@ -1307,6 +1329,7 @@ export default function StockDisposals() {
                       </Typography>
                       <Autocomplete
                         size="small"
+                        disabled={isAuditLocked}
                         options={lineComponents}
                         groupBy={(option) => option.categoryName || 'Khác'}
                         value={comp}
@@ -1341,6 +1364,7 @@ export default function StockDisposals() {
                         size="small"
                         label="Tủ"
                         value={line.cabinetId}
+                        disabled={isAuditLocked}
                         onChange={(e) => {
                           const nextCabId = e.target.value
                           updateLine(idx, { cabinetId: nextCabId, itemId: '' })
@@ -1363,6 +1387,7 @@ export default function StockDisposals() {
                           size="small"
                           label="Số lượng"
                           value={line.quantity}
+                          disabled={isAuditLocked}
                           onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                           sx={{ width: { xs: '100%', sm: 100 }, bgcolor: 'background.paper', borderRadius: 1 }}
                           slotProps={{ htmlInput: { min: 1 } }}
@@ -1370,6 +1395,7 @@ export default function StockDisposals() {
                       ) : (
                         <Autocomplete
                           size="small"
+                          disabled={isAuditLocked}
                           options={matchingItems}
                           value={selectedItem}
                           getOptionLabel={(it) => (it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} (${it.status})` : '')}
@@ -1384,9 +1410,11 @@ export default function StockDisposals() {
                           sx={{ minWidth: 185 }}
                         />
                       )}
-                      <IconButton size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
+                      {!isAuditLocked && (
+                        <IconButton size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      )}
                     </Stack>
                   )
                 })}
@@ -1399,33 +1427,48 @@ export default function StockDisposals() {
                 3. Lý do xuất hủy & ghi chú
               </Typography>
               <Stack spacing={1.5}>
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  {[
-                    'Xuất hủy hàng hỏng / thanh lý',
-                    'Xuất mất mát tài sản',
-                    'Xuất thiếu hụt kiểm kê',
-                  ].map((preset) => (
-                    <Chip
-                      key={preset}
-                      size="small"
-                      label={preset}
-                      variant={createReason === preset ? 'filled' : 'outlined'}
-                      color={createReason === preset ? 'primary' : 'default'}
-                      onClick={() => setCreateReason(preset)}
-                      sx={{ cursor: 'pointer' }}
-                    />
-                  ))}
-                </Stack>
-                <TextField label="Lý do xuất hủy / xuất giảm kho *" size="small" value={createReason} onChange={(e) => setCreateReason(e.target.value)} fullWidth />
+                {!isAuditLocked && (
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                    {[
+                      'Xuất hủy hàng hỏng / thanh lý',
+                      'Xuất mất mát tài sản',
+                      'Xuất thiếu hụt kiểm kê',
+                    ].map((preset) => (
+                      <Chip
+                        key={preset}
+                        size="small"
+                        label={preset}
+                        variant={createReason === preset ? 'filled' : 'outlined'}
+                        color={createReason === preset ? 'primary' : 'default'}
+                        onClick={() => setCreateReason(preset)}
+                        sx={{ cursor: 'pointer' }}
+                      />
+                    ))}
+                  </Stack>
+                )}
+                <TextField
+                  label="Lý do xuất hủy / xuất giảm kho *"
+                  size="small"
+                  value={createReason}
+                  disabled={isAuditLocked}
+                  onChange={(e) => setCreateReason(e.target.value)}
+                  fullWidth
+                />
                 <TextField label="Ghi chú" size="small" value={createNote} onChange={(e) => setCreateNote(e.target.value)} fullWidth multiline minRows={2} />
               </Stack>
             </Box>
+
+            {createError && (
+              <Alert severity="error" onClose={() => setCreateError('')}>
+                {createError}
+              </Alert>
+            )}
           </Stack>
             )
           })()}
         </DialogContent>
         <DialogActions sx={{ px: 2.5, py: 1.5 }}>
-          <Button onClick={() => setCreateOpen(false)} disabled={submitting}>Hủy</Button>
+          <Button onClick={closeCreateDialog} disabled={submitting}>Hủy</Button>
           <Button
             variant="contained"
             onClick={handleCreateSubmit}
@@ -1575,16 +1618,16 @@ export default function StockDisposals() {
                     setReviewNote(e.target.value)
                     if (detailError) setDetailError('')
                   }}
-                  error={Boolean(detailError && detail.status === 'Completed' && !reviewNote.trim())}
+                  error={Boolean(detailError && detail.status === 'Completed' && !reviewNote.trim() && detailError === 'Vui lòng nhập lý do hủy phiếu xuất hủy')}
                   helperText={
-                    detailError && detail.status === 'Completed' && !reviewNote.trim()
+                    detailError && detail.status === 'Completed' && !reviewNote.trim() && detailError === 'Vui lòng nhập lý do hủy phiếu xuất hủy'
                       ? detailError
                       : ''
                   }
                   fullWidth
                 />
               )}
-              {detailError && (reviewNote.trim() || detail.status !== 'Completed') && (
+              {detailError && !(detail.status === 'Completed' && !reviewNote.trim() && detailError === 'Vui lòng nhập lý do hủy phiếu xuất hủy') && (
                 <Alert severity="error" onClose={() => setDetailError('')}>{detailError}</Alert>
               )}
             </Stack>
