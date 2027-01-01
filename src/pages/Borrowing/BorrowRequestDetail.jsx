@@ -66,8 +66,10 @@ export default function BorrowRequestDetail() {
   const isStaff = hasRole?.('LabStaff')
   const isLecturer = hasRole?.('Lecturer')
   const fromTracking = isLecturer && location.state?.fromLecturerBorrowTracking === true
+  const fromPath = location.state?.fromPath
+  const fromLabel = location.state?.fromLabel
   const hasMyRequests = isStudent || isLecturer
-  const backLabel = isStaff ? 'Xử lý đơn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại'
+  const backLabel = fromLabel || (isStaff ? 'Xử lý đơn' : isStudent ? 'Đơn mượn của tôi' : 'Quay lại')
   const returnToAudit = (() => {
     try {
       return window.sessionStorage.getItem('smartlab:returnToAudit') || ''
@@ -80,7 +82,8 @@ export default function BorrowRequestDetail() {
     if (returnToAudit) {
       try { window.sessionStorage.removeItem('smartlab:returnToAudit') } catch { /* ignore */ }
       navigate(returnToAudit)
-    } else if (fromTracking) navigate(-1)
+    } else if (fromPath) navigate(fromPath)
+    else if (fromTracking) navigate(-1)
     else if (isStaff) navigate('/borrow/lab-orders')
     else if (hasMyRequests) navigate('/borrow/my-requests')
     else navigate(-1)
@@ -301,7 +304,14 @@ export default function BorrowRequestDetail() {
                         title={slip.slipCode}
                         subtitle={`${slip.itemCount} món`}
                         status={slipStatusText(slip)}
-                        onClick={() => navigate(`/borrow/return-slips/${slip.returnSlipId}`)}
+                        onClick={() =>
+                          navigate(`/borrow/return-slips/${slip.returnSlipId}`, {
+                            state: {
+                              fromPath: `/borrow/requests/${id}`,
+                              fromLabel: request?.requestCode ? `Đơn ${request.requestCode}` : 'Chi tiết đơn mượn',
+                            },
+                          })
+                        }
                       />
                     ))}
                   </RowGroup>

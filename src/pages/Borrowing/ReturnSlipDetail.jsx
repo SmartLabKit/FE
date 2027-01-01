@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material'
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
 import { useAuth } from '../../context/AuthContext'
@@ -40,6 +40,9 @@ export default function ReturnSlipDetail() {
   const { user, hasRole } = useAuth()
   const isStaff = hasRole('LabStaff')
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromPath = location.state?.fromPath
+  const fromLabel = location.state?.fromLabel
   const [slip, setSlip] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -94,12 +97,16 @@ export default function ReturnSlipDetail() {
                 navigate(returnToAudit)
                 return
               }
+              if (fromPath) {
+                navigate(fromPath)
+                return
+              }
               if (isStaff) navigate('/borrow/lab-orders', { state: { tab: 3 } })
               else navigate(orderPath)
             }}
             sx={{ mb: 2, textTransform: 'none', fontWeight: 700 }}
           >
-            {returnToAudit ? 'Quay lại phiếu kiểm kê' : isStaff ? 'Phiếu trả' : `Đơn ${slip.requestCode}`}
+            {returnToAudit ? 'Quay lại phiếu kiểm kê' : fromLabel || (isStaff ? 'Phiếu trả' : `Đơn ${slip.requestCode}`)}
           </Button>
         )}
         {error && (

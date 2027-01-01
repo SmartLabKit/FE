@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -61,6 +61,8 @@ const blankForm = {
 export default function NewComponent() {
   const { componentId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const backPath = location.state?.fromPath || '/class-setup/admin/components'
   const [form, setForm] = useState(blankForm)
   const [manualShortCode, setManualShortCode] = useState(false)
   const [categories, setCategories] = useState([])
@@ -445,9 +447,13 @@ export default function NewComponent() {
         return
       }
 
-      navigate('/class-setup/admin/components', {
-        state: { createdComponentName: name },
-      })
+      if (location.state?.fromPath) {
+        navigate(location.state.fromPath)
+      } else {
+        navigate('/class-setup/admin/components', {
+          state: { createdComponentName: name },
+        })
+      }
     } catch (saveError) {
       setError(extractErrorMessage(saveError, 'Không thể lưu linh kiện.'))
     } finally {
@@ -1103,7 +1109,7 @@ export default function NewComponent() {
 
             {/* Bottom Actions - luôn hiển thị ở chân Card */}
             <Box sx={{ mt: 3, pt: 2.5, borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
-              <Button onClick={() => navigate('/class-setup/admin/components')} sx={{ textTransform: 'none' }}>
+              <Button onClick={() => navigate(backPath)} sx={{ textTransform: 'none' }}>
                 Hủy
               </Button>
               <Button

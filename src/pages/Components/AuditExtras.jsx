@@ -359,7 +359,19 @@ export function AuditExtrasReview({ audit, canResolve, receipts, onResolved, onE
       : receipts?.[extra.extraId]
     if (done) {
       return (
-        <Button size="small" color="success" onClick={() => navigate(`/class-setup/admin/stock-receipts/${done.receiptId}`)} sx={{ textTransform: 'none', fontWeight: 700 }}>
+        <Button
+          size="small"
+          color="success"
+          onClick={() =>
+            navigate(`/class-setup/admin/stock-receipts/${done.receiptId}`, {
+              state: {
+                fromPath: `/class-setup/admin/inventory-audits/${audit.auditId}`,
+                fromLabel: 'Phiếu kiểm kê',
+              },
+            })
+          }
+          sx={{ textTransform: 'none', fontWeight: 700 }}
+        >
           Đã lập phiếu {done.receiptCode}
         </Button>
       )

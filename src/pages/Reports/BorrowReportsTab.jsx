@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Box, Chip, Grid, Paper, Tooltip, Typography, useTheme } from '@mui/material'
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined'
 import { useReport } from '../../hooks/useReport'
@@ -79,7 +79,20 @@ export default function BorrowReportsTab({ filters, isLabStaffOnly, isLecturerOn
   const { fromDate, toDate, roomId } = filters
   const showTimingNotes = isLecturerOnly || isLabStaffOnly
   const navigate = useNavigate()
-  const openBorrowRequest = (row) => navigate(`/borrow/requests/${row.borrowRequestId}`)
+  const location = useLocation()
+  const openBorrowRequest = (row) => {
+    const backParams = new URLSearchParams(location.search)
+    backParams.set('tab', 'borrowing')
+    if (roomId) backParams.set('roomId', roomId)
+    if (fromDate) backParams.set('fromDate', fromDate)
+    if (toDate) backParams.set('toDate', toDate)
+    navigate(`/borrow/requests/${row.borrowRequestId}`, {
+      state: {
+        fromPath: `${location.pathname}?${backParams.toString()}`,
+        fromLabel: 'Báo cáo mượn trả',
+      },
+    })
+  }
   const period = { fromDate, toDate, roomId }
   const previousPeriod = getPreviousPeriod(fromDate, toDate)
 

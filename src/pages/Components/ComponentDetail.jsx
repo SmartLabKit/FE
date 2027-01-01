@@ -254,7 +254,14 @@ export default function ComponentDetail() {
               <Button
                 size="small"
                 startIcon={<EditIcon sx={{ fontSize: 16 }} />}
-                onClick={() => navigate(`/class-setup/admin/components/${componentId}/edit`)}
+                onClick={() =>
+                  navigate(`/class-setup/admin/components/${componentId}/edit`, {
+                    state: {
+                      fromPath: `${location.pathname}${location.search}`,
+                      fromLabel: 'Chi tiết linh kiện',
+                    },
+                  })
+                }
                 sx={{ textTransform: 'none', fontWeight: 600, color: '#475569' }}
               >
                 Chỉnh sửa

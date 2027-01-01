@@ -338,7 +338,8 @@ function SuggestionCard({ suggestion, name, onSelect, disabled = false }) {
 
 export default function ProjectManagement() {
   const { teamId } = useParams()
-  const { state } = useLocation()
+  const location = useLocation()
+  const { state } = location
   const navigate = useNavigate()
   const { user } = useAuth()
   const [team, setTeam] = useState(null)
@@ -1940,7 +1941,14 @@ export default function ProjectManagement() {
                               size="small"
                               variant="outlined"
                               endIcon={<ArrowForwardIcon sx={{ fontSize: 14 }} />}
-                              onClick={() => navigate(`/borrow/requests/${br.borrowRequestId}`)}
+                              onClick={() =>
+                                navigate(`/borrow/requests/${br.borrowRequestId}`, {
+                                  state: {
+                                    fromPath: `${location.pathname}${location.search}`,
+                                    fromLabel: 'Quản lý đề tài',
+                                  },
+                                })
+                              }
                               sx={{ textTransform: 'none', fontWeight: 700, borderRadius: 1.5 }}
                             >
                               Chi tiết

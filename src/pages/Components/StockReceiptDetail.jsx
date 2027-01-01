@@ -241,8 +241,12 @@ export default function StockReceiptDetail() {
       <>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Button startIcon={<BackIcon />} onClick={() => navigate('/class-setup/admin/stock-receipts')} sx={{ textTransform: 'none' }}>
-              Nhập kho
+            <Button
+              startIcon={<BackIcon />}
+              onClick={() => navigate(location.state?.fromPath || '/class-setup/admin/stock-receipts')}
+              sx={{ textTransform: 'none' }}
+            >
+              {location.state?.fromLabel || 'Nhập kho'}
             </Button>
             {receipt && (
               <Chip

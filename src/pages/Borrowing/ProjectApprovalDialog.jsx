@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material'
 import { ArrowForward as ArrowForwardIcon } from '@mui/icons-material'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ProjectStatusChip from '../../components/borrowing/ProjectStatusChip'
 import OriginDialog from '../../components/common/OriginDialog'
 import { projectService } from '../../services/projectService'
@@ -49,6 +49,7 @@ function getDarkStatusChipSx(color) {
 
 export default function ProjectApprovalDialog({ project, open, onClose, onReviewed, darkRequestDetailStyles = false }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [detail, setDetail] = useState(null)
   const [pendingBorrowDetail, setPendingBorrowDetail] = useState(null)
   const [issues, setIssues] = useState([])
@@ -516,7 +517,12 @@ export default function ProjectApprovalDialog({ project, open, onClose, onReview
                               endIcon={<ArrowForwardIcon sx={{ fontSize: 13 }} />}
                               onClick={() => {
                                 onClose()
-                                navigate(`/borrow/requests/${br.borrowRequestId}`)
+                                navigate(`/borrow/requests/${br.borrowRequestId}`, {
+                                  state: {
+                                    fromPath: `${location.pathname}${location.search}`,
+                                    fromLabel: 'Đề tài',
+                                  },
+                                })
                               }}
                               sx={(theme) => ({
                                 textTransform: 'none',

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Alert, Autocomplete, Box, Button, TextField } from '@mui/material'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useReport } from '../../hooks/useReport'
 import { inventoryService } from '../../services/inventoryService'
@@ -46,6 +46,7 @@ function movementEntryLabel(row) {
 export default function StockMovementTab({ filters }) {
   const { fromDate, toDate, roomId } = filters
   const navigate = useNavigate()
+  const location = useLocation()
   const { hasRole } = useAuth()
   const limitedToLab = Boolean(roomId) || !(hasRole?.('Admin') || hasRole?.('InventoryManager'))
   const canOpenComponent = hasRole?.('InventoryManager')
@@ -78,6 +79,15 @@ export default function StockMovementTab({ filters }) {
   )
   const data = componentId ? movements.data : null
   const unit = data?.unit ? ` ${data.unit}` : ''
+  const buildBackPath = () => {
+    const backParams = new URLSearchParams(searchParams)
+    backParams.set('tab', 'movements')
+    if (componentId) backParams.set('componentId', componentId)
+    if (roomId) backParams.set('roomId', roomId)
+    if (fromDate) backParams.set('fromDate', fromDate)
+    if (toDate) backParams.set('toDate', toDate)
+    return `${location.pathname}?${backParams.toString()}`
+  }
 
   return (
     <ReportSection
@@ -102,7 +112,11 @@ export default function StockMovementTab({ filters }) {
             <Button
               variant="outlined"
               size="small"
-              onClick={() => navigate(`/class-setup/admin/components/${componentId}/edit`)}
+              onClick={() =>
+                navigate(`/class-setup/admin/components/${componentId}/edit`, {
+                  state: { fromPath: buildBackPath(), fromLabel: 'Thẻ kho' },
+                })
+              }
               sx={{ textTransform: 'none', fontWeight: 600 }}
             >
               Mở linh kiện
@@ -142,7 +156,11 @@ export default function StockMovementTab({ filters }) {
                     {row.receiptId && row.receiptCode && (
                       <Button
                         size="small"
-                        onClick={() => navigate(`/class-setup/admin/stock-receipts/${row.receiptId}`)}
+                        onClick={() =>
+                          navigate(`/class-setup/admin/stock-receipts/${row.receiptId}`, {
+                            state: { fromPath: buildBackPath(), fromLabel: 'Thẻ kho' },
+                          })
+                        }
                         sx={{ p: 0, minWidth: 0, textTransform: 'none', fontWeight: 700, mr: 1 }}
                       >
                         {row.receiptCode}
