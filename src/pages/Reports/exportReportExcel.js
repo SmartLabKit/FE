@@ -1,9 +1,9 @@
 import { inventoryService } from '../../services/inventoryService'
 import { reportService } from '../../services/reportService'
-import { isLabRoomActive, labLabel } from '../../utils/labLabel'
+import { labLabel } from '../../utils/labLabel'
 import { getAllPages } from '../../utils/pagination'
 import { groupIssueTypeCounts, issueTypeLabel } from '../IssueReports/issueReportLabels'
-import { calcTurnover, filterBorrowedComponents, loadInOutBalance, loadInventoryStock, loadPeriodActivity, loadPeriodStock, STOCK_FILTERS, summarizePeriodReport } from './reportData'
+import { filterBorrowedComponents, loadInOutBalance, loadInventoryStock, loadPeriodActivity, loadPeriodStock, STOCK_FILTERS, summarizePeriodReport } from './reportData'
 import { formatDate, formatDayString, formatMonth, getRows, toLabel } from './reportFormat'
 
 const TRACKING_TYPE_LABELS = {
@@ -210,40 +210,7 @@ export async function exportActiveReportTab({
 
   if (tab === 'in-out-balance') {
     const { search = '', onlyWithActivity = true } = viewOptions
-    const activeLabs = labRooms.filter(isLabRoomActive)
-    const [balanceRes, labRows] = await Promise.all([
-      loadInOutBalance({ ...period, onlyWithActivity, search: search.trim() || undefined }),
-      !roomId && activeLabs.length > 1
-        ? Promise.all(
-            activeLabs.map(async (room) => {
-              const res = await reportService.getInOutBalance({
-                fromDate,
-                toDate,
-                roomId: room.roomId,
-                onlyWithActivity: false,
-                page: 1,
-                size: 1,
-              })
-              const openingQty = Number(res?.totalOpeningQty || 0)
-              const inQty = Number(res?.totalInQty || 0)
-              const outQty = Number(res?.totalOutQty || 0)
-              const closingQty = Number(res?.totalClosingQty || 0)
-              const avgStock = (openingQty + closingQty) / 2
-              const turnover = calcTurnover(outQty, openingQty, closingQty)
-              return {
-                roomCode: room.roomCode || '',
-                roomName: room.roomName || '',
-                openingQty,
-                inQty,
-                outQty,
-                closingQty,
-                avgStock,
-                turnover,
-              }
-            }),
-          ).then((list) => list.sort((a, b) => (b.turnover ?? -1) - (a.turnover ?? -1)))
-        : Promise.resolve([]),
-    ])
+    const balanceRes = await loadInOutBalance({ ...period, onlyWithActivity, search: search.trim() || undefined })
 
     const items = balanceRes?.items?.items || []
     const balanceCols = [
@@ -255,7 +222,6 @@ export async function exportActiveReportTab({
       { key: 'inQty', header: 'Nhập trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
       { key: 'outQty', header: 'Xuất trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
       { key: 'closingQty', header: 'Tồn cuối kỳ', width: 13, align: 'right', numFmt: '#,##0' },
-      { key: 'turnover', header: 'Hệ số quay vòng', width: 17, align: 'right', numFmt: '0.00', sum: false },
       ...(canSeeMoney
         ? [{ key: 'closingValue', header: 'Giá trị cuối kỳ (₫)', width: 20, align: 'right', numFmt: '#,##0' }]
         : []),
@@ -267,47 +233,18 @@ export async function exportActiveReportTab({
       'BÁO CÁO XUẤT – NHẬP – TỒN KHO',
       [pLabel, search.trim() && `Tìm: ${search.trim()}`].filter(Boolean).join(' · '),
       balanceCols,
-      items.map((row, idx) => {
-        const turnover = calcTurnover(row.outQty, row.openingQty, row.closingQty)
-        return {
-          stt: idx + 1,
-          componentCode: row.componentCode || '',
-          componentName: row.componentName || '',
-          unit: row.unit || '',
-          openingQty: Number(row.openingQty || 0),
-          inQty: Number(row.inQty || 0),
-          outQty: Number(row.outQty || 0),
-          closingQty: Number(row.closingQty || 0),
-          turnover,
-          ...(canSeeMoney ? { closingValue: Number(row.closingValue || 0) } : {}),
-        }
-      }),
-      { totals: { turnover: calcTurnover(balanceRes.totalOutQty, balanceRes.totalOpeningQty, balanceRes.totalClosingQty) } }
+      items.map((row, idx) => ({
+        stt: idx + 1,
+        componentCode: row.componentCode || '',
+        componentName: row.componentName || '',
+        unit: row.unit || '',
+        openingQty: Number(row.openingQty || 0),
+        inQty: Number(row.inQty || 0),
+        outQty: Number(row.outQty || 0),
+        closingQty: Number(row.closingQty || 0),
+        ...(canSeeMoney ? { closingValue: Number(row.closingValue || 0) } : {}),
+      }))
     )
-
-    if (labRows.length > 0) {
-      addStyledSheet(
-        wb,
-        'VongQuayTheoLab',
-        'HỆ SỐ QUAY VÒNG KHO THEO PHÒNG LAB',
-        pLabel,
-        [
-          { key: 'stt', header: 'STT', width: 7, align: 'center' },
-          { key: 'roomCode', header: 'Mã Lab', width: 12, align: 'center' },
-          { key: 'roomName', header: 'Tên phòng Lab', width: 32, wrap: true },
-          { key: 'openingQty', header: 'Tồn đầu kỳ', width: 13, align: 'right', numFmt: '#,##0' },
-          { key: 'inQty', header: 'Nhập trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
-          { key: 'outQty', header: 'Xuất trong kỳ', width: 14, align: 'right', numFmt: '#,##0' },
-          { key: 'closingQty', header: 'Tồn cuối kỳ', width: 13, align: 'right', numFmt: '#,##0' },
-          { key: 'avgStock', header: 'Tồn bình quân', width: 15, align: 'right', numFmt: '#,##0.0', sum: false },
-          { key: 'turnover', header: 'Hệ số quay vòng', width: 17, align: 'right', numFmt: '0.00', sum: false },
-        ],
-        labRows.map((row, idx) => ({
-          stt: idx + 1,
-          ...row,
-        }))
-      )
-    }
 
     await downloadWorkbook(wb, `BaoCao_XuatNhapTon_${suffix}.xlsx`)
     return
