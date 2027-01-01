@@ -46,6 +46,8 @@ const HIDDEN_SETTING_KEY_BADGES = new Set([
   'BORROW_CUTOFF_DAYS_BEFORE_DUE',
   'SUPPLEMENTARY_BORROW_MAX_TIMES',
   'BORROW_REMINDER_HOUR',
+  'BORROW_OVERDUE_STAFF_ALERT_DAYS',
+  'BORROW_OVERDUE_LECTURER_ALERT_DAYS',
   'CLASS_MAX_STUDENTS_LIMIT',
   'CLASS_DEFAULT_MAX_STUDENTS',
   'LOST_DISPOSAL_WAIT_DAYS',
@@ -80,6 +82,20 @@ const SETTING_META = {
     max: 23,
     fallback: 7,
   },
+  BORROW_OVERDUE_STAFF_ALERT_DAYS: {
+    name: 'Cảnh báo nhân viên lab khi quá hạn',
+    unit: 'ngày',
+    min: 1,
+    max: 365,
+    fallback: 3,
+  },
+  BORROW_OVERDUE_LECTURER_ALERT_DAYS: {
+    name: 'Báo giảng viên khi quá hạn',
+    unit: 'ngày',
+    min: 1,
+    max: 365,
+    fallback: 7,
+  },
   CLASS_MAX_STUDENTS_LIMIT: {
     name: 'Sĩ số tối đa của một lớp',
     unit: 'sinh viên',
@@ -103,7 +119,7 @@ const SETTING_META = {
 }
 
 function groupOf(key) {
-  if (key.startsWith('BORROW_REMINDER_')) return 'NOTIFICATION'
+  if (key.startsWith('BORROW_REMINDER_') || key.startsWith('BORROW_OVERDUE_')) return 'NOTIFICATION'
   if (key.startsWith('CLASS_')) return 'CLASS'
   if (key === 'LOST_DISPOSAL_WAIT_DAYS') return 'INVENTORY'
   return 'BORROW_RETURN'
@@ -127,7 +143,7 @@ const SECTIONS = [
   {
     group: 'NOTIFICATION',
     title: 'Cấu hình Thông báo & Nhắc hạn',
-    subtitle: 'Thời điểm tự động gửi email nhắc hạn cho sinh viên',
+    subtitle: 'Thời điểm gửi email nhắc hạn và mốc cảnh báo quá hạn cho nhân viên lab, giảng viên',
     icon: <NotificationsActiveIcon fontSize="small" />,
     color: '#9333ea',
     bg: '#faf5ff',

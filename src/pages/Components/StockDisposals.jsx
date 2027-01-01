@@ -398,7 +398,11 @@ export default function StockDisposals() {
     } else {
       setRoomItems([])
     }
-    setCreateSource(issue.auditId && targetRoomId && targetCompId && itemId ? 'audit' : null)
+    setCreateSource(
+      targetRoomId && targetCompId && itemId
+        ? (issue.auditId ? 'audit' : 'issue')
+        : null
+    )
     setCreateError('')
     setCreateOpen(true)
     if (targetRoomId && targetCompId) {
@@ -1208,12 +1212,14 @@ export default function StockDisposals() {
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 400, mt: 0.25 }}>
             {createSource === 'audit'
               ? 'Dữ liệu được cố định theo biên bản kiểm kê — kiểm tra thông tin và bổ sung ghi chú nếu cần'
-              : 'Chọn phòng lab, lọc theo danh mục và chọn linh kiện, tủ lưu trữ cần xuất hủy'}
+              : createSource === 'issue'
+                ? 'Dữ liệu được cố định theo thiết bị báo hỏng / thất lạc — kiểm tra thông tin và bổ sung ghi chú nếu cần'
+                : 'Chọn phòng lab, lọc theo danh mục và chọn linh kiện, tủ lưu trữ cần xuất hủy'}
           </Typography>
         </DialogTitle>
         <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
           {(() => {
-            const isAuditLocked = createSource === 'audit'
+            const isSourceLocked = createSource === 'audit' || createSource === 'issue'
             const createCategoryOptions = Array.from(
               new Set(components.map((c) => c.categoryName).filter(Boolean))
             ).sort((a, b) => a.localeCompare(b, 'vi'))
@@ -1230,7 +1236,7 @@ export default function StockDisposals() {
             {/* Khối 1: Phòng lab & Danh mục */}
             <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
               <Typography sx={{ fontWeight: 700, fontSize: 13.5, mb: 1.5, color: 'text.primary' }}>
-                {isAuditLocked ? '1. Phòng lab' : '1. Chọn phòng lab & lọc danh mục'}
+                {isSourceLocked ? '1. Phòng lab' : '1. Chọn phòng lab & lọc danh mục'}
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }}>
                 <TextField
@@ -1238,13 +1244,13 @@ export default function StockDisposals() {
                   label="Phòng lab"
                   size="small"
                   value={createRoomId}
-                  disabled={isAuditLocked}
+                  disabled={isSourceLocked}
                   onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
                   sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
                 >
                   {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
                 </TextField>
-                {!isAuditLocked && (
+                {!isSourceLocked && (
                   <TextField
                     select
                     size="small"
@@ -1275,7 +1281,7 @@ export default function StockDisposals() {
                 <Typography sx={{ fontWeight: 700, fontSize: 13.5, color: 'text.primary' }}>
                   2. Danh sách hàng xuất hủy ({lines.length})
                 </Typography>
-                {!isAuditLocked && (
+                {!isSourceLocked && (
                   <Button
                     size="small"
                     startIcon={<AddIcon />}
@@ -1329,7 +1335,7 @@ export default function StockDisposals() {
                       </Typography>
                       <Autocomplete
                         size="small"
-                        disabled={isAuditLocked}
+                        disabled={isSourceLocked}
                         options={lineComponents}
                         groupBy={(option) => option.categoryName || 'Khác'}
                         value={comp}
@@ -1364,7 +1370,7 @@ export default function StockDisposals() {
                         size="small"
                         label="Tủ"
                         value={line.cabinetId}
-                        disabled={isAuditLocked}
+                        disabled={isSourceLocked}
                         onChange={(e) => {
                           const nextCabId = e.target.value
                           updateLine(idx, { cabinetId: nextCabId, itemId: '' })
@@ -1387,7 +1393,7 @@ export default function StockDisposals() {
                           size="small"
                           label="Số lượng"
                           value={line.quantity}
-                          disabled={isAuditLocked}
+                          disabled={isSourceLocked}
                           onChange={(e) => updateLine(idx, { quantity: e.target.value })}
                           sx={{ width: { xs: '100%', sm: 100 }, bgcolor: 'background.paper', borderRadius: 1 }}
                           slotProps={{ htmlInput: { min: 1 } }}
@@ -1395,7 +1401,7 @@ export default function StockDisposals() {
                       ) : (
                         <Autocomplete
                           size="small"
-                          disabled={isAuditLocked}
+                          disabled={isSourceLocked}
                           options={matchingItems}
                           value={selectedItem}
                           getOptionLabel={(it) => (it ? `${it.itemCode}${it.serialNumber ? ` · ${it.serialNumber}` : ''} (${it.status})` : '')}
@@ -1410,7 +1416,7 @@ export default function StockDisposals() {
                           sx={{ minWidth: 185 }}
                         />
                       )}
-                      {!isAuditLocked && (
+                      {!isSourceLocked && (
                         <IconButton size="small" color="error" disabled={lines.length === 1} onClick={() => setLines((prev) => prev.filter((_, i) => i !== idx))}>
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -1427,7 +1433,7 @@ export default function StockDisposals() {
                 3. Lý do xuất hủy & ghi chú
               </Typography>
               <Stack spacing={1.5}>
-                {!isAuditLocked && (
+                {!isSourceLocked && (
                   <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                     {[
                       'Xuất hủy hàng hỏng / thanh lý',
@@ -1450,7 +1456,7 @@ export default function StockDisposals() {
                   label="Lý do xuất hủy / xuất giảm kho *"
                   size="small"
                   value={createReason}
-                  disabled={isAuditLocked}
+                  disabled={isSourceLocked}
                   onChange={(e) => setCreateReason(e.target.value)}
                   fullWidth
                 />

@@ -1245,7 +1245,7 @@ export default function StockInwards() {
                     select
                     label="Lab nhận hàng"
                     value={roomId}
-                    disabled={Boolean(fromAudit)}
+                    disabled={Boolean(fromAudit) || Boolean(carryFrom)}
                     onChange={(event) => handleRoomChange(event.target.value)}
                     helperText={
                       showFieldHints
