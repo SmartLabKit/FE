@@ -483,8 +483,46 @@ export default function Components() {
             borderRadius: '6px 6px 0 0',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
             <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Danh sách linh kiện</Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'nowrap' }}>
+              <ViewModeToggle
+                value={viewMode}
+                onChange={setViewMode}
+                firstMode="table"
+                gridLabel="Dạng thẻ"
+                tableLabel="Dạng bảng"
+                ariaLabel="Kiểu hiển thị linh kiện"
+                height={38}
+              />
+              {canManage && (
+                <>
+                  <Button
+                    startIcon={<ExcelIcon />}
+                    variant="outlined"
+                    onClick={() => navigate('/class-setup/admin/components/import')}
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      borderColor: '#16a34a',
+                      color: '#15803d',
+                      whiteSpace: 'nowrap',
+                      '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
+                    }}
+                  >
+                    Nhập từ tệp mẫu
+                  </Button>
+                  <Button
+                    startIcon={<AddIcon />}
+                    variant="contained"
+                    onClick={() => navigate('/class-setup/admin/components/new')}
+                    sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
+                  >
+                    Tạo linh kiện
+                  </Button>
+                </>
+              )}
+            </Box>
           </Box>
 
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -584,44 +622,8 @@ export default function Components() {
               value={query}
               onChange={handleQueryChange}
               placeholder="Tìm tên, mã, viết tắt..."
-              sx={{ minWidth: { xs: '100%', sm: 230 } }}
+              sx={{ minWidth: { xs: '100%', sm: 220 }, flex: { sm: 1 } }}
             />
-            <ViewModeToggle
-              value={viewMode}
-              onChange={setViewMode}
-              firstMode="table"
-              gridLabel="Dạng thẻ"
-              tableLabel="Dạng bảng"
-              ariaLabel="Kiểu hiển thị linh kiện"
-              height={38}
-            />
-            {canManage && (
-              <>
-                <Button
-                  startIcon={<ExcelIcon />}
-                  variant="outlined"
-                  onClick={() => navigate('/class-setup/admin/components/import')}
-                  sx={{
-                    textTransform: 'none',
-                    fontWeight: 700,
-                    borderColor: '#16a34a',
-                    color: '#15803d',
-                    whiteSpace: 'nowrap',
-                    '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
-                  }}
-                >
-                  Nhập từ tệp mẫu
-                </Button>
-                <Button
-                  startIcon={<AddIcon />}
-                  variant="contained"
-                  onClick={() => navigate('/class-setup/admin/components/new')}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  Tạo linh kiện
-                </Button>
-              </>
-            )}
           </Box>
         </Box>
 
