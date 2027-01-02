@@ -474,59 +474,17 @@ export default function Components() {
           sx={{
             p: 2,
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 2,
-            flexWrap: 'wrap',
+            flexDirection: 'column',
+            gap: 1.5,
             bgcolor: 'background.paper',
             border: '1px solid',
             borderColor: 'divider',
             borderRadius: '6px 6px 0 0',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
-            <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Danh sách linh kiện</Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'nowrap' }}>
-              <ViewModeToggle
-                value={viewMode}
-                onChange={setViewMode}
-                firstMode="table"
-                gridLabel="Dạng thẻ"
-                tableLabel="Dạng bảng"
-                ariaLabel="Kiểu hiển thị linh kiện"
-                height={38}
-              />
-              {canManage && (
-                <>
-                  <Button
-                    startIcon={<ExcelIcon />}
-                    variant="outlined"
-                    onClick={() => navigate('/class-setup/admin/components/import')}
-                    sx={{
-                      textTransform: 'none',
-                      fontWeight: 700,
-                      borderColor: '#16a34a',
-                      color: '#15803d',
-                      whiteSpace: 'nowrap',
-                      '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
-                    }}
-                  >
-                    Nhập từ tệp mẫu
-                  </Button>
-                  <Button
-                    startIcon={<AddIcon />}
-                    variant="contained"
-                    onClick={() => navigate('/class-setup/admin/components/new')}
-                    sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}
-                  >
-                    Tạo linh kiện
-                  </Button>
-                </>
-              )}
-            </Box>
-          </Box>
+          <Typography sx={{ fontWeight: 800, color: 'text.primary' }}>Danh sách linh kiện</Typography>
 
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', width: '100%' }}>
             {canManage && (
               <TextField
                 select
@@ -535,7 +493,7 @@ export default function Components() {
                 value={receivedFilter}
                 onChange={(e) => setReceivedFilter(e.target.value)}
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                sx={{ minWidth: 185 }}
+                sx={{ minWidth: 130 }}
               >
                 {receivedOptions.map((option) => (
                   <MenuItem key={option.value} value={option.value}>
@@ -557,7 +515,7 @@ export default function Components() {
                 isOptionEqualToValue={(a, b) => a.receiptId === b.receiptId}
                 noOptionsText="Không có phiếu nhập"
                 renderInput={(params) => <TextField {...params} label="Phiếu nhập" placeholder="Chọn phiếu" />}
-                sx={{ minWidth: { xs: 260, sm: 340 } }}
+                sx={{ minWidth: { xs: 240, sm: 300 } }}
               />
             )}
             <TextField
@@ -567,7 +525,7 @@ export default function Components() {
               value={categoryFilter}
               onChange={(e) => handleCategoryFilterChange(e.target.value)}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-              sx={{ minWidth: 185 }}
+              sx={{ minWidth: 155 }}
             >
               <MenuItem value="">Tất cả danh mục</MenuItem>
               {categoryOptions.map((cat) => (
@@ -583,7 +541,7 @@ export default function Components() {
               value={typeFilter}
               onChange={(e) => handleTypeFilterChange(e.target.value)}
               slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-              sx={{ minWidth: 185 }}
+              sx={{ minWidth: 155 }}
             >
               {TRACKING_TYPE_OPTIONS.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
@@ -592,7 +550,7 @@ export default function Components() {
               ))}
             </TextField>
             {isLabStaff && waitingForRooms ? (
-              <Skeleton variant="rounded" width={150} height={36} />
+              <Skeleton variant="rounded" width={135} height={36} />
             ) : isLabStaff && assignedRoomCodes.length === 1 ? (
               <Chip
                 size="small"
@@ -608,7 +566,7 @@ export default function Components() {
                 value={roomFilter}
                 onChange={(e) => handleRoomFilterChange(e.target.value)}
                 slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-                sx={{ minWidth: 150 }}
+                sx={{ minWidth: 135 }}
               >
                 <MenuItem value="">{isLabStaff ? 'Các lab phụ trách' : 'Tất cả phòng lab'}</MenuItem>
                 {roomOptions.map((code) => (
@@ -623,8 +581,45 @@ export default function Components() {
               value={query}
               onChange={handleQueryChange}
               placeholder="Tìm tên, mã, viết tắt..."
-              sx={{ minWidth: { xs: '100%', sm: 220 }, flex: { sm: 1 } }}
+              sx={{ minWidth: { xs: '100%', sm: 165 }, flex: { sm: '1 1 165px' } }}
             />
+            <ViewModeToggle
+              value={viewMode}
+              onChange={setViewMode}
+              firstMode="table"
+              gridLabel="Dạng thẻ"
+              tableLabel="Dạng bảng"
+              ariaLabel="Kiểu hiển thị linh kiện"
+              height={38}
+            />
+            {canManage && (
+              <>
+                <Button
+                  startIcon={<ExcelIcon />}
+                  variant="outlined"
+                  onClick={() => navigate('/class-setup/admin/components/import')}
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    borderColor: '#16a34a',
+                    color: '#15803d',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    '&:hover': { bgcolor: '#f0fdf4', borderColor: '#15803d' },
+                  }}
+                >
+                  Nhập từ tệp mẫu
+                </Button>
+                <Button
+                  startIcon={<AddIcon />}
+                  variant="contained"
+                  onClick={() => navigate('/class-setup/admin/components/new')}
+                  sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}
+                >
+                  Tạo linh kiện
+                </Button>
+              </>
+            )}
           </Box>
         </Box>
 
