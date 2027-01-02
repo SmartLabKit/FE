@@ -21,6 +21,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography,
@@ -80,6 +81,8 @@ export default function StockReceiptDetail() {
   const [editNote, setEditNote] = useState('')
   const [editBusy, setEditBusy] = useState(false)
   const [editError, setEditError] = useState('')
+  const [linesPage, setLinesPage] = useState(0)
+  const [linesRowsPerPage, setLinesRowsPerPage] = useState(10)
 
   // Ref cho date input ẩn
   const receivedAtInputRef = useRef(null)
@@ -469,58 +472,62 @@ export default function StockReceiptDetail() {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {lines.map((line, idx) => {
-                        const actualQty = Number(line.quantity || 0)
-                        const unitPrice = Number(line.unitPrice || 0)
-                        const lineTotal = actualQty * unitPrice
-                        return (
-                          <TableRow key={line.receiptItemId || line.id || idx} hover>
-                            <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{line.lineNo || idx + 1}</TableCell>
-                            <TableCell>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                                <Box
-                                  sx={{
-                                    width: 30,
-                                    height: 30,
-                                    borderRadius: 1.5,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    bgcolor: '#16a34a18',
-                                    color: '#16a34a',
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  <ComponentsIcon sx={{ fontSize: 16 }} />
+                      {(() => {
+                        const safePage = Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1))
+                        const pagedLines = lines.slice(safePage * linesRowsPerPage, safePage * linesRowsPerPage + linesRowsPerPage)
+                        return pagedLines.map((line, idx) => {
+                          const actualQty = Number(line.quantity || 0)
+                          const unitPrice = Number(line.unitPrice || 0)
+                          const lineTotal = actualQty * unitPrice
+                          return (
+                            <TableRow key={line.receiptItemId || line.id || (safePage * linesRowsPerPage + idx)} hover>
+                              <TableCell sx={{ color: 'text.secondary', fontSize: 12.5 }}>{line.lineNo || (safePage * linesRowsPerPage + idx + 1)}</TableCell>
+                              <TableCell>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                                  <Box
+                                    sx={{
+                                      width: 30,
+                                      height: 30,
+                                      borderRadius: 1.5,
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      bgcolor: '#16a34a18',
+                                      color: '#16a34a',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <ComponentsIcon sx={{ fontSize: 16 }} />
+                                  </Box>
+                                  <Box sx={{ minWidth: 0 }}>
+                                    <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
+                                      {line.componentName || '—'}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
+                                      {line.componentCode || '—'}
+                                    </Typography>
+                                  </Box>
                                 </Box>
-                                <Box sx={{ minWidth: 0 }}>
-                                  <Typography sx={{ fontWeight: 600, fontSize: 13.5, color: 'text.primary', lineHeight: 1.3 }}>
-                                    {line.componentName || '—'}
-                                  </Typography>
-                                  <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600 }}>
-                                    {line.componentCode || '—'}
-                                  </Typography>
-                                </Box>
-                              </Box>
-                            </TableCell>
-                            <TableCell>{line.unit || 'Cái'}</TableCell>
-                            <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
-                            <TableCell align="right">
-                              <Chip size="small" color="info" label={actualQty.toLocaleString('vi-VN')} sx={{ fontSize: 11.5 }} />
-                            </TableCell>
-                            <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                              {unitPrice === 0 ? (
-                                <Chip size="small" color="success" label="0 ₫ (Tặng)" sx={{ fontSize: 11 }} />
-                              ) : (
-                                `${money(unitPrice)} ₫`
-                              )}
-                            </TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                              {money(lineTotal)} ₫
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
+                              </TableCell>
+                              <TableCell>{line.unit || 'Cái'}</TableCell>
+                              <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.cabinetName || line.cabinetCode || '—'}</TableCell>
+                              <TableCell align="right">
+                                <Chip size="small" color="info" label={actualQty.toLocaleString('vi-VN')} sx={{ fontSize: 11.5 }} />
+                              </TableCell>
+                              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                                {unitPrice === 0 ? (
+                                  <Chip size="small" color="success" label="0 ₫ (Tặng)" sx={{ fontSize: 11 }} />
+                                ) : (
+                                  `${money(unitPrice)} ₫`
+                                )}
+                              </TableCell>
+                              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                {money(lineTotal)} ₫
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      })()}
                       {lines.length === 0 && (
                         <TableRow>
                           <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
@@ -531,6 +538,23 @@ export default function StockReceiptDetail() {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                {lines.length > 0 && (
+                  <TablePagination
+                    component="div"
+                    count={lines.length}
+                    page={Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1))}
+                    onPageChange={(_, nextPage) => setLinesPage(nextPage)}
+                    rowsPerPage={linesRowsPerPage}
+                    onRowsPerPageChange={(e) => {
+                      setLinesRowsPerPage(parseInt(e.target.value, 10))
+                      setLinesPage(0)
+                    }}
+                    rowsPerPageOptions={[10, 25, 50]}
+                    labelRowsPerPage="Số dòng/trang"
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                    sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+                  />
+                )}
                 <Box sx={{ px: 2.5, py: 1.75, borderTop: '1px solid', borderColor: 'divider', bgcolor: 'action.hover', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                   <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     Bằng chữ: <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{receipt.totalAmountInWords || '—'}</Box>
