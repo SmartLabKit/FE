@@ -1096,31 +1096,53 @@ export default function SemesterClassManager({ onNext }) {
               </Select>
             </FormControl>
 
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<AddIcon fontSize="small" />}
-              onClick={handleOpenCreateClass}
-              disabled={!selectedSemesterId}
-              sx={{
-                bgcolor: (theme) => theme.palette.mode === 'dark' ? '#2563EB' : '#0B4F96',
-                color: '#FFFFFF',
-                textTransform: 'none',
-                fontWeight: 600,
-                borderRadius: '8px',
-                fontSize: 12.5,
-                height: 36,
-                px: 2,
-                boxShadow: 'none',
-                whiteSpace: 'nowrap',
-                '&:hover': {
-                  bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1D4ED8' : '#093D75',
-                  boxShadow: 'none',
-                },
-              }}
-            >
-              Thêm lớp
-            </Button>
+            {(() => {
+              const activeSem = semesters.find((s) => s.semesterId === selectedSemesterId)
+              let disabledReason = ''
+              if (!activeSem) {
+                disabledReason = 'Vui lòng chọn học kỳ'
+              } else if (isSemesterEnded(activeSem, todayVn)) {
+                disabledReason = `Học kỳ ${activeSem.semesterCode} đã kết thúc hoặc bị khóa, không thể mở lớp mới`
+              } else {
+                const daysUntilStart = daysBetweenIso(todayVn, activeSem.startDate)
+                if (daysUntilStart != null && daysUntilStart > 7) {
+                  const startMs = parseIsoDayUtc(activeSem.startDate)
+                  const openDate = startMs != null ? new Date(startMs - 7 * 86400000).toISOString().slice(0, 10) : ''
+                  disabledReason = `Chỉ được mở lớp trong vòng 7 ngày trước khi học kỳ ${activeSem.semesterCode} bắt đầu (từ ${formatVietnamDate(openDate)})`
+                }
+              }
+              return (
+                <Tooltip title={disabledReason} arrow>
+                  <span>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<AddIcon fontSize="small" />}
+                      onClick={handleOpenCreateClass}
+                      disabled={Boolean(disabledReason)}
+                      sx={{
+                        bgcolor: (theme) => theme.palette.mode === 'dark' ? '#2563EB' : '#0B4F96',
+                        color: '#FFFFFF',
+                        textTransform: 'none',
+                        fontWeight: 600,
+                        borderRadius: '8px',
+                        fontSize: 12.5,
+                        height: 36,
+                        px: 2,
+                        boxShadow: 'none',
+                        whiteSpace: 'nowrap',
+                        '&:hover': {
+                          bgcolor: (theme) => theme.palette.mode === 'dark' ? '#1D4ED8' : '#093D75',
+                          boxShadow: 'none',
+                        },
+                      }}
+                    >
+                      Thêm lớp
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
+            })()}
           </Box>
         </Box>
 
