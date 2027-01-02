@@ -33,6 +33,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography,
@@ -176,6 +177,8 @@ export default function StockInwards() {
   const invoiceInputRef = useRef(null)
   const excelInputRef = useRef(null)
   const [lines, setLines] = useState([newLine()])
+  const [linesPage, setLinesPage] = useState(0)
+  const [linesRowsPerPage, setLinesRowsPerPage] = useState(10)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [lineErrors, setLineErrors] = useState({})
@@ -1389,7 +1392,12 @@ export default function StockInwards() {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {lines.map((line) => {
+                      {lines
+                        .slice(
+                          Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1)) * linesRowsPerPage,
+                          Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1)) * linesRowsPerPage + linesRowsPerPage,
+                        )
+                        .map((line) => {
                         const comp = selectedComponent(line)
                         return (
                           <TableRow key={line.key}>
@@ -1422,6 +1430,23 @@ export default function StockInwards() {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                {lines.length > linesRowsPerPage && (
+                  <TablePagination
+                    component="div"
+                    count={lines.length}
+                    page={Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1))}
+                    onPageChange={(_, nextPage) => setLinesPage(nextPage)}
+                    rowsPerPage={linesRowsPerPage}
+                    onRowsPerPageChange={(e) => {
+                      setLinesRowsPerPage(parseInt(e.target.value, 10))
+                      setLinesPage(0)
+                    }}
+                    rowsPerPageOptions={[10, 25, 50]}
+                    labelRowsPerPage="Số dòng/trang"
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                    sx={{ border: '1px solid #d8dced', borderTop: 0, borderRadius: '0 0 4px 4px', bgcolor: 'background.paper' }}
+                  />
+                )}
                 <Typography sx={{ color: '#94a3b8', fontSize: 13, mt: 1.5 }}>
                   Không sửa được mặt hàng. Hãy hủy phiếu và tạo phiếu mới nếu thông tin hàng hóa bị sai.
                 </Typography>
@@ -1522,7 +1547,13 @@ export default function StockInwards() {
                       variant="outlined"
                       size="small"
                       startIcon={<AddIcon />}
-                      onClick={() => setLines((current) => [...current, { ...newLine(), cabinetId: defaultCabinetId(current) }])}
+                      onClick={() => {
+                        setLines((current) => {
+                          const next = [...current, { ...newLine(), cabinetId: defaultCabinetId(current) }]
+                          setLinesPage(Math.max(0, Math.ceil(next.length / linesRowsPerPage) - 1))
+                          return next
+                        })
+                      }}
                       sx={{ textTransform: 'none', fontWeight: 700 }}
                     >
                       Thêm dòng
@@ -1552,7 +1583,12 @@ export default function StockInwards() {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {lines.map((line) => {
+                      {lines
+                        .slice(
+                          Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1)) * linesRowsPerPage,
+                          Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1)) * linesRowsPerPage + linesRowsPerPage,
+                        )
+                        .map((line) => {
                         const component = selectedComponent(line)
                         const isHighValue = component?.trackingType === 'HIGH_VALUE'
                         const qtyNum = Number(line.quantity)
@@ -1794,6 +1830,23 @@ export default function StockInwards() {
                     </TableBody>
                   </Table>
                 </TableContainer>
+                {lines.length > linesRowsPerPage && (
+                  <TablePagination
+                    component="div"
+                    count={lines.length}
+                    page={Math.min(linesPage, Math.max(0, Math.ceil(lines.length / linesRowsPerPage) - 1))}
+                    onPageChange={(_, nextPage) => setLinesPage(nextPage)}
+                    rowsPerPage={linesRowsPerPage}
+                    onRowsPerPageChange={(e) => {
+                      setLinesRowsPerPage(parseInt(e.target.value, 10))
+                      setLinesPage(0)
+                    }}
+                    rowsPerPageOptions={[10, 25, 50]}
+                    labelRowsPerPage="Số dòng/trang"
+                    labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+                    sx={{ border: '1px solid #d8dced', borderTop: 0, borderRadius: '0 0 4px 4px', bgcolor: 'background.paper' }}
+                  />
+                )}
 
                 {/* Tóm tắt tổng số lượng & tổng giá trị phiếu nhập */}
                 <Box
