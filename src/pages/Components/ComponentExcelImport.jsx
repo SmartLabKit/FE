@@ -38,6 +38,7 @@ import {
   TableChart as ExcelIcon,
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
+import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { extractErrorMessage } from '../../services/api'
 import { downloadComponentsTemplate, parseComponentsExcel } from '../../utils/excelHelper'
@@ -128,6 +129,8 @@ function getShortCodeDuplicates(rows) {
  */
 export default function ComponentExcelImport() {
   const navigate = useNavigate()
+  const { hasRole } = useAuth()
+  const canCreateStockReceipt = hasRole('InventoryManager')
   const [categories, setCategories] = useState([])
   const [labRooms, setLabRooms] = useState([])
   const [existingComponents, setExistingComponents] = useState([])
@@ -434,14 +437,16 @@ export default function ComponentExcelImport() {
             >
               Nhập lẻ từng linh kiện
             </Button>
-            <Button
-              variant="outlined"
-              startIcon={<ReceiptIcon />}
-              onClick={() => navigate('/class-setup/admin/stock-inwards')}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
-            >
-              Nhập hàng mới
-            </Button>
+            {canCreateStockReceipt && (
+              <Button
+                variant="outlined"
+                startIcon={<ReceiptIcon />}
+                onClick={() => navigate('/class-setup/admin/stock-inwards')}
+                sx={{ textTransform: 'none', fontWeight: 600 }}
+              >
+                Nhập hàng mới
+              </Button>
+            )}
           </Box>
         </Box>
 
@@ -457,15 +462,17 @@ export default function ComponentExcelImport() {
             sx={{ mb: 2 }}
             action={
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                <Button
-                  size="small"
-                  color="inherit"
-                  variant="outlined"
-                  onClick={() => navigate('/class-setup/admin/stock-inwards')}
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  Nhập hàng ngay
-                </Button>
+                {canCreateStockReceipt && (
+                  <Button
+                    size="small"
+                    color="inherit"
+                    variant="outlined"
+                    onClick={() => navigate('/class-setup/admin/stock-inwards')}
+                    sx={{ textTransform: 'none', fontWeight: 700 }}
+                  >
+                    Nhập hàng ngay
+                  </Button>
+                )}
                 {createdIds.length > 0 && (
                   <Button
                     size="small"

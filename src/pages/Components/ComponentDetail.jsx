@@ -199,12 +199,17 @@ export default function ComponentDetail() {
   }
 
   if (!component) {
+    const isInventoryRoute = location.pathname.startsWith('/class-setup/admin/components/')
     return (
       <PortalLayout contentMaxWidth={640} headerTitle="Chi tiết linh kiện">
         <Box sx={{ py: 6, textAlign: 'center' }}>
           <Alert severity="error" sx={{ mb: 2 }}>{error || 'Không tìm thấy linh kiện.'}</Alert>
-          <Button variant="contained" onClick={() => navigate('/components/catalog')} sx={{ textTransform: 'none' }}>
-            Quay lại danh mục linh kiện
+          <Button
+            variant="contained"
+            onClick={() => navigate(isInventoryRoute ? '/class-setup/admin/components' : '/components/catalog')}
+            sx={{ textTransform: 'none' }}
+          >
+            {isInventoryRoute ? 'Quay lại quản lý linh kiện' : 'Quay lại danh mục linh kiện'}
           </Button>
         </Box>
       </PortalLayout>

@@ -109,7 +109,7 @@ const DYNAMIC_ROUTES: Array<{ pattern: string; config: RouteConfig }> = [
 /** Điều chỉnh nhãn theo vai trò đối với các route dùng chung giữa nhiều actor. */
 function getRoleAwareLabel(path: string, defaultLabel: string, currentRole?: string): string {
   const role = String(currentRole || '').toUpperCase()
-  if (path === '/issue-reports' && role === 'INVENTORYMANAGER') return 'Sự cố linh kiện'
+  if (path === '/issue-reports' && (role === 'ADMIN' || role === 'INVENTORYMANAGER')) return 'Sự cố linh kiện'
   if (path === '/borrow/my-requests' && role === 'LECTURER') return 'Đề tài & đơn mượn'
   return defaultLabel
 }

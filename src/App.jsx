@@ -98,26 +98,26 @@ function App() {
               {/* Tổng quan & Báo cáo thống kê (Admin / InventoryManager / LabStaff / Lecturer) */}
               <Route path="/dashboard" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff', 'Lecturer']}><Dashboard /></RequireRole>} />
               <Route path="/reports" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff', 'Lecturer']}><Reports /></RequireRole>} />
-              <Route path="/issue-reports" element={<RequireRole roles={['LabStaff', 'InventoryManager']}><IssueReports /></RequireRole>} />
+              <Route path="/issue-reports" element={<RequireRole roles={['Admin', 'LabStaff', 'InventoryManager']}><IssueReports /></RequireRole>} />
 
               {/* Class Setup Flow Routes */}
               <Route path="/class-setup" element={<RequireRole><ClassSetup /></RequireRole>} />
               <Route path="/class-setup/admin/semesters" element={<RequireRole roles={['Admin']}><ClassSetup /></RequireRole>} />
               <Route path="/class-setup/admin/courses" element={<RequireRole roles={['Admin']}><ClassSetup /></RequireRole>} />
               <Route path="/class-setup/admin/roster" element={<RequireRole roles={['Admin']}><ClassSetup /></RequireRole>} />
-              <Route path="/class-setup/admin/components" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><Components /></RequireRole>} />
+              <Route path="/class-setup/admin/components" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff']}><Components /></RequireRole>} />
               <Route path="/class-setup/admin/components/catalog" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><ComponentCatalog /></RequireRole>} />
-              <Route path="/class-setup/admin/components/:componentId" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><ComponentDetail /></RequireRole>} />
+              <Route path="/class-setup/admin/components/:componentId" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff']}><ComponentDetail /></RequireRole>} />
               <Route path="/components/catalog" element={<RequireRole roles={['InventoryManager', 'LabStaff', 'Lecturer', 'Student']}><ComponentCatalog /></RequireRole>} />
               <Route path="/components/:componentId" element={<RequireRole roles={['InventoryManager', 'LabStaff', 'Lecturer', 'Student']}><ComponentDetail /></RequireRole>} />
-              <Route path="/class-setup/admin/components/new" element={<RequireRole roles={['InventoryManager']}><NewComponent /></RequireRole>} />
-              <Route path="/class-setup/admin/components/import" element={<RequireRole roles={['InventoryManager']}><ComponentExcelImport /></RequireRole>} />
-              <Route path="/class-setup/admin/components/:componentId/edit" element={<RequireRole roles={['InventoryManager']}><NewComponent /></RequireRole>} />
-              <Route path="/class-setup/admin/categories" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
+              <Route path="/class-setup/admin/components/new" element={<RequireRole roles={['Admin', 'InventoryManager']}><NewComponent /></RequireRole>} />
+              <Route path="/class-setup/admin/components/import" element={<RequireRole roles={['Admin', 'InventoryManager']}><ComponentExcelImport /></RequireRole>} />
+              <Route path="/class-setup/admin/components/:componentId/edit" element={<RequireRole roles={['Admin', 'InventoryManager']}><NewComponent /></RequireRole>} />
+              <Route path="/class-setup/admin/categories" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
               <Route path="/class-setup/admin/lab-rooms" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
               <Route path="/class-setup/admin/lab-room-management" element={<RequireRole roles={['Admin', 'InventoryManager']}><LabRoomManagement /></RequireRole>} />
-              <Route path="/class-setup/admin/cabinets" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
-              <Route path="/class-setup/admin/cabinets/:cabinetId" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><CabinetDetail /></RequireRole>} />
+              <Route path="/class-setup/admin/cabinets" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff']}><InventorySetup /></RequireRole>} />
+              <Route path="/class-setup/admin/cabinets/:cabinetId" element={<RequireRole roles={['Admin', 'InventoryManager', 'LabStaff']}><CabinetDetail /></RequireRole>} />
               <Route path="/class-setup/admin/stock-inwards" element={<RequireRole roles={['InventoryManager']}><StockInwards /></RequireRole>} />
               <Route path="/class-setup/admin/stock-receipts" element={<RequireRole roles={['InventoryManager']}><StockReceipts /></RequireRole>} />
               <Route path="/class-setup/admin/stock-receipts/:receiptId" element={<RequireRole roles={['InventoryManager', 'Admin']}><StockReceiptDetail /></RequireRole>} />

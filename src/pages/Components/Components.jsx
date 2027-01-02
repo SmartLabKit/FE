@@ -69,12 +69,10 @@ const COMPONENT_CARD_SIZE = { xs: 12, sm: 6, md: 4, lg: 3 }
 
 export default function Components() {
   const { user, hasRole } = useAuth()
-  const canManage =
-    user?.roleLabel === 'ADMIN' ||
-    user?.roleLabel === 'INVENTORYMANAGER' ||
-    hasRole?.('Admin') ||
-    hasRole?.('InventoryManager')
+  const isAdmin = user?.roleLabel === 'ADMIN' || hasRole?.('Admin')
+  const canManage = isAdmin || user?.roleLabel === 'INVENTORYMANAGER' || hasRole?.('InventoryManager')
   const isLabStaff = !canManage && (user?.roleLabel === 'LABSTAFF' || hasRole?.('LabStaff'))
+  const componentDetailPath = isAdmin ? '/class-setup/admin/components' : '/components'
 
   const navigate = useNavigate()
   const navigationType = useNavigationType()
@@ -673,7 +671,7 @@ export default function Components() {
                     <Grid key={component.componentId} size={COMPONENT_CARD_SIZE}>
                       <Card
                         variant="outlined"
-                        onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
+                        onClick={() => navigate(`${componentDetailPath}/${component.componentId}`, { state: { component } })}
                         sx={{
                           height: '100%',
                           display: 'flex',
@@ -847,7 +845,7 @@ export default function Components() {
                     <TableRow
                       key={component.componentId}
                       hover
-                      onClick={() => navigate(`/components/${component.componentId}`, { state: { component } })}
+                      onClick={() => navigate(`${componentDetailPath}/${component.componentId}`, { state: { component } })}
                       sx={{
                         cursor: 'pointer',
                         animation: 'none !important',
