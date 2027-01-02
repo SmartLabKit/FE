@@ -36,6 +36,9 @@ export const issueStatusOf = (statusOrReport, extra) => {
       if (itemStatus === 'Retired' || itemStatus === 'Disposed') {
         return { value, label: 'Đã xuất hủy', color: 'success' }
       }
+      if (itemStatus === 'Available' || itemStatus === 'Borrowed') {
+        return { value, label: 'Đã khôi phục', color: 'info' }
+      }
       return { value, label: 'Chờ xuất hủy', color: 'warning' }
     }
   }
