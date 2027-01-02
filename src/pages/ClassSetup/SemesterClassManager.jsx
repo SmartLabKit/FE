@@ -45,6 +45,7 @@ import {
   Search as SearchIcon,
 } from '@mui/icons-material'
 import { academicService } from '../../services/academicService'
+import { systemSettingService } from '../../services/systemSettingService'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import FieldGuideToggle from '../../components/common/FieldGuideToggle'
 
@@ -279,6 +280,7 @@ export default function SemesterClassManager({ onNext }) {
   })
   const [classErrors, setClassErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [classOpenBeforeDays, setClassOpenBeforeDays] = useState(7)
 
   // State Xóa
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -293,11 +295,19 @@ export default function SemesterClassManager({ onNext }) {
     Promise.all([
       academicService.getSemesters(),
       academicService.getCourses(),
+      systemSettingService.getSettings().catch(() => []),
     ])
-      .then(([semData, courseData]) => {
+      .then(([semData, courseData, settingsData]) => {
         if (!ignore) {
           setSemesters(semData || [])
           setCourses(courseData || [])
+          const openSetting = (Array.isArray(settingsData) ? settingsData : []).find(
+            (s) => s.key === 'CLASS_OPEN_DAYS_BEFORE_SEMESTER_START',
+          )
+          const parsedDays = Number(openSetting?.value)
+          if (openSetting?.value !== null && openSetting?.value !== undefined && openSetting?.value !== '' && Number.isFinite(parsedDays) && parsedDays >= 0) {
+            setClassOpenBeforeDays(parsedDays)
+          }
           const today = getVietnamDateInputValue()
           const initialSemester = filterSemesters(semData || [], Number(today.slice(0, 4)), 'open', today)[0]
           setSelectedSemesterId(initialSemester?.semesterId || '')
@@ -1105,10 +1115,12 @@ export default function SemesterClassManager({ onNext }) {
                 disabledReason = `Học kỳ ${activeSem.semesterCode} đã kết thúc hoặc bị khóa, không thể mở lớp mới`
               } else {
                 const daysUntilStart = daysBetweenIso(todayVn, activeSem.startDate)
-                if (daysUntilStart != null && daysUntilStart > 7) {
+                if (daysUntilStart != null && daysUntilStart > classOpenBeforeDays) {
                   const startMs = parseIsoDayUtc(activeSem.startDate)
-                  const openDate = startMs != null ? new Date(startMs - 7 * 86400000).toISOString().slice(0, 10) : ''
-                  disabledReason = `Chỉ được mở lớp trong vòng 7 ngày trước khi học kỳ ${activeSem.semesterCode} bắt đầu (từ ${formatVietnamDate(openDate)})`
+                  const openDate = startMs != null ? new Date(startMs - classOpenBeforeDays * 86400000).toISOString().slice(0, 10) : ''
+                  disabledReason = classOpenBeforeDays === 0
+                    ? `Học kỳ ${activeSem.semesterCode} chưa bắt đầu, chỉ được mở lớp từ ngày ${formatVietnamDate(openDate)}`
+                    : `Chỉ được mở lớp trong vòng ${classOpenBeforeDays} ngày trước khi học kỳ ${activeSem.semesterCode} bắt đầu (từ ${formatVietnamDate(openDate)})`
                 }
               }
               return (
