@@ -114,6 +114,8 @@ export default function StockDisposals() {
   const [components, setComponents] = useState([])
   const [roomItems, setRoomItems] = useState([])
   const [loadedCompIds, setLoadedCompIds] = useState({})
+  const [roomStockedCompIds, setRoomStockedCompIds] = useState(null)
+  const [roomConsumableCabIds, setRoomConsumableCabIds] = useState({})
   const [quickSearchInput, setQuickSearchInput] = useState('')
   const [quickSearchOptions, setQuickSearchOptions] = useState([])
   const [quickSearchLoading, setQuickSearchLoading] = useState(false)
@@ -286,16 +288,78 @@ export default function StockDisposals() {
     setQuickSearchOptions([])
   }
 
-  // Khi chọn phòng trong dialog lập phiếu, tải danh sách tủ của phòng đó
+  // Khi chọn phòng trong dialog lập phiếu, tải danh sách tủ và toàn bộ tồn kho khả dụng để chỉ hiện linh kiện có hàng
   useEffect(() => {
     if (!createOpen || !createRoomId) {
       setCabinets([])
       setRoomItems([])
       setLoadedCompIds({})
-      return
+      setRoomStockedCompIds(null)
+      setRoomConsumableCabIds({})
+      return undefined
     }
+    let active = true
     setLoadedCompIds({})
-    inventoryService.getCabinets({ roomId: createRoomId, size: 100 }).then((data) => setCabinets(rowsOf(data))).catch(() => {})
+    setRoomStockedCompIds(null)
+    setRoomConsumableCabIds({})
+
+    const loadAllPages = async (fetcher, baseParams, pageSize = 100) => {
+      const first = await fetcher({ ...baseParams, page: 1, size: pageSize })
+      const collected = [...rowsOf(first)]
+      const pages = first?.totalPages || Math.max(1, Math.ceil((first?.totalCount ?? collected.length) / pageSize))
+      for (let p = 2; p <= pages; p += 1) {
+        const next = await fetcher({ ...baseParams, page: p, size: pageSize })
+        collected.push(...rowsOf(next))
+      }
+      return collected
+    }
+
+    inventoryService.getCabinets({ roomId: createRoomId, size: 100 })
+      .then((data) => { if (active) setCabinets(rowsOf(data)) })
+      .catch(() => { if (active) setCabinets([]) })
+
+    Promise.all([
+      loadAllPages(inventoryService.getComponentItems, { roomId: createRoomId }, 100).catch(() => []),
+      loadAllPages(inventoryService.getConsumableStocks, { roomId: createRoomId }, 200).catch(() => []),
+    ]).then(([allItems, allConsumables]) => {
+      if (!active) return
+      const usableItems = allItems
+        .filter((i) => i.status === 'Available' || i.status === 'Damaged' || i.status === 'Lost')
+        .sort((a, b) => {
+          const score = (s) => (s === 'Damaged' ? 2 : s === 'Lost' ? 1 : 0)
+          return score(b.status) - score(a.status)
+        })
+      const stockedIds = new Set()
+      const loadedMap = {}
+      usableItems.forEach((it) => {
+        if (it.componentId) {
+          stockedIds.add(it.componentId)
+          loadedMap[it.componentId] = true
+        }
+      })
+      const consCabs = {}
+      allConsumables.forEach((stock) => {
+        if (Number(stock.quantity || 0) > 0 && stock.componentId) {
+          stockedIds.add(stock.componentId)
+          if (stock.cabinetId) {
+            if (!consCabs[stock.componentId]) consCabs[stock.componentId] = new Set()
+            consCabs[stock.componentId].add(stock.cabinetId)
+          }
+        }
+      })
+      setRoomItems((prev) => {
+        const byId = new Map(prev.map((item) => [item.itemId, item]))
+        usableItems.forEach((item) => byId.set(item.itemId, item))
+        return Array.from(byId.values())
+      })
+      setLoadedCompIds((prev) => ({ ...prev, ...loadedMap }))
+      setRoomStockedCompIds(stockedIds)
+      setRoomConsumableCabIds(consCabs)
+    })
+
+    return () => {
+      active = false
+    }
   }, [createOpen, createRoomId])
 
   const loadComponentItemsForLine = useCallback(async (roomId, componentId, cabinetId) => {
@@ -1220,11 +1284,16 @@ export default function StockDisposals() {
         <DialogContent dividers sx={{ bgcolor: 'background.default', p: { xs: 2, sm: 2.5 } }}>
           {(() => {
             const isSourceLocked = createSource === 'audit' || createSource === 'issue'
+            const isLoadingRoomStock = Boolean(createRoomId && roomStockedCompIds === null)
+            const roomComponents = roomStockedCompIds
+              ? components.filter((c) => roomStockedCompIds.has(c.componentId))
+              : (createRoomId ? [] : components)
             const createCategoryOptions = Array.from(
-              new Set(components.map((c) => c.categoryName).filter(Boolean))
+              new Set(roomComponents.map((c) => c.categoryName).filter(Boolean))
             ).sort((a, b) => a.localeCompare(b, 'vi'))
-            const filteredComponents = components
-              .filter((c) => !createCategoryFilter || c.categoryName === createCategoryFilter)
+            const effectiveCategoryFilter = createCategoryOptions.includes(createCategoryFilter) ? createCategoryFilter : ''
+            const filteredComponents = roomComponents
+              .filter((c) => !effectiveCategoryFilter || c.categoryName === effectiveCategoryFilter)
               .slice()
               .sort((a, b) => {
                 const catCmp = (a.categoryName || 'Khác').localeCompare(b.categoryName || 'Khác', 'vi')
@@ -1245,7 +1314,14 @@ export default function StockDisposals() {
                   size="small"
                   value={createRoomId}
                   disabled={isSourceLocked}
-                  onChange={(e) => { setCreateRoomId(e.target.value); setRoomItems([]) }}
+                  onChange={(e) => {
+                    setCreateRoomId(e.target.value)
+                    setCreateCategoryFilter('')
+                    setRoomItems([])
+                    if (!isSourceLocked) {
+                      setLines([{ componentId: '', cabinetId: '', itemId: '', quantity: 1, note: '' }])
+                    }
+                  }}
                   sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
                 >
                   {rooms.map((r) => <MenuItem key={r.roomId} value={r.roomId}>{r.roomCode} - {r.roomName}</MenuItem>)}
@@ -1255,7 +1331,7 @@ export default function StockDisposals() {
                     select
                     size="small"
                     label="Danh mục linh kiện"
-                    value={createCategoryFilter}
+                    value={effectiveCategoryFilter}
                     onChange={(e) => setCreateCategoryFilter(e.target.value)}
                     sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}
                     slotProps={{
@@ -1317,6 +1393,9 @@ export default function StockDisposals() {
                       }
                       return false
                     }
+                    if (isConsumable && comp && roomConsumableCabIds[comp.componentId]) {
+                      return roomConsumableCabIds[comp.componentId].has(cab.cabinetId)
+                    }
                     return hasCabinetStock(cab, comp?.trackingType)
                   })
                   const matchingItems = compRoomItems.filter((i) => !line.cabinetId || i.cabinetId === line.cabinetId)
@@ -1336,6 +1415,8 @@ export default function StockDisposals() {
                       <Autocomplete
                         size="small"
                         disabled={isSourceLocked}
+                        loading={isLoadingRoomStock}
+                        loadingText="Đang tải tồn kho phòng lab..."
                         options={lineComponents}
                         groupBy={(option) => option.categoryName || 'Khác'}
                         value={comp}
@@ -1343,21 +1424,29 @@ export default function StockDisposals() {
                         isOptionEqualToValue={(option, value) => option.componentId === value?.componentId}
                         onChange={(_, nextComp) => {
                           const nextType = nextComp?.trackingType
-                          const nextCab = nextType === 'CONSUMABLE'
-                            ? cabinets.find((cab) => (!cab.trackingType || cab.trackingType === nextType) && hasCabinetStock(cab, nextType))
-                            : null
-                          const nextCabId = nextCab?.cabinetId || ''
+                          let nextCabId = ''
+                          if (nextComp && nextType === 'CONSUMABLE') {
+                            const consSet = roomConsumableCabIds[nextComp.componentId]
+                            const nextCab = cabinets.find((cab) => (
+                              (!cab.trackingType || cab.trackingType === nextType)
+                              && (consSet ? consSet.has(cab.cabinetId) : hasCabinetStock(cab, nextType))
+                            ))
+                            nextCabId = nextCab?.cabinetId || ''
+                          } else if (nextComp) {
+                            const existingItem = roomItems.find((it) => it.componentId === nextComp.componentId)
+                            nextCabId = existingItem?.cabinetId || ''
+                          }
                           updateLine(idx, {
                             componentId: nextComp?.componentId || '',
                             cabinetId: nextCabId,
                             itemId: '',
                             quantity: 1,
                           })
-                          if (nextComp && nextComp.trackingType !== 'CONSUMABLE') {
+                          if (nextComp && nextComp.trackingType !== 'CONSUMABLE' && !loadedCompIds[nextComp.componentId]) {
                             loadComponentItemsForLine(createRoomId, nextComp.componentId)
                           }
                         }}
-                        noOptionsText="Không tìm thấy linh kiện"
+                        noOptionsText={isLoadingRoomStock ? 'Đang tải tồn kho phòng lab...' : 'Không có linh kiện còn hàng trong phòng này'}
                         slotProps={{
                           listbox: { sx: { maxHeight: 220, py: 0.5, '& .MuiAutocomplete-option': { fontSize: 13, py: 0.75, minHeight: 34 } } },
                           popper: { placement: 'bottom-start' },
