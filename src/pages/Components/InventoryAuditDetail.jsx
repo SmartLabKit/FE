@@ -218,30 +218,6 @@ export default function InventoryAuditDetail() {
     }
   }, [])
 
-  const retireDiffs = useMemo(
-    () => (audit?.differences || []).filter((d) => d.type === 'Retire' && d.itemId),
-    [audit],
-  )
-
-  useEffect(() => {
-    if (audit?.status !== 'Completed' || !canReview || retireDiffs.length === 0) {
-      setPendingDisposalItemIds(null)
-      return undefined
-    }
-    let active = true
-    stockDisposalService.getPendingItems()
-      .then((items) => {
-        if (!active) return
-        setPendingDisposalItemIds(new Set((items || []).map((it) => it.itemId).filter(Boolean)))
-      })
-      .catch(() => {
-        if (active) setPendingDisposalItemIds(null)
-      })
-    return () => {
-      active = false
-    }
-  }, [audit?.status, audit?.auditId, canReview, retireDiffs.length])
-
   useEffect(() => {
     try {
       window.sessionStorage.removeItem('smartlab:returnToAudit')
@@ -302,7 +278,30 @@ export default function InventoryAuditDetail() {
   const isOwnCount = Boolean(audit?.auditorId && user?.userId && audit.auditorId === user.userId && !hasRole?.('Admin'))
   const consumables = useMemo(() => audit?.consumables || [], [audit])
   const items = useMemo(() => audit?.items || [], [audit])
+  const retireDiffs = useMemo(
+    () => (audit?.differences || []).filter((d) => d.type === 'Retire' && d.itemId),
+    [audit],
+  )
   const status = auditStatusOf(audit?.status)
+
+  useEffect(() => {
+    if (audit?.status !== 'Completed' || !canReview || retireDiffs.length === 0) {
+      setPendingDisposalItemIds(null)
+      return undefined
+    }
+    let active = true
+    stockDisposalService.getPendingItems()
+      .then((pendingList) => {
+        if (!active) return
+        setPendingDisposalItemIds(new Set((pendingList || []).map((it) => it.itemId).filter(Boolean)))
+      })
+      .catch(() => {
+        if (active) setPendingDisposalItemIds(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [audit?.status, audit?.auditId, canReview, retireDiffs.length])
 
   const searchOptions = useMemo(() => {
     const consumableOptions = consumables.map((line) => ({
