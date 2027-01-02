@@ -48,6 +48,7 @@ import { academicService } from '../../services/academicService'
 import { systemSettingService } from '../../services/systemSettingService'
 import { formatVietnamDate, getVietnamDateInputValue } from '../../utils/dateFormatting'
 import FieldGuideToggle from '../../components/common/FieldGuideToggle'
+import InstructorAssignmentDialog from './InstructorAssignmentDialog'
 
 /**
  * SemesterClassManager Component (Actor: ADMIN / Lab Staff)
@@ -279,6 +280,7 @@ export default function SemesterClassManager({ onNext }) {
     instructorName: '',
   })
   const [classErrors, setClassErrors] = useState({})
+  const [assignmentClass, setAssignmentClass] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [classOpenBeforeDays, setClassOpenBeforeDays] = useState(7)
 
@@ -550,6 +552,17 @@ export default function SemesterClassManager({ onNext }) {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  const handleInstructorAssigned = (instructorName) => {
+    const { classId, classCode } = assignmentClass
+    setClassList((previous) => previous && {
+      ...previous,
+      rows: previous.rows.map((row) => row.classId === classId ? { ...row, instructorName } : row),
+    })
+    setAssignmentClass(null)
+    bumpLive()
+    showToast(`Đã phân công ${instructorName} cho lớp ${classCode}.`, 'success')
   }
 
   // ==================== XỬ LÝ XÓA ====================
@@ -1246,7 +1259,7 @@ export default function SemesterClassManager({ onNext }) {
                           ) : (
                             <Button
                               size="small"
-                              onClick={() => handleOpenEditClass(cls)}
+                              onClick={() => setAssignmentClass(cls)}
                               sx={{
                                 textTransform: 'none',
                                 fontWeight: 700,
@@ -1519,6 +1532,16 @@ export default function SemesterClassManager({ onNext }) {
           </DialogActions>
         </Box>
       </Dialog>
+
+      {assignmentClass && (
+        <InstructorAssignmentDialog
+          key={assignmentClass.classId}
+          classId={assignmentClass.classId}
+          classCode={assignmentClass.classCode}
+          onClose={() => setAssignmentClass(null)}
+          onAssigned={handleInstructorAssigned}
+        />
+      )}
 
       {/* Dialog Xác nhận Xóa */}
       <Dialog open={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} maxWidth="xs" fullWidth>
