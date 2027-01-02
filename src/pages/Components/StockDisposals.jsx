@@ -77,6 +77,7 @@ export default function StockDisposals() {
   const linkedDisposalId = searchParams.get('open')
   const canApprove = hasPermission?.('INVENTORY_AUDIT_APPROVE')
   const consumedIssueRef = useRef(false)
+  const returnPathRef = useRef(null)
   const pendingRequestRef = useRef(null)
   const tableRef = useRef(null)
 
@@ -481,6 +482,7 @@ export default function StockDisposals() {
 
     if (fromIssue) {
       consumedIssueRef.current = true
+      returnPathRef.current = location.state?.returnPath || null
       openCreateForItem(fromIssue)
       navigate(location.pathname, { replace: true, state: null })
       return
@@ -488,6 +490,7 @@ export default function StockDisposals() {
 
     if (fromAudit) {
       consumedIssueRef.current = true
+      returnPathRef.current = location.state?.returnPath || null
       const targetRoomId = fromAudit.roomId || rooms[0]?.roomId || ''
       const missing = Array.isArray(fromAudit.missingItems) ? fromAudit.missingItems : []
       setCreateRoomId(targetRoomId)
@@ -539,10 +542,15 @@ export default function StockDisposals() {
     setCreateOpen(true)
   }
 
-  const closeCreateDialog = () => {
+  const closeCreateDialog = (stayOnPage = false) => {
     setCreateOpen(false)
     setCreateSource(null)
     setCreateError('')
+    const backTarget = returnPathRef.current
+    returnPathRef.current = null
+    if (stayOnPage !== true && backTarget) {
+      navigate(backTarget)
+    }
   }
 
   const updateLine = (index, patch) => {
@@ -566,7 +574,7 @@ export default function StockDisposals() {
         })),
       }
       await stockDisposalService.createDisposal(payload)
-      closeCreateDialog()
+      closeCreateDialog(true)
       setNotice('Đã lập phiếu xuất hủy và cập nhật tồn kho thành công.')
       reloadDisposals()
     } catch (err) {

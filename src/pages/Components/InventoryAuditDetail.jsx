@@ -39,6 +39,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import PortalLayout from '../../components/layout/PortalLayout'
 import { inventoryService } from '../../services/inventoryService'
+import { stockDisposalService } from '../../services/stockDisposalService'
 import { downloadExcelFile } from '../../services/reportService'
 import { exportAuditDiscrepancyDocumentPdf } from '../../utils/officialDocumentPdf'
 import { extractErrorMessage } from '../../services/api'
@@ -111,6 +112,7 @@ export default function InventoryAuditDetail() {
   const [extras, setExtras] = useState([])
   const [allComponents, setAllComponents] = useState([])
   const [unknownCode, setUnknownCode] = useState('')
+  const [pendingDisposalItemIds, setPendingDisposalItemIds] = useState(null)
   const location = useLocation()
   // Phiếu nhập đã lập cho thiết bị thừa không nhãn (nhớ trong phiên trình duyệt), để dòng đó hiện "Đã lập phiếu"
   const [extraReceipts] = useState(() => {
@@ -215,6 +217,30 @@ export default function InventoryAuditDetail() {
       )
     }
   }, [])
+
+  const retireDiffs = useMemo(
+    () => (audit?.differences || []).filter((d) => d.type === 'Retire' && d.itemId),
+    [audit],
+  )
+
+  useEffect(() => {
+    if (audit?.status !== 'Completed' || !canReview || retireDiffs.length === 0) {
+      setPendingDisposalItemIds(null)
+      return undefined
+    }
+    let active = true
+    stockDisposalService.getPendingItems()
+      .then((items) => {
+        if (!active) return
+        setPendingDisposalItemIds(new Set((items || []).map((it) => it.itemId).filter(Boolean)))
+      })
+      .catch(() => {
+        if (active) setPendingDisposalItemIds(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [audit?.status, audit?.auditId, canReview, retireDiffs.length])
 
   useEffect(() => {
     try {
@@ -669,29 +695,37 @@ export default function InventoryAuditDetail() {
                   {pdfBusy ? 'Đang xuất PDF...' : 'Xuất biên bản (PDF)'}
                 </Button>
               )}
-              {audit.status === 'Completed' && canReview && (audit.differences || []).some((d) => d.type === 'Retire' && d.itemId) && (
-                <Button
-                  variant="outlined"
-                  size="small"
-                  color="warning"
-                  onClick={() =>
-                    navigate('/class-setup/admin/stock-disposals', {
-                      state: {
-                        fromAuditDiscrepancy: {
-                          auditId: audit.auditId,
-                          roomId: audit.roomId,
-                          roomCode: audit.roomCode,
-                          auditDate: audit.auditDate,
-                          missingItems: (audit.differences || []).filter((d) => d.type === 'Retire' && d.itemId),
+              {audit.status === 'Completed' && canReview && retireDiffs.length > 0 && (() => {
+                const remainingRetireDiffs = pendingDisposalItemIds
+                  ? retireDiffs.filter((d) => pendingDisposalItemIds.has(d.itemId))
+                  : retireDiffs
+                const allDisposed = pendingDisposalItemIds !== null && remainingRetireDiffs.length === 0
+                return (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    color="warning"
+                    disabled={allDisposed}
+                    onClick={() =>
+                      navigate('/class-setup/admin/stock-disposals', {
+                        state: {
+                          returnPath: location.pathname,
+                          fromAuditDiscrepancy: {
+                            auditId: audit.auditId,
+                            roomId: audit.roomId,
+                            roomCode: audit.roomCode,
+                            auditDate: audit.auditDate,
+                            missingItems: remainingRetireDiffs,
+                          },
                         },
-                      },
-                    })
-                  }
-                  sx={{ textTransform: 'none', fontWeight: 700 }}
-                >
-                  Lập phiếu xuất thiếu hụt
-                </Button>
-              )}
+                      })
+                    }
+                    sx={{ textTransform: 'none', fontWeight: 700 }}
+                  >
+                    {allDisposed ? 'Đã lập phiếu xuất thiếu hụt' : 'Lập phiếu xuất thiếu hụt'}
+                  </Button>
+                )
+              })()}
               {canReview && audit.status === 'Completed' && (
                 <Button
                   variant="outlined"
