@@ -120,7 +120,7 @@ function App() {
               <Route path="/class-setup/admin/cabinets/:cabinetId" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><CabinetDetail /></RequireRole>} />
               <Route path="/class-setup/admin/stock-inwards" element={<RequireRole roles={['InventoryManager']}><StockInwards /></RequireRole>} />
               <Route path="/class-setup/admin/stock-receipts" element={<RequireRole roles={['InventoryManager']}><StockReceipts /></RequireRole>} />
-              <Route path="/class-setup/admin/stock-receipts/:receiptId" element={<RequireRole roles={['InventoryManager']}><StockReceiptDetail /></RequireRole>} />
+              <Route path="/class-setup/admin/stock-receipts/:receiptId" element={<RequireRole roles={['InventoryManager', 'Admin']}><StockReceiptDetail /></RequireRole>} />
               <Route path="/class-setup/admin/stock-disposals" element={<RequireRole roles={['InventoryManager', 'Admin']}><StockDisposals /></RequireRole>} />
               <Route path="/class-setup/admin/inventory-ledger" element={<RequireRole roles={['InventoryManager']}><InventoryLedger /></RequireRole>} />
               <Route path="/class-setup/admin/inventory-audits" element={<RequireRole roles={['InventoryManager', 'LabStaff']}><InventoryAudits /></RequireRole>} />

@@ -15,7 +15,7 @@ import { useColorMode } from '../../../context/ColorModeContext.jsx'
 import { shouldBlockLeave } from '../../../utils/leaveGuard'
 import NotificationMenu from '../NotificationMenu'
 import CommandSearchDialog from './CommandSearchDialog'
-import { resolveBreadcrumb } from './breadcrumbConfig'
+import { resolveBreadcrumb, type BreadcrumbItem } from './breadcrumbConfig'
 import { getRoleLabel } from './roleLabels'
 import type { NavItem, ShellUser } from './types'
 import { SHELL_COLORS, TOPBAR_HEIGHT } from './types'
@@ -25,6 +25,7 @@ interface TopbarProps {
   currentRole?: string
   navItems?: NavItem[]
   headerActions?: ReactNode
+  breadcrumbParent?: BreadcrumbItem
   onOpenMobileMenu: () => void
   onGoProfile: () => void
   onLogout: () => void
@@ -34,7 +35,7 @@ interface TopbarProps {
 const menuItemSx = { minHeight: 40, px: 1.5, gap: 1.5, borderRadius: '8px', fontSize: 14, fontWeight: 500 } as const
 
 /** Topbar: hiển thị Breadcrumb ngữ cảnh động bên trái và thông báo + tài khoản bên phải. */
-export default function Topbar({ user, currentRole, navItems = [], headerActions, onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
+export default function Topbar({ user, currentRole, navItems = [], headerActions, breadcrumbParent, onOpenMobileMenu, onGoProfile, onLogout }: TopbarProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -73,7 +74,10 @@ export default function Topbar({ user, currentRole, navItems = [], headerActions
   const roleText = getRoleLabel(user.roleLabel || user.roles?.[0])
   const currentRoleText = getRoleLabel(currentRole)
   const effectiveRole = currentRole || user.roleLabel || user.roles?.[0]
-  const breadcrumb = resolveBreadcrumb(location.pathname, subLabel, effectiveRole)
+  const routeBreadcrumb = resolveBreadcrumb(location.pathname, subLabel, effectiveRole)
+  const breadcrumb = routeBreadcrumb && breadcrumbParent
+    ? { ...routeBreadcrumb, parent: breadcrumbParent }
+    : routeBreadcrumb
 
   const handleBreadcrumbParentClick = (path: string) => {
     if (path === location.pathname || shouldBlockLeave(path)) return

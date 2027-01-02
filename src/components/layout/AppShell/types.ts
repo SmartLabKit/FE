@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { BreadcrumbItem } from './breadcrumbConfig'
 
 /** Thông tin người dùng hiện tại (lấy từ /api/auth/me qua AuthContext). */
 export interface ShellUser {
@@ -44,6 +45,7 @@ export interface AppShellProps {
   headerTitle?: string
   headerSubtitle?: string
   headerActions?: ReactNode
+  breadcrumbParent?: BreadcrumbItem
   contentMaxWidth?: number
   currentRole?: string
   currentUser?: ShellUser

@@ -37,6 +37,7 @@ import {
 } from '@mui/icons-material'
 import PortalLayout from '../../components/layout/PortalLayout'
 import ConfirmDialog from '../../components/common/ConfirmDialog'
+import { useAuth } from '../../context/AuthContext'
 import { inventoryService } from '../../services/inventoryService'
 import { downloadExcelFile } from '../../services/reportService'
 import { extractErrorMessage } from '../../services/api'
@@ -64,6 +65,12 @@ export default function StockReceiptDetail() {
   const { receiptId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const { hasRole } = useAuth()
+  const canManageReceipt = hasRole('InventoryManager')
+  const backTarget = {
+    path: location.state?.fromPath || (canManageReceipt ? '/class-setup/admin/stock-receipts' : '/reports?tab=movements'),
+    label: location.state?.fromLabel || (canManageReceipt ? 'Nhập kho' : 'Thẻ kho'),
+  }
   const [receipt, setReceipt] = useState(null)
   const [confirmRequest, setConfirmRequest] = useState(null)
   const [error, setError] = useState('')
@@ -240,16 +247,16 @@ export default function StockReceiptDetail() {
   }
 
   return (
-    <PortalLayout headerTitle="Chi tiết phiếu nhập" headerSubtitle="Thông tin chứng từ, hàng hóa và hóa đơn">
+    <PortalLayout headerTitle="Chi tiết phiếu nhập" headerSubtitle="Thông tin chứng từ, hàng hóa và hóa đơn" breadcrumbParent={backTarget}>
       <>
         <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <Button
               startIcon={<BackIcon />}
-              onClick={() => navigate(location.state?.fromPath || '/class-setup/admin/stock-receipts')}
+              onClick={() => navigate(backTarget.path)}
               sx={{ textTransform: 'none' }}
             >
-              {location.state?.fromLabel || 'Nhập kho'}
+              {backTarget.label}
             </Button>
             {receipt && (
               <Chip
@@ -299,7 +306,7 @@ export default function StockReceiptDetail() {
                 Xem hóa đơn
               </Button>
             )}
-            {receipt && !isCancelled && (
+            {canManageReceipt && receipt && !isCancelled && (
               <>
                 <Button
                   variant="outlined"
@@ -325,7 +332,7 @@ export default function StockReceiptDetail() {
         </Box>
 
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        {location.state?.invoiceError && receipt && !receipt.invoiceUrl && (
+        {canManageReceipt && location.state?.invoiceError && receipt && !receipt.invoiceUrl && (
           <Alert
             severity="warning"
             sx={{ mb: 2 }}
@@ -570,7 +577,7 @@ export default function StockReceiptDetail() {
 
         {/* MODAL SỬA PHIẾU NHẬP (Thiết kế đúng theo hình thứ 2) */}
         <Dialog
-          open={editOpen}
+          open={canManageReceipt && editOpen}
           onClose={() => !editBusy && setEditOpen(false)}
           maxWidth="xs"
           fullWidth
@@ -820,7 +827,7 @@ export default function StockReceiptDetail() {
           </DialogContent>
         </Dialog>
       </>
-      <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
+      <ConfirmDialog request={canManageReceipt ? confirmRequest : null} onClose={() => setConfirmRequest(null)} />
     </PortalLayout>
   )
 }
