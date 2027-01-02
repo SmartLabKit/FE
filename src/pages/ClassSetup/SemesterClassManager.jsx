@@ -295,7 +295,7 @@ export default function SemesterClassManager({ onNext }) {
     Promise.all([
       academicService.getSemesters(),
       academicService.getCourses(),
-      systemSettingService.getSettings().catch(() => []),
+      systemSettingService.getSystemSettings().catch(() => []),
     ])
       .then(([semData, courseData, settingsData]) => {
         if (!ignore) {
