@@ -81,12 +81,12 @@ export default function Components() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const roomFilter = searchParams.get('room') || ''
+  const categoryFilter = searchParams.get('category') || ''
   const [receipts, setReceipts] = useState([])
   const [receiptDetail, setReceiptDetail] = useState(null)
   const [inventory, setInventory] = useState(null)
   const [categories, setCategories] = useState([])
   const [query, setQuery] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
@@ -277,7 +277,10 @@ export default function Components() {
 
   const handleCategoryFilterChange = (value) => {
     runViewModeTransition(() => {
-      setCategoryFilter(value)
+      const next = new URLSearchParams(searchParams)
+      if (value) next.set('category', value)
+      else next.delete('category')
+      setSearchParams(next, { replace: true, state: location.state })
       setPage(0)
     })
   }

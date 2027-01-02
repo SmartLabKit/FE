@@ -3,7 +3,7 @@ import { useEntityChanged } from '../../hooks/useEntityChanged'
 import {
   Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
   Grid, InputAdornment, MenuItem, Tab, Tabs, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, TableSortLabel, TextField, Typography,
+  TablePagination, TableRow, TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material'
 import { useTableSort } from '../../hooks/useTableSort'
 import {
@@ -871,12 +871,25 @@ export default function InventorySetup() {
                   : row.trackingType === 'REUSABLE'
                     ? '#0284c7'
                     : '#16a34a'
+                const isCat = kind === 'categories'
                 return (
                   <TableRow
                     key={id}
                     hover
-                    onClick={isCab ? () => navigate(`/class-setup/admin/cabinets/${id}`) : undefined}
-                    sx={isCab ? { cursor: 'pointer', animation: 'none !important', viewTransitionName: toViewTransitionId('cab-item', id) } : undefined}
+                    onClick={
+                      isCab
+                        ? () => navigate(`/class-setup/admin/cabinets/${id}`)
+                        : isCat
+                          ? () => navigate(`/class-setup/admin/components?category=${encodeURIComponent(id)}`)
+                          : undefined
+                    }
+                    sx={
+                      isCab
+                        ? { cursor: 'pointer', animation: 'none !important', viewTransitionName: toViewTransitionId('cab-item', id) }
+                        : isCat
+                          ? { cursor: 'pointer' }
+                          : undefined
+                    }
                   >
                     {kind === 'categories' && (
                       <>
@@ -892,7 +905,15 @@ export default function InventorySetup() {
                           </Box>
                         </TableCell>
                         <TableCell>
-                          <Chip size="small" color="info" label={`${row.componentCount ?? row.componentsCount ?? 0} loại`} sx={{ fontSize: 11 }} />
+                          <Tooltip title="Bấm để xem các linh kiện trong danh mục này" arrow>
+                            <Chip
+                              size="small"
+                              color="info"
+                              clickable
+                              label={`${row.componentCount ?? row.componentsCount ?? 0} loại`}
+                              sx={{ fontSize: 11, fontWeight: 600 }}
+                            />
+                          </Tooltip>
                         </TableCell>
                       </>
                     )}
@@ -974,7 +995,7 @@ export default function InventorySetup() {
                       </>
                     )}
                     {(canEditInventory || (kind === 'cabinets' && hasPermission('COMPONENT_VIEW'))) && (
-                      <TableCell align="right" onClick={isCab ? (e) => e.stopPropagation() : undefined}>
+                      <TableCell align="right" onClick={(isCab || isCat) ? (e) => e.stopPropagation() : undefined}>
                         {kind === 'cabinets' && (canEditInventory || hasPermission('COMPONENT_VIEW')) && (
                           <Button
                             size="small"
